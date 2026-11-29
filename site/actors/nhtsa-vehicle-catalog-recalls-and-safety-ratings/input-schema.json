@@ -1,0 +1,99 @@
+{
+  "description": "Scrape US vehicle data from the NHTSA VPIC & Product Information Catalog. Search makes, models, recalls and safety data by year, make, model or VIN.",
+  "properties": {
+    "make": {
+      "default": "Toyota",
+      "description": "Vehicle manufacturer (e.g. Toyota, Ford, Honda). Required for most modes.",
+      "editor": "textfield",
+      "prefill": "Toyota",
+      "title": "Vehicle make",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "searchByMakeYear",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "searchByMakeYear",
+        "getModels",
+        "getRecalls",
+        "getSafetyRatings",
+        "decodeVin"
+      ],
+      "enumTitles": [
+        "Search vehicles by make and year",
+        "Get all models for a make",
+        "Get safety recalls by make/model/year",
+        "Get NCAP safety ratings",
+        "Decode a VIN number"
+      ],
+      "prefill": "searchByMakeYear",
+      "title": "Mode",
+      "type": "string"
+    },
+    "model": {
+      "default": "Camry",
+      "description": "Vehicle model name (e.g. Camry, F-150). Required for recall/rating modes.",
+      "editor": "textfield",
+      "prefill": "Camry",
+      "title": "Vehicle model",
+      "type": "string"
+    },
+    "modelYear": {
+      "default": 2020,
+      "description": "Vehicle model year (e.g. 2020). Required for most modes.",
+      "maximum": 2030,
+      "minimum": 1900,
+      "prefill": 2020,
+      "title": "Model year",
+      "type": "integer"
+    },
+    "vehicleType": {
+      "default": "car",
+      "description": "Filter results by vehicle body type.",
+      "editor": "select",
+      "enum": [
+        "",
+        "car",
+        "truck",
+        "motorcycle",
+        "bus",
+        "trailer",
+        "multipurpose passenger vehicle (mpv)"
+      ],
+      "enumTitles": [
+        "Any",
+        "Passenger Car",
+        "Truck",
+        "Motorcycle",
+        "Bus",
+        "Trailer",
+        "MPV / SUV"
+      ],
+      "prefill": "car",
+      "title": "Vehicle type filter",
+      "type": "string"
+    },
+    "vin": {
+      "description": "17-character Vehicle Identification Number to decode.",
+      "editor": "textfield",
+      "title": "VIN (mode=decodeVin)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "AutoTrader US Vehicle Catalog Input",
+  "type": "object"
+}

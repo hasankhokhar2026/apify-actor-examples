@@ -1,0 +1,173 @@
+{
+  "description": "Search CarMax used-car inventory by keyword, or browse by manufacturer.",
+  "properties": {
+    "make": {
+      "default": "Toyota",
+      "description": "Browse CarMax inventory for a specific manufacturer.",
+      "editor": "select",
+      "enum": [
+        "Acura",
+        "Alfa Romeo",
+        "Audi",
+        "BMW",
+        "Buick",
+        "Cadillac",
+        "Chevrolet",
+        "Chrysler",
+        "Dodge",
+        "Fiat",
+        "Ford",
+        "Genesis",
+        "GMC",
+        "Honda",
+        "Hyundai",
+        "Infiniti",
+        "Jaguar",
+        "Jeep",
+        "Kia",
+        "Land Rover",
+        "Lexus",
+        "Lincoln",
+        "Maserati",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Nissan",
+        "Porsche",
+        "Ram",
+        "Subaru",
+        "Tesla",
+        "Toyota",
+        "Volkswagen",
+        "Volvo"
+      ],
+      "enumTitles": [
+        "Acura",
+        "Alfa Romeo",
+        "Audi",
+        "BMW",
+        "Buick",
+        "Cadillac",
+        "Chevrolet",
+        "Chrysler",
+        "Dodge",
+        "Fiat",
+        "Ford",
+        "Genesis",
+        "GMC",
+        "Honda",
+        "Hyundai",
+        "Infiniti",
+        "Jaguar",
+        "Jeep",
+        "Kia",
+        "Land Rover",
+        "Lexus",
+        "Lincoln",
+        "Maserati",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Nissan",
+        "Porsche",
+        "Ram",
+        "Subaru",
+        "Tesla",
+        "Toyota",
+        "Volkswagen",
+        "Volvo"
+      ],
+      "prefill": "Toyota",
+      "title": "Manufacturer (mode=byMake)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 24,
+      "description": "Hard cap on emitted records. CarMax renders a single results page per search/make combination (typically up to ~24 vehicles); use ZIP code, model, or price/year/mileage filters to explore additional inventory.",
+      "maximum": 100,
+      "minimum": 1,
+      "prefill": 24,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxMileage": {
+      "description": "Drop vehicles with more miles than this.",
+      "maximum": 500000,
+      "minimum": 0,
+      "title": "Max mileage",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Drop vehicles priced above this amount.",
+      "maximum": 500000,
+      "minimum": 0,
+      "title": "Max price (USD)",
+      "type": "integer"
+    },
+    "maxYear": {
+      "description": "Drop vehicles newer than this model year.",
+      "maximum": 2100,
+      "minimum": 1980,
+      "title": "Max model year",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Drop vehicles priced below this amount.",
+      "maximum": 500000,
+      "minimum": 0,
+      "title": "Min price (USD)",
+      "type": "integer"
+    },
+    "minYear": {
+      "description": "Drop vehicles older than this model year.",
+      "maximum": 2100,
+      "minimum": 1980,
+      "title": "Min model year",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byMake"
+      ],
+      "enumTitles": [
+        "Search by keyword",
+        "Browse by manufacturer"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "model": {
+      "description": "Narrow `byMake` browsing to a specific model (e.g. `Camry`), or filter `search` results whose model contains this text.",
+      "editor": "textfield",
+      "title": "Model (optional)",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "toyota",
+      "description": "Free-text search, e.g. `toyota camry`, `suv`, `honda civic`.",
+      "editor": "textfield",
+      "prefill": "toyota",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    },
+    "zipCode": {
+      "description": "US ZIP code to center results on a specific CarMax store's local inventory (defaults to CarMax's own IP-based location).",
+      "editor": "textfield",
+      "title": "ZIP code (optional)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "CarMax Scraper Input",
+  "type": "object"
+}

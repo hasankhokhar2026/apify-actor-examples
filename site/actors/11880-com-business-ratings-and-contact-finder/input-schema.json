@@ -1,0 +1,226 @@
+{
+  "description": "Search 11880.com (German business directory) listings by category and city, or fetch full business profiles by direct URL.",
+  "properties": {
+    "businessUrls": {
+      "default": [],
+      "description": "Direct 11880.com business profile URLs to fetch, e.g. https://www.11880.com/branchenbuch/<city>/<id>/<slug>.html. Use the 'sourceUrl' field from search results.",
+      "editor": "requestListSources",
+      "items": {
+        "properties": {
+          "url": {
+            "description": "11880.com business profile URL.",
+            "title": "URL",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "prefill": [],
+      "title": "Business profile URLs (mode=detail)",
+      "type": "array"
+    },
+    "category": {
+      "default": "Friseur",
+      "description": "Business category to search for. Pick a common category from the list, or choose 'Custom category' and type your own in the field below (mode=search).",
+      "editor": "select",
+      "enum": [
+        "custom",
+        "Friseur",
+        "Restaurant",
+        "Rechtsanwalt",
+        "Zahnarzt",
+        "Arzt",
+        "Allgemeinarzt",
+        "Handwerker",
+        "Hotel",
+        "Elektriker",
+        "Dachdecker",
+        "Maler",
+        "Steuerberater",
+        "Immobilienmakler",
+        "Gartenbau",
+        "Bestatter",
+        "Physiotherapie",
+        "Tierarzt",
+        "Apotheke",
+        "Optiker",
+        "Fahrschule",
+        "Kfz-Werkstatt",
+        "Gebäudereinigung",
+        "Umzugsunternehmen",
+        "Bäckerei",
+        "Metzgerei",
+        "Kosmetikstudio",
+        "Massage",
+        "Fitnessstudio",
+        "Sanitär",
+        "Heizung",
+        "Schreiner",
+        "Fensterbau",
+        "Kanalreinigung",
+        "Rohrreinigung",
+        "Schädlingsbekämpfung",
+        "Logopädie",
+        "Bauunternehmen",
+        "Notar",
+        "Architekt",
+        "Versicherungsmakler",
+        "Nachhilfe",
+        "Friedhofsgärtner",
+        "Reisebüro",
+        "Autohaus",
+        "Bank",
+        "Apotheker"
+      ],
+      "enumTitles": [
+        "Custom category (type below)",
+        "Friseur (Hairdresser)",
+        "Restaurant",
+        "Rechtsanwalt (Lawyer)",
+        "Zahnarzt (Dentist)",
+        "Arzt (Doctor)",
+        "Allgemeinarzt (General practitioner)",
+        "Handwerker (Craftsman)",
+        "Hotel",
+        "Elektriker (Electrician)",
+        "Dachdecker (Roofer)",
+        "Maler (Painter)",
+        "Steuerberater (Tax advisor)",
+        "Immobilienmakler (Real estate agent)",
+        "Gartenbau (Landscaping)",
+        "Bestatter (Funeral home)",
+        "Physiotherapie (Physiotherapy)",
+        "Tierarzt (Veterinarian)",
+        "Apotheke (Pharmacy)",
+        "Optiker (Optician)",
+        "Fahrschule (Driving school)",
+        "Kfz-Werkstatt (Car repair)",
+        "Gebäudereinigung (Building cleaning)",
+        "Umzugsunternehmen (Moving company)",
+        "Bäckerei (Bakery)",
+        "Metzgerei (Butcher)",
+        "Kosmetikstudio (Beauty salon)",
+        "Massage",
+        "Fitnessstudio (Gym)",
+        "Sanitär (Plumbing)",
+        "Heizung (Heating)",
+        "Schreiner (Carpenter)",
+        "Fensterbau (Windows)",
+        "Kanalreinigung (Sewer cleaning)",
+        "Rohrreinigung (Pipe cleaning)",
+        "Schädlingsbekämpfung (Pest control)",
+        "Logopädie (Speech therapy)",
+        "Bauunternehmen (Construction company)",
+        "Notar (Notary)",
+        "Architekt (Architect)",
+        "Versicherungsmakler (Insurance broker)",
+        "Nachhilfe (Tutoring)",
+        "Friedhofsgärtner (Cemetery gardener)",
+        "Reisebüro (Travel agency)",
+        "Autohaus (Car dealership)",
+        "Bank",
+        "Apotheker (Pharmacist)"
+      ],
+      "prefill": "Friseur",
+      "title": "Category",
+      "type": "string"
+    },
+    "city": {
+      "default": "Berlin",
+      "description": "German city, town, or postal code to search in, e.g. 'Berlin', 'München', 'Köln', 'Hamburg' (mode=search). Umlauts are handled automatically.",
+      "editor": "textfield",
+      "prefill": "Berlin",
+      "title": "City / location",
+      "type": "string"
+    },
+    "customCategory": {
+      "description": "Free-text category not in the curated list above, e.g. 'Fensterreinigung' or 'Yoga-Studio' (mode=search). Takes priority over 'Category' when set.",
+      "editor": "textfield",
+      "title": "Custom category (overrides selection above)",
+      "type": "string"
+    },
+    "excludePremiumListings": {
+      "default": false,
+      "description": "Skip businesses that paid for a premium/sponsored placement (badged 'SILBER', 'GOLD', etc. at the top of search results), returning only organic listings (mode=search).",
+      "prefill": false,
+      "title": "Exclude premium/sponsored listings",
+      "type": "boolean"
+    },
+    "fetchDetails": {
+      "default": false,
+      "description": "For each search result, also visit its business profile page to collect the website URL, fax number, precise coordinates, full weekly opening hours, services, social links, and reviews. Slower (mode=search).",
+      "prefill": false,
+      "title": "Fetch full business profiles",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on the number of business records to return.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "minRating": {
+      "default": "",
+      "description": "Excludes businesses rated below this many stars, e.g. '4' excludes anything under 4.0 (mode=search). Businesses with no rating at all are not excluded by this filter alone -- also enable 'Only businesses with ratings' to exclude those too.",
+      "editor": "select",
+      "enum": [
+        "",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "enumTitles": [
+        "No minimum (all ratings)",
+        "1+ stars",
+        "2+ stars",
+        "3+ stars",
+        "4+ stars",
+        "5 stars only"
+      ],
+      "prefill": "",
+      "title": "Minimum rating",
+      "type": "string"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch: search a category + city, or fetch full business profiles from direct URLs.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "detail"
+      ],
+      "enumTitles": [
+        "Search by category & city",
+        "Fetch business profiles by URL"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "openNowOnly": {
+      "default": false,
+      "description": "Only return businesses that are currently open (mode=search). Businesses whose listing doesn't show a live open/closed status (common for professional-services categories like lawyers or notaries) are not excluded by this filter, since 11880.com doesn't publish a status to check.",
+      "prefill": false,
+      "title": "Open now only",
+      "type": "boolean"
+    },
+    "ratedOnly": {
+      "default": false,
+      "description": "Only return businesses that have at least one customer rating (mode=search). Ignored when 'Minimum rating' below is set.",
+      "prefill": false,
+      "title": "Only businesses with ratings",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "11880.com Scraper Input",
+  "type": "object"
+}

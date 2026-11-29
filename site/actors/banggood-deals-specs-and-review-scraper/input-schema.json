@@ -1,0 +1,209 @@
+{
+  "description": "Search Banggood by keyword, browse a top-level category, or fetch full product detail by URL.",
+  "properties": {
+    "categoryPath": {
+      "default": "Wholesale-Electronics-ca-2001.html",
+      "description": "Banggood department to browse — either one of the 11 top-level departments or a curated popular subcategory within one.",
+      "editor": "select",
+      "enum": [
+        "Wholesale-Electronics-ca-2001.html",
+        "Wholesale-Phones-and-Accessories-ca-1001.html",
+        "Wholesale-Computers-and-Office-ca-5001.html",
+        "Wholesale-Automobiles-and-Motorcycles-ca-4001.html",
+        "Wholesale-Sports-and-Outdoors-ca-6001.html",
+        "Wholesale-Home-Appliance-and-Health-ca-18949.html",
+        "Wholesale-Lights-and-Lighting-ca-14001.html",
+        "Wholesale-Men-and-Womens-Clothing-ca-18941.html",
+        "Wholesale-Toys-Hobbies-and-Robot-c-133.html",
+        "Wholesale-Home,Garden-and-Furniture-ca-12001.html",
+        "Wholesale-Tools,Industrial-and-Scientific-ca-3001.html",
+        "Wholesale-Smart-Watch-ca-2210.html",
+        "Wholesale-Smart-Wristband-ca-1095.html",
+        "Wholesale-Bluetooth-Speakers-ca-1048.html",
+        "Wholesale-Earbud-Headphones-and-Earphones-ca-1049.html",
+        "Wholesale-Power-Banks-and-Stations-ca-1058.html",
+        "Wholesale-Wireless-Chargers-ca-1018.html",
+        "Wholesale-Security-Cameras-ca-2471.html",
+        "Wholesale-RC-Car-ca-7008.html",
+        "Wholesale-RC-Boat-ca-7009.html",
+        "Wholesale-Model-and-Building-Toys-ca-7109.html",
+        "Wholesale-LED-Solar-Lights-ca-14030.html",
+        "Wholesale-Flashlight-ca-14002.html",
+        "Wholesale-Robot-Vacuums-Cleaners-ca-9003.html",
+        "Wholesale-Humidifiers-ca-9023.html",
+        "Wholesale-Massager-Gun-ca-18961.html",
+        "Wholesale-Car-DVR-Camera-ca-4119.html",
+        "Wholesale-Jump-Starter-ca-4044.html",
+        "Wholesale-Code-Readers-and-Scan-Tools-ca-4050.html",
+        "Wholesale-Mechanical-Gaming-Keyboard-ca-5030.html",
+        "Wholesale-Monitor-ca-5016.html",
+        "Wholesale-Projectors-and-Theaters-ca-5084.html",
+        "Wholesale-Fishing-and-Hunting-ca-6023.html",
+        "Wholesale-Telescope-and-Binoculars-ca-6036.html",
+        "Wholesale-Shoes-and-Bags-ca-11001.html",
+        "Wholesale-Dresses-ca-16042.html"
+      ],
+      "enumTitles": [
+        "Electronics",
+        "Phones & Accessories",
+        "Computers & Office",
+        "Automobiles & Motorcycles",
+        "Sports & Outdoors",
+        "Home Appliance & Health",
+        "Lights & Lighting",
+        "Men's & Women's Clothing",
+        "Toys, Hobbies & Robots",
+        "Home, Garden & Furniture",
+        "Tools, Industrial & Scientific",
+        "Subcategory: Smart Watches",
+        "Subcategory: Fitness Trackers & Smart Wristbands",
+        "Subcategory: Bluetooth Speakers",
+        "Subcategory: Earbuds & Headphones",
+        "Subcategory: Power Banks & Power Stations",
+        "Subcategory: Wireless Chargers",
+        "Subcategory: Security Cameras",
+        "Subcategory: RC Cars",
+        "Subcategory: RC Boats",
+        "Subcategory: Model & Building Toys",
+        "Subcategory: LED Solar Lights",
+        "Subcategory: Flashlights",
+        "Subcategory: Robot Vacuum Cleaners",
+        "Subcategory: Humidifiers",
+        "Subcategory: Massage Guns",
+        "Subcategory: Car Dash Cams (DVR)",
+        "Subcategory: Car Jump Starters",
+        "Subcategory: OBD Code Readers & Scan Tools",
+        "Subcategory: Mechanical Gaming Keyboards",
+        "Subcategory: Computer Monitors",
+        "Subcategory: Projectors & Home Theaters",
+        "Subcategory: Fishing & Hunting Gear",
+        "Subcategory: Telescopes & Binoculars",
+        "Subcategory: Shoes & Bags",
+        "Subcategory: Dresses"
+      ],
+      "prefill": "Wholesale-Electronics-ca-2001.html",
+      "title": "Category (mode=byCategory)",
+      "type": "string"
+    },
+    "includeTopReviews": {
+      "default": false,
+      "description": "Fetch a small sample of featured customer reviews (reviewer, country, rating, date, text, helpful count, photos) for each product. Adds one extra page load per product, so it's off by default. No effect outside mode=productDetail.",
+      "prefill": false,
+      "title": "Include top reviews (mode=productDetail only)",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 60,
+      "description": "Hard cap on emitted records. Note on mode=byCategory: Banggood's category browse pages don't expose further pagination (confirmed live -- `?page=N` silently re-renders page 1, and the `-N.html` suffix that works for `/search/` 404s for category URLs), so byCategory returns at most one page (~60 products) regardless of this value. mode=search paginates deeply and can approach this cap on broad/popular queries, though very narrow queries will exhaust their real result set first.",
+      "maximum": 2000,
+      "minimum": 1,
+      "prefill": 60,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Drop products priced (current/final price) above this value.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Max price",
+      "type": "number"
+    },
+    "minDiscountPercent": {
+      "description": "Only emit products discounted by at least this percentage. Discount data is most consistently available in mode=productDetail — search/byCategory listing cards don't always surface a reference (pre-discount) price for every market/region, so this filter can under-match in those modes.",
+      "maximum": 99,
+      "minimum": 0,
+      "title": "Min discount %",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Drop products priced (current/final price) below this value.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Min price",
+      "type": "number"
+    },
+    "minRating": {
+      "description": "Drop products rated below this. Banggood only shows a star rating on product detail pages, not on search/category listing cards, so this filter only has an effect in mode=productDetail (no-op pass-through for search/byCategory).",
+      "maximum": 5,
+      "minimum": 0,
+      "title": "Min rating (0-5, mode=productDetail only)",
+      "type": "number"
+    },
+    "minReviewCount": {
+      "description": "Drop products with fewer reviews than this. Some category-page card layouts don't surface a review count at all — those products are not excluded by this filter (only products with a known, too-low review count are dropped).",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Min review count",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory",
+        "productDetail"
+      ],
+      "enumTitles": [
+        "Search by keyword",
+        "Browse by category",
+        "Product detail by URL"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "onSaleOnly": {
+      "default": false,
+      "description": "Only emit products currently discounted. Most reliable in mode=productDetail — see the note on Min discount %.",
+      "prefill": false,
+      "title": "On sale only",
+      "type": "boolean"
+    },
+    "productUrls": {
+      "default": [],
+      "description": "Full Banggood product page URLs, e.g. `https://www.banggood.com/Baseus-SkyRing-Series-Magnetic-Phone-Case-p-1998466.html`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product URLs (mode=productDetail)",
+      "type": "array"
+    },
+    "searchQuery": {
+      "default": "phone case",
+      "description": "Free-text keyword search, e.g. `phone case`, `rc car`, `led strip light`.",
+      "editor": "textfield",
+      "prefill": "phone case",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "popular",
+      "description": "Result order for mode=search, matching Banggood's own sort dropdown/URL parameter exactly (verified against the live site's own sort links). Banggood's category browse pages (mode=byCategory) have no sort control, so this is ignored outside mode=search. Note on priceAsc/priceDesc: Banggood's own server-side price sort is not strictly monotonic — it blends price with relevance/sponsored placement (a common e-commerce pattern), so expect the general trend to hold rather than a mathematically exact ascending/descending sequence.",
+      "editor": "select",
+      "enum": [
+        "popular",
+        "newest",
+        "mostReviews",
+        "priceAsc",
+        "priceDesc"
+      ],
+      "enumTitles": [
+        "Popular (Banggood's default ranking)",
+        "Newest arrivals",
+        "Most reviews",
+        "Price: low to high",
+        "Price: high to low"
+      ],
+      "prefill": "popular",
+      "title": "Sort by (mode=search only)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Banggood Scraper Input",
+  "type": "object"
+}
