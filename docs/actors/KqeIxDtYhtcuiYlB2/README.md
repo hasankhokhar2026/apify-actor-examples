@@ -4,42 +4,49 @@
 
 # LinkedIn Company Pages with Funding & Affiliates
 
-Give this actor a list of LinkedIn company pages and get back the public "About" page for each one: name, description, website, industry, headcount range, headquarters, company type, founding year, specialties, followers and logo. No cookie is needed for this firmographic record. A valid cookie is only needed for funding details, exact office locations, affiliates and showcase pages.
+Give this actor a list of LinkedIn company pages and get back a complete public company profile for each one: firmographics, exact headcount, every office address, featured employees, similar and affiliated pages, open-job counts and recent posts. No cookie, login or API key is required. A valid cookie is optional and only adds Crunchbase funding data.
 
 ## What this actor does
 
-- Resolves full LinkedIn company URLs, `/about` pages, or bare slugs into one structured record per company
-- Adds Crunchbase-style funding data (total raised, round count, last round) when `includeFundingDetails` is on
-- Can walk out from each input company to also emit its affiliated companies and/or showcase pages as separate records
-- Returns both the exact employee count and LinkedIn's bucketed employee-count range when either is available
+- Resolves full LinkedIn company URLs, showcase URLs, `/about` pages or bare slugs into one structured record per company
+- Reads the guest company page directly: description, website, industry, company size, exact employee count, headquarters, founded year, company type, specialties, followers, logo and cover image
+- Extracts every office location shown in the page's Locations section, including street address, city, region, postal code, country, headquarters flag and map link
+- Captures the featured employee cards (name, profile URL, photo)
+- Returns affiliated pages and similar pages inline, including name, URL, type (company/showcase), industry, location and logo
+- Looks up the company's open-job total on LinkedIn's public jobs search by company ID
+- Collects the ten most recent public updates with content, post URL, posted time, reaction count, comment count and media
+- Optional cookie enrichment adds Crunchbase funding fields without replacing any public field
 - Only includes a field when LinkedIn actually published that data — no null or placeholder values ever appear
 
 ## Output per company
 
-- `companyId`, `name`, `companyUrl`, `slug`, `companyPageUrl` — identifiers and canonical links
-- `websiteUrl`, `industry`, `industries`, `companyType`, `stockTicker` — classification fields
-- `foundedYear`, `headquarters`, `headquartersAddress`, `locations`, `parentCompany` — location and corporate structure
+- `companyId`, `companyIds`, `name`, `companyUrl`, `companyPageUrl`, `slug` — identifiers and canonical links
+- `websiteUrl`, `industry`, `industries`, `companyType`, `companySize`, `stockTicker` — classification fields
+- `foundedYear`, `headquarters`, `headquartersAddress`, `locations`, `locationsCount`, `parentCompany` — corporate structure and full addresses
 - `description`, `tagline`, `specialties` — the company's own "About" copy
-- `employeeCount`, `employeeCountRange`, `followersCount`, `jobsCount` — size and reach signals
+- `employeeCount`, `employeeCountRange`, `followersCount`, `jobsCount`, `openJobsCount`, `openJobsCountText`, `openJobsUrl`, `jobCategories` — size, reach and hiring signals
 - `logoUrl`, `coverImageUrl` — page imagery
-- `phone` — published contact phone number, when listed
-- `verifiedStatus` — whether LinkedIn shows the company as verified
-- `awards`, `acquiredBy` — recognitions and acquisition history, when disclosed
-- `affiliatedCompanies`, `showcasePages` — structured lists of related company/showcase pages referenced on this company's profile
-- `crunchbaseUrl`, `crunchbaseFundingUrl`, `fundingTotalUsd`, `fundingRoundsCount`, `lastFundingRound` — funding details (only when `includeFundingDetails` is enabled and LinkedIn has Crunchbase data for the company)
+- `featuredEmployees` — up to four featured people with name, profile URL and photo
+- `affiliatedPages`, `similarPages` — inline related-page lists with name, URL, type, industry, location and logo
+- `recentPosts` — up to ten public updates with content, post URL, posted time, reactions, comments and media
+- `phone`, `verifiedStatus`, `awards`, `acquiredBy` — additional public or cookie-enriched details when present
+- `affiliatedCompanies`, `showcasePages` — authenticated structured references when a cookie is supplied
+- `crunchbaseUrl`, `crunchbaseFundingUrl`, `fundingTotalUsd`, `fundingRoundsCount`, `lastFundingRound` — funding details (only when `includeFundingDetails` is enabled, a cookie is supplied and LinkedIn has Crunchbase data)
 - `inputUrl` — the URL or slug you originally supplied
 - `relation`, `parentSlug` — present only on affiliate/showcase records, marking the record as `affiliate` or `showcase` and naming the company it came from
+- `source` — `public` or `authenticated`
 - `scrapedAt` — ISO 8601 UTC timestamp of when the record was scraped
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `companyUrls` | array | – | **Required.** LinkedIn company URLs or bare slugs, e.g. `https://www.linkedin.com/company/apple/` or `apple` |
-| `cookie` | string | – | Optional. LinkedIn session cookie (`li_at` or full export); needed only for funding, locations, affiliates and showcases. |
-| `includeAffiliates` | boolean | `false` | Also emit one record per affiliated company referenced by each input company |
+| `companyUrls` | array | – | **Required.** LinkedIn company or showcase URLs, or bare slugs, e.g. `https://www.linkedin.com/company/apple/` or `apple` |
+| `cookie` | string | – | Optional. A LinkedIn session cookie; only needed for Crunchbase funding enrichment. Public data never needs it. |
+| `includeJobCounts` | boolean | `true` | Look up the open-job total on LinkedIn's public jobs search by company ID |
+| `includeAffiliates` | boolean | `false` | Also emit one record per affiliated company page referenced by each input company |
 | `includeShowcases` | boolean | `false` | Also emit one record per showcase page referenced by each input company |
-| `includeFundingDetails` | boolean | `true` | Add Crunchbase-sourced funding fields when LinkedIn has them for the company |
+| `includeFundingDetails` | boolean | `true` | Add Crunchbase-sourced funding fields when a cookie is supplied and LinkedIn has them |
 | `language` | string | `en` | Language used for the request locale |
 | `proxyConfiguration` | object | – | Optional Apify proxy configuration |
 
@@ -49,58 +56,59 @@ Give this actor a list of LinkedIn company pages and get back the public "About"
 {"companyUrls": ["https://www.linkedin.com/company/hubspot/"]}
 ```
 
-### Example: basic company lookup
+### Example: several companies with job counts
 
 ```json
 {
     "companyUrls": ["https://www.linkedin.com/company/microsoft/", "openai"],
-    "cookie": "AQEDATVc5uM..."
+    "includeJobCounts": true
 }
 ```
 
-### Example: company plus its affiliates and showcase pages
+### Example: company plus its affiliated and showcase pages
 
 ```json
 {
     "companyUrls": ["https://www.linkedin.com/company/microsoft/"],
-    "cookie": "AQEDATVc5uM...",
     "includeAffiliates": true,
     "includeShowcases": true
 }
 ```
 
-### Example: skip funding lookups for a faster run
+### Example: optional funding enrichment
 
 ```json
 {
     "companyUrls": ["apple", "google", "amazon"],
     "cookie": "AQEDATVc5uM...",
-    "includeFundingDetails": false
+    "includeFundingDetails": true
 }
 ```
 
 ## Use cases
 
-- **Sales intelligence** — enrich a target-account list with headcount, HQ, industry, and funding stage before outreach
-- **Investor and M&A research** — pull funding totals and last-round details across a portfolio or watchlist of companies
-- **Corporate structure mapping** — use `includeAffiliates` and `includeShowcases` to surface a parent company's full family of LinkedIn pages
-- **Competitive benchmarking** — compare headcount, follower growth, and specialties across a set of competitors
-- **Recruiting and market research** — gather company-level context (industry, size, locations) for a list of employers
+- **Sales intelligence** — enrich a target-account list with exact headcount, HQ, offices, industry and hiring signals before outreach
+- **Investor and M&A research** — pull optional funding details and map a company's affiliated and similar pages
+- **Corporate structure mapping** — use `affiliatedPages`, `includeAffiliates` and `includeShowcases` to surface a parent company's family of LinkedIn pages
+- **Competitive benchmarking** — compare headcount, follower growth, locations and specialties across a set of competitors
+- **Recruiting and market research** — gather company-level context (industry, size, offices, open jobs) for a list of employers
 
 ## FAQ
 
-**Do I need a LinkedIn cookie?** Not for name, description, website, industry, size, headquarters, type, founded year, specialties, followers and logo. Funding, exact office locations, affiliates and showcases require a signed-in session.
+**Do I need a LinkedIn cookie?** No. Every public field — firmographics, exact headcount, full office addresses, featured employees, similar/affiliated pages, open-job counts and recent posts — is read without a cookie. A cookie is optional and only adds Crunchbase funding data.
 
-**Does this work for private as well as public companies?** Yes — any company with a LinkedIn page returns the same data a logged-in user would see when visiting that page.
+**Why do some companies have no funding fields?** Funding fields only appear when `includeFundingDetails` is on, a cookie is supplied and LinkedIn has linked Crunchbase funding data to that company; many companies, especially non-startups, have none to show.
 
-**Why do some companies have no funding fields?** Funding fields only appear when `includeFundingDetails` is on and LinkedIn has linked Crunchbase funding data to that company; many companies, especially non-startups, have none to show.
+**What's the difference between `employeeCount` and `employeeCountRange`?** `employeeCount` is LinkedIn's exact reported staff figure; `employeeCountRange` is the bucketed range (e.g. `10001+`) LinkedIn uses in search filters.
 
-**What's the difference between `employeeCount` and `employeeCountRange`?** `employeeCount` is LinkedIn's exact reported staff figure; `employeeCountRange` is the bucketed range (e.g. `10001-50000`) LinkedIn uses in search filters. Some companies only expose the range.
+**What does `openJobsCountText` mean?** LinkedIn caps the public jobs-search total. When the site shows `3,000+`, `openJobsCount` is `3000` and `openJobsCountIsLowerBound` is `true`. When the jobs-search page is unavailable, the actor falls back to the first guest results page and marks the count as a lower bound rather than inventing a number.
 
-**What do `affiliatedCompanies` and `showcasePages` return when the toggles are off?** With `includeAffiliates`/`includeShowcases` off, the company's own record still lists its affiliated companies and showcase pages as structured data — turning the toggles on additionally fetches a full separate record for each of those pages.
+**What are affiliated pages and similar pages?** Affiliated pages are subsidiaries and related company/showcase pages LinkedIn lists on the company profile. Similar pages are peer companies LinkedIn recommends. Both are returned inline; turning `includeAffiliates`/`includeShowcases` on additionally emits separate records for the affiliated pages.
 
-**Why might a field like `phone` or `stockTicker` be missing?** Those fields only exist for companies that have published that information on their LinkedIn page; most companies don't list a phone number or a ticker, so the field is simply omitted.
+**What is `jobCategories`?** The related job searches LinkedIn lists in the page's Browse jobs box (title, open-job count and URL). Those counts are LinkedIn site-wide search totals, while `openJobsCount` is the company-specific total from the public jobs search by company ID. Both are clearly separate.
 
-**How long does my cookie stay valid?** A LinkedIn `li_at` session cookie typically lasts several weeks to months; once it expires, log back into LinkedIn and copy the new value.
+**Does the actor return recent posts?** Yes — up to ten public updates with content, posted time, reactions, comments and media. For full post history use a dedicated posts actor.
 
-**Is this affiliated with LinkedIn?** No. This is an independent actor that reads data through an authenticated LinkedIn session you provide; it is not endorsed by or affiliated with LinkedIn Corporation.
+**Why might a field like `phone` or `stockTicker` be missing?** Those fields only exist for companies that publish them on LinkedIn, and some are only exposed to a signed-in session; the field is simply omitted when unavailable.
+
+**Is this affiliated with LinkedIn?** No. This is an independent actor that reads publicly available LinkedIn company pages; it is not endorsed by or affiliated with LinkedIn Corporation.

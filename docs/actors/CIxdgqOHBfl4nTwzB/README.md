@@ -10,8 +10,9 @@ Scrape **LinkedIn profile posts, company posts, and individual public post URLs*
 
 - **Three modes:** `postUrls` for specific public posts, `profiles` for a profile's recent posts, and `companies` for a company's recent posts.
 - **Cookieless by design:** reads public LinkedIn pages only, so there is no session cookie to export, expire, or leak.
-- **Exact post data:** full text, author identity, ISO publish date, reaction total, comment total, media URLs, and the comments visible on the public page.
+- **Exact post data:** full text, author identity, ISO publish date, reaction total, comment total, total engagement, media URLs, and the comments visible on the public page.
 - **Correct reshare semantics:** `postType` separates `original`, `quote`, and `repost`; `repostOf` names the original author and text when LinkedIn exposes them.
+- **New-post monitoring:** `monitorMode` keeps a named watchlist's seen history across runs. The first run stores a baseline and flags its rows with `isFirstRun: true`; later runs emit only posts that watchlist has not returned before.
 - **Filters:** media type, post type, relative date window, minimum reactions, minimum comments, and a global record cap. Empty fields are omitted.
 
 ## Output per post
@@ -26,6 +27,7 @@ Scrape **LinkedIn profile posts, company posts, and individual public post URLs*
 - `comments` — up to 10 visible comments, each with `authorName`, `text`, `postedAt`, and `reactionsCount`
 - `commentsCount` — total comment count on the post
 - `reactionsCount` — total reaction count (likes plus other reactions)
+- `engagementTotal` — reactions plus comments, the same aggregate engagement figure monitor users compare
 - `postType` — `original`, `quote`, or `repost`
 - `isRepost`, `isQuotePost` — flags for reshared and quote posts
 - `repostOf` — original `authorName`, `authorProfileUrl`, `authorType`, `content`, and `postUrl` when available
@@ -36,6 +38,10 @@ Scrape **LinkedIn profile posts, company posts, and individual public post URLs*
 - `partial` — present and `true` when only the discovery stub could be read (for example, the post page was blocked)
 - `recordType` — `post` for post records, `error` for diagnostic rows
 - `scrapedAt` — ISO 8601 run timestamp
+- `isFirstRun` — present in monitor mode; `true` only on a watchlist's baseline run
+- `watchlistKey` — present in monitor mode; the named watchlist that produced the row
+
+In monitor mode the named key-value store also gets an `OUTPUT` record with `stateKey`, `targetsMonitored`, `newPosts`, `isFirstRun`, `isEmpty`, and `checkedAt`, so a scheduled run can be checked without opening the dataset.
 
 Legacy compatibility fields remain part of the output contract but are omitted when the public page does not expose them: `authorHeadline`, `articleUrl`, `linkPreview`, `documentUrl`, `pollOptions`, `mentionedPeople`, `mentionedCompanies`, `reactionBreakdown`, `repostsCount`, and `viewsCount`. See **Limitations**.
 
@@ -50,6 +56,8 @@ Diagnostic rows have `recordType: "error"`, `targetType`, `inputUrl`, `status` (
 | `profileUrls` | array | – | Profile URLs or public identifiers, e.g. `https://www.linkedin.com/in/williamhgates/` or `williamhgates` (mode=`profiles`) |
 | `companyUrls` | array | – | Company URLs or slugs, e.g. `https://www.linkedin.com/company/google/` or `google` (mode=`companies`) |
 | `maxPostsPerProfile` | integer | `50` | Maximum posts kept per profile or company (1–500); public pages expose about 6–8 profile posts and 2–10 company posts |
+| `monitorMode` | boolean | `false` | Track a named watchlist across runs; first run is the baseline, later runs emit only new posts |
+| `watchlistKey` | string | `default` | Name of the stored seen history; use one key per watchlist so separate lists never overwrite each other |
 | `mediaType` | array | – | Keep only `text`, `image`, `video`, `article`, or `repost`; empty keeps all |
 | `postTypes` | array | `["text","image","video","article","document","repost"]` | Legacy type filter; left at its default it changes nothing, otherwise it is merged with `mediaType` |
 | `datePosted` | string | Any time | `""` (any time), `r86400` (24 hours), `r604800` (week), or `r2592000` (month) |
@@ -111,6 +119,23 @@ Diagnostic rows have `recordType: "error"`, `targetType`, `inputUrl`, `status` (
 }
 ```
 
+### Example: monitor a watchlist daily for new posts
+
+```json
+{
+  "mode": "profiles",
+  "profileUrls": [
+    "https://www.linkedin.com/in/satyanadella/",
+    "https://www.linkedin.com/in/adam-grant/"
+  ],
+  "maxPostsPerProfile": 10,
+  "monitorMode": true,
+  "watchlistKey": "executive-watchlist"
+}
+```
+
+The first run returns the currently visible posts with `isFirstRun: true` and stores their hashes under the `executive-watchlist` key. Schedule the same input daily; every later run returns only posts that watchlist has not seen before.
+
 ## Use cases
 
 - **Content research** — collect full posts and visible comments from experts, creators, and companies you track.
@@ -129,6 +154,7 @@ Diagnostic rows have `recordType: "error"`, `targetType`, `inputUrl`, `status` (
 - **These fields are not public:** shares/reposts counts, views/impressions, per-reaction-type breakdown, reactor or liker identities, and author headlines. They are omitted rather than estimated.
 - **Some media labels are not public:** document, carousel, poll, and event posts are not distinguishable on the public post page, so they are reported as `text`, `image`, `video`, or `article` based on what the page exposes.
 - **Date filters apply to what was discovered.** In profile and company modes, only the latest page of posts is filtered; the filter does not make older posts appear.
+- **Monitor history is bounded.** Each watchlist keeps up to 50,000 post hashes, and the actor keeps the 50 most recently used watchlist state sets. A very long gap or many watchlist keys can re-surface an old post.
 - **A failed hydration can produce a `partial` record.** When a profile or company page lists a post but its public post page is blocked, the record keeps the listing text, date, author, and reaction count and is marked `partial: true`.
 
 ## FAQ
@@ -158,7 +184,13 @@ The post, profile, or company was private, deleted, rate-limited, or returned a 
 Yes, if it is public. Put its URL, feed-update URL, activity URN, or numeric ID in `postUrls`.
 
 **Can I run this on a schedule?**
-Yes. A daily run with one public post URL is enough to return data and keep a dataset fresh.
+Yes. A daily run with one public post URL is enough to return data and keep a dataset fresh. For new-post alerts, turn on `monitorMode`, give the watchlist a `watchlistKey`, and schedule it; the first run is the baseline and later runs return only new posts.
+
+**What is `isFirstRun`?**
+It marks the baseline rows of a monitor watchlist. The first run stores the currently visible posts and flags them; after that, a row only appears when its post was not seen by an earlier run with the same watchlist key and filters.
+
+**Can two watchlists share storage without mixing posts?**
+Yes. `watchlistKey` namespaces the seen history. Two keys keep independent seen sets, and the actor retains the 50 most recently used watchlist state sets.
 
 **Is this affiliated with LinkedIn?**
 No. This is an independent, third-party actor; it is not operated by or affiliated with LinkedIn.

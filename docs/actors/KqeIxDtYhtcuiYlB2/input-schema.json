@@ -10,10 +10,10 @@
       "type": "array"
     },
     "cookie": {
-      "description": "Optional LinkedIn session cookie. The public company page is read without a cookie. Supply a valid session only when you need funding details, exact office locations, affiliates or showcase pages.",
+      "description": "Optional LinkedIn session cookie. Not needed for any public company data. Supply a valid session only when you also want Crunchbase funding details or additional authenticated fields.",
       "editor": "textarea",
       "isSecret": true,
-      "title": "LinkedIn Cookie",
+      "title": "LinkedIn Cookie (optional)",
       "type": "string"
     },
     "includeAffiliates": {
@@ -28,6 +28,13 @@
       "description": "Extract Crunchbase funding info (total raised, last round, lead investors) from the LinkedIn page when available. Adds small fetch time.",
       "editor": "checkbox",
       "title": "Include funding details",
+      "type": "boolean"
+    },
+    "includeJobCounts": {
+      "default": true,
+      "description": "Look up the company's open-job total on LinkedIn's public jobs search by company ID. Adds one request per company.",
+      "editor": "checkbox",
+      "title": "Include open job counts",
       "type": "boolean"
     },
     "includeShowcases": {

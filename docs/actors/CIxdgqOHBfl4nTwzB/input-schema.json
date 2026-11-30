@@ -44,7 +44,7 @@
     },
     "maxPostsPerProfile": {
       "default": 50,
-      "description": "Maximum posts to keep per profile or company. Public profile pages expose about 6-8 recent posts and company home pages 2-10, so larger values do not unlock more history.",
+      "description": "Maximum posts to keep per profile or company. Public profile pages expose about 6-8 recent posts and company home pages 2-10, so larger values do not unlock more history. In monitor mode this also bounds how many recent posts each target is checked against per run.",
       "editor": "number",
       "maximum": 500,
       "minimum": 1,
@@ -118,6 +118,14 @@
       "title": "Mode",
       "type": "string"
     },
+    "monitorMode": {
+      "default": false,
+      "description": "Track a named watchlist across runs. The first run stores a baseline and flags the posts it returns with isFirstRun=true; later runs emit only posts that were not seen before. Leave off for a normal one-off scrape.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Monitor Mode (new posts only)",
+      "type": "boolean"
+    },
     "postTypes": {
       "default": [
         "text",
@@ -171,6 +179,14 @@
       "editor": "proxy",
       "title": "Proxy Configuration",
       "type": "object"
+    },
+    "watchlistKey": {
+      "default": "default",
+      "description": "Names the stored seen history so separate watchlists never overwrite each other. Use the same key on every scheduled run of one watchlist.",
+      "editor": "textfield",
+      "prefill": "default",
+      "title": "Watchlist Key",
+      "type": "string"
     }
   },
   "schemaVersion": 1,
