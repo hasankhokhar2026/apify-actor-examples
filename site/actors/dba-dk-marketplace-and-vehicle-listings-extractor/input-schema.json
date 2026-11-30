@@ -1,0 +1,662 @@
+{
+  "description": "Search DBA.dk by keyword, browse a category, search cars, browse a dealer's shop, or fetch full details for specific listings.",
+  "properties": {
+    "bodyType": {
+      "default": "",
+      "description": "Filter cars by body style.",
+      "editor": "select",
+      "enum": [
+        "",
+        "1",
+        "2",
+        "3",
+        "4",
+        "9",
+        "5",
+        "6",
+        "7",
+        "8",
+        "1637",
+        "10",
+        "11"
+      ],
+      "enumTitles": [
+        "Any body type",
+        "Hatchback 3-door",
+        "Hatchback 5-door",
+        "Sedan",
+        "Estate",
+        "SUV",
+        "MPV",
+        "Coupé",
+        "Cabriolet",
+        "Pickup",
+        "CUV",
+        "Van",
+        "Other"
+      ],
+      "prefill": "",
+      "title": "Body type (mode=carSearch)",
+      "type": "string"
+    },
+    "boundingBox": {
+      "default": "",
+      "description": "Restrict results to a rectangular map area, as `minLon,minLat,maxLon,maxLat` (e.g. `12.4,55.6,12.7,55.8` covers central Copenhagen). Get coordinates from Google Maps or a bounding-box tool. Works for `search`/`browseCategory`/`carSearch`. Can be used alone (no `searchQuery`/`category` needed) or combined with any other filter.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Map bounding box (mode=search/browseCategory)",
+      "type": "string"
+    },
+    "brandQuery": {
+      "default": "",
+      "description": "Only keep listings whose extracted `brand` contains this text (case-insensitive), e.g. `Giant`, `Ikea`, `Apple`.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Brand contains",
+      "type": "string"
+    },
+    "carCondition": {
+      "default": "",
+      "description": "Only include cars with a documented service history.",
+      "editor": "select",
+      "enum": [
+        "",
+        "1"
+      ],
+      "enumTitles": [
+        "Any",
+        "Documented service history"
+      ],
+      "prefill": "",
+      "title": "Service history (mode=carSearch)",
+      "type": "string"
+    },
+    "carDealerSegment": {
+      "default": "",
+      "description": "Filter cars by private seller or professional dealer. Uses a different value mapping than the general `Seller type` filter, so it's a separate option.",
+      "editor": "select",
+      "enum": [
+        "",
+        "2",
+        "3"
+      ],
+      "enumTitles": [
+        "Any seller",
+        "Dealer",
+        "Private"
+      ],
+      "prefill": "",
+      "title": "Seller type (mode=carSearch)",
+      "type": "string"
+    },
+    "carEquipment": {
+      "default": "",
+      "description": "Only include cars with this equipment feature.",
+      "editor": "select",
+      "enum": [
+        "",
+        "9",
+        "23",
+        "1588",
+        "67",
+        "70",
+        "73",
+        "11",
+        "12",
+        "35",
+        "49",
+        "1"
+      ],
+      "enumTitles": [
+        "Any equipment",
+        "Air conditioning",
+        "Tow bar",
+        "Apple CarPlay",
+        "Reversing camera",
+        "Bluetooth",
+        "Auxiliary cabin heater",
+        "Cruise control",
+        "Leather/part-leather interior",
+        "Engine block heater",
+        "Rear parking sensors",
+        "Sunroof / glass roof"
+      ],
+      "prefill": "",
+      "title": "Equipment (mode=carSearch)",
+      "type": "string"
+    },
+    "carVariant": {
+      "default": "",
+      "description": "DBA.dk car-marketplace make/model code (e.g. `0.813` for all Toyota, `1.8093.2476` for Abarth 500-series). Find codes by browsing `dba.dk/mobility/search/car` and copying the `variant` value from the URL after picking a make/model. Optional filter for `carSearch`; combine with `searchQuery` for best results.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Car make/model code (mode=carSearch)",
+      "type": "string"
+    },
+    "category": {
+      "default": "",
+      "description": "Top-level marketplace category (mode=browseCategory, required; optional filter for mode=search).",
+      "editor": "select",
+      "enum": [
+        "",
+        "0.90",
+        "0.77",
+        "0.93",
+        "0.91",
+        "0.68",
+        "0.67",
+        "0.76",
+        "0.71",
+        "0.78",
+        "0.69",
+        "0.86"
+      ],
+      "enumTitles": [
+        "All categories",
+        "Car, boat & motorcycle equipment",
+        "Animals & equipment",
+        "Electronics & appliances",
+        "Business",
+        "Parents & children",
+        "Garden & renovation",
+        "Art & antiques",
+        "Fashion & beauty",
+        "Furniture & interior",
+        "Sport & outdoor",
+        "Entertainment & hobby"
+      ],
+      "prefill": "",
+      "title": "Category",
+      "type": "string"
+    },
+    "condition": {
+      "default": "",
+      "description": "Item condition filter.",
+      "editor": "select",
+      "enum": [
+        "",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "enumTitles": [
+        "Any condition",
+        "Brand new - sealed/with tag",
+        "Like new - no visible wear",
+        "Used - but in good condition",
+        "Used - with visible wear",
+        "Needs repair"
+      ],
+      "prefill": "",
+      "title": "Condition",
+      "type": "string"
+    },
+    "dealerSegment": {
+      "default": "",
+      "description": "Filter by private seller or professional dealer.",
+      "editor": "select",
+      "enum": [
+        "",
+        "1",
+        "3"
+      ],
+      "enumTitles": [
+        "Any seller",
+        "Private",
+        "Dealer"
+      ],
+      "prefill": "",
+      "title": "Seller type",
+      "type": "string"
+    },
+    "engineEffectMax": {
+      "description": "Drop cars with more engine power than this, in hp.",
+      "maximum": 2000,
+      "minimum": 0,
+      "title": "Max horsepower (mode=carSearch)",
+      "type": "integer"
+    },
+    "engineEffectMin": {
+      "description": "Drop cars with less engine power than this, in hp.",
+      "maximum": 2000,
+      "minimum": 0,
+      "title": "Min horsepower (mode=carSearch)",
+      "type": "integer"
+    },
+    "exteriorColour": {
+      "default": "",
+      "description": "Filter cars by exterior colour.",
+      "editor": "select",
+      "enum": [
+        "",
+        "1",
+        "2",
+        "3",
+        "4",
+        "6",
+        "5",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16"
+      ],
+      "enumTitles": [
+        "Any colour",
+        "Beige",
+        "Blue",
+        "Bronze",
+        "Brown",
+        "Grey",
+        "Green",
+        "Yellow",
+        "Gold",
+        "White",
+        "Purple",
+        "Orange",
+        "Pink",
+        "Red",
+        "Black",
+        "Silver",
+        "Turquoise"
+      ],
+      "prefill": "",
+      "title": "Exterior colour (mode=carSearch)",
+      "type": "string"
+    },
+    "fuelType": {
+      "default": "",
+      "description": "Filter cars by fuel type.",
+      "editor": "select",
+      "enum": [
+        "",
+        "1",
+        "2",
+        "4",
+        "3",
+        "5",
+        "6",
+        "8",
+        "1352"
+      ],
+      "enumTitles": [
+        "Any fuel",
+        "Petrol",
+        "Diesel",
+        "Electric",
+        "Gas (CNG)",
+        "Gas petrol",
+        "Hybrid petrol",
+        "Hybrid diesel",
+        "Plug-in petrol"
+      ],
+      "prefill": "",
+      "title": "Fuel type (mode=carSearch)",
+      "type": "string"
+    },
+    "itemIds": {
+      "default": [],
+      "description": "DBA.dk listing IDs (e.g. `20578076`) or full listing URLs.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Item IDs or URLs (mode=itemDetail)",
+      "type": "array"
+    },
+    "location": {
+      "default": "",
+      "description": "Limit results to a Danish region. Applies to `search`, `browseCategory` and `carSearch`.",
+      "editor": "select",
+      "enum": [
+        "",
+        "0.200001",
+        "0.200002",
+        "0.200003",
+        "0.200004",
+        "0.200005",
+        "0.200006",
+        "0.200007",
+        "0.200008",
+        "0.200009",
+        "0.200010",
+        "0.200011",
+        "0.200012"
+      ],
+      "enumTitles": [
+        "All regions",
+        "Copenhagen & surroundings",
+        "North Zealand",
+        "West Zealand",
+        "South Zealand & Lolland-Falster",
+        "North Jutland",
+        "East Jutland",
+        "Central & West Jutland",
+        "South & Sønderjylland",
+        "Funen",
+        "Bornholm",
+        "Faroe Islands",
+        "Greenland"
+      ],
+      "prefill": "",
+      "title": "Region",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mileageMax": {
+      "description": "Drop cars with more kilometres on the odometer than this.",
+      "maximum": 2000000,
+      "minimum": 0,
+      "title": "Max mileage, km (mode=carSearch)",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "browseCategory",
+        "itemDetail",
+        "sellerListings",
+        "carSearch"
+      ],
+      "enumTitles": [
+        "Search by keyword",
+        "Browse a category (no keyword)",
+        "Fetch listing details by ID/URL",
+        "Browse a dealer's shop (all listings)",
+        "Search cars (dba.dk/mobility)"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "priceMax": {
+      "description": "Drop listings/cars priced above this amount (Danish kroner). Applies to all search modes.",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Max price (DKK)",
+      "type": "integer"
+    },
+    "priceMin": {
+      "description": "Drop listings/cars priced below this amount (Danish kroner). Applies to all search modes.",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Min price (DKK)",
+      "type": "integer"
+    },
+    "productCategory": {
+      "default": "",
+      "description": "Most specific DBA.dk product-category code (e.g. `2.90.82.4` for roof racks & boxes). Find codes by browsing dba.dk and copying the `product_category` value from the URL. Optional filter for `search`/`browseCategory`.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Product-category code",
+      "type": "string"
+    },
+    "publishedToday": {
+      "default": false,
+      "description": "Only include listings/cars that were published today. Applies to `search`, `browseCategory` and `carSearch`.",
+      "prefill": false,
+      "title": "New today only",
+      "type": "boolean"
+    },
+    "registrationClass": {
+      "default": "",
+      "description": "Filter cars by vehicle registration class.",
+      "editor": "select",
+      "enum": [
+        "",
+        "1",
+        "8",
+        "2"
+      ],
+      "enumTitles": [
+        "Any class",
+        "Passenger car",
+        "Van (excl. VAT)",
+        "Van (incl. VAT)"
+      ],
+      "prefill": "",
+      "title": "Registration class (mode=carSearch)",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "cykel",
+      "description": "Free-text keyword search. For `mode=search`, e.g. `cykel`, `sofa`, `iphone`. For `mode=carSearch`, matches car make/model/free text, e.g. `Golf`, `Tesla`.",
+      "editor": "textfield",
+      "prefill": "cykel",
+      "title": "Search query",
+      "type": "string"
+    },
+    "shippingType": {
+      "default": "",
+      "description": "Filter by delivery option.",
+      "editor": "select",
+      "enum": [
+        "",
+        "0",
+        "1"
+      ],
+      "enumTitles": [
+        "Any shipping",
+        "DBA shipping & payment handling (\"Fiks færdig\")",
+        "Free shipping only"
+      ],
+      "prefill": "",
+      "title": "Shipping",
+      "type": "string"
+    },
+    "shopSlug": {
+      "default": "",
+      "description": "A DBA.dk dealer shop slug (e.g. `bike4sport`) or full shop URL (e.g. `https://www.dba.dk/shop/bike4sport`). Find it by opening a dealer listing and clicking through to their shop page.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Shop slug or URL (mode=sellerListings)",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "RELEVANCE",
+      "description": "Result ordering. Applies to `search`, `browseCategory` and `carSearch`.",
+      "editor": "select",
+      "enum": [
+        "RELEVANCE",
+        "PUBLISHED_DESC",
+        "PUBLISHED_ASC",
+        "PRICE_DESC",
+        "PRICE_ASC"
+      ],
+      "enumTitles": [
+        "Most relevant",
+        "Newest first",
+        "Oldest first",
+        "Price: high to low",
+        "Price: low to high"
+      ],
+      "prefill": "RELEVANCE",
+      "title": "Sort by",
+      "type": "string"
+    },
+    "subCategory": {
+      "default": "",
+      "description": "Narrower DBA.dk sub-category code (e.g. `1.90.82` for car accessories & parts). Find codes by browsing a top-level category on dba.dk and copying the `sub_category` value from the URL. Optional filter for `search`/`browseCategory`; combine with `category` for best results.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Sub-category code",
+      "type": "string"
+    },
+    "subLocation": {
+      "default": "",
+      "description": "Narrower DBA.dk city/town location code (e.g. `1.200010.213700` for Rønne). Find codes by browsing dba.dk with a region selected and copying the `location` value from the URL for a specific city. Optional filter for `search`/`browseCategory`; combine with `location` for best results.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "City/town location code",
+      "type": "string"
+    },
+    "tradeType": {
+      "default": "",
+      "description": "Type of listing.",
+      "editor": "select",
+      "enum": [
+        "",
+        "1",
+        "2",
+        "3"
+      ],
+      "enumTitles": [
+        "Any type",
+        "For sale",
+        "Giving away",
+        "Wanted to buy"
+      ],
+      "prefill": "",
+      "title": "Listing type",
+      "type": "string"
+    },
+    "trailerWeightMax": {
+      "description": "Drop cars with a higher permitted towing/trailer weight than this, in kg.",
+      "maximum": 4000,
+      "minimum": 0,
+      "title": "Max allowed trailer weight, kg (mode=carSearch)",
+      "type": "integer"
+    },
+    "trailerWeightMin": {
+      "description": "Drop cars with a lower permitted towing/trailer weight than this, in kg.",
+      "maximum": 4000,
+      "minimum": 0,
+      "title": "Min allowed trailer weight, kg (mode=carSearch)",
+      "type": "integer"
+    },
+    "transmissionType": {
+      "default": "",
+      "description": "Filter cars by gearbox type.",
+      "editor": "select",
+      "enum": [
+        "",
+        "1",
+        "2"
+      ],
+      "enumTitles": [
+        "Any transmission",
+        "Manual",
+        "Automatic"
+      ],
+      "prefill": "",
+      "title": "Transmission (mode=carSearch)",
+      "type": "string"
+    },
+    "vehicleType": {
+      "default": "car",
+      "description": "Which DBA.dk mobility-marketplace vertical to search. Each has its own filter nuances — `yearMin`/`yearMax`/`mileageMax`/`bodyType`/`wheelDrive`/`registrationClass` are most meaningful for cars/caravans/motorhomes; boats, motorcycles, ATVs and scooters instead expose fields like `motorPowerHp`, `boatClass` or `engineVolumeCc` in the output.",
+      "editor": "select",
+      "enum": [
+        "car",
+        "motorcycle",
+        "boat",
+        "caravan",
+        "motorhome",
+        "atv",
+        "scooter"
+      ],
+      "enumTitles": [
+        "Car",
+        "Motorcycle",
+        "Boat",
+        "Caravan",
+        "Motorhome / camper van",
+        "ATV / quad bike",
+        "Scooter / moped"
+      ],
+      "prefill": "car",
+      "title": "Vehicle type (mode=carSearch)",
+      "type": "string"
+    },
+    "warrantyInsurance": {
+      "default": "",
+      "description": "Only include cars sold with a warranty.",
+      "editor": "select",
+      "enum": [
+        "",
+        "1"
+      ],
+      "enumTitles": [
+        "Any",
+        "Includes warranty"
+      ],
+      "prefill": "",
+      "title": "Warranty (mode=carSearch)",
+      "type": "string"
+    },
+    "wheelDrive": {
+      "default": "",
+      "description": "Filter cars by drivetrain.",
+      "editor": "select",
+      "enum": [
+        "",
+        "3",
+        "1",
+        "2"
+      ],
+      "enumTitles": [
+        "Any drivetrain",
+        "Front-wheel drive",
+        "Rear-wheel drive",
+        "4-wheel drive"
+      ],
+      "prefill": "",
+      "title": "Drivetrain (mode=carSearch)",
+      "type": "string"
+    },
+    "wheelSets": {
+      "default": "",
+      "description": "Filter cars by how many wheel sets (e.g. summer + winter tyres) are included.",
+      "editor": "select",
+      "enum": [
+        "",
+        "1",
+        "2"
+      ],
+      "enumTitles": [
+        "Any",
+        "One wheel set",
+        "Two or more wheel sets"
+      ],
+      "prefill": "",
+      "title": "Wheel sets (mode=carSearch)",
+      "type": "string"
+    },
+    "yearMax": {
+      "description": "Drop cars first registered after this year.",
+      "maximum": 2100,
+      "minimum": 1900,
+      "title": "Max model year (mode=carSearch)",
+      "type": "integer"
+    },
+    "yearMin": {
+      "description": "Drop cars first registered before this year.",
+      "maximum": 2100,
+      "minimum": 1900,
+      "title": "Min model year (mode=carSearch)",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "DBA.dk Scraper Input",
+  "type": "object"
+}

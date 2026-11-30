@@ -1,0 +1,324 @@
+{
+  "description": "Search and fetch case law, dockets, oral arguments, judges, and courts from CourtListener.",
+  "properties": {
+    "apiToken": {
+      "description": "Personal API token from https://www.courtlistener.com/profile/api/. Required for `citationLookup` mode; recommended for high-volume runs (raises rate limits to ~5,000 req/hr). Search modes work fully anonymously.",
+      "editor": "textfield",
+      "isSecret": true,
+      "nullable": true,
+      "sectionCaption": "Authentication (optional)",
+      "sectionDescription": "API token only required for `citationLookup`; everything else works anonymously.",
+      "title": "CourtListener API token (optional)",
+      "type": "string"
+    },
+    "citation": {
+      "description": "Citation text, e.g. `410 U.S. 113`, `347 U.S. 483`. Use as filter on opinion search OR as direct lookup in `citationLookup` mode (latter requires apiToken).",
+      "editor": "textfield",
+      "title": "Citation (filter or lookup)",
+      "type": "string"
+    },
+    "citationText": {
+      "description": "Free-text containing one or more citations to resolve (mode=citationLookup, requires apiToken).",
+      "editor": "textarea",
+      "title": "Citation text to resolve (mode=citationLookup)",
+      "type": "string"
+    },
+    "court": {
+      "default": "any",
+      "description": "Restrict results to a specific court. Use a court ID slug like `scotus`, `ca9`, or `nysd`. Run `mode=listCourts` to see the full directory of 3,000+ courts.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "scotus",
+        "ca1",
+        "ca2",
+        "ca3",
+        "ca4",
+        "ca5",
+        "ca6",
+        "ca7",
+        "ca8",
+        "ca9",
+        "ca10",
+        "ca11",
+        "cadc",
+        "cafc",
+        "nyed",
+        "nynd",
+        "nysd",
+        "nywd",
+        "cacd",
+        "caed",
+        "cand",
+        "casd",
+        "txed",
+        "txnd",
+        "txsd",
+        "txwd",
+        "ilnd",
+        "dcd",
+        "cal",
+        "ny",
+        "tex",
+        "fla",
+        "ill",
+        "pa",
+        "calctapp",
+        "nyappdiv",
+        "texapp",
+        "cit",
+        "cofc",
+        "tax",
+        "uscfc"
+      ],
+      "enumTitles": [
+        "Any court",
+        "Supreme Court of the United States",
+        "1st Circuit (Court of Appeals)",
+        "2nd Circuit",
+        "3rd Circuit",
+        "4th Circuit",
+        "5th Circuit",
+        "6th Circuit",
+        "7th Circuit",
+        "8th Circuit",
+        "9th Circuit",
+        "10th Circuit",
+        "11th Circuit",
+        "DC Circuit",
+        "Federal Circuit",
+        "EDNY (E.D. New York)",
+        "NDNY (N.D. New York)",
+        "SDNY (S.D. New York)",
+        "WDNY (W.D. New York)",
+        "CDCA (C.D. California)",
+        "EDCA (E.D. California)",
+        "NDCA (N.D. California)",
+        "SDCA (S.D. California)",
+        "EDTX (E.D. Texas)",
+        "NDTX (N.D. Texas)",
+        "SDTX (S.D. Texas)",
+        "WDTX (W.D. Texas)",
+        "NDIL (N.D. Illinois)",
+        "DDC (D. District of Columbia)",
+        "California Supreme Court",
+        "New York Court of Appeals",
+        "Texas Supreme Court",
+        "Florida Supreme Court",
+        "Illinois Supreme Court",
+        "Pennsylvania Supreme Court",
+        "California Court of Appeal",
+        "New York Appellate Division",
+        "Texas Court of Appeals",
+        "Court of International Trade",
+        "Court of Federal Claims",
+        "Tax Court",
+        "Court of Federal Claims (alt)"
+      ],
+      "prefill": "any",
+      "sectionCaption": "Filters",
+      "sectionDescription": "Optional filters narrowing the result set.",
+      "title": "Court (filter)",
+      "type": "string"
+    },
+    "courtId": {
+      "description": "CourtListener court ID slug, e.g. `scotus`, `ca9`, `nysd`.",
+      "editor": "textfield",
+      "title": "Court ID (mode=byCourt)",
+      "type": "string"
+    },
+    "docketId": {
+      "description": "Numeric CourtListener docket ID.",
+      "editor": "textfield",
+      "title": "Docket ID (mode=byDocket)",
+      "type": "string"
+    },
+    "docketNumber": {
+      "description": "Filter opinions/dockets by docket number text.",
+      "editor": "textfield",
+      "title": "Docket number filter",
+      "type": "string"
+    },
+    "filedAfter": {
+      "description": "Drop opinions/dockets filed before this date.",
+      "editor": "textfield",
+      "title": "Filed after (YYYY-MM-DD)",
+      "type": "string"
+    },
+    "filedBefore": {
+      "description": "Drop opinions/dockets filed after this date.",
+      "editor": "textfield",
+      "title": "Filed before (YYYY-MM-DD)",
+      "type": "string"
+    },
+    "highlight": {
+      "default": true,
+      "description": "If true, include the matched snippet text in each opinion record.",
+      "prefill": true,
+      "title": "Include search snippet highlights",
+      "type": "boolean"
+    },
+    "judge": {
+      "description": "Restrict by judge name (free-text, e.g. `Sotomayor`, `Roberts`).",
+      "editor": "textfield",
+      "title": "Judge (filter)",
+      "type": "string"
+    },
+    "judgeId": {
+      "description": "Numeric CourtListener person ID.",
+      "editor": "textfield",
+      "title": "Judge / person ID (mode=byJudge)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records.",
+      "maximum": 10000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "minCitationCount": {
+      "description": "Drop opinions cited fewer times than this.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Min citation count (filter)",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "searchOpinions",
+      "description": "What to fetch from CourtListener. `searchOpinions` is the most common case (full-text case law search). Lookup-by-ID modes need a CourtListener API token.",
+      "editor": "select",
+      "enum": [
+        "searchOpinions",
+        "searchDockets",
+        "searchRecapDocuments",
+        "searchOralArguments",
+        "byOpinion",
+        "byDocket",
+        "byJudge",
+        "byCourt",
+        "listCourts",
+        "citationLookup",
+        "byUrl"
+      ],
+      "enumTitles": [
+        "Search opinions (case law)",
+        "Search dockets (RECAP / PACER)",
+        "Search RECAP documents (filings)",
+        "Search oral arguments",
+        "Lookup opinion by ID (mode=byOpinion)",
+        "Lookup docket by ID (mode=byDocket)",
+        "Lookup judge / person by ID (mode=byJudge)",
+        "Lookup court by ID (mode=byCourt)",
+        "List all courts",
+        "Resolve citation text → opinions (requires apiToken)",
+        "Lookup by CourtListener URL"
+      ],
+      "prefill": "searchOpinions",
+      "sectionCaption": "Mode",
+      "sectionDescription": "Pick what to fetch from CourtListener. The remaining inputs adapt to the selected mode.",
+      "title": "Mode",
+      "type": "string"
+    },
+    "neutralCite": {
+      "description": "Filter opinions by neutral cite, e.g. `2015 WL 1234567`.",
+      "editor": "textfield",
+      "title": "Neutral citation",
+      "type": "string"
+    },
+    "opinionId": {
+      "description": "Numeric CourtListener opinion cluster ID. Example: `108713`.",
+      "editor": "textfield",
+      "example": "108713",
+      "sectionCaption": "Lookup IDs / URLs",
+      "sectionDescription": "IDs and URLs used by `by*` and `byUrl` modes.",
+      "title": "Opinion / cluster ID (mode=byOpinion)",
+      "type": "string"
+    },
+    "orderBy": {
+      "default": "score desc",
+      "description": "Result sort order. Defaults to relevance scoring.",
+      "editor": "select",
+      "enum": [
+        "score desc",
+        "dateFiled desc",
+        "dateFiled asc",
+        "dateArgued desc",
+        "dateArgued asc",
+        "citeCount desc",
+        "citeCount asc",
+        "name_reverse asc"
+      ],
+      "enumTitles": [
+        "Relevance (default)",
+        "Filed date (newest first)",
+        "Filed date (oldest first)",
+        "Argued date (newest first)",
+        "Argued date (oldest first)",
+        "Most cited",
+        "Least cited",
+        "Name (alphabetical)"
+      ],
+      "prefill": "score desc",
+      "sectionCaption": "Sort & pagination",
+      "sectionDescription": "How to order results and how many to emit.",
+      "title": "Sort by",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "first amendment",
+      "description": "Free-text full-text query for any of the four `search*` modes. Example: `first amendment`, `qualified immunity`, `Roe v. Wade`.",
+      "editor": "textfield",
+      "example": "first amendment",
+      "prefill": "first amendment",
+      "sectionCaption": "Inputs",
+      "sectionDescription": "Provide a query, IDs, citations, or URLs depending on the chosen mode.",
+      "title": "Search query",
+      "type": "string"
+    },
+    "status": {
+      "default": "any",
+      "description": "Restrict opinions by precedential status.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "Published",
+        "Unpublished",
+        "Errata",
+        "Separate",
+        "In-chambers",
+        "Relating-to",
+        "Unknown"
+      ],
+      "enumTitles": [
+        "Any status",
+        "Published",
+        "Unpublished",
+        "Errata",
+        "Separate opinion",
+        "In-chambers",
+        "Relating-to",
+        "Unknown"
+      ],
+      "prefill": "any",
+      "title": "Precedential status (opinion search)",
+      "type": "string"
+    },
+    "urls": {
+      "default": [],
+      "description": "Direct CourtListener URLs (opinion / docket / person / court).",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "CourtListener URLs (mode=byUrl)",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "CourtListener Scraper Input",
+  "type": "object"
+}

@@ -1,0 +1,77 @@
+{
+  "description": "Search ClassPass studios by city and activity, or fetch full studio profiles by URL.",
+  "properties": {
+    "activity": {
+      "description": "ClassPass activity slug, e.g. `fitness`, `yoga`, `pilates`, `boxing`, `hair-salons`, `massage`, `spas`, `facials`, `coworking-spaces`, `acai-bowls`. Full list varies per city — visit classpass.com/locations/<city> and copy a category link's last URL segment.",
+      "editor": "textfield",
+      "prefill": "fitness",
+      "title": "Activity / category slug (mode=search)",
+      "type": "string"
+    },
+    "includeUpcomingClasses": {
+      "default": true,
+      "description": "Attach the studio's publicly-listed upcoming class schedule (name, start/end time, URL) to each studio record.",
+      "prefill": true,
+      "title": "Include upcoming classes (mode=studioDetails)",
+      "type": "boolean"
+    },
+    "location": {
+      "description": "ClassPass location slug, taken from a classpass.com/search/<location>/<activity> URL, e.g. `new-york-metro`, `los-angeles`, `london`, `chicago-metro`. Browse https://classpass.com/locations to find the exact slug for your city.",
+      "editor": "textfield",
+      "prefill": "new-york-metro",
+      "title": "City / metro slug (mode=search)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records. ClassPass's public search page returns at most 50 studios per city/activity combination.",
+      "maximum": 50,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "studioDetails"
+      ],
+      "enumTitles": [
+        "Search studios by city + activity",
+        "Fetch studio details by URL"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "useApifyProxy": true
+      },
+      "description": "ClassPass sits behind Cloudflare bot-management. Automatic datacenter proxy is engaged (only when needed) since Apify's shared cloud IP ranges are more heavily flagged than typical residential traffic; no paid/residential proxy is required.",
+      "editor": "proxy",
+      "prefill": {
+        "useApifyProxy": true
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "studioUrls": {
+      "default": [],
+      "description": "Full ClassPass studio URLs or bare aliases, e.g. `https://classpass.com/studios/trufusion-summerlin-las-vegas` or `trufusion-summerlin-las-vegas`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Studio URLs (mode=studioDetails)",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "ClassPass Scraper Input",
+  "type": "object"
+}
