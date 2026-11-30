@@ -1,0 +1,145 @@
+{
+  "description": "Search Firmy.cz by keyword, browse by category and region, or fetch business detail pages directly by URL.",
+  "properties": {
+    "category": {
+      "default": "Restauracni-a-pohostinske-sluzby/Restaurace",
+      "description": "A Firmy.cz category path. Type any category path you find while browsing the site (e.g. `Remesla-a-sluzby/Astrologicke-sluzby`), or copy one of the 41 curated examples below into the field.\n\nCurated examples:\n`Remesla-a-sluzby/Remesla/Instalaterstvi-a-topenarstvi/Instalaterstvi` (Instalatérství a topenářství), `Remesla-a-sluzby/Remesla/Servisy-a-opravarstvi` (Servisy a opravárenství), `Remesla-a-sluzby/Stavebni-sluzby` (Stavební služby), `Remesla-a-sluzby/Reality` (Reality), `Remesla-a-sluzby/Pravni-sluzby` (Právní služby), `Remesla-a-sluzby/Sluzby-pece-o-telo` (Péče o tělo), `Remesla-a-sluzby/Pocitacove-a-internetove-sluzby` (Počítačové a internetové služby), `Remesla-a-sluzby/Uklidove-a-cistici-sluzby` (Úklidové a čisticí služby), `Remesla-a-sluzby/Bezpecnostni-sluzby` (Bezpečnostní služby), `Remesla-a-sluzby/Fotograficke-sluzby` (Fotografické služby), `Remesla-a-sluzby/Vyukove-sluzby` (Výukové služby), `Remesla-a-sluzby/Krejcovske-a-strihove-sluzby` (Krejčovské a střihové služby), `Remesla-a-sluzby/Jazykove-sluzby` (Jazykové služby), `Remesla-a-sluzby/Pujcovny` (Půjčovny), `Restauracni-a-pohostinske-sluzby/Restaurace` (Restaurace), `Restauracni-a-pohostinske-sluzby/Hospody-a-hostince` (Hospody a hostince), `Restauracni-a-pohostinske-sluzby/Kavarny` (Kavárny), `Restauracni-a-pohostinske-sluzby/Rychla-obcerstveni` (Rychlé občerstvení), `Restauracni-a-pohostinske-sluzby/Cukrarny` (Cukrárny), `Restauracni-a-pohostinske-sluzby/Bary` (Bary), `Restauracni-a-pohostinske-sluzby/Vinarny` (Vinárny), `Restauracni-a-pohostinske-sluzby/Hotelove-restaurace` (Hotelové restaurace), `Auto-moto/Auto-moto-sluzby` (Auto-moto služby), `Auto-moto/Auto-moto-prodejci` (Auto-moto prodejci), `Banky-a-financni-sluzby/Ucetni-sluzby` (Účetní služby), `Banky-a-financni-sluzby/Pojistovaci-sluzby` (Pojišťovací služby), `Banky-a-financni-sluzby/Bankovni-a-sporitelni-sluzby` (Bankovní a spořitelní služby), `Cestovni-sluzby/Cestovni-kancelare-a-agentury` (Cestovní kanceláře a agentury), `Cestovni-sluzby/Ubytovaci-sluzby` (Ubytovací služby), `Dum-byt-a-zahrada/Sluzby-pro-dum-byt-a-zahradu` (Služby pro dům, byt a zahradu), `Dum-byt-a-zahrada/Prodejci-vybaveni-domu` (Prodejci vybavení domu), `Obchody-a-obchudky/Prodejci-potravin` (Prodejci potravin), `Obchody-a-obchudky/Prodejci-textilu-odevu-a-obuvi` (Textil, oděvy a obuv), `Obchody-a-obchudky/Prodejci-drogerie` (Drogerie), `Obchody-a-obchudky/Prodejci-nabytku` (Nábytek), `Obchody-a-obchudky/Knihy-a-tiskoviny` (Knihy a tiskoviny), `Obchody-a-obchudky/Prodejci-klenotu-a-hodinek` (Klenoty a hodinky), `Prvni-pomoc-a-zdravotnictvi/Zdravotnicke-sluzby` (Zdravotnické služby), `Prvni-pomoc-a-zdravotnictvi/Prodejci-zdravotnickeho-zbozi-a-leciv` (Zdravotnické zboží a léčiva), `Elektro-mobily-a-pocitace/Prodejci-vypocetni-techniky` (Výpočetní technika), `Vse-pro-firmy/Sluzby-pro-firmy/Administrativni-sluzby` (Administrativní služby pro firmy), `Vse-pro-firmy/Sluzby-pro-firmy/Reklamni-a-marketingove-sluzby` (Reklamní a marketingové služby)",
+      "editor": "textfield",
+      "prefill": "Restauracni-a-pohostinske-sluzby/Restaurace",
+      "title": "Category (mode=byCategory)",
+      "type": "string"
+    },
+    "city": {
+      "description": "Only keep results whose address/city/district contains this text (case- and diacritics-insensitive), e.g. `Praha`, `Brno`, `Plzeň`, `České Budějovice`. Works with any mode.",
+      "editor": "textfield",
+      "title": "City filter",
+      "type": "string"
+    },
+    "district": {
+      "description": "Optional district/city slug within the chosen region, e.g. `praha-1`, `brno-mesto`, `plzen-mesto`. Only applied when `region` is also set.",
+      "editor": "textfield",
+      "title": "District (mode=byCategory, requires region)",
+      "type": "string"
+    },
+    "fetchDetails": {
+      "default": false,
+      "description": "For search/byCategory modes: visit each business's detail page to also collect email, IČO, per-day opening hours, and website. Slower (1 extra request per business).",
+      "prefill": false,
+      "title": "Fetch full detail page per business",
+      "type": "boolean"
+    },
+    "keyword": {
+      "description": "Only keep results whose name, description, or categories contain this text (case- and diacritics-insensitive).",
+      "editor": "textfield",
+      "title": "Keyword filter",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 30,
+      "description": "Hard cap on emitted records.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 30,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "minRating": {
+      "description": "Drop businesses with a review rating below this value.",
+      "maximum": 5,
+      "minimum": 0,
+      "title": "Minimum rating (0-5)",
+      "type": "number"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory",
+        "byUrl"
+      ],
+      "enumTitles": [
+        "Search by keyword",
+        "Browse by category + region",
+        "Fetch business detail pages by URL"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "openNowOnly": {
+      "default": false,
+      "description": "Only emit businesses currently marked as open on firmy.cz.",
+      "prefill": false,
+      "title": "Open now only",
+      "type": "boolean"
+    },
+    "proxyConfiguration": {
+      "description": "Optional proxy settings. Leave empty to use no proxy — firmy.cz is publicly accessible without one. The actor automatically escalates to the free AUTO datacenter proxy group if it hits a 403/429.",
+      "editor": "proxy",
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "region": {
+      "description": "Restrict the category browse to one of the 14 Czech regions (kraje). Leave empty for nationwide.",
+      "editor": "select",
+      "enum": [
+        "praha",
+        "stredocesky",
+        "jihocesky",
+        "plzensky",
+        "karlovarsky",
+        "ustecky",
+        "liberecky",
+        "kralovehradecky",
+        "pardubicky",
+        "vysocina",
+        "jihomoravsky",
+        "olomoucky",
+        "zlinsky",
+        "moravskoslezsky"
+      ],
+      "enumTitles": [
+        "Praha (Hlavní město Praha)",
+        "Středočeský kraj",
+        "Jihočeský kraj",
+        "Plzeňský kraj",
+        "Karlovarský kraj",
+        "Ústecký kraj",
+        "Liberecký kraj",
+        "Královéhradecký kraj",
+        "Pardubický kraj",
+        "Kraj Vysočina",
+        "Jihomoravský kraj",
+        "Olomoucký kraj",
+        "Zlínský kraj",
+        "Moravskoslezský kraj"
+      ],
+      "title": "Region / kraj (mode=byCategory)",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "instalater",
+      "description": "Free-text keyword, e.g. business name, trade, or service (\"instalater\", \"restaurace Praha\", \"kadeřnictví\").",
+      "editor": "textfield",
+      "prefill": "instalater",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    },
+    "urls": {
+      "default": [],
+      "description": "Full firmy.cz detail-page URLs, e.g. `https://www.firmy.cz/detail/12918549-a-k-servis-praha-stare-mesto.html`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Business detail URLs (mode=byUrl)",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Firmy.cz Business Directory Scraper Input",
+  "type": "object"
+}
