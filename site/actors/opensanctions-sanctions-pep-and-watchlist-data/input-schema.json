@@ -1,16 +1,66 @@
 {
-  "description": "List OpenSanctions datasets, or stream the entities (persons, organizations, companies, vessels) of a chosen dataset. Uses the free OpenSanctions bulk data — no API key required.",
+  "description": "Search sanctions, PEP and watchlist entities, stream a bulk dataset, look up full entity profiles with associates, or browse all datasets. Uses OpenSanctions' free bulk data and public pages — no API key, cookies or proxy.",
   "properties": {
+    "collection": {
+      "default": "all",
+      "description": "In `listDatasets`, show only datasets that belong to this OpenSanctions collection.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "default",
+        "peps",
+        "sanctions",
+        "crime",
+        "debarment",
+        "regulatory",
+        "securities",
+        "maritime",
+        "wanted",
+        "us_sanctions",
+        "eu_sanctions",
+        "enforcement",
+        "special_interest",
+        "enrichers"
+      ],
+      "enumTitles": [
+        "Any collection",
+        "OpenSanctions Default",
+        "Politically Exposed Persons",
+        "Consolidated Sanctions",
+        "Crime / warrants",
+        "Debarment",
+        "Regulatory watchlists",
+        "Securities",
+        "Maritime",
+        "Wanted",
+        "United States sanctions",
+        "European Union sanctions",
+        "Enforcement actions",
+        "Special interest",
+        "Enrichment datasets"
+      ],
+      "title": "Collection membership (browse mode)",
+      "type": "string"
+    },
+    "country": {
+      "description": "Filter to entities tied to a country: `ru`, `ir`, `kp`, `us` or names such as `Russia`, `Iran`, `Soviet Union`. Names are normalized to the alpha-2/custom code used by the data. Matches country, nationality, citizenship and jurisdiction properties.",
+      "editor": "textfield",
+      "title": "Country (ISO 3166-1 alpha-2 or name)",
+      "type": "string"
+    },
     "dataset": {
       "default": "us_ofac_sdn",
-      "description": "Which dataset to stream entities from (used in `getDatasetEntities` mode). Pick a well-known sanctions/PEP list or a consolidated collection. Run `listDatasets` to discover all 400+ dataset names.",
+      "description": "Dataset/collection to stream in `getEntities` mode. Pick a well-known sanctions/PEP list or a consolidated collection. Run `listDatasets` to discover all 500+ names.",
       "editor": "select",
       "enum": [
         "us_ofac_sdn",
         "us_ofac_cons",
         "us_bis_denied",
         "us_trade_csl",
+        "us_sam_exclusions",
         "eu_fsf",
+        "eu_journal_sanctions",
+        "gb_fcdo_sanctions",
         "un_sc_sanctions",
         "ch_seco_sanctions",
         "ca_dfatd_sema_sanctions",
@@ -20,13 +70,13 @@
         "interpol_red_notices",
         "ru_acf_bribetakers",
         "everypolitician",
-        "wd_peps",
         "sanctions",
         "us_sanctions",
         "eu_sanctions",
         "peps",
         "crime",
         "debarment",
+        "regulatory",
         "wanted",
         "default"
       ],
@@ -35,7 +85,10 @@
         "US OFAC Consolidated / non-SDN (source)",
         "US BIS Denied Persons List (source)",
         "US Trade Consolidated Screening List (source)",
+        "US SAM Procurement Exclusions (source)",
         "EU Financial Sanctions Files / FSF (source)",
+        "EU Council Official Journal Sanctions (source)",
+        "UK FCDO Sanctions List (source)",
         "UN Security Council Consolidated (source)",
         "Swiss SECO Sanctions (source)",
         "Canada Consolidated Sanctions / SEMA (source)",
@@ -45,29 +98,34 @@
         "INTERPOL Red Notices (source)",
         "ACF List of War Enablers (source)",
         "EveryPolitician Legislators (source)",
-        "Wikidata Politically Exposed Persons (source)",
         "Consolidated Sanctions (collection)",
         "United States Sanctions (collection)",
         "European Union Sanctions (collection)",
         "Politically Exposed Persons / PEPs (collection)",
         "Warrants & Criminal Entities (collection)",
         "Debarred Companies & Individuals (collection)",
+        "Regulatory Watchlists (collection)",
         "Wanted Lists (collection)",
-        "OpenSanctions Default / everything (collection)"
+        "OpenSanctions Default / everything (collection, very large)"
       ],
-      "prefill": "us_ofac_sdn",
-      "title": "Dataset",
+      "title": "Dataset or collection (bulk)",
       "type": "string"
     },
     "datasetName": {
-      "description": "Optional: type any dataset name from the index to override the dropdown above (e.g. \"gb_hmt_sanctions\", \"il_mod_terror\"). Also accepts an OpenSanctions dataset page URL. Leave empty to use the dropdown. Run `listDatasets` to discover valid names.",
+      "description": "Any dataset name or OpenSanctions dataset URL. In `getEntities` it overrides the dropdown. In `searchEntities` it scopes the search to one source dataset or collection (e.g. `us_ofac_sdn` or `peps`). In `getEntity` it enables a bulk fallback lookup when a profile page is unavailable.",
       "editor": "textfield",
-      "title": "Dataset name (advanced override)",
+      "title": "Dataset name or URL (advanced override)",
+      "type": "string"
+    },
+    "datasetQuery": {
+      "description": "In `listDatasets`, keep only datasets whose name, title or summary contains this text.",
+      "editor": "textfield",
+      "title": "Dataset search (browse mode)",
       "type": "string"
     },
     "datasetType": {
       "default": "all",
-      "description": "When listing datasets (`listDatasets` mode), restrict to sources, collections, or external datasets.",
+      "description": "In `listDatasets`, restrict to source datasets, collections, external enrichment datasets, or show all.",
       "editor": "select",
       "enum": [
         "all",
@@ -81,37 +139,87 @@
         "Collections (consolidated groups)",
         "External (enrichment datasets)"
       ],
-      "title": "Dataset type filter",
+      "title": "Dataset type (browse mode)",
       "type": "string"
+    },
+    "entityIds": {
+      "default": [],
+      "description": "One or more OpenSanctions entity IDs (e.g. `Q7747`, `NK-22HtK7WrxZ2sU3rmhz6PuZ`) or entity profile URLs. Returns the full factsheet, identifiers, sanctions and relationships.",
+      "editor": "stringList",
+      "title": "Entity IDs (mode `getEntity`)",
+      "type": "array"
+    },
+    "maxAliases": {
+      "default": 0,
+      "description": "Cap the aliases array to keep records compact. `0` means no cap.",
+      "maximum": 1000,
+      "minimum": 0,
+      "title": "Max aliases per entity",
+      "type": "integer"
     },
     "maxItems": {
       "default": 100,
-      "description": "Maximum number of records to return (entities or datasets).",
+      "description": "Maximum number of records to push (results, entities, profiles or datasets).",
       "maximum": 10000,
       "minimum": 1,
-      "prefill": 100,
-      "title": "Max Items",
+      "prefill": 3,
+      "title": "Max items",
       "type": "integer"
     },
     "mode": {
-      "default": "getDatasetEntities",
-      "description": "What to scrape: stream the entities of one dataset, or list all available datasets.",
+      "default": "searchEntities",
+      "description": "What to do: ranked search, stream a dataset's bulk entities, look up full entity profiles, or browse the dataset catalogue.",
       "editor": "select",
       "enum": [
-        "getDatasetEntities",
-        "listDatasets"
+        "searchEntities",
+        "getEntities",
+        "getEntity",
+        "listDatasets",
+        "getDatasetEntities"
       ],
       "enumTitles": [
-        "Get dataset entities (persons, companies, ...)",
-        "List all datasets"
+        "Search entities by name or keyword",
+        "Stream a dataset / collection (bulk)",
+        "Look up full entity profiles by ID",
+        "Browse datasets and sources",
+        "Legacy: stream a dataset (same as bulk)"
       ],
-      "prefill": "getDatasetEntities",
+      "prefill": "searchEntities",
       "title": "Mode",
       "type": "string"
     },
+    "nameMatchMode": {
+      "default": "substring",
+      "description": "How `nameQuery` is matched. `fuzzy` ignores case, accents and punctuation.",
+      "editor": "select",
+      "enum": [
+        "substring",
+        "fuzzy"
+      ],
+      "enumTitles": [
+        "Substring (case-insensitive)",
+        "Fuzzy (accent/punctuation-insensitive)"
+      ],
+      "title": "Name match mode",
+      "type": "string"
+    },
+    "nameQuery": {
+      "description": "Keep only entities whose name, alias, weak alias or previous name contains this text (used in `getEntities`).",
+      "editor": "textfield",
+      "title": "Name filter (bulk modes)",
+      "type": "string"
+    },
+    "offset": {
+      "default": 0,
+      "description": "Skip this many results before emitting (pagination). Search pages advance 25 at a time; bulk and dataset modes skip matching records.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Offset",
+      "type": "integer"
+    },
     "schema": {
       "default": "Any",
-      "description": "Filter entities by FollowTheMoney type. `Organization` includes companies and public bodies; `Legal entity` includes persons and organizations. Applies to `getDatasetEntities` mode.",
+      "description": "Filter by FollowTheMoney entity type. `Organization` includes companies and public bodies; `LegalEntity` includes persons and organizations; `Asset` includes vessels, airplanes, securities and wallets.",
       "editor": "select",
       "enum": [
         "Any",
@@ -120,7 +228,11 @@
         "Company",
         "LegalEntity",
         "Vessel",
-        "Address"
+        "Airplane",
+        "Address",
+        "Security",
+        "CryptoWallet",
+        "Asset"
       ],
       "enumTitles": [
         "Any type",
@@ -129,15 +241,60 @@
         "Company",
         "Legal entity (persons + organizations)",
         "Vessel",
-        "Address"
+        "Airplane",
+        "Address",
+        "Security (share, bond, fund)",
+        "Cryptocurrency wallet",
+        "Asset (vessels, airplanes, securities, wallets)"
       ],
-      "prefill": "Person",
-      "title": "Entity type (schema)",
+      "title": "Entity type",
       "type": "string"
+    },
+    "searchQuery": {
+      "default": "Vladimir Putin",
+      "description": "Name, company or keyword to search (mode `searchEntities`). Supports OpenSanctions search syntax such as quotes for exact phrases and `~2` for spelling variants.",
+      "editor": "textfield",
+      "prefill": "Vladimir Putin",
+      "title": "Search query",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "entityCount",
+      "description": "Order used by `listDatasets`.",
+      "editor": "select",
+      "enum": [
+        "entityCount",
+        "targetCount",
+        "lastUpdated",
+        "lastExport",
+        "name"
+      ],
+      "enumTitles": [
+        "Most entities first",
+        "Most targets first",
+        "Recently updated first",
+        "Recently exported first",
+        "Name (A–Z)"
+      ],
+      "title": "Sort datasets by",
+      "type": "string"
+    },
+    "sourceDataset": {
+      "description": "When streaming a collection, keep only entities that also appear in this source dataset (e.g. `us_ofac_sdn`). Leave empty for the whole collection.",
+      "editor": "textfield",
+      "title": "Only from source dataset",
+      "type": "string"
+    },
+    "targetOnly": {
+      "default": false,
+      "description": "Keep only entities directly targeted by a watchlist (OpenSanctions `target` flag), excluding related parties.",
+      "prefill": false,
+      "title": "Targets only",
+      "type": "boolean"
     },
     "topic": {
       "default": "any",
-      "description": "Filter entities by OpenSanctions topic. Topics are hierarchical: choosing `crime` also matches `crime.fin`, `crime.fraud`, etc. Applies to `getDatasetEntities` mode.",
+      "description": "Filter by OpenSanctions risk topic. Topics are hierarchical: choosing `crime` also matches `crime.fin`, `crime.fraud`, etc. Use `Any` for no topic filter.",
       "editor": "select",
       "enum": [
         "any",
@@ -147,16 +304,22 @@
         "role.pep",
         "role.rca",
         "role.oligarch",
+        "role.pol",
+        "role.judge",
+        "role.diplo",
         "crime",
         "crime.fin",
         "crime.fraud",
         "crime.terror",
         "crime.war",
         "crime.traffick",
+        "crime.cyber",
         "debarment",
         "export.control",
+        "corp.disqual",
         "poi",
-        "wanted"
+        "wanted",
+        "mil"
       ],
       "enumTitles": [
         "Any topic",
@@ -166,18 +329,24 @@
         "Politically exposed person (PEP)",
         "Relative or close associate (RCA)",
         "Oligarch",
+        "Politician",
+        "Judge",
+        "Diplomat",
         "Crime (any)",
         "Financial crime",
         "Fraud",
         "Terrorism",
         "War crimes",
         "Trafficking",
+        "Cybercrime",
         "Debarment",
         "Export control",
+        "Corporate disqualification",
         "Person of interest",
-        "Wanted"
+        "Wanted",
+        "Military / defence"
       ],
-      "title": "Topic",
+      "title": "Risk topic",
       "type": "string"
     }
   },

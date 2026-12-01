@@ -4,106 +4,162 @@
 
 # Uniqlo US Catalog, Detail & Review Extractor
 
-UNIQLO's US storefront lists thousands of products across men's, women's, kids' and baby lines, each with multiple colors, sizes and promotions. This actor turns keyword search, category browsing or a list of exact product IDs into structured records — with full descriptions, fabric composition and customer reviews available when you look up specific products.
+UNIQLO's US storefront is a moving catalog: hundreds of styles, seasonal campaigns, color and size variants that sell out independently, and a separate review pool for every product. This actor turns that storefront into structured records through UNIQLO's own public JSON commerce API — no login, no cookies, no browser.
 
-## What this actor does
+Use it to watch prices and promotions, map an assortment, pull every color × size variant with online and per-store stock, collect review text and rating breakdowns, or export the US store directory.
 
-- **Three modes:** `search` (keyword), `byCategory` (taxonomy browse), `byProductIds` (exact product lookup with full description/composition/care info)
-- **Filters:** category, color family, gender/age line, price range, minimum rating, on-sale-only, in-stock-only, product flag/badge (New, Coming Soon, Pre-order, ...), sort order
-- **Rich detail mode:** long description, fabric composition, care instructions, design details, country of origin, size chart URL, customer rating breakdown
-- **Real customer reviews (optional, mode=byProductIds):** review title/comment, star rating, fit rating, purchased size/color, reviewer demographics (gender, age range, height/weight range, shoe size, location)
-- **Empty fields are omitted**
+## Modes
 
-## Output per product
+| Mode | What it returns |
+|---|---|
+| `search` | Products matching one or more keywords, with filters and sorting |
+| `byCategory` | Products from any category in UNIQLO's US taxonomy (name, path, URL or numeric path) |
+| `byCollection` | Campaigns and collaborations: new arrivals, sale, limited-time offers, coming soon, multibuy, online only, UNIQLO U, UT, PEACE FOR ALL, UNIQLO : C, JW ANDERSON, F.RISSO, Cecilie Bahnsen, Comptoir des Cotonniers, Roger Federer — or any collection URL |
+| `byProductIds` | Exact products by ID or URL; choose products, a stock matrix, or one row per review |
+| `stores` | The US store directory: address, phone, map coordinates, weekly hours and services |
 
-### Search / category browse records
-- `productId`, `name`, `genderName`
-- `priceValue`, `promoPriceValue`, `discountPercentage`, `onSale`, `currencyCode`, `currencySymbol`
-- `ratingAverage`, `ratingCount`
-- `colorNames[]`, `colorCount`, `sizeNames[]`, `lengthName` (fit-length variant for pants/shorts, e.g. "Short"/"Regular"/"Tall")
-- `colorHexCodes` (map of color name → swatch hex, for solid colors only), `representativeColorHex`
-- `imageUrl`, `colorImageUrls[]`
-- `flagNames[]` (e.g. "Limited-Time Offer"), `flagCodes[]` (UNIQLO's internal badge codes), `promotionText`
-- `inStock` (representative color/size currently purchasable), `storeStockOnly` (only available in physical stores, not online)
-- `sourceUrl`
-- `recordType: "product"`, `scrapedAt`
+## What a record can contain
 
-### Product-detail records (mode=byProductIds) — everything above, plus:
-- `categoryName`, `subcategoryName`, `breadcrumbClass`, `breadcrumbGender`
-- `shortDescription`, `longDescription`, `composition`, `careInstruction`, `washingInformation`, `designDetail`
-- `additionalInformation` (e.g. color-nuance notes), `promoConditionText` (e.g. "Buy 2 for $14.90")
-- `countriesOfOrigin[]`, `tagNames[]`, `sizeChartUrl`, `subImageUrls[]`, `relatedProductIds[]` (other fits/washes of the same style UNIQLO cross-sells on the product page)
-- `ratingFit` (1-5 average fit score), `ratingBreakdown` (star-count histogram: `fiveStar`…`oneStar`)
-- `inStockColorNames[]` (colors with at least one currently purchasable size)
-- `inStockSizeNames[]` (sizes with at least one currently purchasable color)
-- `isBestSeller`
-- `reviews[]` (only when `includeReviews=true`) — each entry: `reviewId`, `rating`, `fitRating`, `title`, `comment`, `reviewerName`, `reviewerGender`, `reviewerLocation`, `reviewerAgeRange`, `reviewerHeightRange`, `reviewerWeightRange`, `reviewerShoeSize`, `purchasedSize`, `purchasedColorName`, `helpfulCount`, `isIncentivized`, `createdAt`; `reviewsFetched` (count)
+**Every product record** carries the style ID, the numeric Product ID shown on the product page, name, gender/age line, price and promo price, currency, discount, tax treatment, color entries with swatch hex values and shade labels (so `67 BLUE` and `68 BLUE` stay separate), sizes, length variant, rating, representative image, chip swatches, promotional badges, online-stock flag, store-only flag and a product URL.
+
+**Full detail** adds the description, design notes, fabric composition, care and washing instructions, country of origin, size-chart link, tag groups, complete color × size variant matrix with per-variant price and stock, in-stock color labels and sizes, rating breakdown, fit score, breadcrumbs, similar and recommended product IDs, style photos and — when you ask for them — the size chart in cm and inch, the review summary, and customer reviews.
+
+**Availability records** put the whole variant matrix in one row: variant count, in-stock count, low-stock count, out-of-stock count, total quantity UNIQLO exposes, and one entry per color × size with status, quantity, transit state, price and returnability. With `includeStoreStock`, every variant also carries per-store availability from UNIQLO's public find-in-store API (`storeStock`: store ID, name, in/low/out-of-stock status, order-and-pick and business status) — all 93 US stores, or just the store named in `store`.
+
+**Review records** are one row per customer review, with the product ID and URL repeated for joining, plus rating, fit, purchased size and color, reviewer demographics, helpful votes and review tags.
+
+**Store records** include the store ID and name, the `g1ImsStoreId6` inventory ID (join key for `variants[].storeStock[].storeId`), full address, city/state/ZIP, phone, latitude/longitude, weekday and weekend hours, pickup note, business status and the services that store supports.
+
+Empty fields are omitted, never emitted as `null`, `""` or `[]`.
 
 ## Input
 
-| Field | Type | Default | Description |
+| Field | Type | Default | Notes |
 |---|---|---|---|
-| `mode` | select | `search` | `search` / `byCategory` / `byProductIds` |
-| `searchQuery` | string | `jeans` | Keyword (mode=search) |
-| `category` | select | – | Product category (required for `byCategory`, optional refinement for `search`) |
-| `productIds` | array | – | Product IDs, e.g. `E482279-000` (mode=byProductIds) |
+| `mode` | select | `search` | See the mode table above |
+| `searchQuery` | string | `jeans` | Keyword for `search` |
+| `searchQueries` | array | – | Several keywords in one run |
+| `category` | select | – | Curated UNIQLO category |
+| `categoryPath` | string | – | Any taxonomy path, name, URL or numeric path |
+| `collection` | select | – | Curated campaign/collaboration |
+| `collectionUrl` | string | – | Any UNIQLO collection URL |
+| `productIds` | array | – | E-codes (`E482279-000`), the numeric Product ID shown on the product page, or product URLs; up to 1,000 |
+| `outputType` | select | `products` | `products`, `availability` or `reviews` |
+| `store` | string | – | Store search term or numeric store ID; limits `includeStoreStock` and drives `inStoreOnly` |
 | `gender` | select | `any` | Women / Men / Kids / Baby / Unisex |
-| `colorGroup` | select | – | Color family (White, Black, Blue, ...) |
-| `sizeName` | select | – | Restrict results to a specific size (XS-3XL, waist inseams, shoe sizes, bra sizes, baby/kids ages) |
-| `sortBy` | select | `relevance` | Relevance / Newest / Price asc / Price desc / Recommended / Popular |
-| `minPrice` / `maxPrice` | int | – | Price range in USD |
-| `minRating` | int | – | Minimum average customer rating (0–5) |
-| `onSaleOnly` | bool | `false` | Only products currently discounted |
-| `inStockOnly` | bool | `false` | Only products currently purchasable online |
-| `flagFilter` | select | – | Only products carrying this UNIQLO badge (New, Coming Soon, Pre-order, Sale, Limited-Time Offer, Multibuy, New color, Select Colors/Sizes Only, Made with recycled materials, UNISEX) |
-| `lengthFilter` | select | – | Only pants/shorts with this fit-length variant (Short / Regular / Tall) |
-| `includeReviews` | bool | `false` | mode=byProductIds only — fetch real customer reviews per product |
-| `maxReviewsPerProduct` | int | `5` | Most-recent reviews to fetch per product (0–25, UNIQLO API cap) |
-| `maxItems` | int | `30` | Hard cap (1–1000) |
+| `colorGroup` | select | – | 12 color families |
+| `sizeName` | select | – | Apparel, waist, shoe, bra, baby and kids sizes |
+| `sortBy` | select | `relevance` | Relevance, newest, price up/down, top rated, popular |
+| `minPrice` / `maxPrice` | integer | – | USD, 0–500 |
+| `minRating` | integer | – | 0–5 |
+| `onSaleOnly` | boolean | `false` | Only discounted products |
+| `inStockOnly` | boolean | `false` | Only products purchasable online |
+| `inStoreOnly` | boolean | `false` | Only products available at the named store |
+| `flagFilter` | select | – | New, New color, Coming Soon, Pre-order, Sale, Limited-Time Offer, Multibuy, Select Colors/Sizes Only, recycled materials, UNISEX, Online only || `lengthFilter` | select | – | Short / Regular / Tall |
+| `includeDetails` | boolean | `false` | Add full detail to listing modes; product-ID mode always fetches details |
+| `includeReviews` | boolean | `false` | Customer reviews |
+| `maxReviewsPerProduct` | integer | `5` | 0–1,000; pages through UNIQLO's 25-per-request review list |
+| `reviewSort` | select | `newest` | Newest or highest rating |
+| `includeReviewSummary` | boolean | `false` | AI summary + review tags |
+| `includeSizeChart` | boolean | `false` | cm and inch measurements |
+| `includeStyleHints` | boolean | `false` | Staff/customer and official styling images |
+| `includeRelatedProducts` | boolean | `false` | Similar and recommended product IDs |
+| `includeStoreStock` | boolean | `false` | Per-store stock per variant (`byProductIds`); all 93 stores, or one with `store` |
+| `maxItems` | integer | `30` | 0 = the whole result; prefill is 1 |
 
-### Example: browse a category
+## Examples
+
+Browse a campaign collection:
 
 ```json
 {
-  "mode": "byCategory",
-  "category": "Jeans",
-  "gender": "WOMEN",
-  "sortBy": "priceLowToHigh",
+  "mode": "byCollection",
+  "collectionUrl": "https://www.uniqlo.com/us/en/feature/limited-offers/women",
   "maxItems": 40
 }
 ```
 
-### Example: lookup exact products
+Pull a category with details and reviews:
+
+```json
+{
+  "mode": "byCategory",
+  "categoryPath": "women/bottoms/jeans",
+  "includeDetails": true,
+  "includeReviews": true,
+  "maxReviewsPerProduct": 20,
+  "maxItems": 25
+}
+```
+
+Check stock for a watchlist:
 
 ```json
 {
   "mode": "byProductIds",
-  "productIds": ["E482279-000", "E465760-000"]
+  "outputType": "availability",
+  "productIds": ["E482279-000", "E465755-000"]
 }
 ```
 
-## Use cases
+Check per-store availability for every size of a product (all 93 US stores):
 
-- **Price monitoring** — track UNIQLO pricing and promotions across categories
-- **Assortment analysis** — see the full color/size range for a given item
-- **Trend research** — compare "newest" vs "popular" sort to spot what's trending
-- **Competitive retail intelligence** — benchmark fast-fashion pricing and ratings
-- **Product feed enrichment** — pull rich descriptions, composition, and care data for cataloging
+```json
+{
+  "mode": "byProductIds",
+  "outputType": "availability",
+  "productIds": ["E460776-000"],
+  "includeStoreStock": true
+}
+```
+
+Limit that check to one store (one request per variant):
+
+```json
+{
+  "mode": "byProductIds",
+  "outputType": "availability",
+  "productIds": ["E460776-000"],
+  "includeStoreStock": true,
+  "store": "UNIQLO 5th Ave"
+}
+```
+
+Find what is available at a store:
+
+```json
+{
+  "mode": "search",
+  "searchQuery": "jacket",
+  "inStoreOnly": true,
+  "store": "UNIQLO 5th Ave",
+  "maxItems": 50
+}
+```
+
+## How it works
+
+The actor calls UNIQLO's public US commerce JSON API directly. Keyword, category, collection and store-availability filters are applied server-side; gender, rating, sale, stock and length checks are also verified client-side before a record is emitted. Pagination stops on the result cap, UNIQLO's own result total, or an empty page. Details and reviews are fetched only when the matching option is on.
+
+The daily test run uses one keyword and one record, so it stays cheap.
+
+## Limitations
+
+- **US only.** Prices are USD and come from the US storefront. Other UNIQLO markets are not covered.
+- **Per-store stock is a status, not a quantity.** UNIQLO's public find-in-store API returns in-stock / low-stock / out-of-stock per store per color × size, not a numeric on-hand count. Turn on `includeStoreStock` in `byProductIds` mode; set `store` to check one store, or leave it empty to page all 93 US stores for every variant (a per-run request cap protects very large watchlists).
+- **Review text quality varies.** Some reviewers leave fields blank; those fields are omitted per review. UNIQLO serves at most 25 reviews per request, so a large `maxReviewsPerProduct` pages through several requests.
+- **The HTML storefront blocks datacenter IPs.** The actor deliberately reads the JSON API instead, which is public and stable.
+- **Promotions change.** A price or badge is a snapshot at run time. Schedule the actor if you need history.
+- **Some campaign badges and collaborations are seasonal.** At verification time the Pre-order categories (`127093` / `127126`) and the Roger Federer collection returned no US products; the actor reports 0 cleanly instead of failing, and the same inputs will return items when UNIQLO restocks or relaunches them.
 
 ## FAQ
 
-**Is this affiliated with UNIQLO?** No. This is an independent catalog extraction tool and is not affiliated with or endorsed by UNIQLO or Fast Retailing.
+**Do I need an API key or UNIQLO account?** No. Every field comes from publicly readable catalog, product, review and store data.
 
-**Do I need an account to use this?** No. Every record comes from publicly browsable catalog and product pages; no login or cookies are needed.
+**Why is `relatedProductIds` sometimes missing?** UNIQLO no longer populates its old cross-sell field for most products. `similarProductIds` and `recommendedProductIds` are the live replacements; turn on `includeRelatedProducts`.
 
-**Which country/locale does this cover?** The US storefront (`uniqlo.com/us/en`). Prices are in USD.
+**What is the difference between `onSaleOnly` and `flagFilter: "Sale"`?** `onSaleOnly` also catches clearance items whose discount is folded into the base price. `flagFilter` matches UNIQLO's own badge.
 
-**What's the difference between `search` and `byCategory`?** `search` matches a free-text keyword against product names/descriptions; `byCategory` browses UNIQLO's own category taxonomy (no keyword needed) and is closer to clicking through the site's navigation menus.
+**Can I get every product in the catalog?** A single keyword or category is limited to what UNIQLO returns for it. Use `maxItems: 0` on a broad category or combine categories/collections to cover more of the roughly 1,300 US products.
 
-**Why do some products show `onSale: true`?** UNIQLO periodically runs limited-time promotions; when the current promo price is below the standard base price, the actor flags it, includes both prices, and computes `discountPercentage` (rounded % off the base price).
-
-**How do I find a product's ID?** Every record includes `productId` and `sourceUrl`. You can also copy it from a UNIQLO product page URL: `uniqlo.com/us/en/products/E482279-000/...`.
-
-**Are ratings available for every product?** Only for products that have received customer reviews; `ratingAverage`/`ratingCount` are omitted otherwise (never emitted as `0`/`null`).
-
-**How do I get customer review text?** Set `includeReviews: true` with `mode: byProductIds`. Each detail record gets a `reviews[]` array with the review title, comment, star/fit rating, purchased size/color, and any reviewer demographics they shared (some are optional and omitted per-reviewer if not provided). Use `maxReviewsPerProduct` (0–25) to control how many are fetched per product.
+**Is this affiliated with UNIQLO?** No. This is an independent data extraction tool, not affiliated with or endorsed by UNIQLO or Fast Retailing.

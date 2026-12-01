@@ -1,9 +1,9 @@
 {
-  "description": "Search UNIQLO.com products by keyword, browse by category, or fetch full detail for specific product IDs.",
+  "description": "Search UNIQLO US by keyword, browse a category or campaign collection, look up exact products, or export the public store directory.",
   "properties": {
     "category": {
       "default": "",
-      "description": "Restrict results to a UNIQLO product category. Required for mode=byCategory; optional refinement for mode=search.",
+      "description": "(mode=search / byCategory) Pick a category from UNIQLO's US taxonomy. Leave on (none) to use a category path or all products.",
       "editor": "select",
       "enum": [
         "",
@@ -176,6 +176,63 @@
       "title": "Category",
       "type": "string"
     },
+    "categoryPath": {
+      "default": "",
+      "description": "(mode=search / byCategory) Any taxonomy path, name, URL, or numeric path, e.g. `women/bottoms/jeans`, `men/tops/t-shirts`, `https://www.uniqlo.com/us/en/women/bottoms/jeans`, or `22210,23296,23339`. Takes precedence over the category dropdown.",
+      "editor": "textfield",
+      "title": "Category path or URL",
+      "type": "string"
+    },
+    "collection": {
+      "default": "",
+      "description": "(mode=byCollection) A campaign or collaboration collection. Use the URL field for any other collection page.",
+      "editor": "select",
+      "enum": [
+        "",
+        "newArrivals",
+        "sale",
+        "limitedOffers",
+        "comingSoon",
+        "multiBuy",
+        "onlineOnly",
+        "uniqloU",
+        "utGraphicTees",
+        "peaceForAll",
+        "uniqloC",
+        "jwAnderson",
+        "fRisso",
+        "cecilieBahnsen",
+        "comptoirDesCotonniers",
+        "rogerFederer"
+      ],
+      "enumTitles": [
+        "(none)",
+        "New arrivals",
+        "Sale",
+        "Limited-time offers",
+        "Coming soon",
+        "Multibuy deals",
+        "Online only",
+        "UNIQLO U",
+        "UT graphic tees",
+        "PEACE FOR ALL",
+        "UNIQLO : C",
+        "UNIQLO and JW ANDERSON",
+        "UNIQLO F.RISSO",
+        "UNIQLO and Cecilie Bahnsen",
+        "UNIQLO and COMPTOIR DES COTONNIERS",
+        "The Roger Federer Collection"
+      ],
+      "title": "Collection",
+      "type": "string"
+    },
+    "collectionUrl": {
+      "default": "",
+      "description": "(mode=byCollection) Paste any UNIQLO US collection/campaign URL, e.g. `https://www.uniqlo.com/us/en/feature/sale/women`, `.../feature/limited-offers/women`, `.../spl/ut/peanuts`, or `.../women/special-collaboration/uniqlo-u`.",
+      "editor": "textfield",
+      "title": "Collection URL",
+      "type": "string"
+    },
     "colorGroup": {
       "default": "",
       "description": "Restrict results to a color family.",
@@ -210,12 +267,12 @@
         "Yellow",
         "Brown"
       ],
-      "title": "Color",
+      "title": "Color family",
       "type": "string"
     },
     "flagFilter": {
       "default": "",
-      "description": "Only keep products carrying this UNIQLO merchandising flag/badge (as shown on the site), e.g. `New` or `Coming Soon`.",
+      "description": "Only products carrying this UNIQLO badge, e.g. New, Coming Soon or Limited-Time Offer.",
       "editor": "select",
       "enum": [
         "",
@@ -250,7 +307,7 @@
     },
     "gender": {
       "default": "any",
-      "description": "Filter results to a single gender/age line.",
+      "description": "Filter results to one UNIQLO line.",
       "editor": "select",
       "enum": [
         "any",
@@ -269,26 +326,77 @@
         "Unisex"
       ],
       "prefill": "any",
-      "title": "Gender",
+      "sectionCaption": "Filters",
+      "title": "Gender / age line",
       "type": "string"
     },
     "inStockOnly": {
       "default": false,
-      "description": "Only keep products whose representative color/size is currently purchasable online.",
+      "description": "Only products whose representative color/size is currently purchasable online.",
       "prefill": false,
-      "title": "In stock only",
+      "title": "In stock online only",
+      "type": "boolean"
+    },
+    "inStoreOnly": {
+      "default": false,
+      "description": "Only products available at the store named below (uses UNIQLO's own in-store inventory filter).",
+      "prefill": false,
+      "title": "In stock at a store",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "Add description, composition, care, rating breakdown and the variant matrix to listing modes (search/category/collection); this costs one extra request per product. Product-ID mode always fetches full details.",
+      "prefill": false,
+      "sectionCaption": "Detail and extras",
+      "title": "Fetch full product detail",
+      "type": "boolean"
+    },
+    "includeRelatedProducts": {
+      "default": false,
+      "description": "Add UNIQLO's similar-product and recommendation product IDs.",
+      "prefill": false,
+      "title": "Include similar and recommended IDs",
+      "type": "boolean"
+    },
+    "includeReviewSummary": {
+      "default": false,
+      "description": "Add UNIQLO's AI review summary text and the most-mentioned review tags.",
+      "prefill": false,
+      "title": "Include review summary",
       "type": "boolean"
     },
     "includeReviews": {
       "default": false,
-      "description": "mode=byProductIds only. Fetch real customer reviews (title, comment, star rating, fit rating, purchased size/color, reviewer demographics) for each product.",
+      "description": "Attach real customer reviews. Works with product detail in every mode (in listing modes also turn on full detail).",
       "prefill": false,
-      "title": "Include customer reviews",
+      "title": "Fetch customer reviews",
+      "type": "boolean"
+    },
+    "includeSizeChart": {
+      "default": false,
+      "description": "Add the size chart with cm and inch measurements when UNIQLO publishes one for the product.",
+      "prefill": false,
+      "title": "Include size chart measurements",
+      "type": "boolean"
+    },
+    "includeStoreStock": {
+      "default": false,
+      "description": "(mode=byProductIds) Add per-store availability for every color × size variant from UNIQLO's public find-in-store API: store ID, store name, stock status (in stock / low stock / out of stock), order-and-pick flag and business status. Set `store` to check one store (one request per variant); leave it empty to check all 93 US stores (up to four requests per variant, capped per run).",
+      "prefill": false,
+      "title": "Include per-store stock",
+      "type": "boolean"
+    },
+    "includeStyleHints": {
+      "default": false,
+      "description": "Add staff/customer style photos (UNIQLO StyleHint) and official styling images.",
+      "prefill": false,
+      "title": "Include style hints",
       "type": "boolean"
     },
     "lengthFilter": {
       "default": "",
-      "description": "Only keep pants/shorts with this fit-length variant, as shown on the site (e.g. `Regular` vs `Tall` inseam). Products with no length variant (most non-bottoms) are excluded when this is set.",
+      "description": "Only pants/shorts with this fit-length variant.",
       "editor": "select",
       "enum": [
         "",
@@ -307,11 +415,12 @@
     },
     "maxItems": {
       "default": 30,
-      "description": "Hard cap on emitted records.",
-      "maximum": 1000,
-      "minimum": 1,
-      "prefill": 30,
-      "title": "Max items",
+      "description": "Hard cap on emitted records. 0 = the whole result (US catalog is about 1,300 products).",
+      "maximum": 10000,
+      "minimum": 0,
+      "prefill": 1,
+      "sectionCaption": "Output",
+      "title": "Max records",
       "type": "integer"
     },
     "maxPrice": {
@@ -323,10 +432,10 @@
     },
     "maxReviewsPerProduct": {
       "default": 5,
-      "description": "Only used when `includeReviews` is on. Most-recent reviews are returned first (UNIQLO API cap: 25 per request).",
-      "maximum": 25,
+      "description": "How many most-recent reviews to fetch per product (0 = none, up to 1000). UNIQLO serves 25 per request, so larger values page through the review list.",
+      "maximum": 1000,
       "minimum": 0,
-      "prefill": 5,
+      "prefill": 0,
       "title": "Max reviews per product",
       "type": "integer"
     },
@@ -338,7 +447,7 @@
       "type": "integer"
     },
     "minRating": {
-      "description": "Drop products with a lower average customer rating. Products with no ratings are excluded when this is set.",
+      "description": "Drop products below this average customer rating. Products with no ratings are excluded when this is set.",
       "maximum": 5,
       "minimum": 0,
       "title": "Min rating (0-5)",
@@ -346,40 +455,87 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to scrape.",
       "editor": "select",
       "enum": [
         "search",
         "byCategory",
-        "byProductIds"
+        "byCollection",
+        "byProductIds",
+        "stores"
       ],
       "enumTitles": [
         "Search by keyword",
-        "Browse by category",
-        "Lookup by product ID"
+        "Browse a category",
+        "Browse a collection or campaign",
+        "Look up product IDs or URLs",
+        "Store directory"
       ],
       "prefill": "search",
+      "sectionCaption": "What to scrape",
       "title": "Mode",
       "type": "string"
     },
     "onSaleOnly": {
       "default": false,
-      "description": "Only keep products currently discounted below their base price.",
+      "description": "Only products currently discounted below their base price or flagged as a clearance sale.",
       "prefill": false,
       "title": "On sale only",
       "type": "boolean"
     },
+    "outputType": {
+      "default": "products",
+      "description": "(mode=byProductIds) `products` returns one record per product, `availability` returns one record per product with the full color×size stock matrix, and `reviews` returns one record per customer review.",
+      "editor": "select",
+      "enum": [
+        "products",
+        "availability",
+        "reviews"
+      ],
+      "enumTitles": [
+        "Products",
+        "Stock availability",
+        "Customer reviews"
+      ],
+      "prefill": "products",
+      "title": "Product lookup output",
+      "type": "string"
+    },
     "productIds": {
       "default": [],
-      "description": "UNIQLO product IDs, e.g. `E482279-000` (found in search results or in a product URL: uniqlo.com/us/en/products/{productId}).",
+      "description": "(mode=byProductIds) Product IDs like `E482279-000`, the numeric Product ID shown on a uniqlo.com product page (e.g. `491506`), or full product URLs. Up to 1,000 per run; duplicates are removed.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product IDs (mode=byProductIds)",
+      "title": "Product IDs or URLs",
+      "type": "array"
+    },
+    "reviewSort": {
+      "default": "newest",
+      "description": "Order of the reviews fetched per product.",
+      "editor": "select",
+      "enum": [
+        "newest",
+        "rating"
+      ],
+      "enumTitles": [
+        "Newest first",
+        "Highest rating first"
+      ],
+      "prefill": "newest",
+      "title": "Review order",
+      "type": "string"
+    },
+    "searchQueries": {
+      "default": [],
+      "description": "(mode=search) Run several keywords in one run. When set, these replace the single search query; duplicates across queries are removed.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Extra search queries",
       "type": "array"
     },
     "searchQuery": {
       "default": "jeans",
-      "description": "Free-text keyword search (mode=search), e.g. `jeans`, `hoodie`, `airism`.",
+      "description": "(mode=search) Free-text keyword, e.g. `jeans`, `airism`, `heattech`.",
       "editor": "textfield",
       "prefill": "jeans",
       "title": "Search query",
@@ -387,7 +543,7 @@
     },
     "sizeName": {
       "default": "",
-      "description": "Restrict results to a specific size (as shown on the site, e.g. `M`, `28inch`, `Age3(100)`).",
+      "description": "Restrict results to a specific size, as shown on uniqlo.com.",
       "editor": "select",
       "enum": [
         "",
@@ -542,26 +698,35 @@
     },
     "sortBy": {
       "default": "relevance",
-      "description": "Result ordering (mode=search / byCategory).",
+      "description": "Result ordering for keyword, category and collection modes.",
       "editor": "select",
       "enum": [
         "relevance",
+        "recommended",
         "newest",
         "priceLowToHigh",
         "priceHighToLow",
-        "recommended",
+        "topRated",
         "popular"
       ],
       "enumTitles": [
-        "Relevance",
+        "Recommended",
+        "Recommended (legacy alias)",
         "Newest arrivals",
         "Price: low to high",
         "Price: high to low",
-        "Recommended",
+        "Top rated",
         "Most popular"
       ],
       "prefill": "relevance",
       "title": "Sort by",
+      "type": "string"
+    },
+    "store": {
+      "default": "",
+      "description": "(mode=stores) Store search term. Leave empty to export all 93 US stores. Also used with the in-store filter below.",
+      "editor": "textfield",
+      "title": "Store name, city or ID",
       "type": "string"
     }
   },
@@ -569,6 +734,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Uniqlo Product Scraper Input",
+  "title": "Uniqlo US Catalog Input",
   "type": "object"
 }

@@ -4,139 +4,230 @@
 
 # OpenSanctions Sanctions, PEP & Watchlist Data Extractor
 
-Stream entities from OpenSanctions, the open-data project that consolidates 400+ government and watchdog sources into one structured feed. Pull persons, companies, vessels and other entities from a specific list — OFAC SDN, UN Security Council, EU sanctions, politically exposed persons, debarment registers, wanted lists and more — or list every available dataset with its size, publisher and coverage. No API key required.
+OpenSanctions is an open-data project that merges hundreds of official sanctions lists, politically
+exposed person (PEP) registers, wanted lists, debarment lists and regulatory watchlists into one
+de-duplicated entity graph. This actor turns that public data into clean JSON records you can use in
+AML/KYC screening, vendor due diligence, investigations and data pipelines — with no API key, no
+cookies and no proxy setup.
 
-## What this actor does
+You can search by name, stream a whole dataset or collection, pull the complete public profile of a
+specific entity (including identifiers, sanctions details and ownership/family associates), or browse
+the dataset catalogue with its publishers, coverage and download files.
 
-- **Two modes:** `getDatasetEntities` streams the entities of one chosen dataset; `listDatasets` returns metadata for every dataset in the OpenSanctions index
-- **400+ datasets** — pick a well-known source (OFAC SDN, UN sanctions, INTERPOL Red Notices, Wikidata PEPs) or a consolidated collection (all sanctions, all PEPs, all debarment lists), or type any dataset name to override the dropdown
-- **Entity-type and topic filters** — narrow a stream to persons, organizations, companies or vessels, and to a topic like `sanction`, `role.pep`, or `crime.fraud` (topics are hierarchical, so `crime` also matches `crime.fin`, `crime.fraud`, etc.)
-- **Dataset discovery** — `listDatasets` can be restricted to sources, collections, or external enrichment datasets, sorted by entity count
-- **Empty fields are omitted** — a record only carries the attributes OpenSanctions published for that entity or dataset
+## Modes
 
-## Output per entity (mode `getDatasetEntities`)
+| Mode | What it does |
+|---|---|
+| `searchEntities` | Ranked search across the whole database, filtered by entity type, risk topic, country and dataset/collection. Paginated 25 results at a time. |
+| `getEntities` | Streams a dataset's or collection's bulk `entities.ftm.json` file and filters it by type, topic, country, name, source dataset membership and target flag. |
+| `getEntity` | Looks up one or more entity IDs (or profile URLs) and returns the full public factsheet: names and aliases, birth details, countries, addresses, identifiers, sanctions, relationships (owners, directors, relatives, agents, assets, securities), source IDs and links. |
+| `listDatasets` | Browses all 500+ datasets and collections with type, collection, publisher, counts, coverage, tags, version and download resources; searchable and sortable. |
 
-- `id` — OpenSanctions entity ID
-- `schema` — FollowTheMoney type, e.g. `Person`, `Company`, `Vessel`
-- `name`, `aliases[]`
-- `countries[]`, `nationalities[]`
-- `topics[]` — e.g. `sanction`, `role.pep`, `crime.fin`
-- `datasets[]` — every OpenSanctions dataset this entity appears in
-- `birthDate`, `gender`, `positions[]`
-- `registrationNumber`, `addresses[]`, `website`
-- `programs[]` — sanctions program IDs, when listed
-- `referenceUrl` — the original source document, when OpenSanctions provides one
-- `firstSeen`, `lastSeen` — when OpenSanctions first/last observed this entity
-- `isTarget` — `true` when OpenSanctions flags this as a directly targeted entity (not just a related party)
-- `sourceUrl` — the entity's OpenSanctions profile page
-- `recordType: "entity"`, `scrapedAt`
+Legacy saved tasks that use `mode: "getDatasetEntities"` keep working: the actor maps that value to
+`getEntities` in code.
 
-## Output per dataset (mode `listDatasets`)
+## Output
 
-- `name` — dataset identifier, e.g. `us_ofac_sdn`
-- `title`, `summary`, `datasetType` — `source`, `collection`, or `external`
-- `entityCount`, `thingCount`, `targetCount` — when greater than zero
-- `publisher`, `publisherCountry`
-- `tags[]`, `updateFrequency`
-- `sourceUrl` — the publisher's own source page
-- `pageUrl` — the dataset's OpenSanctions page
-- `updatedAt`, `entitiesUrl` — direct link to the dataset's bulk entities file
-- `recordType: "dataset"`, `scrapedAt`
+Every record has `recordType`, `scrapedAt` and a `sourceUrl` where applicable. Empty fields are
+omitted — never `null`, `""`, `[]` or `{}`.
 
-## Error records
+### Search results (`recordType: "searchResult"`)
 
-When the dataset index can't be downloaded, a `dataset`/`datasetName` doesn't match a known dataset, a dataset has no downloadable bulk entities file, or streaming a dataset's entities fails, the actor pushes one record instead of entity/dataset records:
+`id`, `name`, `schema`, `topics[]` (codes), `topicLabels[]`, `countries[]` (display names), `rank`,
+`sourceUrl`.
 
-- `recordType: "error"`
-- `error` — a short error code, e.g. `unknown_dataset`, `no_bulk_resource`, `download_failed`, `index_unavailable`
-- `message` — a human-readable explanation
-- `input` — the dataset name or value that triggered the error, when applicable
-- `sourceUrl` — the OpenSanctions URL the actor was trying to reach
+### Bulk entities (`recordType: "entity"`)
 
-## Input
+All previously shipped fields are unchanged: `id`, `schema`, `name`, `aliases[]`, `countries[]`,
+`topics[]`, `datasets[]`, `birthDate`, `nationalities[]`, `gender`, `positions[]`,
+`registrationNumber`, `addresses[]`, `website`, `programs[]`, `referenceUrl`, `referenceUrls[]`,
+`firstSeen`, `lastSeen`, `isTarget`, `sourceUrl`, `recordType`, `scrapedAt`.
 
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `mode` | string | `getDatasetEntities` | `getDatasetEntities` or `listDatasets` |
-| `dataset` | string | `us_ofac_sdn` | Dataset to stream, from the curated dropdown (mode `getDatasetEntities`) |
-| `datasetName` | string | – | Advanced override: any dataset name or OpenSanctions dataset URL, bypassing the dropdown |
-| `schema` | string | `Any` | Entity type filter: `Any` / `Person` / `Organization` / `Company` / `LegalEntity` / `Vessel` / `Address` |
-| `topic` | string | `any` | Topic filter, e.g. `sanction`, `role.pep`, `crime.fraud`, `debarment`, `wanted` |
-| `datasetType` | string | `all` | Restrict `listDatasets` to `source` / `collection` / `external` |
-| `maxItems` | int | `100` | Hard cap on emitted records (1–10000) |
+Added: `weakAliases[]`, `previousNames[]`, `firstName`, `middleName`, `lastName`, `birthPlace`,
+`citizenship[]`, `jurisdictions[]`, `sectors[]`, `incorporationDate`, `legalForm`, `notes`,
+`summary`, `flag`, `lastChange`, `currencies[]`, `issuerId`, `holderId` and `identifiers[]`
+(objects with `type` and `value` for tax, registration, passport, ID, IMO, MMSI, call sign, LEI, VAT,
+DUNS, SWIFT/BIC, ISIN, CUSIP, public keys, Wikidata, ICIJ IDs and more). Name-less securities and
+crypto wallets use their caption as `name`. Address entities use the full address as `name` and
+also expose `street`, `city`, `region` and `postalCode`.
 
-### Example: stream US OFAC SDN persons
+### Entity profiles (`recordType: "entityProfile"`)
+
+The full public profile: `id`, `name`, `schema`, `aliases[]`, `weakAliases[]`, name parts,
+`birthDate`, `birthPlace[]`, `gender`, `nationalities[]`, `citizenship[]`, `countries[]`,
+`jurisdictions[]`, `addresses[]`, `positions[]`, `titles[]`, `education[]`, `countriesOfBirth[]`,
+`publishingSources[]`, `websites[]`, `summary`, `descriptions[]`, `topicLabels[]`, `topics[]`,
+`identifiers[]`, `identifications[]` (`documentNumber`, `country`, `type`, `startDate`, `endDate`),
+`sanctions[]` (`country`, `authority`, `program`, `startDate`, `endDate`),
+`relationships[]` (`relationType`, `entityId`, `entityName`, `sourceUrl`, `details` for ownership,
+directorships, relatives, clients, agents, assets, securities and linked entities),
+`documents[]` (`document`, `documentUrl`, `date`), `issuers[]` (`names`, `country`, `legalForm`,
+`status`), `risks[]`, `datasets[]`, `sourceUrls[]`, `sourceDataIds[]`, `lastChange`,
+`lastProcessed`, `firstSeen`, `sourceUrl`.
+
+### Datasets (`recordType: "dataset"`)
+
+`name`, `title`, `summary`, `datasetType`, `entityCount`, `thingCount`, `targetCount`, `issueCount`,
+`publisher`, `publisherCountry`, `publisherUrl`, `publisherAcronym`, `tags[]`, `collections[]`,
+`updateFrequency`, `coverageStart`, `coverageSchedule`, `sourceUrl`, `pageUrl`, `updatedAt`,
+`lastExport`, `lastChange`, `version`, `dataUrl`, `dataFormat`, `entitiesUrl`, `entitiesFileSize`,
+`resources[]`, `deprecated`, `hidden`, `issuesUrl`, `statisticsUrl`, `deltaUrl`, `indexUrl`.
+
+### Errors (`recordType: "error"`)
+
+`error` (short code such as `missing_search_query`, `entity_not_found`, `unknown_dataset`,
+`no_bulk_resource`, `index_unavailable`, `download_failed`, `search_unavailable`), `message`,
+`input` (when applicable) and `sourceUrl`.
+
+## Input highlights
+
+- `mode` — one of the four modes above.
+- `searchQuery` — keyword/name for `searchEntities` (required for that mode). Supports OpenSanctions
+  search syntax: `"exact phrase"`, `Aliyev~2`, `+Trump -Aliyev`, `properties.lastName:Putin`.
+- `entityIds` — one or more IDs or entity URLs for `getEntity`.
+- `dataset` — curated dropdown of important sanctions/PEP/watchlist sources and collections for
+  `getEntities`; `datasetName` accepts any of the 500+ names or a dataset URL, and in
+  `searchEntities` scopes the search to a source dataset **or collection** (e.g.
+  `us_ofac_sdn` or `peps`).
+- `schema`, `topic`, `country` — entity type, hierarchical risk topic and country filters. Country
+  accepts ISO 3166-1 alpha-2 codes or names (`ru`, `Russia`, `Soviet Union`); names are normalized
+  to the codes stored in the data.
+- `nameQuery` + `nameMatchMode` — substring or fuzzy (accent/punctuation-insensitive) name filter
+  inside bulk streaming.
+- `sourceDataset` — keep only entities that also appear in a specific source dataset while streaming
+  a collection.
+- `targetOnly` — only entities directly targeted by a list, not related parties.
+- `maxAliases` — cap aliases per record (`0` = no cap).
+- `datasetType`, `collection`, `datasetQuery`, `sortBy` — browse the catalogue in `listDatasets`.
+- `offset`, `maxItems` — pagination and record cap.
+
+## Examples
+
+Search for a person:
 
 ```json
-{
-  "mode": "getDatasetEntities",
-  "dataset": "us_ofac_sdn",
-  "schema": "Person",
-  "maxItems": 500
-}
+{ "mode": "searchEntities", "searchQuery": "Vladimir Putin", "topic": "sanction", "maxItems": 20 }
 ```
 
-### Example: politically exposed persons, worldwide collection
+Search only inside the PEP collection (or a source dataset such as `us_ofac_sdn`):
 
 ```json
-{
-  "mode": "getDatasetEntities",
-  "dataset": "peps",
-  "topic": "role.pep",
-  "maxItems": 1000
-}
+{ "mode": "searchEntities", "searchQuery": "Vladimir Putin", "datasetName": "peps", "maxItems": 20 }
 ```
 
-### Example: look up a dataset by name override
+Stream 500 sanctioned Russian persons from the consolidated sanctions collection:
 
 ```json
-{
-  "mode": "getDatasetEntities",
-  "datasetName": "gb_hmt_sanctions",
-  "maxItems": 200
-}
+{ "mode": "getEntities", "dataset": "sanctions", "schema": "Person", "country": "ru", "maxItems": 500 }
 ```
 
-### Example: list every PEP and sanctions collection
+Pull a full profile with associates:
 
 ```json
-{
-  "mode": "listDatasets",
-  "datasetType": "collection",
-  "maxItems": 50
-}
+{ "mode": "getEntity", "entityIds": ["Q315514"], "maxItems": 1 }
 ```
 
-## Use cases
+Browse recent PEP datasets:
 
-- **AML/KYC screening** — pull a sanctions or PEP list to check against your own customer or counterparty data
-- **Vendor and third-party due diligence** — screen suppliers against debarment and wanted lists
-- **Compliance monitoring** — stream a specific list on a schedule to catch newly added entities
-- **Research and journalism** — explore a government watchlist's full entity set with names, aliases, and source links
-- **Dataset discovery** — use `listDatasets` to find which of OpenSanctions' 400+ lists covers a country or topic you care about
+```json
+{ "mode": "listDatasets", "collection": "peps", "sortBy": "lastUpdated", "maxItems": 25 }
+```
+
+## Data source and freshness
+
+The actor reads OpenSanctions' free bulk exports (`data.opensanctions.org`) and public HTML pages
+(`www.opensanctions.org`). Data freshness is OpenSanctions' own export cadence: most sanctions
+sources are refreshed every few hours, PEP and regulatory sources daily or weekly. Dataset records
+carry `updatedAt`, `lastExport`, `lastChange` and `updateFrequency` so you can judge freshness.
+
+The `default` collection is the full export: 3,935,893 entities / 2.6 GB stored (about 413 MB
+gzip on the wire). It is selectable but expensive; for targeted work use a source dataset or a
+smaller collection (`sanctions`, `peps`, `wanted`, `debarment`, …).
+
+## Limitations
+
+- Search and profile pages are public but rate-limited under bursts. The actor detects the
+  HTTP 200 rate-limit notice, backs off and retries; if it still cannot read a page it emits a
+  typed error record and a status message. Bulk streaming from `data.opensanctions.org` is not
+  rate-limited in the same way.
+- The public search can be scoped to a **source dataset or a collection** with `datasetName`
+  (for example `us_ofac_sdn` or `peps`); the actor sends the site's `scope` parameter and the
+  status message reports the narrowed total.
+- The `default` collection is the full 3.9-million-line export. It is selectable but expensive;
+  for targeted work use a source dataset or a smaller collection (`sanctions`, `peps`, `wanted`,
+  `debarment`, …). Every one of the 471 source datasets is below the 1.5-million-line per-run scan
+  ceiling; only `default` and `peps` exceed it, and `peps` can be partitioned into its child
+  sources. `maxItems` is capped at 10,000 per run; use `offset` to page through larger sources
+  (the largest source, `wd_peps`, has 845,797 lines). If a huge collection needs more than the
+  scan ceiling in one run, split the request by source dataset, country, topic or schema (the
+  status message says when the scan ceiling was reached).
+- Bulk entity records do not resolve associate names; the relationship edges inside the bulk file
+  reference IDs. Use `getEntity` for resolved ownership, directorship, family, client and other
+  relationship tables.
+- Country filters accept ISO 3166-1 alpha-2 codes (`ru`, `ir`, `us`) or names/aliases
+  (`Russia`, `Iran`, `Soviet Union`); names are normalized to the lower-case codes stored in the
+  bulk data. Search results and profiles display country names.
+- The key-gated OpenSanctions API (`api.opensanctions.org`) is not used. No API key, login, cookie or
+  proxy is required.
+- Fields that a source does not publish are omitted, not fabricated. Some profile tables collapse
+  long lists behind "N more…"; the actor emits the rows the public page renders.
+- OpenSanctions data is free for non-commercial use under CC BY-NC 4.0; commercial use requires a
+  data licence from OpenSanctions. This actor is an independent tool, not affiliated with or
+  endorsed by OpenSanctions, and it is not a substitute for a licensed compliance screening service.
+
+## Defaults
+
+| Input | Default |
+|---|---|
+| `mode` | `"searchEntities"` |
+| `searchQuery` | `"Vladimir Putin"` |
+| `entityIds` | `[]` |
+| `dataset` | `"us_ofac_sdn"` |
+| `datasetName` | - |
+| `schema` | `"Any"` |
+| `topic` | `"any"` |
+| `country` | - |
+| `nameQuery` | - |
+| `nameMatchMode` | `"substring"` |
+| `sourceDataset` | - |
+| `targetOnly` | `false` |
+| `maxAliases` | `0` |
+| `datasetType` | `"all"` |
+| `collection` | `"all"` |
+| `datasetQuery` | - |
+| `sortBy` | `"entityCount"` |
+| `offset` | `0` |
+| `maxItems` | `100` |
 
 ## FAQ
 
-**Do I need an API key?**
-No. OpenSanctions publishes its bulk data for free; this actor streams it directly.
+**Do I need an API key or proxy?**
+No. The actor uses public bulk files and public pages only.
 
-**What's the difference between a "source" and a "collection"?**
-A source is one government or watchdog's own list (e.g. `us_ofac_sdn`). A collection groups multiple sources together (e.g. `peps` combines every PEP source OpenSanctions tracks). Use `datasetType` in `listDatasets` to tell them apart.
+**Why is a field missing from one record?**
+OpenSanctions only publishes what a source provides. Empty fields are omitted rather than filled with
+a placeholder.
 
-**How do I find a dataset I don't see in the dropdown?**
-Run `mode=listDatasets` first to browse all 400+ names, then pass the one you want in `datasetName` (which also accepts a pasted OpenSanctions dataset page URL).
+**How do I find a dataset name?**
+Use `listDatasets` and copy its `name`, or paste an OpenSanctions dataset page URL into `datasetName`.
 
-**Why are some entities missing fields like `birthDate` or `registrationNumber`?**
-Those fields are specific to persons or companies respectively, and only appear when the source document actually included them. Fields are omitted rather than returned as `null`.
+**What is the difference between a source and a collection?**
+A source is one publisher's list (for example `us_ofac_sdn`). A collection groups sources by theme
+(for example `sanctions` or `peps`).
+
+**Can I page through results?**
+Yes. `searchEntities` uses `offset` (25 results per page), and `getEntities`/`listDatasets` skip
+`offset` matching records before emitting.
+
+**Can I search only inside a collection?**
+Yes. Put the collection or source dataset in `datasetName` (for example `peps`, `sanctions` or
+`us_ofac_sdn`) and `searchEntities` scopes the public search to it. You can also stream the
+collection with `getEntities` for bulk coverage.
+
+**Why do some records have no name?**
+Every emitted record has a name. Address entities use their full address, while name-less
+securities and crypto wallets use their caption.
 
 **What does `isTarget` mean?**
-OpenSanctions distinguishes entities that are directly named by a sanctions program or watchlist (`isTarget: true`) from related entities it links in for context, like an associate or a shared address, which don't carry that flag.
-
-**How fresh is the data?**
-As fresh as OpenSanctions' own bulk export for that dataset — `updatedAt` on a dataset record (from `listDatasets`) tells you when it was last refreshed upstream.
-
-**Is this affiliated with OpenSanctions?**
-No. This is an independent third-party actor built on OpenSanctions' public bulk data; it is not affiliated with or endorsed by OpenSanctions.
-
-**Is this a substitute for a licensed compliance screening tool?**
-No. This actor streams OpenSanctions' free, open data as-is. For regulated compliance workflows, review OpenSanctions' own licensing terms and consider whether a paid, SLA-backed data source better fits your legal obligations.
+The entity is directly named by a watchlist or sanctions programme, rather than linked as a related
+party or shared address.

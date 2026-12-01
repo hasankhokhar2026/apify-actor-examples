@@ -4,98 +4,222 @@
 
 # Texas Franchise Tax Right-to-Transact & Officer Lookup
 
-The Texas Comptroller of Public Accounts maintains the official record of every business entity's standing to legally transact business in Texas. This actor searches that registry by entity name, taxpayer number, or Secretary of State file number and returns right-to-transact status, registered agent, addresses and officers/directors on file.
+The Texas Comptroller of Public Accounts publishes the official franchise-tax account status of every taxable entity in the state. This actor reads that public registry through the Comptroller's own cookieless JSON API and through the state's official `Active Franchise Taxpayers` open dataset. It returns right-to-transact standing, Secretary of State registration status and file number, registered agent, mailing and registered-office addresses, officers/directors/managers/members/owners, report year, organization type, county, NAICS code and the dates the state publishes.
+
+There is no login, cookie, API key, CAPTCHA or proxy setup.
 
 ## What this actor does
 
-- Searches entities by name, with partial/starts-with matching
-- Looks up specific entities directly by their 11-digit Comptroller taxpayer number
-- Looks up specific entities directly by their Texas Secretary of State file number
-- Enriches name-search hits with the full account-status record (registered agent, addresses, officers) unless disabled
-- Empty fields are omitted from records — a field only appears when the registry actually has a value for it
+- **Look up an entity** by legal name, 11-digit Comptroller taxpayer number, 9-digit federal EIN, 6-10 digit Texas SOS file number, or a pasted account-status URL.
+- **Enrich each lookup** with the full account-status record: EIN, addresses, right-to-transact and its action link, SOS status and effective date, registered agent and office, officers/directors and the latest Public Information Report year.
+- **Join the official bulk file** to add organization type, record type, county, NAICS code, responsibility/charter/status dates and exemption reason.
+- **Export the bulk dataset** with server-side filters for name, city, state, ZIP, county, entity type, record type, right-to-transact, SOS status, exemption reason, NAICS prefix, has-SOS-file, exempt-only status and date ranges.
+- **Sort** bulk exports by name, taxpayer number, city, ZIP, responsibility date, SOS status date, SOS charter date, right-to-transact code or entity type code, ascending or descending.
+- **Fall back to the bulk dataset** when a name matches more than the lookup API's 200-result cap, instead of failing.
+- **Resolve DNS failures** through Cloudflare/Google DNS-over-HTTPS, so the actor still works when a local resolver cannot answer for `*.texas.gov`.
+- **Omit empty fields** at every depth. A field appears only when the source has a real value.
 
-## Output per business
+## Modes
 
-- `entityName`, `dbaName` — legal name and assumed/DBA name
-- `taxpayerId` — 11-digit Comptroller taxpayer number
-- `feiNumber` — federal EIN, when on file
-- `mailingAddress`, `mailingAddressStreet`, `mailingAddressCity`, `mailingAddressState`, `mailingAddressZip`
-- `rightToTransactTX` — franchise tax right-to-transact status, e.g. `ACTIVE`, `FRANCHISE TAX ENDED`, `FRANCHISE TAX INVOLUNTARILY ENDED`, `NOT ESTABLISHED`
-- `rightToTransactActionUrl`, `rightToTransactActionText` — when the entity has lapsed, the Comptroller's own "next step" link and label (e.g. request tax clearance to reinstate)
-- `stateOfFormation` — state the entity was formed in
-- `sosRegistrationStatus`, `effectiveSosRegistrationDate` — Secretary of State registration status and effective date
-- `sosFileNumber` — Texas Secretary of State filing number
-- `registeredAgentName` — the entity's registered agent
-- `registeredOfficeAddress`, `registeredOfficeAddressStreet`, `registeredOfficeAddressCity`, `registeredOfficeAddressState`, `registeredOfficeAddressZip`
-- `officers` — list of `{name, title, activeYear, address, source}`; `source` is `CPA` when reported on the entity's Public Information Report, or `SOS` when sourced from the Secretary of State filing
-- `officerCount` — total number of officers/directors on file
-- `reportYear`, `lastUpdated` — most recent franchise tax report year and last update
-- `sourceUrl` — link to the official Comptroller account-status page
-- `recordType` — always `business`
-- `scrapedAt` — timestamp of extraction
+| Mode | What it does |
+|---|---|
+| `byName` | Search by legal name or name fragment. The registry matches the text anywhere in the name. If the API refuses a broad search, the actor uses the bulk dataset instead. |
+| `byTaxpayerNumber` | Look up one or more 11-digit Comptroller taxpayer numbers or 9-digit EINs. EINs are resolved through the search endpoint first, then the full detail record is fetched. |
+| `bySosFileNumber` | Look up one or more 6-10 digit Texas Secretary of State file numbers. The registry left-pads them to 10 digits. |
+| `byUrl` | Paste one or more Comptroller account-status URLs. The taxpayer number is extracted from each URL. |
+| `bulk` | Export filtered rows from the official `Active Franchise Taxpayers` dataset (3.55 million rows at the time of writing). |
 
-`byTaxpayerNumber`, `bySosFileNumber`, and `byName` with `fetchDetails` on (the default) all return the full record above. With `fetchDetails` off, `byName` returns only `entityName`, `taxpayerId` and `mailingAddressZip` per match.
+## Example inputs
+
+Search by name:
+
+```json
+{
+  "mode": "byName",
+  "names": ["walmart"],
+  "maxItems": 10
+}
+```
+
+Look up a taxpayer number or EIN:
+
+```json
+{
+  "mode": "byTaxpayerNumber",
+  "taxpayerNumbers": ["17104151885", "10105504087"],
+  "maxItems": 2
+}
+```
+
+Look up a Texas SOS file number:
+
+```json
+{
+  "mode": "bySosFileNumber",
+  "sosFileNumbers": ["0003668006"]
+}
+```
+
+Paste an account-status URL:
+
+```json
+{
+  "mode": "byUrl",
+  "entityUrls": ["https://comptroller.texas.gov/taxes/franchise/account-status/search/17104151885"]
+}
+```
+
+Export active Texas LLCs in Houston with officers:
+
+```json
+{
+  "mode": "bulk",
+  "bulkCities": ["Houston"],
+  "bulkOrganizationalTypes": ["CL"],
+  "bulkRightToTransactCodes": ["A"],
+  "enrichBulkDetails": true,
+  "maxItems": 50
+}
+```
+
+Export businesses whose name contains "roofing", sorted by city:
+
+```json
+{
+  "mode": "bulk",
+  "bulkName": "roofing",
+  "bulkNameMatch": "contains",
+  "bulkSortBy": "city",
+  "bulkSortDirection": "asc",
+  "maxItems": 500
+}
+```
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `byName` | `byName`, `byTaxpayerNumber` or `bySosFileNumber` |
-| `entityName` | string | `walmart` | Business name, 2–50 characters (mode=byName) |
-| `taxpayerNumbers` | array | `[]` | 11-digit Comptroller taxpayer numbers (mode=byTaxpayerNumber) |
-| `sosFileNumbers` | array | `[]` | Texas SOS file numbers (mode=bySosFileNumber) |
-| `fetchDetails` | boolean | `true` | Enrich name-search hits with the full account-status record |
-| `maxOfficers` | integer | `25` | Cap on officers/directors per record (1–200) |
-| `maxItems` | integer | `20` | Hard cap on emitted records (1–500) |
+| `mode` | select | `byName` | `byName`, `byTaxpayerNumber`, `bySosFileNumber`, `byUrl` or `bulk` |
+| `names` | string list | `["walmart"]` | Entity names or fragments (2-50 characters) for `byName` |
+| `taxpayerNumbers` | string list | `[]` | 11-digit Comptroller numbers or 9-digit EINs |
+| `sosFileNumbers` | string list | `[]` | 6-10 digit Texas SOS file numbers |
+| `entityUrls` | string list | `[]` | Comptroller account-status URLs for `byUrl` |
+| `fetchDetails` | boolean | `true` | Fetch full detail for lookup results |
+| `includeOfficers` | boolean | `true` | Include officers, directors, managers and partners |
+| `maxOfficers` | integer | `25` | Cap on the officer list (1-500); the total count is preserved |
+| `enrichBulkDetails` | boolean | `false` | Fetch per-row details for bulk exports (capped at 1,000 rows) |
+| `bulkName` | text | `""` | Name filter for `bulk` |
+| `bulkNameMatch` | select | `contains` | `contains`, `startsWith` or `exact` |
+| `bulkCities` | string list | `[]` | City filter |
+| `bulkStates` | string list | `[]` | Two-letter address-state filter |
+| `bulkZips` | string list | `[]` | 5-digit ZIP filter |
+| `bulkCountyCode` | select | `any` | One official Comptroller county code, or `000` for out of state |
+| `bulkOrganizationalTypes` | string list | `[]` | Organization type codes or labels, e.g. `CL`, `CT`, `CN`, `PL` |
+| `bulkRecordTypes` | string list | `[]` | `U` (SOS file), `V` (SOS COA), `X` (Comptroller-assigned) |
+| `bulkRightToTransactCodes` | string list | `[]` | `A`, `D`, `N`, `I`, `U` |
+| `bulkSosStatusCodes` | string list | `[]` | SOS status codes A-Z, or `NONE` for no current SOS status |
+| `bulkExemptReasonCodes` | string list | `[]` | Exemption reason codes such as `00`, `19`, `24` |
+| `bulkNaicsCodes` | string list | `[]` | 2-6 digit NAICS prefixes, e.g. `23` or `2381` |
+| `bulkHasSosFileNumber` | select | `any` | `any`, `yes` or `no` |
+| `bulkExemptOnly` | boolean | `false` | Keep only entities with an exemption reason |
+| `bulkResponsibilityFrom` | date | `""` | Franchise-tax responsibility start date |
+| `bulkResponsibilityTo` | date | `""` | Franchise-tax responsibility end date |
+| `bulkCharterFrom` | date | `""` | SOS charter/registration start date |
+| `bulkCharterTo` | date | `""` | SOS charter/registration end date |
+| `bulkSosStatusFrom` | date | `""` | SOS status start date |
+| `bulkSosStatusTo` | date | `""` | SOS status end date |
+| `bulkSortBy` | select | `taxpayerName` | Sort field for `bulk` |
+| `bulkSortDirection` | select | `asc` | `asc` or `desc` |
+| `maxItems` | integer | `20` | Hard cap on emitted records (1-20,000) |
 
-### Example: search by name
+## Output per business
 
-```json
-{
-  "mode": "byName",
-  "entityName": "apple inc",
-  "maxItems": 10
-}
-```
+Lookup modes return the full record below. Bulk records contain the official dataset fields (name, address, organization/record type, county, NAICS, status codes and dates) and can add the detail fields with `enrichBulkDetails`.
 
-### Example: lookup by taxpayer number
+- `entityName` - legal name
+- `dbaName` - assumed/DBA name, when on file
+- `taxpayerId` - 11-digit Comptroller taxpayer number
+- `feiNumber` - federal EIN, when on file
+- `mailingAddress`, `mailingAddressStreet`, `mailingAddressCity`, `mailingAddressState`, `mailingAddressZip`
+- `rightToTransactTX` - human-readable franchise-tax standing, e.g. `ACTIVE`, `FORFEITED`, `FRANCHISE TAX ENDED`, `FRANCHISE TAX INVOLUNTARILY ENDED`, `NOT ESTABLISHED`
+- `rightToTransactCode` - A, D, N, I, U, or omitted for ended
+- `rightToTransactActionUrl`, `rightToTransactActionText` - the Comptroller's own next-step link (for example, request tax clearance to reinstate)
+- `stateOfFormation` - state or country of formation
+- `sosRegistrationStatus`, `sosStatusCode`, `effectiveSosRegistrationDate`, `sosFileNumber`
+- `registeredAgentName`, `registeredOfficeAddress`, `registeredOfficeAddressStreet`, `registeredOfficeAddressCity`, `registeredOfficeAddressState`, `registeredOfficeAddressZip`
+- `entityType`, `entityTypeCode` - organization type label and code
+- `recordTypeCode`, `recordTypeLabel` - U/V/X
+- `countyCode`, `countyName` - official Comptroller county code and name, or `000` / `Out of State`
+- `naicsCode` - NAICS code published by the Comptroller
+- `responsibilityBeginningDate`, `sosCharterDate`, `sosStatusDate`, `exemptBeginDate` - ISO dates from the official bulk file
+- `exemptReasonCode`, `exemptReason`, `isExempt` - franchise-tax exemption
+- `franchiseTaxHistory` - date milestones published by the Comptroller (responsibility began, SOS charter, SOS status change, exemption began)
+- `officers` - list of `{name, title, activeYear, address, city, state, zip, source}` for officers, directors, managers, members, owners, general partners and registered agents; `source` is `CPA` when reported on a Public Information Report or `SOS` when sourced from a Secretary of State filing
+- `officerCount` - total officers/directors on file (even when the list is capped)
+- `reportYear`, `lastUpdated` - latest Public Information Report year and source update timestamp
+- `sourceUrl` - official account-status page
+- `documents` - public links: the printable account-status page and, when present, the Comptroller's tax-clearance action
+- `dataSource` - `accountStatus`, `accountStatus+bulk`, `searchIndex`, `bulkDataset` or `bulkDataset+detail`
+- `detailsError` - the source's message when a detail record could not be opened
+- `recordType` - always `business`
+- `scrapedAt` - UTC timestamp
 
-```json
-{
-  "mode": "byTaxpayerNumber",
-  "taxpayerNumbers": ["19424041101"]
-}
-```
+## Data source and freshness
 
-### Example: lookup by Texas SOS file number
-
-```json
-{
-  "mode": "bySosFileNumber",
-  "sosFileNumbers": ["0004789806"]
-}
-```
-
-## Use cases
-
-- **Business verification** — confirm an entity is in good standing before signing a contract
-- **Registered-agent research** — identify a company's registered agent for service of process
-- **Compliance and KYC checks** — confirm franchise tax right-to-transact status before onboarding
-- **Corporate intelligence** — pull the officers and directors Texas has on file for an entity
-- **Due diligence** — verify a company's SOS filing number and state of formation
+- Lookup: `https://comptroller.texas.gov/data-search/franchise-tax` - the same keyless JSON API used by the Comptroller's Franchise Tax Account Status search page.
+- Bulk: `https://data.texas.gov/resource/9cir-efmm.json` - the Texas Comptroller's `Active Franchise Taxpayers` dataset. It had 3,553,590 rows and 18 columns when this version was tested. The portal refreshes it on the Comptroller's schedule; the run reads it live.
+- The Comptroller says SOS registration status is updated each business day. Other fields reflect the most recent Public Information Report or exemption record.
 
 ## FAQ
 
-**Is this the same as the Texas Secretary of State's SOSDirect system?** No. SOSDirect is a paid subscription service; this actor reads the Comptroller's free, public Franchise Tax Account Status registry, which cross-references the same SOS registration status, file number and registered-agent data.
+**What does "right to transact business" mean?**
 
-**What does "right to transact business in Texas" mean?** It reflects franchise tax standing. `ACTIVE` means the entity may legally operate in Texas; values like `FRANCHISE TAX ENDED` mean it has lost that right, usually for failing to file or pay franchise tax. Lapsed entities also get `rightToTransactActionUrl`/`rightToTransactActionText`, the Comptroller's own reinstatement link.
+It reflects franchise-tax standing. `ACTIVE` means the entity may operate in Texas. `FORFEITED` means the right has been forfeited, usually for missing franchise-tax filings or payments. `FRANCHISE TAX ENDED` and `FRANCHISE TAX INVOLUNTARILY ENDED` mean the franchise-tax account has ended. `NOT ESTABLISHED` means the entity has not completed the Comptroller's accountability questionnaire.
 
-**Why do some records have no officers?** Officer and director data is self-reported on the entity's most recent Public Information Report or Ownership Information Report. New entities, sole proprietors, or entities that haven't filed a report yet may have none on file.
+**Why do some records lack a registered agent or officers?**
 
-**Can I search by federal EIN instead of the taxpayer number?** Name search may match a federal EIN if it appears in the registry's indexed name field, but direct detail lookups require the 11-digit Comptroller taxpayer number rather than the 9-digit FEIN.
+The registered agent and office come from Secretary of State records and may not exist for Comptroller-only entities (record type X). Officers and directors are self-reported on the latest Public Information Report; new entities or entities that have not filed one may have none. The actor omits fields the source does not have rather than inventing them.
 
-**How fresh is the data?** The Comptroller describes SOS registration status as updated each business day; other fields reflect the entity's most recently filed franchise tax report.
+**Why did a broad name search switch to the bulk dataset?**
 
-**What happens if I search a very common or single-word name?** The registry itself caps very broad name searches and asks for a more specific query; when that happens the run reports it via the status message rather than failing silently.
+The Comptroller's lookup API refuses name searches that match more than about 200 entities. When that happens, the actor runs the same name through the official `Active Franchise Taxpayers` dataset, which supports substring search and filters. The bulk dataset contains active franchise-taxpayers only; a very old or ended entity may not appear there.
 
-**Is this affiliated with the Texas Comptroller of Public Accounts?** No. This is an independent tool built on the Comptroller's publicly published registry and is not affiliated with or endorsed by the State of Texas.
+**Does the bulk dataset contain ended entities?**
+
+No. It is the Comptroller's active franchise-taxpayer file. Ended entities are still reachable through the lookup API by name, taxpayer number, EIN or SOS file number.
+
+**Can I get a PDF certificate or the filed documents?**
+
+The public account-status page is printable and is included as a document link. There is no free public/cookieless official PDF endpoint: the Comptroller's Certificate of Account Status PDF is delivered only to logged-in Webfile users with the entity's XT number, and actual SOS filing images, certified copies and certificates are ordered through the Texas Secretary of State's SOSPortal, which requires an account and charges statutory fees.
+
+**Is there multi-year franchise-tax history?**
+
+The current keyless API and bulk dataset expose only the latest Public Information Report year and the key status dates, not a year-by-year filing history. The state's legacy Public Information Report search host (`mycpa.cpa.state.tx.us`) was unreachable when tested; printed PIR copies can be requested from the Comptroller's open-records office (`open.records@cpa.texas.gov`). This actor returns the public date milestones and does not fabricate a report history.
+
+**Why do some names end mid-word?**
+
+The bulk file stores names in 50-character fields and truncates longer legal names. Use the taxpayer number for an exact match.
+
+**Can I get phone numbers, websites or beneficial owners?**
+
+The official source does not publish phone numbers, email addresses or websites, and it does not publish beneficial-ownership/OIR percentages or 10%+ owned-by/owns disclosures in the keyless API. It does publish officer, director, manager, member, general-partner and registered-agent names and mailing addresses; the actor returns those in `officers[]` and the address fields. It does not add third-party contact or ownership data.
+
+**How fresh is the bulk file?**
+
+The portal page shows the last update date. The actor reads the live resource on every run and reports the source's `lastUpdated`/date fields where the source provides them.
+
+**Do I need a proxy or an API key?**
+
+No. The actor calls the Comptroller and Texas open-data hosts directly, with no credentials. If a run is ever refused by the source, the actor retries and reports the source message; it does not require you to configure a proxy.
+
+**Is this affiliated with the State of Texas?**
+
+No. This is an independent tool built on the Comptroller's publicly published registry and the state's open-data portal. It is not affiliated with or endorsed by the State of Texas.
+
+## Limitations
+
+- The lookup API has no pagination or server-side filters; use `bulk` for filtered exports.
+- A lookup name search is capped at about 200 matches; broader names fall back to the active bulk dataset.
+- The active bulk file does not include ended entities, multi-year PIR history, SOS document images, phone/email/website fields or beneficial-ownership/OIR data. The names and mailing addresses of officers, managers, members, owners and registered agents that the source publishes are returned.
+- Bulk exports are capped at 20,000 rows per run. Split larger exports by city, county, type, status or date range.
+- Bulk detail enrichment is capped at 1,000 rows per run to keep each run fast and respectful of the source.

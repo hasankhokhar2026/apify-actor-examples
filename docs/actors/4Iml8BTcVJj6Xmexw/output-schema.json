@@ -1,11 +1,17 @@
 {
   "actorOutputSchemaVersion": 1,
-  "description": "UNIQLO US product records with price, colors, sizes and rating, plus description, composition and reviews in detail mode.",
+  "description": "UNIQLO US product records with prices, promotions, colors, sizes, variants, stock, images, materials, care, size charts, ratings, reviews and store availability.",
   "properties": {
     "products": {
-      "description": "Dataset containing all scraped UNIQLO products.",
+      "description": "Dataset containing all scraped UNIQLO records: products, product details, availability matrices, reviews and stores.",
       "template": "{{links.apiDefaultDatasetUrl}}/items",
-      "title": "Uniqlo products",
+      "title": "Uniqlo records",
+      "type": "string"
+    },
+    "runSummary": {
+      "description": "Record counts by type, resolved sources, warnings and the color/size/flag/price/rating facets returned by UNIQLO for the run.",
+      "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/RUN_SUMMARY",
+      "title": "Run summary and filter facets",
       "type": "string"
     }
   },

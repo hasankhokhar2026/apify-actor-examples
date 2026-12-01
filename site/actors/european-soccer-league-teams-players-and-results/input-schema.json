@@ -1,0 +1,96 @@
+{
+  "description": "Scrape soccer teams, players, and match results from TheSportsDB free API.",
+  "properties": {
+    "leagueId": {
+      "default": "4328",
+      "description": "TheSportsDB league ID to fetch data from.",
+      "editor": "select",
+      "enum": [
+        "4328",
+        "4329",
+        "4330",
+        "4331",
+        "4332",
+        "4333",
+        "4334",
+        "4335",
+        "4336",
+        "4337"
+      ],
+      "enumTitles": [
+        "English Premier League",
+        "English Championship",
+        "Scottish Premier League",
+        "German Bundesliga",
+        "Italian Serie A",
+        "Spanish La Liga",
+        "French Ligue 1",
+        "Dutch Eredivisie",
+        "Belgian Pro League",
+        "Turkish Süper Lig"
+      ],
+      "prefill": "4328",
+      "title": "League",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Maximum records to return.",
+      "maximum": 200,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "teams",
+      "description": "What data to fetch.",
+      "editor": "select",
+      "enum": [
+        "teams",
+        "players",
+        "games"
+      ],
+      "enumTitles": [
+        "League Teams",
+        "Player Search",
+        "Season Games"
+      ],
+      "prefill": "teams",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "Harry Kane",
+      "description": "Player name for players mode.",
+      "editor": "textfield",
+      "prefill": "Harry Kane",
+      "title": "Search query",
+      "type": "string"
+    },
+    "season": {
+      "default": "2024-2025",
+      "description": "Season year range for games mode.",
+      "editor": "select",
+      "enum": [
+        "2022-2023",
+        "2023-2024",
+        "2024-2025"
+      ],
+      "enumTitles": [
+        "2022-2023",
+        "2023-2024",
+        "2024-2025"
+      ],
+      "prefill": "2024-2025",
+      "title": "Season",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Soccer Stats Scraper Input",
+  "type": "object"
+}

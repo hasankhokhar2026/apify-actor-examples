@@ -1,0 +1,104 @@
+{
+  "description": "Browse companies by service category, search for companies by keyword, or fetch a specific company profile.",
+  "properties": {
+    "categorySlug": {
+      "default": "web-development-agency",
+      "description": "GoodFirms service category slug. Currently supported: web-development-agency, blockchain-development-services, low-code-no-code.",
+      "editor": "select",
+      "enum": [
+        "web-development-agency",
+        "blockchain-development-services",
+        "low-code-no-code"
+      ],
+      "enumTitles": [
+        "Web Development",
+        "Blockchain Development",
+        "Low-Code / No-Code"
+      ],
+      "prefill": "web-development-agency",
+      "title": "Category slug (mode=byCategory)",
+      "type": "string"
+    },
+    "companyUrls": {
+      "default": [],
+      "description": "GoodFirms company profile URLs or slugs (e.g. https://www.goodfirms.co/company/sdlc-corp or just sdlc-corp).",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Company URLs or slugs (mode=companyProfile)",
+      "type": "array"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Maximum number of company records to return.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "minRating": {
+      "description": "Only include companies with rating at or above this value (1.0–5.0).",
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Minimum rating",
+      "type": "number"
+    },
+    "minReviews": {
+      "description": "Only include companies with at least this many reviews.",
+      "maximum": 10000,
+      "minimum": 0,
+      "title": "Minimum reviews",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "How to scrape GoodFirms listings.",
+      "editor": "select",
+      "enum": [
+        "byCategory",
+        "search",
+        "companyProfile"
+      ],
+      "enumTitles": [
+        "Browse by service category",
+        "Search by keyword",
+        "Fetch company profile by URL or slug"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "web development",
+      "description": "Company name or service keyword to search for.",
+      "editor": "textfield",
+      "prefill": "web development",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "default",
+      "description": "Sort order for category/search results.",
+      "editor": "select",
+      "enum": [
+        "default",
+        "reviews",
+        "rating"
+      ],
+      "enumTitles": [
+        "Default (GoodFirms ranking)",
+        "Number of reviews",
+        "Rating"
+      ],
+      "prefill": "default",
+      "title": "Sort results by",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "GoodFirms Scraper Input",
+  "type": "object"
+}

@@ -1,17 +1,17 @@
 {
-  "description": "Search Redbubble products by keyword, browse an artist's shop, or fetch full product detail from a product URL.",
+  "description": "Search Redbubble by keyword, browse a product category or tag, pull an artist's whole shop, or read full product detail (price, variants, ratings, delivery, related designs) from product URLs.",
   "properties": {
     "artistUsernames": {
       "default": [],
-      "description": "Redbubble artist usernames, e.g. `blah707` (from redbubble.com/people/<username>/shop).",
+      "description": "Artist shop usernames or shop URLs, e.g. `blah707` or `https://www.redbubble.com/people/blah707/shop` (mode=artist).",
       "editor": "stringList",
       "prefill": [],
-      "title": "Artist usernames (mode=byArtist)",
+      "title": "Artist usernames",
       "type": "array"
     },
     "category": {
       "default": "all-departments",
-      "description": "Restrict results to a Redbubble product category (mode=search and mode=byArtist).",
+      "description": "Product type to search, browse, or filter to (modes search, category, tag, artist). For mode=category this is the category to browse.",
       "editor": "select",
       "enum": [
         "all-departments",
@@ -131,9 +131,114 @@
       "title": "Product category",
       "type": "string"
     },
+    "deliveryCountry": {
+      "default": "US",
+      "description": "Country used for product-mode delivery estimates and the similar-designs request.",
+      "editor": "select",
+      "enum": [
+        "US",
+        "GB",
+        "CA",
+        "AU",
+        "NZ",
+        "IE",
+        "DE",
+        "FR",
+        "ES",
+        "IT",
+        "NL",
+        "BE",
+        "AT",
+        "CH",
+        "PT",
+        "SE",
+        "NO",
+        "DK",
+        "FI",
+        "PL",
+        "CZ",
+        "GR",
+        "HU",
+        "RO",
+        "TR",
+        "IL",
+        "AE",
+        "SA",
+        "ZA",
+        "IN",
+        "SG",
+        "MY",
+        "TH",
+        "PH",
+        "ID",
+        "VN",
+        "JP",
+        "KR",
+        "BR",
+        "MX",
+        "AR",
+        "CL",
+        "CO"
+      ],
+      "enumTitles": [
+        "United States",
+        "United Kingdom",
+        "Canada",
+        "Australia",
+        "New Zealand",
+        "Ireland",
+        "Germany",
+        "France",
+        "Spain",
+        "Italy",
+        "Netherlands",
+        "Belgium",
+        "Austria",
+        "Switzerland",
+        "Portugal",
+        "Sweden",
+        "Norway",
+        "Denmark",
+        "Finland",
+        "Poland",
+        "Czechia",
+        "Greece",
+        "Hungary",
+        "Romania",
+        "Turkey",
+        "Israel",
+        "United Arab Emirates",
+        "Saudi Arabia",
+        "South Africa",
+        "India",
+        "Singapore",
+        "Malaysia",
+        "Thailand",
+        "Philippines",
+        "Indonesia",
+        "Vietnam",
+        "Japan",
+        "South Korea",
+        "Brazil",
+        "Mexico",
+        "Argentina",
+        "Chile",
+        "Colombia"
+      ],
+      "prefill": "US",
+      "title": "Delivery country",
+      "type": "string"
+    },
+    "enrichProductDetails": {
+      "default": false,
+      "description": "For search/category/tag/artist runs, open each product page to add rating, review count, description, features, promotions and delivery estimates. Costs one extra page per record.",
+      "prefill": false,
+      "title": "Enrich listing records",
+      "type": "boolean"
+    },
     "extraFilters": {
       "default": [],
-      "description": "Optional raw `key=value` filter pairs for category-specific sidebar filters not covered by the fields above — e.g. `tShirtColor=tShirtColor-black`, `fit=fit-slim-fit`, `neckType=neckType-crew-neck`, `sleeveLength=sleeveLength-short-sleeve`, `tShirtSize=tShirtSize-m`, `priceFilter=price-low`. Each product category on redbubble.com/shop exposes its own set — open the desired category, apply a filter in the sidebar, and copy the resulting `key=value` pair from the URL. Ignored/dropped if malformed or if the key duplicates a dedicated field above (mode=search and mode=byArtist).",
+      "description": "Raw `key=value` pairs for category-specific sidebar filters, e.g. `tShirtColor=tShirtColor-black`, `fit=fit-slim-fit`, `stickerFinish=stickerFinish-matte`. Copy them from the category's filter URL on redbubble.com/shop.",
       "editor": "stringList",
       "prefill": [],
       "title": "Extra filters (advanced)",
@@ -141,7 +246,7 @@
     },
     "gender": {
       "default": "all",
-      "description": "Restrict apparel results (t-shirts, hoodies, dresses, etc.) to a gender fit. Ignored for non-apparel categories such as stickers or mugs (mode=search and mode=byArtist).",
+      "description": "Restrict apparel results to a fit; ignored for non-apparel products (search, category, tag, artist).",
       "editor": "select",
       "enum": [
         "all",
@@ -154,35 +259,78 @@
         "Men's Fit"
       ],
       "prefill": "all",
-      "title": "Gender (apparel only)",
+      "title": "Apparel fit",
       "type": "string"
+    },
+    "includeArtistProfile": {
+      "default": true,
+      "description": "In mode=artist, emit one extra `recordType=artist` record (bio, counts, collections) per artist.",
+      "prefill": false,
+      "title": "Include artist profile record",
+      "type": "boolean"
     },
     "includeMatureContent": {
       "default": false,
-      "description": "Include products tagged as mature/adult content in results (mode=search).",
+      "description": "Include designs marked mature (search, category, tag, artist).",
       "prefill": false,
       "title": "Include mature content",
       "type": "boolean"
     },
+    "includeRelatedDesigns": {
+      "default": true,
+      "description": "In mode=product, add `relatedDesigns` from Redbubble's similar-designs endpoint.",
+      "prefill": false,
+      "title": "Include related designs",
+      "type": "boolean"
+    },
+    "locale": {
+      "default": "en",
+      "description": "Redbubble locale prefix for titles/product names (search, category, tag, artist, product). Prices stay in the currency Redbubble serves.",
+      "editor": "select",
+      "enum": [
+        "en",
+        "de",
+        "fr",
+        "es"
+      ],
+      "enumTitles": [
+        "English",
+        "Deutsch",
+        "Français",
+        "Español"
+      ],
+      "prefill": "en",
+      "title": "Site locale",
+      "type": "string"
+    },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
-      "maximum": 1000,
+      "description": "Hard cap on product records across the whole run (artist profile records are extra).",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
+    "maxPagesPerSource": {
+      "default": 20,
+      "description": "Stop each source after this many pages (1-100). Redbubble itself caps search/category/tag pages at 20; artist shops can be larger, so raise this to export a whole shop.",
+      "maximum": 100,
+      "minimum": 1,
+      "prefill": 1,
+      "title": "Max pages per source",
+      "type": "integer"
+    },
     "maxPrice": {
-      "description": "Drop products more expensive than this (after any discount), in USD.",
+      "description": "Drop products more expensive than this (in the currency Redbubble shows, normally USD).",
       "maximum": 10000,
       "minimum": 0,
-      "title": "Max price (USD)",
+      "title": "Max price",
       "type": "integer"
     },
     "medium": {
       "default": "all",
-      "description": "Restrict search results to a specific artwork medium/technique (mode=search).",
+      "description": "Restrict artwork by medium (search, category, tag).",
       "editor": "select",
       "enum": [
         "all",
@@ -205,61 +353,102 @@
       "type": "string"
     },
     "minPrice": {
-      "description": "Drop products cheaper than this (after any discount), in USD.",
+      "description": "Drop products cheaper than this (in the currency Redbubble shows, normally USD).",
       "maximum": 10000,
       "minimum": 0,
-      "title": "Min price (USD)",
+      "title": "Min price",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to scrape. Legacy `byArtist` and `byProductUrl` values from older tasks are still accepted and map to `artist` / `product`.",
       "editor": "select",
       "enum": [
         "search",
+        "category",
+        "tag",
+        "artist",
+        "product",
+        "url",
         "byArtist",
         "byProductUrl"
       ],
       "enumTitles": [
-        "Search products by keyword",
+        "Search by keyword",
+        "Browse a product category",
+        "Browse a tag",
         "Browse an artist's shop",
-        "Fetch product detail by URL"
+        "Get product detail by URL",
+        "Scrape pasted listing, product or design URLs",
+        "Artist shop (legacy alias)",
+        "Product URLs (legacy alias)"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
+    "onePerDesign": {
+      "default": false,
+      "description": "Deduplicate by design (`workId`) across product types and pages.",
+      "prefill": false,
+      "title": "One row per design",
+      "type": "boolean"
+    },
+    "priceFilter": {
+      "default": "all",
+      "description": "Redbubble's own price band filter (search, category, tag). Use minPrice/maxPrice for exact bounds.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "low",
+        "medium",
+        "high"
+      ],
+      "enumTitles": [
+        "All prices",
+        "Low ($)",
+        "Medium ($$)",
+        "High ($$$)"
+      ],
+      "prefill": "all",
+      "title": "Price band",
+      "type": "string"
+    },
     "productUrls": {
       "default": [],
-      "description": "Full Redbubble product page URLs, e.g. `https://www.redbubble.com/i/sticker/Title-by-artist/12345.ABCDE`.",
+      "description": "Full product page URLs, e.g. `https://www.redbubble.com/i/sticker/Title-by-artist/12345/abcde` (mode=product). Design-only `/shop/ap/<id>` URLs are resolved in `mode=url`.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product URLs (mode=byProductUrl)",
+      "title": "Product URLs",
       "type": "array"
     },
     "proxyConfiguration": {
-      "default": {
-        "useApifyProxy": true
-      },
-      "description": "Requests are made directly first; this free Apify datacenter proxy is only engaged automatically as a fallback if Redbubble blocks the actor's IP.",
+      "description": "Optional. The actor already tries a direct connection, then the free Apify datacenter proxy, then a residential proxy only if Cloudflare blocks the cheaper paths. Set this only to force a specific proxy.",
       "editor": "proxy",
-      "prefill": {
-        "useApifyProxy": true
-      },
-      "title": "Proxy configuration",
+      "title": "Proxy configuration (optional override)",
       "type": "object"
     },
-    "searchQuery": {
-      "default": "cat",
-      "description": "Free-text keyword search (mode=search).",
-      "editor": "textfield",
-      "prefill": "cat",
-      "title": "Search query",
-      "type": "string"
+    "searchQueries": {
+      "default": [],
+      "description": "One or more keywords/phrases. Each is searched separately (mode=search). Legacy `searchQuery` is still accepted.",
+      "editor": "stringList",
+      "prefill": [
+        "cat"
+      ],
+      "title": "Search queries",
+      "type": "array"
+    },
+    "searchUrls": {
+      "default": [],
+      "description": "Search, category, tag, artist-shop, product, or design-only `/shop/ap/<id>` URLs to scrape as pasted (mode=url). Filters and sort already in the URL are kept.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Pasted listing URLs",
+      "type": "array"
     },
     "sortOrder": {
       "default": "relevant",
-      "description": "Result ordering (mode=search and mode=byArtist).",
+      "description": "Result ordering (search, category, tag, artist). Artist shops support Newest and Best Selling; other values map to Best Selling there.",
       "editor": "select",
       "enum": [
         "relevant",
@@ -278,16 +467,24 @@
       "type": "string"
     },
     "style": {
-      "description": "Optional product-style filter code, e.g. `u-active-t-shirt` (Active) or `u-tee-boxy` (Boxy) within the T-Shirts category. Style codes are specific to each product category — open the desired category on redbubble.com/shop and check the \"Style\" filter sidebar for the codes available there. Ignored if the chosen category has no style variants (mode=search and mode=byArtist).",
+      "description": "Category-specific style code, e.g. `u-active-t-shirt` or `u-tee-boxy`. Find it in the Style filter sidebar on the matching redbubble.com/shop category page.",
       "editor": "textfield",
-      "title": "Product style (advanced)",
+      "title": "Product style code (advanced)",
       "type": "string"
+    },
+    "tags": {
+      "default": [],
+      "description": "One or more Redbubble tags/topics, e.g. `kitten`, `black cat`, `cottagecore` (mode=tag). Category is appended when it is not All Departments.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Tags",
+      "type": "array"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Redbubble Scraper Input",
+  "title": "Redbubble Artist Shop & Product Scraper Input",
   "type": "object"
 }

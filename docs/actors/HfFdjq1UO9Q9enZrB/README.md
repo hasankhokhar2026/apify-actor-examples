@@ -4,148 +4,162 @@
 
 # Redbubble Artist Shop & Product Scraper
 
-Scrape [Redbubble](https://www.redbubble.com) — a global print-on-demand marketplace where independent artists sell their designs on stickers, t-shirts, phone cases, wall art, home decor, and more. Search products by keyword, browse a specific artist's shop, or pull full product detail (description, tags, price, rating, artwork images) straight from a product URL. No login, no API key, no cookies required.
+Turn Redbubble's public storefront into structured rows: keyword, category and tag
+searches, complete artist shops, and individual product pages. The actor reads the same
+public page data a shopper's browser renders, so every run is live and needs no Redbubble
+login, cookie, or API key.
 
-## What this actor does
+## Modes
 
-- **Three modes:** `search`, `byArtist`, `byProductUrl`
-- **Keyword search** with product-category, artwork-medium, gender-fit, and sort-order filters
-- **Artist shop browsing** — every product currently listed by a given artist, optionally filtered to a category and sort order, plus one artist-profile record (bio, follower/favorite counts, collections, social links) per artist
-- **Direct product lookups** by URL — includes description, tags, product features, and review rating when available
-- **Price filtering** — restrict results to a price range (USD)
-- **Gender-fit filtering** — restrict apparel results to women's or men's fit (ignored for non-apparel products)
-- **Mature-content toggle**
-- **Empty fields are omitted** — every record only contains fields Redbubble actually returned
+| Mode | What it does |
+|---|---|
+| `search` | Run one or more keyword searches, optionally scoped to a product category, medium, fit, price band, or sort order. |
+| `category` | Walk a product category (all 55 Redbubble categories are in the dropdown). |
+| `tag` | Walk a tag/topic page, optionally inside one product category — the tag+category URL shoppers use. |
+| `artist` | Export an artist's shop, 100 products per page, with no Redbubble page ceiling; optionally emit one artist-profile record. |
+| `product` | Read full detail for product URLs: every product type for the design, every size/colour/print variant, price, stock, tags, rating, delivery window, and similar designs. |
+| `url` | Paste any Redbubble search, category, tag, artist-shop, product, or design-only (`/shop/ap/<id>`) URL and scrape it as-is, preserving its filters and sort. Design URLs are resolved through the product links the page renders. |
 
-## Output per product
+## What every product row contains
 
-- `workId` — Redbubble's numeric design ID
-- `title`, `description` (when available from product-detail lookups)
-- `artistUsername`, `artistShopDisplayName`, `artistEstablished`
-- `artistProfileUrl`, `artistId`, `artistAvatarUrl`, `artistFeatured`, `artistFanArtist` (product-detail lookups only)
-- `licensed` — true if the design is officially licensed content (product-detail lookups only)
-- `originalLocale`, `isMachineTranslated` — the language the listing was originally written in, and whether its title/description shown to you is an auto-translation of that original (product-detail lookups only)
-- `tags[]` — up to 20 artist-supplied tags
-- `matureContent` — true/false
-- `productType` (e.g. `Sticker`, `Essential T-Shirt`), `productTypeId`
-- `measurementSummary` (e.g. `3 x 2.9 in`)
-- `productOptions` — the specific variant shown for this listing, e.g. `{"bodyColor": "Black", "size": "M", "printLocation": "Front"}` for apparel or `{"size": "Small (3.8 x 2.3 in)", "kind": "Matte"}` for stickers; omitted for product types with only one fixed variant (e.g. mugs)
-- `productFeatures[]` — material/print-quality bullet points for the product type (product-detail lookups only)
-- `availableProductTypes[]` — the same design as sold on every other product type (mug, tote, magnet, canvas print, etc.), each with its own `productType`, `productTypeId`, `priceAmount`, `priceCurrency`, `productUrl`, `previewImageUrl`, `stockStatus` (product-detail lookups only)
-- `priceAmount`, `priceCurrency`, `originalPriceAmount`, `discountPercent` — current sale price plus original price/discount when the item is discounted
-- `volumeDiscountThresholds[]` — bulk-buy discount tiers (`quantity`, `percentOff`), when the product type offers one
-- `previewImageUrl` — main product photo
-- `artworkImageUrl` — the flat artwork image
-- `alternateImageUrl` — second product photo (e.g. the other gender fit) when the product type offers one — apparel only
-- `productUrl` — canonical Redbubble product page
-- `stockStatus`
-- `rank` — position in the search/shop listing (search and byArtist modes)
-- `reviewCount`, `ratingValue` — only included when the design has at least one real review
-- `recordType: "product"`, `scrapedAt`
+- **Design and listing ids** — `workId` (the design) and `productId` (this design on this blank item).
+- **Identity** — `title`, `artistUsername`, `artistShopDisplayName`, `artistProfileUrl`, `artistId`, `artistAvatarUrl`, established/featured/fan-artist badges where public.
+- **Product** — `productType`, `productTypeId`, `measurementSummary`, `productOptions` (default size/colour/print location), `stockStatus`, `inStock`.
+- **Money** — `priceAmount`, `originalPriceAmount`, `discountPercent`, `priceCurrency`, and `volumeDiscountThresholds` (multi-buy tiers).
+- **Discovery** — up to 20 `tags`, `matureContent`, `licensed`, original language and machine-translation flags when the page publishes them.
+- **Media** — `previewImageUrl`, `artworkImageUrl`, `alternateImageUrl`, and every preview in `imageUrls` for product-detail runs.
+- **Context** — `rank` (Redbubble's position), `position` (this run's order), `page`, `sourceType`/`sourceValue`/`sourceUrl`, `sourceResultCount`, `locale`, `recordType`, `scrapedAt`.
 
-### Artist profile record (mode=byArtist only)
+Product-detail rows add:
 
-One extra record per artist, with `recordType: "artist"`:
+- `description`, `tagsOriginal` (all artist-supplied tags), `productFeatures` (material/finish/care notes for that product type).
+- `reviewCount` and `ratingValue` when the design has at least one review.
+- `availableProductTypes` — every other product type the same design is sold on, each with price, stock, URL, default options and image.
+- `variants` — every size/colour/print-location combination of the current product type, with price and stock.
+- `promotions` — site-wide percentage promotions that apply to this product type.
+- `returnPolicyDays`, `returnShippingFree`, `availability` — from Redbubble's public Product JSON-LD.
+- `deliveryEstimates` — standard and express delivery windows for the chosen country; when the site returns a last-order-by date instead of a window, `standard.lastOrderBy` carries that ISO date.
+- `relatedDesigns` — up to 32 similar designs from Redbubble's similar-designs endpoint.
+- `relatedTags` — the related tag links shown on the product page.
 
-- `artistId`, `artistUsername`, `artistShopDisplayName`, `artistBio`
-- `artistLocation` or `artistJoinedText` — whichever the artist's profile publicly shows
-- `artistAvatarUrl`
-- `artistWorksCount`, `artistFollowerCount`, `artistFollowingCount`, `artistFavoriteReceivedCount`
-- `artistCollections[]` — the artist's featured collections (`title`, `coverImageUrl`)
-- `artistExternalLinks[]` — social/personal site links the artist has listed
-- `scrapedAt`
+`enrichProductDetails` adds the useful product-page fields (rating, review count, description,
+features, promotions, delivery) to search/category/tag/artist rows at one extra page load per
+record. It is off by default so the daily prefill stays tiny.
 
-## Input
+### Artist profile record (mode=artist)
 
-| Field | Type | Default | Description |
+One extra row with `recordType: "artist"`: shop display name and URL, avatar and banner,
+bio, location or "joined" text, works count, follower/following/favourite counts, featured
+collections, and the artist's external links. It does not count against `maxItems`.
+
+## Inputs
+
+| Field | Type | Default | Notes |
 |---|---|---|---|
-| `mode` | string | `search` | `search` / `byArtist` / `byProductUrl` |
-| `searchQuery` | string | `cat` | Free-text keyword query (mode=search) |
-| `category` | select | `all-departments` | Restrict to a Redbubble product category (mode=search and mode=byArtist) |
-| `sortOrder` | select | `relevant` | `relevant` / `trending` / `recent` / `top selling` (mode=search and mode=byArtist) |
-| `medium` | select | `all` | Restrict to an artwork medium: design & illustration, digital art, drawing, painting & mixed media, photography (mode=search) |
-| `gender` | select | `all` | Restrict apparel results to a gender fit: Everyone / Women's Fit / Men's Fit. Ignored for non-apparel categories (mode=search and mode=byArtist) |
-| `style` | string | – | Advanced product-style filter code, e.g. `u-active-t-shirt` for Active T-Shirts within the T-Shirts category. Style codes are category-specific — check the "Style" filter sidebar on the matching redbubble.com/shop category page. Ignored for categories without style variants (mode=search and mode=byArtist) |
-| `extraFilters` | array | – | Advanced raw `key=value` filter pairs for category-specific sidebar filters not covered above, e.g. `tShirtColor=tShirtColor-black`, `fit=fit-slim-fit`, `neckType=neckType-crew-neck`, `sleeveLength=sleeveLength-short-sleeve`, `tShirtSize=tShirtSize-m`, `priceFilter=price-low`. Copy the pair from a category's filter-sidebar URL on redbubble.com/shop (mode=search and mode=byArtist) |
-| `includeMatureContent` | boolean | `false` | Include mature/adult-tagged designs (mode=search) |
-| `artistUsernames` | array | – | Artist usernames, e.g. `blah707` (mode=byArtist) |
-| `productUrls` | array | – | Full product page URLs (mode=byProductUrl) |
-| `minPrice` | integer | – | Drop products cheaper than this (USD) |
-| `maxPrice` | integer | – | Drop products more expensive than this (USD) |
-| `maxItems` | integer | `50` | Hard cap on emitted records (1–1000) |
-| `proxyConfiguration` | object | `{"useApifyProxy": true}` | Apify proxy configuration; the actor requests directly first and only falls back to this proxy if Redbubble blocks its IP |
+| `mode` | select | `search` | `search`, `category`, `tag`, `artist`, `product`, `url`; legacy `byArtist`/`byProductUrl` still accepted |
+| `searchQueries` | string list | `[]` | Each phrase runs its own search; the input form prefill is `["cat"]` |
+| `category` | select | `all-departments` | 55 live Redbubble categories |
+| `tags` | string list | – | Tag pages; category is appended when set |
+| `artistUsernames` | string list | – | Username or shop URL |
+| `productUrls` | string list | – | `/i/...` product URLs |
+| `searchUrls` | string list | – | Pasted search/category/tag/artist/product/design URLs (mode=url) |
+| `sortOrder` | select | `relevant` | `relevant`, `trending`, `recent`, `top selling` |
+| `medium` | select | `all` | Design, digital, drawing, painting, photography |
+| `gender` | select | `all` | Women's / men's apparel fit |
+| `priceFilter` | select | `all` | Redbubble's low/medium/high price bands |
+| `includeMatureContent` | boolean | `false` | |
+| `locale` | select | `en` | English, German, French, Spanish site prefix |
+| `style` | text | – | Advanced category-specific style code |
+| `extraFilters` | string list | – | Raw `key=value` sidebar filters |
+| `minPrice`, `maxPrice` | integer | – | Exact bounds in the display currency |
+| `onePerDesign` | boolean | `false` | Deduplicate by `workId` |
+| `enrichProductDetails` | boolean | `false` | Add product-page fields to listing rows |
+| `includeArtistProfile` | boolean | `true` | Artist mode profile row |
+| `includeRelatedDesigns` | boolean | `true` | Product mode similar designs |
+| `deliveryCountry` | select | `US` | Country for delivery estimates |
+| `maxPagesPerSource` | integer | `20` | Source-page cap (1–100); set higher to export a large artist shop |
+| `maxItems` | integer | `50` | Total product rows; multi-query/tag/artist batches share it fairly and pass an unused source budget to later sources |
+| `proxyConfiguration` | proxy | – | Optional override; the actor manages access automatically |
 
-### Example: search stickers under $5
+### Example: niche research
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "cat",
+  "searchQueries": ["cottagecore", "dark academia"],
   "category": "all-stickers",
-  "maxPrice": 5,
-  "maxItems": 50
+  "sortOrder": "top selling",
+  "maxItems": 300
 }
 ```
 
-### Example: browse an artist's entire shop
+### Example: an artist's whole catalogue plus profile
 
 ```json
 {
-  "mode": "byArtist",
-  "artistUsernames": ["blah707"],
-  "maxItems": 100
+  "mode": "artist",
+  "artistUsernames": ["stevenrhodes"],
+  "sortOrder": "recent",
+  "maxItems": 500
 }
 ```
 
-### Example: fetch full detail for specific products
+### Example: product detail with variants, rating, delivery and similar designs
 
 ```json
 {
-  "mode": "byProductUrl",
+  "mode": "product",
   "productUrls": [
-    "https://www.redbubble.com/i/sticker/Everything-s-good-cat-by-blah707/43977882/7sgk"
-  ]
+    "https://www.redbubble.com/i/sticker/Black-cat-by-Flora22/110162644/7sgk"
+  ],
+  "deliveryCountry": "GB"
 }
 ```
 
 ## Use cases
 
-- **Print-on-demand market research** — track pricing, discounts, and trending designs across a niche
-- **Artist portfolio monitoring** — watch a shop's full catalog for new releases and price changes
-- **Competitive intelligence** — see how similar designs are tagged, priced, and categorized
-- **Trend discovery** — pull trending or best-selling results for a keyword or category
-- **Content curation** — build design-discovery feeds by category or tag
+- Spot which tags and designs occupy the top slots for a niche, and refresh the comparison weekly.
+- Export a full artist catalogue to track new releases and price moves.
+- Benchmark sale prices, discounts and multi-buy tiers by product type.
+- Collect design-level metadata (tags, medium, mature/licensed flags, translations) for a catalogue.
+- Feed a product feed or market dashboard with stable `workId`/`productId` keys.
 
 ## FAQ
 
-**Do I need a Redbubble account or API key?**  No. The actor reads only public product and shop pages.
+**Do I need a Redbubble account, cookie, or API key?** No. Every field comes from public pages.
 
-**What's the difference between `priceAmount` and `originalPriceAmount`?**  `priceAmount` is what you'd actually pay right now. `originalPriceAmount` (with `discountPercent`) is only included when the item is currently on sale.
+**Why does the actor sometimes take a few seconds before the first row?** Redbubble protects its storefront with a Cloudflare check. The actor first tries a fast HTTP request, then a headless browser, then the Apify proxy ladder if the network is blocked. Users do not configure anything.
 
-**Why do some products have no `reviewCount`/`ratingValue`?**  Redbubble only shows a real rating once a design has at least one review; the actor omits these fields rather than emit a meaningless default.
+**How deep can a search go?** Redbubble exposes 20 pages for search, category and tag sources (about 1,600–1,800 listings, depending on 82–90 cards per page). `maxPagesPerSource` caps it lower if you want a faster run. Artist shops are not capped by that 20-page rule; they return 100 products per page.
 
-**Can I search by exact product category without a keyword?**  Yes — leave `searchQuery` empty and set `category` to any value other than "All Departments" to browse that category directly.
+**Why did my run stop before `maxItems`?** The source ran out of distinct results, or Redbubble recycled an earlier page instead of serving a new one. The run status says so instead of silently returning fewer rows.
 
-**What's the extra record with `recordType: "artist"` in mode=byArtist?**  A one-time shop-level summary (bio, follower count, favorites received, collections) pushed alongside that artist's products — it doesn't count against `maxItems`.
+**What currency are prices in?** Prices come back in the currency Redbubble serves, and the site ignores `country=`/`currency=` query parameters (confirmed across 30 variants in the 2026-11-30 independent audit). `priceCurrency` always reports the currency actually served. The actor's built-in proxy rungs use the US storefront, so rows are normally USD; force a proxy in another country if you need a different storefront.
 
-**Does `gender` work for non-apparel products like stickers or mugs?**  Redbubble ignores the filter for product types it doesn't apply to, so results are unaffected rather than emptied out.
+**Why are `reviewCount`/`ratingValue` missing?**  Redbubble's product page currently ships a placeholder review summary (`count: 0`, `rating: 5`) for every design we sampled on 2026-11-28 (top-selling and long-tail products alike). The actor emits the fields only when the page reports a non-zero count, so it never presents the placeholder as a real rating. Listing rows would include them when `enrichProductDetails` is on and the page has a real count.
 
-**Does `byArtist` return every product an artist sells, or one row per design?**  One row per product listing (each design × blank-item combination Redbubble surfaces on the shop page), matching what a shopper sees when browsing that artist's storefront.
+**Can I get review text?**  No. Redbubble no longer serves public review pages; `/i/.../reviews` returns 404. The actor exposes only the aggregate summary and never invents review text.
 
-**How fresh is the data?**  Real-time — every run reads Redbubble's live storefront, the same pages a shopper's browser renders.
+**What is `relatedDesigns`?** Up to 32 visually/contextually similar designs from Redbubble's own similar-designs endpoint, with title, artist, price, stock, URL and images.
 
-**What does `medium` filter on?**  The artwork's technique, as tagged by Redbubble — e.g. `photography` for photo-based designs vs. `digital` for digital art. It applies to search mode only.
+**What does `variants` contain?** Every size/colour/print-location combination of the current product type, each with price, stock and options. `availableProductTypes` covers the same design on other product types.
 
-**Why do only `byProductUrl` results have `productFeatures`?**  Those bullet points (material, finish, care notes) live on the individual product page, not on search/shop listing cards.
+**Can I paste a design URL like `/shop/ap/12345`?** Yes, in `mode=url`. The design-only page has no page data of its own, but it renders links to every product type for that design; the actor reads those links and resolves the first `/i/...` product page. You can also paste the product URL directly.
 
-**What is `availableProductTypes`?**  Redbubble sells every design across dozens of product types (stickers, mugs, totes, canvas prints, etc.) at once. On a `byProductUrl` lookup, this field lists every *other* product type the same design is currently available on, each with its own price and product page URL — handy for finding the cheapest/priciest way to buy a given design, or for enumerating every product a design appears on without crawling each one separately.
+**Does `gender` filter non-apparel products?** Redbubble ignores it for categories where it does not apply; results are unaffected rather than emptied.
 
-**Where do I find a `style` filter code?**  Open the target category on redbubble.com/shop (e.g. T-Shirts) and look at the "Style" section of the filter sidebar — each option's underlying code (e.g. `u-active-t-shirt` for "Active") is what this actor's `style` input expects. Codes vary per category; an unrecognized or mismatched code is silently ignored rather than emptying your results.
+**What are `originalLocale` and `isMachineTranslated`?** The language the artist wrote the listing in, and whether the page is showing an auto-translated title/description.
 
-**What do `originalLocale`/`isMachineTranslated` mean?**  `originalLocale` is the language code the artist originally wrote the title/description in (e.g. `en`, `fr`). `isMachineTranslated` is `true` when the title/description you're seeing has been auto-translated from that original language rather than written by the artist directly. Only available on product-detail (`byProductUrl`) lookups.
+**Can I scrape a non-English storefront?** Yes: pick `locale` (de/fr/es). Titles and product names come back localized; prices stay in the served currency.
 
-**What are `artistFeatured`/`artistFanArtist`?**  Two independent badges Redbubble assigns to artists — `artistFeatured` marks accounts in Redbubble's curated "Featured Artist" program, `artistFanArtist` marks fan-art creators. Both are only available on product-detail (`byProductUrl`) lookups.
+**How fresh is the data?** Every run reads the live storefront at run time. Search ordering can shift between requests, so use ids and `position` within a run rather than assuming a fixed rank across runs.
 
-**What is `productOptions`?**  The specific size/color/print-location (or similar) variant Redbubble is showing for that particular listing card or product-detail lookup — e.g. `{"bodyColor": "Black", "size": "M"}` for a t-shirt. It reflects the default/currently-displayed variant, not every variant the design is available in. Omitted for product types that only come in one fixed configuration (e.g. mugs, most home decor).
+## Limits (observed on the live site, 2026-11-28)
 
-**How do I filter on size, color, fit, or other category-specific options?**  Use `extraFilters` with a raw `key=value` pair copied from that category's filter sidebar on redbubble.com/shop, e.g. `tShirtColor=tShirtColor-black` or `neckType=neckType-v-neck`. These options vary per product category (apparel has size/color/fit/neckline/sleeve-length filters, other categories have their own), so rather than a fixed dropdown this field accepts any valid pair directly from the site.
+- Search, category and tag pages stop at 20 pages; page 21 redirects to page 20. Split a broad theme by product category, tag, or sort order to cover more.
+- Review text is not public. The product page's review summary is a placeholder on every design sampled (count 0 / rating 5; 25/25 pages in the 2026-11-30 probe), so `reviewCount`/`ratingValue` only appear if Redbubble starts returning real counts.
+- Delivery estimates are requested from Redbubble's public delivery endpoint for the chosen `deliveryCountry` (44/44 countries and 55/55 product-type combinations returned HTTP 200 ISO frames in the 2026-11-30 independent audit). The actor calls that endpoint directly for the requested country and accepts the product page's own delivery XHR only when its country matches; it never substitutes another country's windows. Frames are ISO `earliest`/`latest` windows, or `lastOrderBy` when Redbubble reports a last-order-by date (observed for JP on 2026-12-01). If Redbubble's A/B widget and the endpoint both miss, the actor falls back to the rendered delivery line (`source: "page"`; ISO dates when English, `displayText` when localized) and otherwise omits `deliveryEstimates` rather than guessing.
+- Design-only `/shop/ap/<id>` pages have no page data, but they render the design's `/i/...` product links; paste one in `mode=url` and the actor resolves the product page.
+- `description` is only present when the artist wrote one (11/25 sampled designs); the actor never substitutes the title or a boilerplate sentence.
+- Prices are served in the storefront currency the actor's connection receives; `country=`/`currency=` query parameters are ignored by the site (independently confirmed 2026-11-30). The built-in proxy rungs use the US storefront, so rows are normally USD; a forced non-US proxy may return another storefront currency.
+- Result ordering is server-side and can change between requests; the actor deduplicates within a run.
