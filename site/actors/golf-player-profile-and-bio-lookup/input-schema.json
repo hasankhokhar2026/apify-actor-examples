@@ -1,0 +1,44 @@
+{
+  "description": "Scrape golf player profiles using TheSportsDB free API.",
+  "properties": {
+    "maxItems": {
+      "default": 20,
+      "description": "Maximum records to return.",
+      "maximum": 200,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "Player search or golf teams.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "topPlayers"
+      ],
+      "enumTitles": [
+        "Player Search",
+        "Top Tour Golfers"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "Tiger Woods",
+      "description": "Golfer name to search.",
+      "editor": "textfield",
+      "prefill": "Tiger Woods",
+      "title": "Player name",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Golf Tour Stats Scraper Input",
+  "type": "object"
+}

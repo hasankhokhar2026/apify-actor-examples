@@ -1,0 +1,202 @@
+{
+  "description": "Search FotMob's football database, browse leagues, tables and fixtures, or look up teams, matches and players by ID.",
+  "properties": {
+    "containsKeyword": {
+      "description": "Only keep records whose team / player / league name contains this text.",
+      "editor": "textfield",
+      "title": "Keyword filter",
+      "type": "string"
+    },
+    "date": {
+      "default": "2024-08-01",
+      "description": "Match date as YYYY-MM-DD (mode=byDate).",
+      "editor": "textfield",
+      "title": "Date (mode=byDate)",
+      "type": "string"
+    },
+    "fromDate": {
+      "description": "Keep only matches on or after this date (YYYY-MM-DD).",
+      "editor": "textfield",
+      "title": "From date (filter)",
+      "type": "string"
+    },
+    "includeFixtures": {
+      "default": false,
+      "description": "Also emit upcoming fixtures (mode=byLeague).",
+      "prefill": false,
+      "title": "Include fixtures",
+      "type": "boolean"
+    },
+    "includeSquad": {
+      "default": false,
+      "description": "Also emit squad members (mode=byTeam).",
+      "prefill": false,
+      "title": "Include squad",
+      "type": "boolean"
+    },
+    "leagueId": {
+      "default": "47",
+      "description": "League to fetch (mode=byLeague / standings).",
+      "editor": "select",
+      "enum": [
+        "47",
+        "42",
+        "87",
+        "54",
+        "55",
+        "77",
+        "73",
+        "53",
+        "132",
+        "50",
+        "130",
+        "147",
+        "135",
+        "112",
+        "57",
+        "61",
+        "120",
+        "86",
+        "113",
+        "176",
+        "108",
+        "109",
+        "48",
+        "71",
+        "74",
+        "143",
+        "144",
+        "122",
+        "141",
+        "161"
+      ],
+      "enumTitles": [
+        "Premier League",
+        "Champions League",
+        "LaLiga",
+        "Bundesliga",
+        "Serie A",
+        "World Cup",
+        "Europa League",
+        "Ligue 1",
+        "FA Cup",
+        "EURO",
+        "Major League Soccer",
+        "Serie C",
+        "Super League 1",
+        "Liga Profesional",
+        "Eredivisie",
+        "Liga Portugal",
+        "Super League",
+        "Serie B",
+        "A-League",
+        "1. liga",
+        "League One",
+        "League Two",
+        "Championship",
+        "Süper Lig",
+        "UEFA Super Cup",
+        "Suomen Cup",
+        "Allsvenskan",
+        "Saudi Pro League",
+        "Coppa Italia",
+        "Liga AUF Uruguaya"
+      ],
+      "prefill": "47",
+      "title": "League (mode=byLeague / standings)",
+      "type": "string"
+    },
+    "matchIds": {
+      "default": [],
+      "description": "FotMob match IDs (mode=byMatch).",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Match IDs (mode=byMatch)",
+      "type": "array"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 10,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byLeague",
+        "standings",
+        "byTeam",
+        "byMatch",
+        "byPlayer",
+        "byDate"
+      ],
+      "enumTitles": [
+        "Search teams, players and matches",
+        "League overview (table + fixtures)",
+        "League standings",
+        "Team overview",
+        "Matches by ID",
+        "Players by ID",
+        "All matches on a date"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "playerIds": {
+      "default": [],
+      "description": "FotMob player IDs (mode=byPlayer).",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Player IDs (mode=byPlayer)",
+      "type": "array"
+    },
+    "proxyConfiguration": {
+      "description": "Optional proxy (used automatically if the API blocks the datacenter IP).",
+      "editor": "proxy",
+      "prefill": {
+        "useApifyProxy": false
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "searchTerm": {
+      "default": "manchester",
+      "description": "Team, player or league name (mode=search).",
+      "editor": "textfield",
+      "prefill": "manchester",
+      "title": "Search term (mode=search)",
+      "type": "string"
+    },
+    "season": {
+      "description": "Season label like `2026/2027`; empty uses the league's current season (mode=byLeague / standings).",
+      "editor": "textfield",
+      "title": "Season (mode=byLeague / standings)",
+      "type": "string"
+    },
+    "teamId": {
+      "description": "FotMob team ID, e.g. `8456` for Manchester City (mode=byTeam).",
+      "editor": "textfield",
+      "title": "Team ID (mode=byTeam)",
+      "type": "string"
+    },
+    "toDate": {
+      "description": "Keep only matches on or before this date (YYYY-MM-DD).",
+      "editor": "textfield",
+      "title": "To date (filter)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "FotMob Scraper Input",
+  "type": "object"
+}
