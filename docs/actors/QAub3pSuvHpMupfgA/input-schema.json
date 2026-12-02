@@ -1,0 +1,142 @@
+{
+  "description": "Scrape Kick.com channel profiles, VODs, clips, gift leaderboards, and the category/subcategory taxonomy. No login, no proxy — public JSON API.",
+  "properties": {
+    "channelSlug": {
+      "default": "",
+      "description": "Kick channel/streamer username, e.g. `xqc`, `adinross`, `trainwreckstv`. Required for `channel`, `videos`, `leaderboard`, `emotes` modes. Leave blank for `clips` global trending or `subcategories`/`categories`/`leaderboard`-less browsing.",
+      "editor": "textfield",
+      "prefill": "xqc",
+      "title": "Channel slug",
+      "type": "string"
+    },
+    "clipCategory": {
+      "default": "",
+      "description": "Restrict global trending clips to one top-level category. Ignored when `channelSlug` is set.",
+      "editor": "select",
+      "enum": [
+        "",
+        "games",
+        "irl",
+        "music",
+        "gambling",
+        "creative",
+        "alternative"
+      ],
+      "enumTitles": [
+        "Any category",
+        "Games",
+        "IRL",
+        "Music",
+        "Gambling",
+        "Creative",
+        "Alternative"
+      ],
+      "prefill": "",
+      "title": "Clip category filter (mode=clips, global only)",
+      "type": "string"
+    },
+    "clipPeriod": {
+      "default": "all",
+      "description": "Time window for global trending clips. Ignored when `channelSlug` is set.",
+      "editor": "select",
+      "enum": [
+        "day",
+        "week",
+        "month",
+        "all"
+      ],
+      "enumTitles": [
+        "Past day",
+        "Past week",
+        "Past month",
+        "All time"
+      ],
+      "prefill": "all",
+      "title": "Clip period (mode=clips, global only)",
+      "type": "string"
+    },
+    "clipSort": {
+      "default": "date",
+      "description": "Sort order for global trending clips. Ignored when `channelSlug` is set (channel clips are returned newest-first by the API).",
+      "editor": "select",
+      "enum": [
+        "date",
+        "view"
+      ],
+      "enumTitles": [
+        "Newest first",
+        "Most viewed"
+      ],
+      "prefill": "date",
+      "title": "Clip sort (mode=clips, global only)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Hard cap on emitted records (ignored by `channel` mode, which always emits exactly 1 record).",
+      "maximum": 2000,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "categories",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "channel",
+        "videos",
+        "clips",
+        "subcategories",
+        "leaderboard",
+        "categories",
+        "emotes"
+      ],
+      "enumTitles": [
+        "Channel profile",
+        "Channel VODs (past broadcasts)",
+        "Clips (channel or global trending)",
+        "Browse subcategories (game/stream tags)",
+        "Channel gift leaderboard (top gifters)",
+        "Top-level categories (all 6)",
+        "Channel emotes (channel-specific set)"
+      ],
+      "prefill": "channel",
+      "title": "Mode",
+      "type": "string"
+    },
+    "subcategoryCategory": {
+      "default": "",
+      "description": "Restrict the subcategory browse list to one of Kick's 6 top-level categories.",
+      "editor": "select",
+      "enum": [
+        "",
+        "games",
+        "irl",
+        "music",
+        "gambling",
+        "creative",
+        "alternative"
+      ],
+      "enumTitles": [
+        "Any category",
+        "Games",
+        "IRL",
+        "Music",
+        "Gambling",
+        "Creative",
+        "Alternative"
+      ],
+      "prefill": "",
+      "title": "Top-level category filter (mode=subcategories)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Kick Channel Scraper Input",
+  "type": "object"
+}

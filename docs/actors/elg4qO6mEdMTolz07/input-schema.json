@@ -1,0 +1,90 @@
+{
+  "description": "Fetch Farcaster casts, user profiles, likes, followers and following lists via the public Warpcast v2 API.",
+  "properties": {
+    "castHash": {
+      "description": "Cast hash starting with `0x`, e.g. `0x854c9bf8d865cb9d25c5855149addc498e82084e`.",
+      "editor": "textfield",
+      "title": "Cast hash (mode=castLikes)",
+      "type": "string"
+    },
+    "containsKeyword": {
+      "description": "Only emit casts whose text contains this substring (case-insensitive).",
+      "editor": "textfield",
+      "title": "Keyword filter",
+      "type": "string"
+    },
+    "fid": {
+      "description": "Farcaster user ID, e.g. `2`. Takes precedence over `username`.",
+      "maximum": 4000000000,
+      "minimum": 1,
+      "title": "FID (mode=userCasts/userProfile/followers/following)",
+      "type": "integer"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "minReactionCount": {
+      "description": "Only emit casts with at least this many reactions.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Min reaction count",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "userCasts",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "userCasts",
+        "userProfile",
+        "castLikes",
+        "followers",
+        "following",
+        "usernameSearch"
+      ],
+      "enumTitles": [
+        "Casts by user (fid or username)",
+        "User profile (fid or username)",
+        "Likes on a cast (by cast hash)",
+        "Followers of a user",
+        "Users a user follows",
+        "Lookup user by exact username"
+      ],
+      "prefill": "userCasts",
+      "title": "Mode",
+      "type": "string"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "useApifyProxy": true
+      },
+      "description": "Optional. Engaged automatically only if the API returns 403/429.",
+      "editor": "proxy",
+      "prefill": {
+        "useApifyProxy": true
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "username": {
+      "default": "v",
+      "description": "Farcaster username, e.g. `v`. Used when `fid` is empty.",
+      "editor": "textfield",
+      "prefill": "v",
+      "title": "Username (mode=userCasts/userProfile/followers/following)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Farcaster Scraper Input",
+  "type": "object"
+}
