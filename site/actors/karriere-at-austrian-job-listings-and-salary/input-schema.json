@@ -1,0 +1,307 @@
+{
+  "description": "Search or browse job listings on karriere.at, Austria's largest job board.",
+  "properties": {
+    "category": {
+      "default": [],
+      "description": "Browse or filter by one or more job fields / profession categories (mode=browseCategory, or as an extra filter on any mode). Multiple selections are combined with OR. Leave empty for all categories.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "3085",
+          "3090",
+          "3095",
+          "3083",
+          "3086",
+          "3091",
+          "3100",
+          "3093",
+          "2172",
+          "3089",
+          "3099",
+          "3096",
+          "3088",
+          "3087",
+          "4048",
+          "3951",
+          "3092",
+          "3081",
+          "3084",
+          "3097"
+        ],
+        "enumTitles": [
+          "Assistenz, Verwaltung",
+          "Beratung, Consulting",
+          "Coaching, Training",
+          "Einkauf, Logistik",
+          "Finanzen, Bankwesen",
+          "Führung, Management",
+          "Gastronomie, Tourismus",
+          "Grafik, Design",
+          "IT, EDV",
+          "Marketing, PR",
+          "Personalwesen",
+          "Pharma, Gesundheit, Soziales",
+          "Produktion, Handwerk",
+          "Rechnungswesen, Controlling",
+          "Rechtswesen",
+          "Sachbearbeitung",
+          "Sonstige Berufe",
+          "Technik, Ingenieurwesen",
+          "Verkauf, Kundenbetreuung",
+          "Wissenschaft, Forschung"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Job category (Berufsfeld)",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "companySlug": {
+      "default": [],
+      "description": "One or more karriere.at company slugs to browse all open listings from that employer (mode=byCompany, or as an extra filter on any mode). Copy the slug from a job's `companySlug` output field, or from a company page URL, e.g. `https://www.karriere.at/f/epunkt-linz` → `epunkt-linz`. Companies number in the tens of thousands, so this is free text rather than a dropdown. Each slug runs as a separate lookup (karriere.at does not support OR-combining companies in one request), so keep the list short for fast runs.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Company slug (mode=byCompany)",
+      "type": "array"
+    },
+    "contractType": {
+      "default": [],
+      "description": "Filter by one or more employment/contract types, e.g. Vollzeit (full-time) or Teilzeit (part-time). Multiple selections are combined with OR. Applies to any mode. Leave empty for any.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "3960",
+          "3961",
+          "3966",
+          "3963",
+          "3965",
+          "3964",
+          "3962"
+        ],
+        "enumTitles": [
+          "Vollzeit (Full-time)",
+          "Teilzeit (Part-time)",
+          "Geringfügig (Marginal employment)",
+          "Praktika (Internship)",
+          "Lehre (Apprenticeship)",
+          "Diplomarbeit, Dissertation (Thesis)",
+          "Freelancer*in, Projektarbeit (Freelance/Project)"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Contract type (Anstellungsart)",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "fetchJobDetails": {
+      "default": false,
+      "description": "Also fetch each job's detail page for a full HTML/text description, exact posted timestamp, the hiring company's own website, a structured salary breakdown (amount/currency/period), whether one-click \"smart apply\" is available, and standardized employment-type code(s). Adds one extra request per job, so runs take noticeably longer — recommended for smaller `maxItems` runs.",
+      "prefill": false,
+      "title": "Fetch full job details (slower)",
+      "type": "boolean"
+    },
+    "homeofficeOnly": {
+      "default": false,
+      "description": "Only return jobs that offer home office / remote work.",
+      "prefill": false,
+      "title": "Home office only",
+      "type": "boolean"
+    },
+    "jobLevel": {
+      "default": [],
+      "description": "Filter by one or more seniority / position levels. Multiple selections are combined with OR. Applies to any mode. Leave empty for any.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "3954",
+          "3955",
+          "3956",
+          "3958",
+          "11972"
+        ],
+        "enumTitles": [
+          "Berufseinstieg (Entry level)",
+          "Berufserfahrung (Experienced)",
+          "Projekt-, Bereichsleitung (Team/Project lead)",
+          "Unternehmensführung (Executive)",
+          "Selbständigkeit (Self-employed)"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Job level (Positionsebene)",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "location": {
+      "default": [],
+      "description": "Browse or filter by one or more Austrian states (Bundesland) or major cities (mode=browseLocation, or as an extra filter on any mode). Multiple selections are combined with OR. Leave empty for all of Austria.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "wien",
+          "niederösterreich",
+          "oberösterreich",
+          "steiermark",
+          "tirol",
+          "kärnten",
+          "salzburg",
+          "vorarlberg",
+          "burgenland",
+          "graz",
+          "linz",
+          "salzburg-stadt",
+          "innsbruck",
+          "klagenfurt",
+          "villach",
+          "wels",
+          "st-pölten",
+          "dornbirn",
+          "wiener-neustadt",
+          "steyr",
+          "feldkirch",
+          "bregenz",
+          "leoben",
+          "eisenstadt",
+          "baden",
+          "amstetten",
+          "ried",
+          "wolfsberg",
+          "spittal-an-der-drau",
+          "krems",
+          "wörgl",
+          "kufstein",
+          "hallein",
+          "zell-am-see",
+          "traun",
+          "schwechat",
+          "mödling",
+          "klosterneuburg",
+          "leonding"
+        ],
+        "enumTitles": [
+          "Wien (Bundesland)",
+          "Niederösterreich (Bundesland)",
+          "Oberösterreich (Bundesland)",
+          "Steiermark (Bundesland)",
+          "Tirol (Bundesland)",
+          "Kärnten (Bundesland)",
+          "Salzburg (Bundesland)",
+          "Vorarlberg (Bundesland)",
+          "Burgenland (Bundesland)",
+          "Graz",
+          "Linz",
+          "Salzburg (Stadt)",
+          "Innsbruck",
+          "Klagenfurt",
+          "Villach",
+          "Wels",
+          "St. Pölten",
+          "Dornbirn",
+          "Wiener Neustadt",
+          "Steyr",
+          "Feldkirch",
+          "Bregenz",
+          "Leoben",
+          "Eisenstadt",
+          "Baden",
+          "Amstetten",
+          "Ried im Innkreis",
+          "Wolfsberg",
+          "Spittal an der Drau",
+          "Krems an der Donau",
+          "Wörgl",
+          "Kufstein",
+          "Hallein",
+          "Zell am See",
+          "Traun",
+          "Schwechat",
+          "Mödling",
+          "Klosterneuburg",
+          "Leonding"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Location (Bundesland / city)",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "locationSlug": {
+      "default": [],
+      "description": "One or more additional karriere.at location slugs not covered by the `Location` dropdown above — Austria has thousands of town/district slugs beyond the 30 curated major cities. Free text; combines via OR with `location` (mode=browseLocation, or as an extra filter on any mode). Find a slug from a job's location link, e.g. `https://www.karriere.at/jobs/eferding` → `eferding`. An unrecognized slug cleanly returns 0 jobs rather than erroring.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Additional location slug (any Austrian town/district)",
+      "type": "array"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of job listings to scrape.",
+      "maximum": 2000,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max jobs",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch. `search` uses a free-text keyword (or leave blank to browse the newest listings nationwide), `browseLocation` browses by Bundesland/city, `browseCategory` browses by job field, `byCompany` browses all open listings from one or more specific employers.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "browseLocation",
+        "browseCategory",
+        "byCompany"
+      ],
+      "enumTitles": [
+        "Search by keyword",
+        "Browse by Bundesland / city",
+        "Browse by job category",
+        "Browse by company"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "radius": {
+      "default": "",
+      "description": "Only takes effect when exactly one city (not a Bundesland) is selected in `location` — expands the search to include jobs within N km of that city. Has no effect for Bundesland-level or multi-location selections (karriere.at ignores it in that case). Note: for some smaller towns, leaving this blank already defaults to a wider commuter-area match on karriere.at's side — set to `0` for a guaranteed exact-city-only match.",
+      "editor": "select",
+      "enum": [
+        "",
+        "0",
+        "10",
+        "20",
+        "30",
+        "50"
+      ],
+      "enumTitles": [
+        "Default (karriere.at's own default — may already include nearby areas for smaller towns)",
+        "Exact location only (0 km)",
+        "+10 km",
+        "+20 km",
+        "+30 km",
+        "+50 km"
+      ],
+      "prefill": "",
+      "title": "Search radius around location",
+      "type": "string"
+    },
+    "searchQuery": {
+      "description": "Free-text keyword to search job titles and descriptions (mode=search). Leave blank to browse the newest active listings nationwide. E.g. `Softwareentwickler`, `Buchhaltung`, `Marketing`.",
+      "editor": "textfield",
+      "prefill": "Softwareentwickler",
+      "title": "Search query",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "karriere.at Jobs Scraper Input",
+  "type": "object"
+}

@@ -1,0 +1,89 @@
+{
+  "description": "Scrape HLTV match results, upcoming matches, match details, team profiles and world rankings.",
+  "properties": {
+    "containsKeyword": {
+      "description": "Only emit matches whose team or event name contains this substring.",
+      "editor": "textfield",
+      "title": "Keyword filter",
+      "type": "string"
+    },
+    "matchIds": {
+      "default": [],
+      "description": "HLTV match IDs or full match URLs, e.g. `2396583`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Match IDs (mode=byMatch)",
+      "type": "array"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "minStars": {
+      "description": "Only emit upcoming matches with at least this many stars (0-5).",
+      "maximum": 5,
+      "minimum": 0,
+      "title": "Min star rating",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "results",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "results",
+        "upcoming",
+        "byMatch",
+        "byTeam",
+        "ranking"
+      ],
+      "enumTitles": [
+        "Recent match results (paginated)",
+        "Upcoming matches",
+        "Full match detail (by match ID)",
+        "Team profile (by team ID)",
+        "HLTV world team ranking"
+      ],
+      "prefill": "results",
+      "title": "Mode",
+      "type": "string"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "useApifyProxy": true
+      },
+      "description": "Optional. Engaged automatically only if HLTV returns 403/429.",
+      "editor": "proxy",
+      "prefill": {
+        "useApifyProxy": true
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "searchQuery": {
+      "description": "Reserved for name-based lookups; team/match IDs remain the primary axis.",
+      "editor": "textfield",
+      "title": "Search query",
+      "type": "string"
+    },
+    "teamIds": {
+      "default": [],
+      "description": "HLTV team IDs or full team URLs, e.g. `4608`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Team IDs (mode=byTeam)",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "HLTV Scraper Input",
+  "type": "object"
+}
