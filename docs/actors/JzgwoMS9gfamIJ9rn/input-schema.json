@@ -1,82 +1,446 @@
 {
-  "description": "Configure the Vrbo scraper to search vacation rentals by destination, dates, and guest count. Returns property details, prices, ratings, amenities, host info and images.",
+  "description": "Find Vrbo vacation rentals by destination, travel dates, guests and price range, apply the site's own filters, or look up specific properties by URL or ID.",
   "properties": {
     "adults": {
       "default": 2,
-      "description": "Number of adult guests. Affects pricing and availability.",
+      "description": "Number of adult guests (1-16). Affects availability and pricing.",
       "maximum": 16,
       "minimum": 1,
       "prefill": 2,
-      "title": "Number of Adults",
+      "title": "Adults",
+      "type": "integer"
+    },
+    "amenity": {
+      "default": "",
+      "description": "Only return properties with this amenity (mode=search).",
+      "editor": "select",
+      "enum": [
+        "",
+        "microwave",
+        "television",
+        "patio_or_deck",
+        "pool",
+        "crib",
+        "fireplace",
+        "garden_or_backyard",
+        "private_pool",
+        "bed_linens_provided",
+        "outdoor_grill",
+        "dishwasher",
+        "air_conditioning",
+        "hot_tub",
+        "clothes_dryer",
+        "stove",
+        "king_sized_bed",
+        "electric_vehicle_charging_station",
+        "internet_available",
+        "washer",
+        "parking",
+        "oven",
+        "iron_and_board",
+        "kids_high_chair",
+        "balcony",
+        "heated_pool"
+      ],
+      "enumTitles": [
+        "Any amenity",
+        "Microwave",
+        "TV",
+        "Patio or deck",
+        "Pool",
+        "Crib",
+        "Fireplace",
+        "Garden or backyard",
+        "Private pool",
+        "Bed linens provided",
+        "Grill",
+        "Dishwasher",
+        "Air conditioning",
+        "Hot tub",
+        "Dryer",
+        "Stove",
+        "King-sized bed",
+        "Electric vehicle charging",
+        "Internet or WiFi",
+        "Washer",
+        "Parking",
+        "Oven",
+        "Iron and board",
+        "Kids' high chair",
+        "Balcony",
+        "Heated pool"
+      ],
+      "prefill": "",
+      "title": "Must-have amenity",
+      "type": "string"
+    },
+    "availableOnly": {
+      "default": false,
+      "description": "Hide properties with no availability for the selected dates (mode=search).",
+      "prefill": false,
+      "title": "Available for these dates only",
+      "type": "boolean"
+    },
+    "calendarDays": {
+      "default": 90,
+      "description": "How many upcoming calendar days to keep when includeCalendar is on (1-735).",
+      "maximum": 735,
+      "minimum": 1,
+      "prefill": 30,
+      "title": "Calendar days",
       "type": "integer"
     },
     "checkIn": {
-      "description": "Check-in date in YYYY-MM-DD format. If left empty or in the past, the scraper will use today + 30 days automatically.",
+      "description": "Check-in date in YYYY-MM-DD format. Blank, malformed or past dates roll forward to today + 30 days.",
       "editor": "textfield",
-      "title": "Check-in Date",
+      "title": "Check-in date",
       "type": "string"
     },
     "checkOut": {
-      "description": "Check-out date in YYYY-MM-DD format. If left empty or in the past, the scraper will use check-in + 2 days automatically.",
+      "description": "Check-out date in YYYY-MM-DD format. Blank or before check-in means check-in + 2 days.",
       "editor": "textfield",
-      "title": "Check-out Date",
+      "title": "Check-out date",
       "type": "string"
     },
     "children": {
       "default": 0,
-      "description": "Number of child guests. Affects pricing and availability.",
+      "description": "Number of child guests (0-20). Vrbo requires ages; the actor sends each child as age 10 when only a count is supplied.",
       "maximum": 20,
       "minimum": 0,
       "prefill": 0,
-      "title": "Number of Children",
+      "title": "Children",
       "type": "integer"
     },
     "destination": {
       "default": "Orlando, FL",
-      "description": "Destination city, region or area to search (e.g., 'Orlando, FL', 'Paris, France', 'Miami Beach').",
+      "description": "City, region, area or landmark to search (mode=search), e.g. 'Orlando, FL', 'Paris, France', 'Miami Beach'.",
       "editor": "textfield",
       "prefill": "Orlando, FL",
-      "sectionCaption": "Search Settings",
+      "sectionCaption": "Search settings",
+      "sectionDescription": "Where and when to search. Dates left blank roll forward to a future stay automatically.",
       "title": "Destination",
       "type": "string"
     },
+    "freeCancellation": {
+      "default": "",
+      "description": "Only return properties with free cancellation at least this far before check-in (mode=search).",
+      "editor": "select",
+      "enum": [
+        "",
+        "free_cancellation_1",
+        "free_cancellation_5",
+        "free_cancellation_14",
+        "free_cancellation_30"
+      ],
+      "enumTitles": [
+        "Any cancellation policy",
+        "1 day before check-in",
+        "5 days before check-in",
+        "14 days before check-in",
+        "30 days before check-in"
+      ],
+      "prefill": "",
+      "title": "Free cancellation",
+      "type": "string"
+    },
+    "guestRating": {
+      "default": "",
+      "description": "Only return properties with at least this guest rating (mode=search).",
+      "editor": "select",
+      "enum": [
+        "",
+        "45_stars",
+        "4_stars",
+        "loved_by_guests",
+        "35_stars"
+      ],
+      "enumTitles": [
+        "Any rating",
+        "Wonderful 9+",
+        "Very good 8+",
+        "Loved by Guests",
+        "Good 7+"
+      ],
+      "prefill": "",
+      "title": "Guest rating",
+      "type": "string"
+    },
+    "includeCalendar": {
+      "default": false,
+      "description": "Fetch the day-by-day availability calendar and nightly prices for each property (up to calendarDays).",
+      "prefill": false,
+      "title": "Include availability calendar",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "Fetch each search result's property page for description, address, coordinates, grouped amenities, house rules and nearby landmarks. Slower: one extra request per property.",
+      "prefill": false,
+      "sectionCaption": "Output and limits",
+      "sectionDescription": "Control how much data and how many rows the run returns.",
+      "title": "Include full property details",
+      "type": "boolean"
+    },
+    "includeReviews": {
+      "default": false,
+      "description": "Fetch the full guest-review list for each property from Vrbo's public review API (up to maxReviews).",
+      "prefill": false,
+      "title": "Include guest reviews",
+      "type": "boolean"
+    },
+    "instantBook": {
+      "default": false,
+      "description": "Only return properties with instant confirmation (mode=search).",
+      "prefill": false,
+      "title": "Instant book only",
+      "type": "boolean"
+    },
     "maxItems": {
-      "default": 3,
-      "description": "Maximum number of properties to scrape from search results.",
+      "default": 50,
+      "description": "Stop after this many properties (1-500).",
       "maximum": 500,
       "minimum": 1,
       "prefill": 3,
-      "sectionCaption": "Limits",
-      "title": "Maximum Properties",
+      "title": "Maximum properties",
       "type": "integer"
     },
-    "proxyConfiguration": {
-      "default": {
-        "apifyProxyCountry": "US",
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
-        "useApifyProxy": true
+    "maxPrice": {
+      "default": 0,
+      "description": "Only return properties with a price at or below this amount, on the basis selected by priceType, in the currency Vrbo shows for the results (see the output currency field). Leave 0 for no maximum.",
+      "maximum": 100000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Maximum price",
+      "type": "integer"
+    },
+    "maxReviews": {
+      "default": 10,
+      "description": "How many guest reviews to keep per property when includeReviews is on (1-50).",
+      "maximum": 50,
+      "minimum": 1,
+      "prefill": 10,
+      "title": "Maximum reviews per property",
+      "type": "integer"
+    },
+    "minBathrooms": {
+      "default": 0,
+      "description": "Only return properties with at least this many bathrooms (0 = no minimum).",
+      "maximum": 50,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum bathrooms",
+      "type": "integer"
+    },
+    "minBedrooms": {
+      "default": 0,
+      "description": "Only return properties with at least this many bedrooms (0 = no minimum).",
+      "maximum": 50,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum bedrooms",
+      "type": "integer"
+    },
+    "minBeds": {
+      "default": 0,
+      "description": "Only return properties with at least this many beds (0 = no minimum).",
+      "maximum": 20,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum beds",
+      "type": "integer"
+    },
+    "minPrice": {
+      "default": 0,
+      "description": "Only return properties with a price at or above this amount, on the basis selected by priceType, in the currency Vrbo shows for the results (see the output currency field). Leave 0 for no minimum.",
+      "maximum": 100000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum price",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to collect: a destination search, a list of property URLs, or a list of property IDs.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byUrls",
+        "byPropertyIds"
+      ],
+      "enumTitles": [
+        "Search by destination",
+        "Look up by property URLs",
+        "Look up by property IDs"
+      ],
+      "prefill": "byPropertyIds",
+      "title": "Mode",
+      "type": "string"
+    },
+    "petsAllowed": {
+      "default": false,
+      "description": "Only return pet-friendly properties (mode=search).",
+      "prefill": false,
+      "title": "Pets allowed",
+      "type": "boolean"
+    },
+    "premierHost": {
+      "default": false,
+      "description": "Only return properties managed by Premier Hosts (mode=search).",
+      "prefill": false,
+      "title": "Premier Host only",
+      "type": "boolean"
+    },
+    "priceType": {
+      "default": "nightly",
+      "description": "Compare minPrice/maxPrice against the nightly price or the total stay price.",
+      "editor": "select",
+      "enum": [
+        "nightly",
+        "total"
+      ],
+      "enumTitles": [
+        "Nightly price",
+        "Total stay price (all nights)"
+      ],
+      "prefill": "nightly",
+      "title": "Price filter basis",
+      "type": "string"
+    },
+    "propertyIds": {
+      "default": [],
+      "description": "Vrbo property IDs, for example 4889910 (mode=byPropertyIds).",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
       },
-      "description": "Required. Vrbo is Akamai-protected and blocks all datacenter IPs. Must use Apify RESIDENTIAL proxy group with country US (requires a paid Apify plan). The default prefill already configures this.",
-      "editor": "proxy",
-      "prefill": {
-        "apifyProxyCountry": "US",
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
-        "useApifyProxy": true
+      "prefill": [
+        "4889910"
+      ],
+      "title": "Property IDs",
+      "type": "array"
+    },
+    "propertyType": {
+      "default": "",
+      "description": "Only return one property type (mode=search).",
+      "editor": "select",
+      "enum": [
+        "",
+        "guest_house",
+        "boat",
+        "houseboat",
+        "cabin",
+        "hotel",
+        "resort",
+        "estate",
+        "lodge",
+        "chalet",
+        "cottage",
+        "apartment_or_condo",
+        "house",
+        "villa",
+        "castle",
+        "RV"
+      ],
+      "enumTitles": [
+        "Any property type",
+        "Guest house",
+        "Boat",
+        "Houseboat",
+        "Cabin",
+        "Hotel",
+        "Resort",
+        "Estate",
+        "Lodge",
+        "Chalet",
+        "Cottage",
+        "Apartment or condo",
+        "House",
+        "Villa",
+        "Castle",
+        "RV"
+      ],
+      "prefill": "",
+      "title": "Property type",
+      "type": "string"
+    },
+    "siblingFallback": {
+      "default": true,
+      "description": "If a destination search is blocked on Vrbo, try hotels.com's Homes rental inventory and mark those records with source=hotels.com.",
+      "prefill": true,
+      "title": "Hotels.com Homes fallback",
+      "type": "boolean"
+    },
+    "sortBy": {
+      "default": "RECOMMENDED",
+      "description": "Order of the destination search results (mode=search).",
+      "editor": "select",
+      "enum": [
+        "RECOMMENDED",
+        "PRICE_LOW_TO_HIGH",
+        "PRICE_HIGH_TO_LOW",
+        "REVIEW",
+        "REVIEW_COUNT"
+      ],
+      "enumTitles": [
+        "Recommended",
+        "Price: low to high",
+        "Price: high to low",
+        "Guest rating",
+        "Number of reviews"
+      ],
+      "prefill": "RECOMMENDED",
+      "sectionCaption": "Filters and sorting",
+      "sectionDescription": "Optional filters. Leave at the default value to search without that filter.",
+      "title": "Sort results by",
+      "type": "string"
+    },
+    "startUrls": {
+      "default": [],
+      "description": "Vrbo property URLs or numeric property IDs (mode=byUrls). Paste one per row.",
+      "editor": "requestListSources",
+      "items": {
+        "properties": {
+          "url": {
+            "description": "A Vrbo property URL or numeric property ID.",
+            "title": "Property URL",
+            "type": "string"
+          }
+        },
+        "type": "object"
       },
-      "sectionCaption": "Proxy and Browser Settings",
-      "title": "Proxy Configuration",
-      "type": "object"
+      "prefill": [],
+      "sectionCaption": "Lookup by URL or ID",
+      "sectionDescription": "Used by the URL and ID lookup modes.",
+      "title": "Property URLs",
+      "type": "array"
+    },
+    "storefront": {
+      "default": "vrbo.com",
+      "description": "Vrbo-family site to search. Partner storefronts return their local inventory, language and currency; records carry a source field.",
+      "editor": "select",
+      "enum": [
+        "vrbo.com",
+        "fewo-direkt.de",
+        "abritel.fr",
+        "stayz.com.au",
+        "bookabach.co.nz"
+      ],
+      "enumTitles": [
+        "Vrbo (US)",
+        "FeWo-direkt (Germany)",
+        "Abritel (France)",
+        "Stayz (Australia)",
+        "Bookabach (New Zealand)"
+      ],
+      "prefill": "vrbo.com",
+      "title": "Storefront",
+      "type": "string"
     }
   },
   "required": [
-    "destination",
-    "proxyConfiguration"
+    "mode"
   ],
   "schemaVersion": 1,
-  "title": "Vrbo Vacation Rentals Input",
+  "title": "Vrbo Destination Rental Listings Extractor Input",
   "type": "object"
 }

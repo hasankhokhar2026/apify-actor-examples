@@ -4,145 +4,195 @@
 
 # Vrbo Destination Rental Listings Extractor
 
-Search [Vrbo](https://www.vrbo.com/) by destination and travel dates and get back the same vacation-rental cards shown in its search results — property details, nightly/total pricing, guest ratings, review counts, bedrooms/bathrooms, amenities, host signals, and photos. A residential proxy is required (see Input below) since Vrbo blocks non-residential traffic outright.
+Search **Vrbo** vacation rentals by destination, travel dates and guest count, or look up specific homes by URL or property ID. Get the same search-card data Vrbo shows — nightly and total prices, guest ratings, bedrooms, bathrooms, beds, amenities, badges and photos — plus the property page's description, address, coordinates, grouped amenities, house rules, host details, nearby landmarks, full guest reviews and a day-by-day availability calendar. Search the US site or a partner storefront (FeWo-direkt, Abritel, Stayz, Bookabach), and fall back to hotels.com Homes inventory when Vrbo search is rate-limited. No login, no cookies, no proxy setup.
 
 ## What this actor does
 
-- **Destination search** — enter any city, region, or area and get back the listings Vrbo's own search shows for your dates and guest count
-- **Full pricing breakdown** — nightly price, total stay price, strikethrough original price, discount percentage, and whether taxes/fees are already included
-- **Guest and host signals** — rating, review count, Premier Host/Guest Favorite/Rare Find flags, instant-book flag, and scarcity messages like "Only 1 left"
-- **Property specifics** — bedrooms, bathrooms, sleeps count, property type, neighborhood, amenities, and up to 20 photo URLs
-- **Honest gaps** — fields a listing card doesn't show (for example, a distance string Vrbo omits on some cards) are left out of that record rather than filled with a placeholder
+- **Three ways in:** destination search, property-URL lookup, and property-ID lookup
+- **Real search filters:** sort by price, rating or review count; filter by nightly **or total-stay** price range, bedrooms, bathrooms, beds, property type, guest rating, must-have amenity, free-cancellation window, Premier Host, instant book, pets and availability
+- **Complete property profile:** description, address, city/region/country, latitude/longitude, grouped amenities, house rules, check-in/out times, host details and nearby places with distances
+- **Full guest reviews:** fetch the complete review list (rating, text, title, author, stay details, verified flag) through Vrbo's public review API
+- **Availability calendar:** day-by-day availability, displayed nightly price, check-in/check-out validity and minimum/maximum-stay rules for up to 735 days
+- **Five storefronts:** search Vrbo US or FeWo-direkt (Germany), Abritel (France), Stayz (Australia) and Bookabach (New Zealand), with local inventory and currency
+- **Hotels.com Homes fallback:** if Vrbo search is blocked, try hotels.com's rental inventory and identify those records with `source: "hotels.com"`
+- **Destination results that keep working:** Vrbo's desktop results page carries 50 properties (the mobile page carries 3). The actor reads the richest page available, follows pagination for the requested `maxItems`, deduplicates by listing ID, and falls back to alternate sort orders or the mobile page if a particular connection is throttled
+- **Reliable lookups:** property pages are fetched with rotating modern browser profiles, a fresh connection per request, a managed connection path for Vrbo's stricter routes, and a mirror fallback when the origin rate-limits every direct connection
+- **Lightweight:** HTML only, no browser, no images downloaded; a one-property daily run is a single request
+- **Honest records:** a field the source does not show for a property is left out of that record, never filled with a placeholder. Legacy listing IDs ending in `ha` are preserved exactly (for example `/3464132ha`). The 200-row mixed-currency and source-conditional capacity limits are documented below.
 
 ## Output per property
 
-- `propertyId`, `name`, `url` — listing identity and link
-- `price`, `totalPrice`, `originalPrice`, `currency` — nightly, total-stay, and pre-discount pricing with inferred currency
-- `nights`, `totalIncludesTaxes` — stay length and whether the total already includes taxes/fees
-- `discountPercent`, `distance` — discount percentage and distance-from-landmark text, when Vrbo shows them on the card
-- `rating`, `reviewCount` — guest rating (0–10 scale) and number of reviews
-- `bedrooms`, `bathrooms`, `sleeps` — bathrooms may be fractional (e.g. `2.5`)
-- `propertyType` — e.g. Condo, Villa, House, Cabin
-- `location.neighborhood` — neighborhood/area breakdown
-- `latitude`, `longitude` — only populated for a subset of listings
-- `images` — up to 20 photo URLs per property
-- `amenities`, `propertyFeatures` — amenity badges and detected feature keywords (Pool, Wifi, Kitchen, etc.)
-- `listingFlags` — e.g. Premier Host, Guest Favorite, Rare Find, Free Cancellation
-- `hostIsSuperhost`, `isInstantBook` — host and booking-flow flags
-- `urgencyMessage` — scarcity text such as "In high demand" or "Only 1 left"
-- `cancellationPolicy` — cancellation policy label shown on the card
-- `hostName` — only populated for a subset of listings
-- `destination`, `checkIn`, `checkOut` — the search parameters that produced this record
-- `scrapedAt` — timestamp the record was collected
+- `propertyId`, `expediaPropertyId`, `name`, `url` — identity and the canonical listing link
+- `source` — partner storefront or `hotels.com` when the record came from a sibling site (omitted for the main Vrbo US site)
+- `lodgingType` — `vacation_rental` for `/<id>` listings or `hotel` for `/pdp/lo/<id>` stays
+- `price`, `totalPrice`, `originalPrice`, `currency`, `nights`, `totalIncludesTaxes` — displayed nightly/total pricing, pre-discount price and whether fees are included; `currency` identifies the price currency
+- `discountPercent`, `distance` — deal and distance labels when the card shows them
+- `rating`, `reviewCount` — guest rating on Vrbo's 0–10 scale and number of reviews
+- `bedrooms`, `beds`, `bathrooms`, `sleeps` — capacity details
+- `propertyType`, `location.neighborhood` — property type and the card's location note
+- `address` — `city`, `region`, `country` and `street` when available
+- `latitude`, `longitude` — map coordinates
+- `images` — property photo URLs
+- `amenities`, `amenitiesDetailed`, `propertyFeatures` — flat amenity labels, grouped amenities, and detected feature keywords
+- `listingFlags`, `highlights` — trust/booking badges and trip highlights
+- `description`, `houseRules`, `importantInfo`, `specialFeatures`, `checkInTime`, `checkOutTime` — the property page's descriptive content and policies
+- `hostName`, `hostDescription`, `hostImageUrl`, `hostIsSuperhost`, `isInstantBook`, `cancellationPolicy`, `urgencyMessage`
+- `nearbyPlaces`, `areaDescription` — nearby landmarks (with distance, walk/drive time and section) and the neighborhood description
+- `reviews` — full guest reviews (`reviewId`, `rating`, `title`, `text`, `author`, `stay`, `travelerType`, `verified`) when `includeReviews` is on
+- `availabilityCalendar` — `startDate`, `endDate`, `availableDays`, `unavailableDays` and a `days` array (`date`, `available`, `price`, `checkIn`, `checkOut`, `minStay`, `maxStay`, `stayIncrement`) when `includeCalendar` is on
+- `destination`, `checkIn`, `checkOut`, `scrapedAt`, `type`, `recordType`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `destination` | string | `Orlando, FL` | City, region, or area to search, e.g. `Paris, France` |
-| `checkIn` | string | – | Check-in date `YYYY-MM-DD`. Blank or past dates auto-roll to today + 30 days |
-| `checkOut` | string | – | Check-out date `YYYY-MM-DD`. Defaults to check-in + 2 days |
-| `adults` | integer | `2` | Number of adult guests (1–16); affects pricing and availability |
-| `children` | integer | `0` | Number of child guests (0–20); affects pricing and availability |
-| `maxItems` | integer | `3` | Maximum number of properties to return (1–500) |
-| `proxyConfiguration` | object | Apify `RESIDENTIAL` proxy, country `US` | Required. Vrbo blocks non-residential traffic, so this must stay set to a US residential proxy |
+| `mode` | string | `search` | `search`, `byUrls`, `byPropertyIds` |
+| `destination` | string | `Orlando, FL` | City, region, area or landmark (mode=search) |
+| `storefront` | string | `vrbo.com` | `vrbo.com`, `fewo-direkt.de`, `abritel.fr`, `stayz.com.au` or `bookabach.co.nz` |
+| `checkIn` | string | – | `YYYY-MM-DD`; blank or past dates roll to today + 30 days |
+| `checkOut` | string | – | `YYYY-MM-DD`; defaults to check-in + 2 days |
+| `adults` | integer | `2` | Adult guests (1–16) |
+| `children` | integer | `0` | Child guests (0–20); sent to Vrbo as age 10 each |
+| `sortBy` | string | `RECOMMENDED` | `RECOMMENDED`, `PRICE_LOW_TO_HIGH`, `PRICE_HIGH_TO_LOW`, `REVIEW`, `REVIEW_COUNT` |
+| `priceType` | string | `nightly` | Compare `minPrice`/`maxPrice` against the `nightly` or `total` stay price |
+| `minPrice` | integer | `0` | Minimum price on the `priceType` basis, in the results' currency (0 = no minimum) |
+| `maxPrice` | integer | `0` | Maximum price on the `priceType` basis, in the results' currency (0 = no maximum) |
+| `minBedrooms` | integer | `0` | Minimum bedrooms (0 = any) |
+| `minBathrooms` | integer | `0` | Minimum bathrooms (0 = any) |
+| `minBeds` | integer | `0` | Minimum beds (0 = any) |
+| `propertyType` | string | – | One property type, or any |
+| `guestRating` | string | – | `Wonderful 9+`, `Very good 8+`, `Loved by Guests`, `Good 7+` |
+| `amenity` | string | – | One must-have amenity, e.g. Pool, Hot tub, Internet or WiFi |
+| `freeCancellation` | string | – | Free cancellation 1/5/14/30 days before check-in |
+| `premierHost` | boolean | `false` | Premier Host listings only |
+| `instantBook` | boolean | `false` | Instant-confirmation listings only |
+| `petsAllowed` | boolean | `false` | Pet-friendly listings only |
+| `availableOnly` | boolean | `false` | Hide properties unavailable for the selected dates |
+| `includeDetails` | boolean | `false` | Fetch each search result's property page for the full profile |
+| `includeReviews` | boolean | `false` | Fetch the full guest-review list per property |
+| `maxReviews` | integer | `10` | Reviews to keep per property (1–50) |
+| `includeCalendar` | boolean | `false` | Fetch the day-by-day availability calendar per property |
+| `calendarDays` | integer | `90` | Calendar days to keep per property (1–735) |
+| `siblingFallback` | boolean | `true` | Try hotels.com Homes inventory when Vrbo search is blocked |
+| `maxItems` | integer | `50` | Maximum properties per run (1–500) |
+| `startUrls` | array | – | Vrbo property URLs or IDs (mode=byUrls) |
+| `propertyIds` | array | – | Vrbo property IDs (mode=byPropertyIds) |
 
-### Example input
-
-```json
-{
-    "destination": "Orlando, FL",
-    "checkIn": "2026-06-15",
-    "checkOut": "2026-06-17",
-    "adults": 2,
-    "children": 0,
-    "maxItems": 10
-}
-```
-
-### Sample output record
-
-```json
-{
-    "type": "vrbo_property",
-    "propertyId": "1234567",
-    "name": "3BR Disney Villa with Pool",
-    "url": "https://www.vrbo.com/1234567",
-    "price": "$189",
-    "totalPrice": "$452 for 2 nights",
-    "originalPrice": "$229",
-    "currency": "USD",
-    "nights": 2,
-    "totalIncludesTaxes": true,
-    "discountPercent": 17,
-    "distance": "19.93 mi from Orlando",
-    "rating": "9.4",
-    "reviewCount": "312",
-    "bedrooms": 3,
-    "bathrooms": 2.0,
-    "sleeps": 8,
-    "propertyType": "Villa",
-    "location": {"neighborhood": "Kissimmee"},
-    "images": ["https://odis.homeaway.com/odis/listing/..."],
-    "amenities": ["Pool", "Free cancellation"],
-    "propertyFeatures": ["Pool", "Kitchen", "Wifi"],
-    "listingFlags": ["Premier Host", "Guest Favorite", "Free Cancellation"],
-    "hostIsSuperhost": true,
-    "isInstantBook": true,
-    "urgencyMessage": "In high demand",
-    "cancellationPolicy": "Free cancellation before May 30",
-    "destination": "Orlando, FL",
-    "checkIn": "2026-06-15",
-    "checkOut": "2026-06-17",
-    "scrapedAt": "2026-04-20T12:34:56Z"
-}
-```
-
-`hostName`, `latitude`, and `longitude` are only populated for a subset of listings; most records omit them rather than return a guessed value.
-
-If Vrbo returns no listings for the search (for example, a destination with no availability for the chosen dates), the dataset contains a single diagnostic item instead of a hard failure:
+### Example: destination search with filters
 
 ```json
 {
-    "type": "vrbo_blocked",
-    "reason": "upstream_error",
-    "message": "Vrbo returned no listings.",
-    "destination": "...",
-    "checkIn": "...",
-    "checkOut": "...",
-    "scrapedAt": "..."
+  "mode": "search",
+  "destination": "Orlando, FL",
+  "checkIn": "2026-12-10",
+  "checkOut": "2026-12-13",
+  "adults": 4,
+  "children": 2,
+  "propertyType": "villa",
+  "minBedrooms": 3,
+  "amenity": "private_pool",
+  "sortBy": "PRICE_LOW_TO_HIGH",
+  "maxItems": 50
 }
 ```
 
-`reason` is one of `invalid_input`, `upstream_error`, or `empty_result`.
+### Example: destination search with full property profiles
+
+```json
+{
+  "mode": "search",
+  "destination": "Gatlinburg, TN",
+  "adults": 2,
+  "includeDetails": true,
+  "maxItems": 10
+}
+```
+
+### Example: look up properties by URL
+
+```json
+{
+  "mode": "byUrls",
+  "startUrls": [
+    {"url": "https://www.vrbo.com/4889910"},
+    {"url": "https://www.vrbo.com/2430840"}
+  ]
+}
+```
+
+### Example: look up properties by ID
+
+```json
+{
+  "mode": "byPropertyIds",
+  "propertyIds": ["4889910", "2430840"]
+}
+```
 
 ## Use cases
 
-- **Vacation budgeting** — compare nightly and total prices across a destination before booking
-- **Property sourcing** — shortlist rentals by bedroom/bathroom count, sleeps capacity, and amenities for a group trip
-- **Rate-watching** — re-run the same destination and dates over time to track how pricing and availability shift
-- **Competitive research** — see how rental managers in a market price, badge, and photograph their listings
-- **Travel content** — pull real listing data and photos for a destination guide or comparison article
+- **Trip planning** — compare nightly and total prices for a destination and group size
+- **Rental market research** — export a destination's inventory with capacity, amenities, ratings and coordinates
+- **Property sourcing** — filter by bedrooms, bathrooms and amenities, then export the shortlist
+- **Rate watching** — run the same destination and dates over time to track price and availability movement
+- **Host and manager intelligence** — collect badges, host details, policies and nearby landmarks for competitive analysis
+- **Travel content** — build destination guides from real listing names, photos and neighborhood descriptions
 
 ## FAQ
 
-**Do I need a proxy?**
-Yes. Vrbo blocks requests from standard datacenter IP ranges outright, so a US residential proxy is required for this actor to return data. The `proxyConfiguration` input is pre-filled with Apify's `RESIDENTIAL` group and country `US` — leave the default as-is. Residential proxy groups require a paid Apify plan.
+**Do I need a proxy or an account?**
+No. The actor handles connections automatically and Vrbo's public pages need no login or cookies. Just fill in the input and run it.
 
-**Does it need login or cookies?**
-No. Vrbo search results are publicly accessible without authentication.
+**Can I search by a property URL or ID instead of a destination?**
+Yes — switch `mode` to `byUrls` or `byPropertyIds`. Both accept the numeric Vrbo property ID that appears in the listing URL.
 
-**How fresh is the pricing?**
-Pricing is rendered live by Vrbo's website at the time of the request, reflecting the same availability and totals shown to a logged-out visitor.
+**Why are some fields missing on some properties?**
+Vrbo only shows certain data on certain listings. A property without a distance note, a host bio or a published address simply omits those fields rather than returning a guessed value.
 
-**Can I scrape a single property's detail page instead of a search?**
-Not currently — this actor reads destination search results, not individual property detail pages.
+**What does `includeDetails` add, and why is it slower?**
+It fetches each search result's property page for the description, address, coordinates, grouped amenities, house rules and nearby landmarks. That is one extra request per property, so start with a small `maxItems`.
 
-**Can I filter by property type, price range, or amenities?**
-Not as dedicated inputs today; set `adults`/`children` to influence pricing and availability, then filter the returned dataset on fields like `propertyType`, `price`, or `amenities` downstream.
+**What dates should I use?**
+Any future dates. If `checkIn` is blank, malformed or in the past, the actor rolls it to today + 30 days and sets `checkOut` two days later.
 
-**Why did my check-in/check-out dates change from what I entered?**
-Vrbo rejects searches with a check-in date in the past. If `checkIn` is left blank or already in the past, the actor substitutes today + 30 days (and `checkOut` defaults to check-in + 2 days) so the search still runs.
+**How fresh is the data?**
+Prices and availability are read live from Vrbo at run time. Ratings and review counts are the values Vrbo displays when the record is collected.
+
+**Does it include the full guest-review list or the availability calendar?**
+Yes. Set `includeReviews` to fetch the complete review list (up to `maxReviews`) and `includeCalendar` to fetch the day-by-day calendar with displayed nightly prices and stay constraints (up to `calendarDays`). Both come from Vrbo's public property API and work in all three modes.
+
+**Why is `price` missing when I look up properties by URL or ID?**
+Vrbo only shows live rates when a stay's dates are part of a search card. A property page opened without dates (the reliable lookup route) has no nightly price, so those records omit the price fields instead of showing a stale or guessed number. Use destination search with your dates when you need pricing.
+
+**Can I filter by a price range?**
+Yes. Set `minPrice` and/or `maxPrice`, and choose `priceType`: `nightly` compares against the nightly price, `total` compares against the total stay price. The range is applied by Vrbo's own search in the currency Vrbo shows for the results; the `currency` field on each record tells you which currency (for example USD, GBP or EUR). The actor also drops any row whose displayed price falls outside the requested range.
+
+**Can I search another Vrbo storefront?**
+Yes. Set `storefront` to `fewo-direkt.de`, `abritel.fr`, `stayz.com.au` or `bookabach.co.nz`. The actor searches that site and records carry `source` plus the local currency.
+
+**What is the hotels.com fallback?**
+If Vrbo blocks a destination search on every connection, the actor can try hotels.com's Homes rental inventory for the same destination and dates. Records from that source carry `source: "hotels.com"` and a hotels.com URL. Set `siblingFallback` to `false` to disable it. The fallback is best-effort: hotels.com can also reject some cloud exits, in which case the run returns 0 with a clear status.
+
+**How many properties can I look up by URL/ID in one run?**
+The input allows up to 500, but each property page is a separate request paced 3–6 seconds apart, so large lists take a while. For lists over ~100 IDs, split them into batches and run them separately; this keeps every run inside the platform timeout.
+
+**Why did my search return fewer than `maxItems`?**
+Vrbo sometimes reports fewer available properties for a destination and date range than the `maxItems` you asked for. The actor reads every results page it can, deduplicates by listing ID, and then stops with a status message saying how many rows were available. If your filters have no exact matches, Vrbo shows a recommendation page; the actor detects that and returns 0 with a clear status instead of emitting unrelated cards. It never pads the dataset with placeholders. Use `byUrls` / `byPropertyIds` when you already know the listings you need.
+
+**What happens when Vrbo rate-limits the actor?**
+Search and property requests rotate current Chrome/Safari TLS profiles over fresh connections, with paced retries. A blocked profile is parked for the rest of the run instead of being hammered. When Vrbo's stricter routes refuse the free connection paths, the actor automatically escalates to its managed connection rung; this is why search and page 2+ work from the cloud even though Vrbo returns HTTP 429 to direct datacenter requests. Property pages also fall back to Google Translate's live mirror if every origin path is blocked. If a run still cannot reach Vrbo (and the hotels.com fallback is unavailable too), it returns 0 rows and says so; it never reports success with invented data.
+
+**Do the property and photo links work outside Apify?**
+Photo URLs are public CDN links and return `200 image/*`. The property page URL is a normal Vrbo page; Vrbo may show a bot challenge to an automated `HEAD` from a rate-limited IP, but it opens normally in a browser.
+
+**Why do I see a hotel or aparthotel in the results?**
+Vrbo's destination search mixes vacation rentals with aparthotel and hotel stays. Those records carry `lodgingType: "hotel"` and their canonical `/pdp/lo/<id>` URL; filter on `lodgingType` if you only want whole-home rentals.
+
+## Known limits
+
+- **Fee line items:** Vrbo's public offer API exposes an aggregate taxes-and-fees amount but not named cleaning/service/tax lines; search cards show the all-in total and `totalIncludesTaxes`, not an itemised breakdown.
+- **Source-conditional capacity/type:** Vrbo omits `propertyType`, `bedrooms`, `bathrooms` or `sleeps` on a meaningful share of listings. The actor emits the fields when the source exposes them and never guesses. An independent 30-property audit found type on 17/30, bedrooms on 19/30, bathrooms on 10/30 and sleeps on 20/30 pages.
+- **Mixed currency on long searches:** Vrbo can serve different currency variants across pages even with `currency=USD` requested. Long multi-page runs (a 200-row audit dataset had 150 USD and 50 CAD records) can therefore mix currencies. Every record carries its own `currency`; the actor does not convert.
 
 **Is this affiliated with Vrbo or Expedia Group?**
-No. This is an independent actor that reads Vrbo's publicly accessible search results; it is not operated by or affiliated with Vrbo or Expedia Group.
+No. This is an independent actor that reads publicly accessible Vrbo pages. It is not operated by or affiliated with Vrbo or Expedia Group.

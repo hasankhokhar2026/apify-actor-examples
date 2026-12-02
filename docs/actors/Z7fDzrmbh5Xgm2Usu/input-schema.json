@@ -1,50 +1,542 @@
 {
-  "description": "Input for TipRanks Scraper.",
+  "description": "Choose what to collect from TipRanks: analyst consensus, rating history, price targets, stock profiles, the stock screener, analyst profiles, news, insider trades, hedge-fund positions, or search results. No account, API key or proxy setup is required.",
   "properties": {
+    "analystConsensus": {
+      "default": "Any",
+      "description": "Only keep stocks with this analyst consensus (mode=stocks).",
+      "editor": "select",
+      "enum": [
+        "Any",
+        "Strong Buy",
+        "Moderate Buy",
+        "Hold",
+        "Moderate Sell",
+        "Strong Sell"
+      ],
+      "enumTitles": [
+        "Any consensus",
+        "Strong Buy",
+        "Moderate Buy",
+        "Hold",
+        "Moderate Sell",
+        "Strong Sell"
+      ],
+      "prefill": "Any",
+      "title": "Analyst consensus",
+      "type": "string"
+    },
+    "analysts": {
+      "default": [],
+      "description": "Analyst names, slugs or TipRanks profile URLs for mode=analysts. Examples: Andrew Marok, andrew-marok, https://www.tipranks.com/experts/analysts/andrew-marok.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Analysts",
+      "type": "array"
+    },
+    "dividendYield": {
+      "default": "Any",
+      "description": "Only keep stocks in this dividend-yield bucket (mode=stocks).",
+      "editor": "select",
+      "enum": [
+        "Any",
+        "None (0%)",
+        "Low (0% - 2.5%)",
+        "High (2.5% - 5%)",
+        "Very High (>5%)"
+      ],
+      "enumTitles": [
+        "Any dividend yield",
+        "None (0%)",
+        "Low (0% - 2.5%)",
+        "High (2.5% - 5%)",
+        "Very High (>5%)"
+      ],
+      "prefill": "Any",
+      "title": "Dividend yield",
+      "type": "string"
+    },
+    "earningsDate": {
+      "default": "Any",
+      "description": "Only keep stocks with earnings in this window (mode=stocks).",
+      "editor": "select",
+      "enum": [
+        "Any",
+        "Today",
+        "Tomorrow",
+        "Next 5 Days",
+        "This Week",
+        "Next Week",
+        "This Month"
+      ],
+      "enumTitles": [
+        "Any date",
+        "Today",
+        "Tomorrow",
+        "Next 5 Days",
+        "This Week",
+        "Next Week",
+        "This Month"
+      ],
+      "prefill": "Any",
+      "title": "Upcoming earnings",
+      "type": "string"
+    },
+    "exchange": {
+      "default": "All US primary exchanges",
+      "description": "Exchange filter for the US screener (mode=stocks).",
+      "editor": "select",
+      "enum": [
+        "All US primary exchanges",
+        "NASDAQ",
+        "NYSE",
+        "NYSE American",
+        "NYSE Arca",
+        "BATS",
+        "TXSE",
+        "OTC"
+      ],
+      "enumTitles": [
+        "All US primary exchanges",
+        "NASDAQ",
+        "NYSE",
+        "NYSE American",
+        "NYSE Arca",
+        "BATS",
+        "TXSE",
+        "OTC"
+      ],
+      "prefill": "All US primary exchanges",
+      "title": "Exchange",
+      "type": "string"
+    },
+    "includeAiAnalysts": {
+      "default": false,
+      "description": "Include TipRanks' AI-generated analyst ratings in mode=analystRatings. Off by default to match the human analyst table.",
+      "prefill": false,
+      "title": "Include AI analyst ratings",
+      "type": "boolean"
+    },
+    "includeSecondaryListings": {
+      "default": false,
+      "description": "Include OTC and other secondary listings in the screener (mode=stocks). Off by default so results match the site's primary screener.",
+      "prefill": false,
+      "title": "Include secondary listings",
+      "type": "boolean"
+    },
+    "marketCapBucket": {
+      "default": "Any",
+      "description": "Only keep stocks in this market-cap bucket (mode=stocks).",
+      "editor": "select",
+      "enum": [
+        "Any",
+        "Mega (Over $200B)",
+        "Large ($10B - $200B)",
+        "Medium ($2B - $10B)",
+        "Small ($300M - $2B)",
+        "Micro (Under $300M)"
+      ],
+      "enumTitles": [
+        "Any market cap",
+        "Mega (Over $200B)",
+        "Large ($10B - $200B)",
+        "Medium ($2B - $10B)",
+        "Small ($300M - $2B)",
+        "Micro (Under $300M)"
+      ],
+      "prefill": "Any",
+      "title": "Market cap",
+      "type": "string"
+    },
+    "marketCountry": {
+      "default": "United States",
+      "description": "Market to screen (mode=stocks) and country hint for non-US search results (mode=search). US uses the major primary exchanges by default.",
+      "editor": "select",
+      "enum": [
+        "United States",
+        "United Kingdom",
+        "Canada",
+        "Australia",
+        "India",
+        "Germany",
+        "France",
+        "Japan",
+        "Hong Kong",
+        "Singapore",
+        "Brazil"
+      ],
+      "enumTitles": [
+        "United States",
+        "United Kingdom",
+        "Canada",
+        "Australia",
+        "India",
+        "Germany",
+        "France",
+        "Japan",
+        "Hong Kong",
+        "Singapore",
+        "Brazil"
+      ],
+      "prefill": "United States",
+      "title": "Screener market",
+      "type": "string"
+    },
     "maxItems": {
-      "default": 20,
-      "description": "Max records to return.",
-      "maximum": 500,
+      "default": 50,
+      "description": "Maximum number of records to save across tickers and pages.",
+      "maximum": 20000,
       "minimum": 1,
-      "prefill": 20,
-      "title": "Max items",
+      "prefill": 2,
+      "title": "Max records",
+      "type": "integer"
+    },
+    "minPositionValue": {
+      "default": 0,
+      "description": "Skip hedge-fund positions below this reported value (mode=hedgeFundActivity). Use 0 for no minimum.",
+      "maximum": 1000000000000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum hedge-fund position value (USD)",
+      "type": "integer"
+    },
+    "minTransactionValue": {
+      "default": 0,
+      "description": "Skip insider transactions below this reported value (mode=insiderTrades). Use 0 for no minimum.",
+      "maximum": 1000000000000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum insider transaction value (USD)",
       "type": "integer"
     },
     "mode": {
       "default": "stockConsensus",
-      "description": "What to fetch.",
+      "description": "What to collect. Ticker-based modes use the tickers below; the screener uses the stock filters; the analyst mode uses the analysts list; search uses the search query.",
       "editor": "select",
       "enum": [
         "stockConsensus",
-        "analystRatings"
+        "analystRatings",
+        "priceTargets",
+        "stockProfile",
+        "stocks",
+        "analysts",
+        "news",
+        "insiderTrades",
+        "hedgeFundActivity",
+        "search"
       ],
       "enumTitles": [
-        "Stock Consensus (buy/hold/sell counts + price target)",
-        "Analyst Ratings (individual analyst ratings)"
+        "Stock consensus (buy/hold/sell counts, price target)",
+        "Analyst rating history (individual rating changes)",
+        "Price targets (consensus, top analysts, recent targets)",
+        "Stock profile (company, price, Smart Score, key data)",
+        "Stock screener (filter and sort the market)",
+        "Analyst profiles (rank, coverage, best call)",
+        "Stock news (articles and TipRanks blog posts)",
+        "Insider trades (officer, director and owner transactions)",
+        "Hedge-fund activity (fund positions and changes)",
+        "Search (tickers, analysts, insiders, funds)"
       ],
       "prefill": "stockConsensus",
+      "sectionCaption": "Mode and targets",
       "title": "Mode",
+      "type": "string"
+    },
+    "newsContent": {
+      "default": "all",
+      "description": "Choose articles, TipRanks blog posts, or both (mode=news).",
+      "editor": "select",
+      "enum": [
+        "all",
+        "articles",
+        "posts"
+      ],
+      "enumTitles": [
+        "Articles and blog posts",
+        "Articles only",
+        "Blog posts only"
+      ],
+      "prefill": "all",
+      "title": "News content",
+      "type": "string"
+    },
+    "newsSentiment": {
+      "default": "all",
+      "description": "Only keep articles with this sentiment (mode=news). Blog posts have no sentiment and are skipped when a sentiment is selected.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "positive",
+        "negative",
+        "neutral"
+      ],
+      "enumTitles": [
+        "All sentiment",
+        "Positive",
+        "Negative",
+        "Neutral"
+      ],
+      "prefill": "all",
+      "title": "News sentiment",
+      "type": "string"
+    },
+    "pageSize": {
+      "default": 100,
+      "description": "Rows requested per screener page (mode=stocks). Larger pages reduce requests.",
+      "maximum": 1000,
+      "minimum": 10,
+      "prefill": 100,
+      "title": "Screener page size",
+      "type": "integer"
+    },
+    "peRatio": {
+      "default": "Any",
+      "description": "Only keep stocks in this P/E bucket (mode=stocks).",
+      "editor": "select",
+      "enum": [
+        "Any",
+        "Negative",
+        "0 - 15",
+        "15 - 25",
+        "Above 25"
+      ],
+      "enumTitles": [
+        "Any P/E",
+        "Negative",
+        "0 - 15",
+        "15 - 25",
+        "Above 25"
+      ],
+      "prefill": "Any",
+      "title": "P/E ratio",
+      "type": "string"
+    },
+    "positionAction": {
+      "default": "all",
+      "description": "Only keep hedge-fund positions with this change (mode=hedgeFundActivity).",
+      "editor": "select",
+      "enum": [
+        "all",
+        "added",
+        "reduced",
+        "soldOut",
+        "notChanged"
+      ],
+      "enumTitles": [
+        "All changes",
+        "Added",
+        "Reduced",
+        "Sold out",
+        "Not changed"
+      ],
+      "prefill": "all",
+      "title": "Hedge-fund position action",
+      "type": "string"
+    },
+    "priceTargetUpside": {
+      "default": "Any",
+      "description": "Only keep stocks in this analyst price-target upside bucket (mode=stocks).",
+      "editor": "select",
+      "enum": [
+        "Any",
+        "Upside >20%",
+        "Upside 10% - 20%",
+        "Upside 5% - 10%",
+        "Upside 0% - 5%",
+        "Downside 0% - 5%",
+        "Downside 5% - 10%",
+        "Downside 10% - 20%",
+        "Downside >20%"
+      ],
+      "enumTitles": [
+        "Any upside",
+        "Upside >20%",
+        "Upside 10% - 20%",
+        "Upside 5% - 10%",
+        "Upside 0% - 5%",
+        "Downside 0% - 5%",
+        "Downside 5% - 10%",
+        "Downside 10% - 20%",
+        "Downside >20%"
+      ],
+      "prefill": "Any",
+      "title": "Analyst price-target upside",
+      "type": "string"
+    },
+    "ratingAction": {
+      "default": "all",
+      "description": "Only keep analyst ratings with this action (mode=analystRatings).",
+      "editor": "select",
+      "enum": [
+        "all",
+        "upgraded",
+        "downgraded",
+        "reiterated",
+        "initiated",
+        "assigned",
+        "other"
+      ],
+      "enumTitles": [
+        "All actions",
+        "Upgraded",
+        "Downgraded",
+        "Reiterated",
+        "Initiated",
+        "Assigned",
+        "Other"
+      ],
+      "prefill": "all",
+      "title": "Rating action",
+      "type": "string"
+    },
+    "ratingPosition": {
+      "default": "all",
+      "description": "Only keep analyst ratings with this position (mode=analystRatings).",
+      "editor": "select",
+      "enum": [
+        "all",
+        "buy",
+        "hold",
+        "sell"
+      ],
+      "enumTitles": [
+        "All positions",
+        "Buy",
+        "Hold",
+        "Sell"
+      ],
+      "prefill": "all",
+      "title": "Rating position",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "",
+      "description": "Company, ticker or expert name for mode=search. Examples: Apple, NVDA, Andrew Marok.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Search query",
+      "type": "string"
+    },
+    "sector": {
+      "default": "Any",
+      "description": "Only keep stocks in this sector (mode=stocks).",
+      "editor": "select",
+      "enum": [
+        "Any",
+        "Technology",
+        "Financial",
+        "Healthcare",
+        "Consumer Defensive",
+        "Consumer Cyclical",
+        "Utilities",
+        "Basic Materials",
+        "Industrials",
+        "Energy",
+        "Communication Services",
+        "Real Estate"
+      ],
+      "enumTitles": [
+        "Any sector",
+        "Technology",
+        "Financial",
+        "Healthcare",
+        "Consumer Defensive",
+        "Consumer Cyclical",
+        "Utilities",
+        "Basic Materials",
+        "Industrials",
+        "Energy",
+        "Communication Services",
+        "Real Estate"
+      ],
+      "prefill": "Any",
+      "title": "Sector",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "Market Cap",
+      "description": "Sort order for the stock screener (mode=stocks).",
+      "editor": "select",
+      "enum": [
+        "Market Cap",
+        "Smart Score",
+        "Analyst Consensus",
+        "Analyst Price Target",
+        "Price",
+        "Volume",
+        "Average Volume (3M)",
+        "Dividend Yield",
+        "Yearly Gain",
+        "Last Rating Date"
+      ],
+      "enumTitles": [
+        "Market cap",
+        "Smart Score",
+        "Analyst consensus",
+        "Analyst price-target upside",
+        "Price",
+        "Volume",
+        "Average volume (3M)",
+        "Dividend yield",
+        "Yearly gain",
+        "Last rating date"
+      ],
+      "prefill": "Market Cap",
+      "title": "Sort by",
+      "type": "string"
+    },
+    "sortDirection": {
+      "default": "Descending",
+      "description": "Direction of the screener sort (mode=stocks).",
+      "editor": "select",
+      "enum": [
+        "Descending",
+        "Ascending"
+      ],
+      "enumTitles": [
+        "Descending",
+        "Ascending"
+      ],
+      "prefill": "Descending",
+      "title": "Sort direction",
       "type": "string"
     },
     "tickers": {
       "default": [
-        "AAPL",
-        "TSLA"
+        "AAPL"
       ],
-      "description": "Stock ticker symbols.",
+      "description": "Stock tickers for ticker-based modes. Accepts symbols such as AAPL, BRK.B, $TSLA, or a TipRanks/Yahoo Finance stock URL.",
       "editor": "stringList",
       "prefill": [
-        "AAPL",
-        "TSLA"
+        "AAPL"
       ],
       "title": "Tickers",
       "type": "array"
+    },
+    "transactionType": {
+      "default": "all",
+      "description": "Only keep insider transactions of this type (mode=insiderTrades).",
+      "editor": "select",
+      "enum": [
+        "all",
+        "buy",
+        "sell",
+        "other"
+      ],
+      "enumTitles": [
+        "All transactions",
+        "Buys",
+        "Sales",
+        "Other"
+      ],
+      "prefill": "all",
+      "title": "Insider transaction type",
+      "type": "string"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "TipRanks Scraper Input",
+  "title": "TipRanks Analyst Ratings, Consensus & Activity Input",
   "type": "object"
 }

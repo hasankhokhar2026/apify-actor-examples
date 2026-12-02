@@ -1,197 +1,308 @@
 {
-  "description": "Search TpT resources by keyword, browse by grade or subject, fetch product details, or scrape an entire teacher store.",
+  "description": "Search Teachers Pay Teachers by keyword, browse a category, fetch resource details and reviews, or collect a seller's full store catalog.",
   "properties": {
-    "format": {
-      "default": "",
-      "description": "Filter by resource format/file type.",
-      "editor": "select",
-      "enum": [
-        "",
-        "PDF",
-        "Google Apps",
-        "PowerPoint",
-        "Word Document",
-        "Excel Spreadsheets",
-        "Easel Activity",
-        "Interactive Notebooks",
-        "Lesson Plans",
-        "Task Cards",
-        "Tests",
-        "Worksheets",
-        "Workbooks"
-      ],
-      "enumTitles": [
-        "Any format",
-        "PDF / Printables",
-        "Google Apps",
-        "PowerPoint Presentations",
-        "Microsoft Word Document",
-        "Microsoft Excel Spreadsheets",
-        "Easel Activity",
-        "Interactive Notebooks",
-        "Lesson Plans",
-        "Task Cards",
-        "Tests / Assessments",
-        "Worksheets",
-        "Workbooks"
-      ],
-      "prefill": "",
-      "title": "Resource format",
-      "type": "string"
+    "categoryPaths": {
+      "default": [],
+      "description": "Browse category paths or /browse URLs, for example elementary/3rd-grade/math or /browse/student-practice/worksheets. Used by mode=browse.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Category paths",
+      "type": "array"
     },
-    "grade": {
-      "default": "",
-      "description": "Filter by grade level. Required for mode=byGrade.",
+    "gradeLevels": {
+      "default": [],
+      "description": "Only collect resources tagged for these grade levels. Leave empty for every grade. Several selections are combined.",
       "editor": "select",
-      "enum": [
-        "",
-        "PreK",
-        "Kindergarten",
-        "1st",
-        "2nd",
-        "3rd",
-        "4th",
-        "5th",
-        "6th",
-        "7th",
-        "8th",
-        "9th",
-        "10th",
-        "11th",
-        "12th",
-        "Higher Education",
-        "Adult Education",
-        "Homeschool",
-        "Not Grade Specific"
-      ],
-      "enumTitles": [
-        "Any grade",
-        "Pre-K",
-        "Kindergarten",
-        "1st Grade",
-        "2nd Grade",
-        "3rd Grade",
-        "4th Grade",
-        "5th Grade",
-        "6th Grade",
-        "7th Grade",
-        "8th Grade",
-        "9th Grade",
-        "10th Grade",
-        "11th Grade",
-        "12th Grade",
-        "Higher Education",
-        "Adult Education",
-        "Homeschool",
-        "Not Grade Specific"
-      ],
-      "prefill": "",
-      "title": "Grade level",
-      "type": "string"
+      "items": {
+        "enum": [
+          "Pre-K",
+          "Kindergarten",
+          "1st Grade",
+          "2nd Grade",
+          "3rd Grade",
+          "4th Grade",
+          "5th Grade",
+          "6th Grade",
+          "7th Grade",
+          "8th Grade",
+          "9th Grade",
+          "10th Grade",
+          "11th Grade",
+          "12th Grade",
+          "Higher Education",
+          "Adult Education",
+          "Homeschool",
+          "Not Grade Specific"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "sectionCaption": "Filters",
+      "sectionDescription": "Narrow the catalog by grade, subject, resource type, quality or price.",
+      "title": "Grade levels",
+      "type": "array",
+      "uniqueItems": true
     },
-    "isFree": {
+    "includeDetails": {
       "default": false,
-      "description": "When enabled, only return free resources.",
+      "description": "Fetch each resource page for the full description, page count, file size, answer key, standards, bundle links and seller profile data. Off by default for the cheapest runs.",
       "prefill": false,
-      "title": "Free resources only",
+      "title": "Include full resource details",
       "type": "boolean"
     },
-    "maxItems": {
-      "default": 24,
-      "description": "Maximum number of product records to return.",
-      "maximum": 5000,
-      "minimum": 1,
-      "prefill": 24,
-      "title": "Max items",
+    "includeQuestions": {
+      "default": false,
+      "description": "Emit public buyer questions and seller answers as separate rows with recordType=question. Adds one product page load per resource.",
+      "prefill": false,
+      "title": "Include buyer questions and answers",
+      "type": "boolean"
+    },
+    "includeReviews": {
+      "default": false,
+      "description": "Emit individual buyer reviews as separate rows with recordType=review. Adds one resource page load per product.",
+      "prefill": false,
+      "title": "Include buyer reviews",
+      "type": "boolean"
+    },
+    "maxQuestionsPerProduct": {
+      "default": 20,
+      "description": "Maximum buyer questions to collect per resource when Include buyer questions is on. Set to 0 for every available question, up to 10,000.",
+      "maximum": 10000,
+      "minimum": 0,
+      "prefill": 20,
+      "title": "Maximum questions per resource",
+      "type": "integer"
+    },
+    "maxResults": {
+      "description": "Maximum product rows per query or store. Set to 0 for everything available, capped at 1,000 - the most Teachers Pay Teachers exposes for one search or store.",
+      "maximum": 1000,
+      "minimum": 0,
+      "prefill": 3,
+      "title": "Maximum results",
+      "type": "integer"
+    },
+    "maxReviewsPerProduct": {
+      "default": 20,
+      "description": "Maximum reviews to collect per resource when Include buyer reviews is on. Set to 0 for every available review, up to 10,000, the most TpT exposes.",
+      "maximum": 10000,
+      "minimum": 0,
+      "prefill": 20,
+      "title": "Maximum reviews per resource",
       "type": "integer"
     },
     "minRating": {
-      "description": "Minimum average rating (TpT uses 1–5 star scale).",
+      "default": 0,
+      "description": "Only resources with at least this aggregate quality score on the 0-5 scale. Resources with no score are dropped when this is above 0.",
       "maximum": 5,
       "minimum": 0,
-      "title": "Min rating",
+      "prefill": 0,
+      "title": "Minimum quality score",
       "type": "number"
     },
-    "minReviews": {
-      "description": "Minimum number of reviews/ratings.",
+    "minRatingCount": {
+      "default": 0,
+      "description": "Only resources with at least this many ratings.",
       "maximum": 1000000,
       "minimum": 0,
-      "title": "Min reviews",
+      "prefill": 0,
+      "title": "Minimum number of ratings",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "What to scrape.",
+      "description": "What to collect. Search and browse accept filters; getProduct, getStore and getSeller read startUrls (or links in searchQueries).",
       "editor": "select",
       "enum": [
         "search",
-        "byGrade",
-        "bySubject",
+        "browse",
         "getProduct",
-        "getStore"
+        "getStore",
+        "getSeller",
+        "byGrade",
+        "bySubject"
       ],
       "enumTitles": [
         "Search resources by keyword",
-        "Browse resources by grade level",
-        "Browse resources by subject area",
-        "Get product details by URL(s)",
-        "Get all products from a teacher's store"
+        "Browse a category path",
+        "Get resource details by URL or ID",
+        "Get all resources from a seller store",
+        "Get a seller profile",
+        "Browse by grade level (legacy)",
+        "Browse by subject area (legacy)"
       ],
       "prefill": "search",
+      "sectionCaption": "What to collect",
+      "sectionDescription": "Choose a mode, then provide keywords, links or a category path.",
       "title": "Mode",
       "type": "string"
     },
-    "searchQuery": {
-      "default": "multiplication worksheets",
-      "description": "Keyword(s) to search for resources (mode=search).",
-      "editor": "textfield",
-      "prefill": "multiplication worksheets",
-      "title": "Search query",
+    "onSaleOnly": {
+      "default": false,
+      "description": "Only collect resources that are currently discounted.",
+      "prefill": false,
+      "title": "On sale only",
+      "type": "boolean"
+    },
+    "priceMax": {
+      "description": "Only resources whose current price is at most this amount in US dollars. Set to 0 for free resources only. Leave empty for no maximum.",
+      "maximum": 10000,
+      "minimum": 0,
+      "title": "Maximum price (USD)",
+      "type": "number"
+    },
+    "priceMin": {
+      "description": "Only resources whose current price is at least this amount in US dollars. Leave empty for no minimum.",
+      "maximum": 10000,
+      "minimum": 0,
+      "title": "Minimum price (USD)",
+      "type": "number"
+    },
+    "resourceTypes": {
+      "default": [],
+      "description": "Only collect resources of these types or file formats. Leave empty for every type.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "Worksheets",
+          "Activities",
+          "Task Cards",
+          "Centers",
+          "Assessment",
+          "Lesson Plans",
+          "Games",
+          "Printables",
+          "Projects",
+          "Independent Work Packet",
+          "Workbooks",
+          "Graphic Organizers",
+          "Flash Cards",
+          "Interactive Notebooks",
+          "Google Apps",
+          "PDF",
+          "Microsoft PowerPoint",
+          "Microsoft Word",
+          "Microsoft Excel",
+          "Microsoft OneDrive",
+          "Microsoft Publisher",
+          "Easel Activities",
+          "Easel Assessments",
+          "Internet Activities",
+          "Boom Cards",
+          "Seesaw",
+          "Canva",
+          "Prezi",
+          "Video",
+          "Audio",
+          "Images",
+          "eBooks",
+          "Unit Plans",
+          "Rubrics",
+          "Outlines",
+          "Syllabi",
+          "Handouts",
+          "Scaffolded Notes"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Resource types and file formats",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "searchQueries": {
+      "description": "Keywords to search, one per line, and/or Teachers Pay Teachers links. A /Product/ link fetches that resource; a /store/ link fetches that seller's catalog. Example: multiplication worksheets.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "multiplication worksheets"
+      ],
+      "title": "Search queries or links",
+      "type": "array"
+    },
+    "sort": {
+      "default": "relevance",
+      "description": "How Teachers Pay Teachers orders search and store results.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "rating",
+        "ratingCount",
+        "priceAsc",
+        "newest"
+      ],
+      "enumTitles": [
+        "Best match (relevance)",
+        "Highest rated",
+        "Most ratings",
+        "Lowest price first",
+        "Newest first"
+      ],
+      "prefill": "relevance",
+      "sectionCaption": "Results",
+      "sectionDescription": "Control ordering, row count and optional detail or review enrichment.",
+      "title": "Sort order",
       "type": "string"
     },
     "startUrls": {
       "default": [],
-      "description": "TpT product or store URLs (modes: getProduct, getStore). Example: https://www.teacherspayteachers.com/Product/Multiplication-Worksheets-4061393",
+      "description": "Full Teachers Pay Teachers resource, store or seller links. Bare numeric resource IDs and store slugs are also accepted. Used by getProduct, getStore and getSeller, and by search for pasted links.",
       "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
       "prefill": [],
-      "title": "Start URLs",
+      "title": "Resource, store or seller links",
       "type": "array"
     },
-    "subject": {
-      "default": "",
-      "description": "Filter by subject area. Required for mode=bySubject.",
+    "subjects": {
+      "default": [],
+      "description": "Only collect resources in these subject areas. Leave empty for every subject.",
       "editor": "select",
-      "enum": [
-        "",
-        "Arts & Music",
-        "English Language Arts",
-        "Foreign Language",
-        "Math",
-        "Science",
-        "Social Studies - History",
-        "Special Education",
-        "Holidays/Seasonal"
-      ],
-      "enumTitles": [
-        "Any subject",
-        "Arts & Music",
-        "English Language Arts",
-        "Foreign Language / World Languages",
-        "Math",
-        "Science",
-        "Social Studies / History",
-        "Special Education",
-        "Holidays & Seasonal"
-      ],
-      "prefill": "",
-      "title": "Subject area",
-      "type": "string"
+      "items": {
+        "enum": [
+          "Math",
+          "English Language Arts",
+          "Science",
+          "Social Studies / History",
+          "World Languages",
+          "Arts",
+          "Music",
+          "Performing Arts",
+          "Special Education",
+          "Holidays",
+          "Seasonal",
+          "ESL / EFL / ELL",
+          "For All Subjects",
+          "Specialty",
+          "Speech Therapy",
+          "Social Emotional Learning",
+          "Health",
+          "Physical Education",
+          "Spanish (en español)",
+          "French (en français)",
+          "English (UK)",
+          "Parents",
+          "Staff & Administrators",
+          "TPT Sellers",
+          "Not Subject Specific"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Subjects",
+      "type": "array",
+      "uniqueItems": true
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Teachers Pay Teachers Store & Product Scraper Input",
+  "title": "Teachers Pay Teachers Resource & Store Catalog Extractor Input",
   "type": "object"
 }

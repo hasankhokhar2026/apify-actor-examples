@@ -4,122 +4,201 @@
 
 # Teachers Pay Teachers Resource & Store Catalog Extractor
 
-Teachers Pay Teachers is a marketplace where teachers list lesson plans, worksheets and classroom materials for sale or free download. This actor pulls structured product data by keyword search, by grade level or subject browse, by direct product URL, or by crawling an entire seller's store.
+Teachers Pay Teachers (TpT) is a marketplace for teacher-created lesson plans, worksheets, task cards, classroom decor and other PreK-12 resources. This actor turns public TpT pages into structured catalog data: search or browse resources, fetch individual resource details, read buyer reviews, collect a seller's store catalog, or build a profile of a seller.
 
-## What this actor does
+It works without a TpT account. Every run reads publicly visible search, browse, resource and store pages, and no cookies, API keys or proxy configuration are required.
 
-- Searches TpT resources by keyword, with optional grade, subject, format, price and rating filters
-- Browses the catalog by grade level (Pre-K through 12th, Higher Education, Homeschool, etc.)
-- Browses the catalog by subject area (Math, English Language Arts, Science, and more)
-- Fetches full product details for one or more specific product URLs
-- Crawls every product listed in a teacher's store given the store URL
-- Empty fields are omitted from records
+## What this actor collects
 
-## Output per product
+- **Keyword search** across the TpT catalog, with grade, subject, resource-type, price, rating and sale filters.
+- **Category browsing** by grade, subject, resource type or any `/browse/...` path.
+- **Resource details** by URL or numeric resource ID: full description, page count, file size, answer key, teaching duration, preview images, standards, bundles and seller details.
+- **Seller stores** by store URL or slug: every published resource, with seller name, store URL, followers and store rating attached to each row.
+- **Seller profiles** as their own record type: bio, teaching experience, education, social profiles, custom categories and aggregate ratings.
+- **Buyer reviews** as separate rows, with reviewer, rating, title, comment, grades used, buyer location, special-education context and seller replies.
+- **Buyer questions and answers** as separate rows, with asker, helpfulness, question text and the seller's public reply.
+- **Preview file links** for each resource: the author's public demo PDF URL and its file metadata.
+- **Standards alignment** as structured records: Common Core, Texas TEKS, Virginia SOL and other jurisdictions that TpT exposes.
+- **Price intelligence**: current price, list price, sale price, discount percentage, sale end date and free/paid status.
 
-- `productId` — TpT numeric product ID
-- `title` — resource title
-- `description` — product description (available on product detail pages)
-- `price` — price in USD (`0` for free resources)
-- `isFree` — whether the resource is free
-- `currency` — currency code
-- `rating` — average rating on TpT's 1–5 star scale
-- `ratingCount` — number of ratings
-- `seller` — teacher/seller display name
-- `sellerUrl` — seller's TpT store URL
-- `thumbnailUrl` — product preview image URL
-- `url` — product page URL
-- `releaseDate` — date the product was listed
-- `grades` — grade levels the resource targets (when available)
-- `subjects` — subject areas the resource covers (when available)
-- `formats` — file formats included (when available)
-- `recordType` — always `product`
-- `scrapedAt` — timestamp of extraction
-
-`byGrade`, `bySubject`, `getProduct` and `getStore`, and `search` whenever `isFree` is off, all fetch the product's own detail page and can populate every field above. `search` with `isFree` enabled skips the detail-page fetch for speed and only returns `productId`, `title`, `url` and `isFree` per product.
+Several search terms, links and stores can be combined in one run. Results are de-duplicated by TpT resource ID.
 
 ## Input
 
-| Field | Type | Default | Description |
+| Field | Type | Default | What it does |
 |---|---|---|---|
-| `mode` | string | `search` | `search`, `byGrade`, `bySubject`, `getProduct` or `getStore` |
-| `searchQuery` | string | `multiplication worksheets` | Keyword(s) to search (mode=search) |
-| `startUrls` | array | `[]` | TpT product or store URLs (modes=getProduct, getStore) |
-| `grade` | string | – (any) | Grade level filter; required for `byGrade` |
-| `subject` | string | – (any) | Subject area filter; required for `bySubject` |
-| `format` | string | – (any) | Resource format/file type filter |
-| `isFree` | boolean | `false` | Only return free resources |
-| `minRating` | number | – | Minimum average rating (0–5) |
-| `minReviews` | integer | – | Minimum number of ratings/reviews |
-| `maxItems` | integer | `24` | Maximum product records to return (1–5000) |
+| `mode` | string | `search` | `search`, `browse`, `getProduct`, `getStore`, `getSeller`, `byGrade` or `bySubject`. |
+| `searchQueries` | array | — | Search terms and/or TpT links. A `/Product/...` link returns that resource; a `/store/...` link returns that seller's catalog. Used by `search`. |
+| `startUrls` | array | — | Resource, store or seller links. Numeric resource IDs and bare store slugs are accepted. Used by `getProduct`, `getStore` and `getSeller`. |
+| `categoryPaths` | array | — | Browse paths such as `elementary/3rd-grade/math` or `/browse/student-practice/worksheets`. Used by `browse`. |
+| `gradeLevels` | array | — | Filter by one or more grade levels, from Pre-K to Grade 12, Higher Education, Adult Education, Homeschool or Not Grade Specific. |
+| `subjects` | array | — | Filter by subject area: Math, English Language Arts, Science, Social Studies, World Languages, Arts, Special Education, Holidays, ESL/EFL/ELL and more. |
+| `resourceTypes` | array | — | Filter by resource type or file format: Worksheets, Activities, Task Cards, Centers, Assessment, Lesson Plans, Google Apps, PDF, PowerPoint, Easel, Video and more. |
+| `minRating` | number | `0` | Minimum aggregate quality score, 0-5. Resources with no score are dropped when this is above 0. |
+| `minRatingCount` | integer | `0` | Minimum number of ratings. |
+| `priceMin` / `priceMax` | number | — | Current-price bounds in USD. Set `priceMax` to `0` for free resources only. |
+| `onSaleOnly` | boolean | `false` | Keep only resources that are currently discounted. |
+| `sort` | string | `relevance` | `relevance`, `rating`, `ratingCount`, `priceAsc` or `newest`. |
+| `maxResults` | integer | — | Maximum product rows per query or store. `0` means everything available, capped at 1,000. |
+| `includeDetails` | boolean | `false` | Fetch each resource's own page for full detail fields. Off by default for the cheapest runs. |
+| `includeReviews` | boolean | `false` | Emit individual reviews as separate `review` rows. |
+| `maxReviewsPerProduct` | integer | `20` | Reviews per resource when reviews are enabled. `0` means all available, up to 10,000. |
+| `includeQuestions` | boolean | `false` | Emit public buyer questions and seller answers as separate `question` rows. |
+| `maxQuestionsPerProduct` | integer | `20` | Questions per resource when Q&A is enabled. `0` means all available, up to 10,000. |
 
-### Example: keyword search with grade filter
+### Examples
+
+Search with filters:
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "multiplication worksheets",
-  "grade": "3rd",
-  "maxItems": 24
+  "searchQueries": ["multiplication worksheets"],
+  "gradeLevels": ["3rd Grade"],
+  "subjects": ["Math"],
+  "resourceTypes": ["Worksheets"],
+  "minRating": 4,
+  "maxResults": 100
 }
 ```
 
-### Example: browse a subject area
+Browse a category:
 
 ```json
 {
-  "mode": "bySubject",
-  "subject": "Math",
-  "minRating": 4.5,
-  "maxItems": 50
+  "mode": "browse",
+  "categoryPaths": ["elementary/3rd-grade/math"],
+  "maxResults": 50
 }
 ```
 
-### Example: fetch specific products
+Fetch resources and their reviews:
 
 ```json
 {
   "mode": "getProduct",
   "startUrls": [
-    "https://www.teacherspayteachers.com/Product/Multiplication-Color-By-Number-Worksheets-Fact-Fluency-4061393"
-  ]
+    "https://www.teacherspayteachers.com/Product/Multiplication-Drills-Facts-Fluency-Practice-Worksheets-3rd-4th-Grade-Math-2809048"
+  ],
+  "includeReviews": true,
+  "maxReviewsPerProduct": 50
 }
 ```
 
-### Example: crawl a teacher's store
+Collect a seller's catalog:
 
 ```json
 {
   "mode": "getStore",
-  "startUrls": ["https://www.teacherspayteachers.com/Store/Games-4-Learning"],
-  "maxItems": 100
+  "startUrls": ["terbet-lane"],
+  "maxResults": 200
 }
 ```
 
-## Use cases
+Collect seller profiles:
 
-- **Curriculum research** — find the best-rated worksheets or lesson plans for a specific grade and topic
-- **Pricing benchmarks** — compare prices and ratings for similar resources before publishing your own
-- **Seller monitoring** — track a competing or favorite teacher's full catalog via `getStore`
-- **Free-resource roundups** — filter with `isFree` to build lists of no-cost classroom materials
-- **Format-specific sourcing** — pull only PDFs, Google Apps or PowerPoint resources for a given subject
+```json
+{
+  "mode": "getSeller",
+  "startUrls": ["terbet-lane", "the-moffatt-girls"],
+  "maxResults": 10
+}
+```
+
+Mix keywords and links in one run:
+
+```json
+{
+  "mode": "search",
+  "searchQueries": [
+    "fractions",
+    "https://www.teacherspayteachers.com/Product/...-2549052",
+    "https://www.teacherspayteachers.com/store/terbet-lane"
+  ],
+  "maxResults": 75
+}
+```
+
+## Output
+
+Every row has a `recordType`.
+
+### Product row
+
+- `productId` / `id` - TpT resource ID.
+- `title`, `url`, `canonicalSlug`, `productType`, `kind`, `itemType`.
+- `descriptionSnippet`, and with `includeDetails` also `description` (plain text) and `descriptionHtml`.
+- `price`, `listPrice`, `salePrice`, `discountPercent`, `onSale`, `saleEndDate`, `currency`, `isFree`, `additionalLicensePrice`.
+- `rating`, `ratingCount`, `ratingDistribution`.
+- `seller`, `sellerId`, `sellerSlug`, `sellerUrl`, `sellerIconUrl`, and in store mode also `sellerFollowerCount`, `sellerRating`, `sellerRatingCount`.
+- `grades`, `gradeSlugs`, `subjects`, `subjectSlugs`, `formats`, `formatSlugs`, `resourceTypes`, `resourceTypeSlugs`, `topics`, `tags`, `taxonomyTags`.
+- `standards` (objects with code, notation and jurisdiction) and `standardsCodes` (codes only).
+- `thumbnailUrl`, `imageUrls`, `imageLargeUrls`.
+- `previewFileName`, `previewFileFormat`, and with details `previewFileUrl`, `previewPdfUrl`, `pageCount`, `previewFileSizeBytes`, `fileSize`, `answerKey`, `teachingDuration`.
+- `parentBundles`, `parentBundleIds`, `includedInBundleIds`, `bundledResourceIds`, `isBundle`, `includedResources`.
+- `recentViews`, `releaseDate`, `postedAt`.
+- `searchQuery`, `position`, `source`, `storeSlug`, `categoryPath`, `scrapedAt`.
+
+### Review row
+
+- `reviewId`, `productId`, `productUrl`, `productTitle`.
+- `rating`, `ratingSource`, `ratingLabel` (TpT's raw satisfaction label), `title`, `comment`, `createdAt`, `updatedAt`.
+- `reviewerName`, `reviewerId`, `reviewerIsSeller`, `reviewerStoreUrl`, `reviewerTotalReviews`, `reviewerLocation`.
+- `gradesUsed`, `gradesUsedLabels`, `specialEducationUsed`, `specialEducationLabels`.
+- `metExpectations`, `worthPrice`, `wouldBuyOtherResources`, `standardsAligned`.
+- `reply` (comment, createdAt, author), `searchQuery`, `scrapedAt`.
+
+### Question row
+
+- `questionId`, `productId`, `question`, `createdAt`, `helpfulness`.
+- `askerName`, `askerId`, `askerIsSeller`, `askerStoreUrl`.
+- `reply` (text, createdAt, author), `searchQuery`, `scrapedAt`.
+
+### Seller row
+
+- `sellerId`, `sellerName`, `sellerSlug`, `sellerUrl`, `sellerIconUrl`.
+- `followerCount`, `rating`, `ratingCount`, `productCount`.
+- `bio`, `experience`, `teachingStyle`, `education`, `awards`, `city`, `state`, `country`.
+- `socialProfiles`, `customCategories` (each with `categoryId` and `productCount` when TpT publishes a count), `mediaAssets`, `featuredProductIds`, `defaultProductOrder`, `scrapedAt`.
+
+Empty fields are omitted from rows rather than emitted as `null`.
+
+## Notes and limits
+
+- **1,000-result cap.** TpT exposes at most 1,000 rows for one search or store, regardless of the number of matches. `maxResults: 0` requests everything available and stops at that cap. To go deeper, split the work by grade, subject, resource type, price range or seller store.
+- **Store catalogs over 1,000 resources.** The same site cap applies to a store page. Large sellers can be partitioned by their custom store categories, by grade/subject filters, or by splitting the catalog across runs.
+- **Reviews.** Review text is public. The actor paginates TpT's review feed in pages of 100; `maxReviewsPerProduct: 0` requests all available reviews up to 10,000 per resource, the most TpT exposes. TpT may return fewer reviews than the total rating count when reviews were left without public text.
+- **Questions and answers.** Buyer questions and seller replies are public. `includeQuestions` emits them as `question` rows; `maxQuestionsPerProduct: 0` requests all available questions up to 10,000.
+- **Rating normalization.** Resource ratings are TpT's aggregate quality score (0-5). TpT does not expose a star value for every individual review; when only a satisfaction label is available, `rating` is normalized from that label (EXTREMELY = 5, VERY = 4, SOMEWHAT = 3, NOT VERY = 2, NOT AT ALL = 1) and `ratingSource` is set to `satisfactionLabel`. When a star value is available, `ratingSource` is `star`.
+- **Preview files.** Preview images are included as image URLs. `previewPdfUrl` points to the author's public demo/watermarked PDF, which TpT serves without a login. The purchased resource file is a separate, login-gated download and is not collected or redistributed.
+- **Sorting.** TpT offers relevance, rating, rating count, price ascending and newest. It does not offer a true price-high-to-low sort, so the actor does not claim one.
+- **Memory for large runs.** Browser-rendered runs of several hundred to 1,000 rows should use at least 4 GB of memory. Small searches and daily checks run comfortably at 2 GB.
+- **Public data only.** Private account pages, purchases, downloads and seller dashboards are out of scope.
 
 ## FAQ
 
-**Is this affiliated with Teachers Pay Teachers?** No. This is an independent catalog extraction tool, not affiliated with or endorsed by Teachers Pay Teachers.
+**Do I need a Teachers Pay Teachers account?** No. The actor reads public catalog, resource and store pages.
 
-**Do I need a TpT account?** No. Every mode reads publicly visible product and store pages.
+**Is this affiliated with Teachers Pay Teachers?** No. It is an independent public-data extraction tool.
 
-**Why do some products have `grades`, `subjects` or `formats` and others don't?** Those fields are populated from the product's own detail page metadata, when the page exposes them. The one exception is `search` with `isFree` enabled, which skips the detail-page fetch entirely and only returns `productId`, `title`, `url` and `isFree`.
+**Why is there both a list price and a sale price?** TpT shows the seller's list price and, during site-wide or seller sales, a discounted price. Both are captured, together with the discount percentage and sale end date when TpT exposes them.
 
-**What rating scale does TpT use?** A 1–5 star scale; `rating` and `ratingCount` come directly from each product's published rating.
+**Why do some rows have fewer tags or standards than others?** TpT attaches tags, standards and formats to resources at different levels. A bundle's listing and detail page usually publish the same tag set, while standards depend on whether the seller aligned the resource. Turn on `includeDetails` to merge the resource page's full tag and standards set into the row.
 
-**What's the difference between `byGrade`/`bySubject` and `search`?** `byGrade` and `bySubject` browse TpT's catalog pages for a single grade or subject with no keyword required; `search` runs a keyword query and accepts grade/subject as additional filters.
+**Can I combine filters?** Yes. Grade, subject, resource type, price, rating, rating count, sale status and sort can be combined. The actor applies server-side category filters first and then checks every returned row against the remaining filters.
 
-**Can I combine multiple filters at once?** `isFree`, `minRating` and `minReviews` apply together in every mode. `grade` narrows results in `search` and `byGrade`; `subject` narrows results in `search` and `bySubject`; `format` only narrows results in `search`. Setting `grade` in `bySubject` mode (or `subject` in `byGrade` mode) has no effect.
+**Why do repeated runs return slightly different totals for a broad search?** TpT's search ranking and pagination can shift between requests, and the site may repeat a few resources across pages. Results are de-duplicated by resource ID, so the unique count can be slightly below the raw 1,000-row cap.
 
-**How many products can one run return?** Up to `maxItems`, capped at 5000 per run.
+**Does the actor need a proxy?** It selects its route automatically and needs no proxy setup from you.
 
-**Does `getStore` return every product in a store?** It pages through the store's full catalog until it runs out of products or hits `maxItems`, whichever comes first.
+**Can I get the Q&A and the preview PDF?** Yes. Enable `includeQuestions` for buyer questions and seller replies as `question` rows; `previewPdfUrl` is emitted with `includeDetails`. Purchased downloads stay out of scope because they require a TpT account.
 
-**Why is `price` sometimes `0`?** TpT lists many free resources alongside paid ones; a `0` price means the resource is free, and `isFree` is set to `true`.
+## Use cases
+
+- Curriculum and market research across a grade, subject or resource type.
+- Competitive pricing and discount monitoring for TpT sellers.
+- Building a full picture of a seller's catalog and store profile.
+- Standards-alignment mapping for a subject or grade band.
+- Review and satisfaction analysis for a niche.
+- Free-resource roundups with `priceMax: 0`.
+- Tracking new listings with `sort: "newest"`.

@@ -4,63 +4,117 @@
 
 # Trustpilot Review & Business Rating Scraper
 
-Trustpilot hosts consumer reviews for millions of businesses, each with its own TrustScore and rating distribution. This actor reads any number of business review pages in one run and returns either every individual review or a per-business rating summary, with rating, language, date, verification and reply filters applied before you see the data.
+Trustpilot publishes a TrustScore and a deep review history for millions of businesses. This actor turns those public pages into one clean dataset: individual reviews, per-business summaries, full company profiles with transparency data, or company-search results. Star, language, date, keyword, verification, reply and reviewer-country filters are applied before records reach your dataset.
+
+No proxy setup, login or API key is required. The actor solves Trustpilot's AWS WAF challenge once with a headless browser and then reads the public Next.js data route.
 
 ## What this actor does
 
-- Returns per-review records for any number of business domains in a single run
-- Or returns per-business summary records (TrustScore, total reviews, rating distribution, categories, claimed status)
-- Filters: `minRating` / `maxRating`, `verifiedOnly`, `responseRequired`, `language`, `dateRangeFrom` / `dateRangeTo`, `containsKeyword`
-- Collects up to 1,000 reviews per business
-- Requires a residential proxy, since Trustpilot blocks datacenter IPs behind a JS challenge — see the FAQ
-- No empty or null fields ever appear in records — only data that was actually found
+- Scrapes reviews, summaries, company profiles and company search from one input schema
+- Accepts domains (`amazon.com`), Trustpilot review URLs, and company names; country suffixes such as `squareup.com/us` are preserved
+- Supports every public review filter: stars, language, date window, exact dates, keyword, server-side search, verified, replies, sort and reviewer country
+- Slices by star, language and every exposed location so requests above Trustpilot's 200-review-per-view ceiling can return up to 50,000 reviews per business when enough disjoint slices exist
+- Reports the source ceiling honestly in the run status instead of silently stopping early
+- Emits omit-empty records: a field is present only when Trustpilot actually returned it
 
-## Output: per-review (mode = `reviews`)
+## Modes
 
-- `businessDomain`, `businessName`
-- `reviewId`, `reviewUrl`
-- `rating` (1-5), `title`, `body`
-- `reviewerName`, `reviewerCountry`, `reviewerId`, `reviewerReviewCount`
-- `reviewedAt` (publish date), `experiencedAt` (when the customer used the service)
-- `verified` (bool), `language`
-- `helpfulCount`
-- `businessReply` — `{text, repliedAt}` when present
-- `recordType: "review"`, `scrapedAt`
-
-## Output: per-business (mode = `summary`)
-
-- `businessDomain`, `businessName`, `identifyingName`, `businessUnitId`
-- `websiteUrl`, `trustpilotUrl`
-- `trustScore` (1.0–5.0), `stars` (rounded), `totalReviews`
-- `ratingDistribution` — `{"1": n, "2": n, "3": n, "4": n, "5": n}`
-- `categories[]`
-- `verified` (bool), `claimedAt`
-- `address` — `{city, country, ...}` when available
-- `recordType: "businessSummary"`, `scrapedAt`
+| Mode | Output |
+|---|---|
+| `reviews` | One record per review (default) |
+| `summary` | One record per business: TrustScore, stars, totals, distribution, categories, contacts and reply behaviour |
+| `companies` | One record per business with the summary plus transparency statistics and every exposed location |
+| `searchCompanies` | One record per company found for each search query |
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `businessDomains` | array | `["amazon.com"]` | List of business domains (e.g. `amazon.com`, `airbnb.com`). Trustpilot URLs are accepted too. |
-| `mode` | string | `reviews` | `reviews` (per-review records) / `summary` (one record per business) |
-| `maxReviewsPerBusiness` | int | `100` | Hard cap per business in `reviews` mode (1–1000) |
-| `language` | string | `""` | Filter to a single language (`en`, `de`, `fr`, …) |
-| `minRating` / `maxRating` | int | – | 1–5 bounds for the `rating` field |
-| `verifiedOnly` | bool | `false` | Only emit reviews flagged as verified |
-| `responseRequired` | bool | `false` | Only emit reviews that received a business reply |
-| `dateRangeFrom` / `dateRangeTo` | string | – | ISO date filters on `reviewedAt` |
-| `containsKeyword` | string | – | Case-insensitive substring match on title/body |
-| `maxItems` | int | `500` | Global hard cap across all businesses (1–50000) |
-| `proxyConfiguration` | object | RESIDENTIAL | Apify residential proxy — required (datacenter IPs are blocked) |
+| `businessDomains` | array | `["amazon.com"]` | Businesses to scrape. Domains, review URLs and company names are accepted. |
+| `mode` | string | `reviews` | `reviews`, `summary`, `companies` or `searchCompanies`. |
+| `searchQueries` | array | `[]` | Keywords for `searchCompanies`, e.g. `plumber`. |
+| `searchCountry` | string | `US` | ISO 3166-1 alpha-2 country used to rank company search results. |
+| `maxCompanies` | integer | `20` | Company-search records emitted per query. |
+| `maxReviewsPerBusiness` | integer | `100` | Reviews requested per business (1-50,000). Values above 200 use slicing. |
+| `maxItems` | integer | `500` | Hard cap on all records emitted in the run (1-50,000). |
+| `minRating` | integer | – | Drop reviews below this star rating (1-5). |
+| `maxRating` | integer | – | Drop reviews above this star rating (1-5). |
+| `language` | string | All languages | Keep one review language. The business histogram is checked first. |
+| `filterDateRange` | string | `all` | Server-side window: `last30days`, `last3months`, `last6months` or `last12months`. |
+| `dateRangeFrom` | string | – | Exact `YYYY-MM-DD` lower bound, applied client-side. |
+| `dateRangeTo` | string | – | Exact `YYYY-MM-DD` upper bound, applied client-side. |
+| `verifiedOnly` | boolean | `false` | Keep only reviews Trustpilot marks verified. |
+| `responseRequired` | boolean | `false` | Keep only reviews with a public business reply. |
+| `containsKeyword` | string | – | Case-insensitive client-side match on title or body. |
+| `searchKeyword` | string | – | Trustpilot server-side review search. |
+| `filterReviewerCountries` | array | `[]` | ISO alpha-2 reviewer countries, applied client-side. |
+| `sortBy` | string | `recency` | `recency` or `relevance`. |
+| `publishedAfter` | string | – | Incremental `YYYY-MM-DD` cutoff. |
+| `lastDays` | integer | – | Rolling incremental cutoff in days (1-3,650). |
 
-### Example: latest 1-star reviews of Amazon with replies
+## Output
+
+### Review records (`recordType: "review"`)
+
+- `businessDomain`, `businessPath`, `businessName`, `trustpilotUrl`
+- `reviewId`, `reviewUrl`, `rating`, `title`, `body`, `language`, `source`
+- `reviewerName`, `reviewerCountry`, `reviewerId`, `reviewerReviewCount`, `reviewerReviewCountOnSameDomain`
+- `reviewedAt`, `experiencedAt`, `updatedAt`
+- `verified`, `verificationLevel`, `verificationSource`, `authorIsVerified`
+- `authorProfileUrl`, `authorAvatarUrl`
+- `helpfulCount`, `hasReply`, `replyUpdatedDate`, `businessReply` (`{text, repliedAt, replyUpdatedDate}`)
+- `locationId`, `locationName`
+- Company context: `companyStars`, `reviewsLast12Months`, `categories`, `isClaimed`, `companyCountry`, `contactEmail`, `contactPhone`, `ratingDistribution`
+- `sourcePage`, `recordType`, `scrapedAt`
+
+### Summary records (`recordType: "businessSummary"`)
+
+- `businessDomain`, `businessPath`, `businessName`, `identifyingName`, `businessUnitId`
+- `websiteUrl`, `trustpilotUrl`, `trustScore`, `stars`, `totalReviews`, `reviewsLast12Months`
+- `ratingDistribution` (all five buckets, including real zero counts), `reviewLanguages`
+- `categories`, `isClaimed`, `claimedAt`, `claimedDate`, `verified`, `verification`
+- `companyCountry`, `profileImageUrl`, `locationsCount`
+- `contactEmail`, `contactPhone`, `contactAddress`, `contactCity`, `contactPostcode`, `address`
+- `companyReplyPercentage`, `companyAverageDaysToReply`, `negativeReviewsWithRepliesCount`, `totalNegativeReviewsCount`, `lastReplyToNegativeReview`
+- `isUsingPaidFeatures`, `hasSubscription`, `isClosed`, `isTemporarilyClosed`, `hasCollectedIncentivisedReviews`, `consumerAlerts`
+- `recordType`, `scrapedAt`
+
+### Company records (`recordType: "company"`)
+
+All summary fields plus:
+
+- `transparency` with `reportingStatistics` and `reviewStatistics` (merge history is intentionally omitted)
+- `locations[]` with each location's id, name, address, stars, review count and TrustScore
+- `aiSummary`, `aiSummaryModel`, `aiSummaryTopics` and `topicSummaries[]` when Trustpilot returns them on the page
+
+### Company-search records (`recordType: "companySearch"`)
+
+- `searchQuery`, `searchCountry`, `businessUnitId`, `businessName`, `businessDomain`, `businessPath`
+- `trustScore`, `companyStars`, `totalReviews`, `websiteUrl`, `trustpilotUrl`, `logoUrl`
+- `categories`, `isClaimed`, `contactEmail`, `contactPhone`, `contactAddress`, `contactCity`, `contactPostcode`, `contactCountry`, `countryCode`
+- `recordType`, `scrapedAt`
+
+## Examples
+
+### Daily prefill (smallest useful run)
+
+The actor form opens with this three-review run so the daily test stays cheap. The defaults for a real job are 100 reviews per business and 500 records.
 
 ```json
 {
   "businessDomains": ["amazon.com"],
   "mode": "reviews",
-  "maxReviewsPerBusiness": 100,
+  "maxReviewsPerBusiness": 3,
+  "maxItems": 3
+}
+```
+
+### Latest one-star reviews with business replies
+
+```json
+{
+  "businessDomains": ["amazon.com"],
+  "mode": "reviews",
   "minRating": 1,
   "maxRating": 1,
   "responseRequired": true,
@@ -68,7 +122,7 @@ Trustpilot hosts consumer reviews for millions of businesses, each with its own 
 }
 ```
 
-### Example: bulk summary of competitors
+### Competitor summaries
 
 ```json
 {
@@ -77,60 +131,69 @@ Trustpilot hosts consumer reviews for millions of businesses, each with its own 
 }
 ```
 
-### Example: keyword monitor for a brand
+### Company profiles with transparency and locations
+
+```json
+{
+  "businessDomains": ["www.vodafone.co.uk", "notion.so"],
+  "mode": "companies"
+}
+```
+
+### Find companies by keyword
+
+```json
+{
+  "mode": "searchCompanies",
+  "searchQueries": ["plumber", "online banking"],
+  "searchCountry": "US",
+  "maxCompanies": 50
+}
+```
+
+### Incremental brand monitor
 
 ```json
 {
   "businessDomains": ["mybrand.com"],
   "mode": "reviews",
   "containsKeyword": "shipping",
-  "dateRangeFrom": "2025-01-01"
+  "lastDays": 30,
+  "maxReviewsPerBusiness": 500
 }
 ```
 
-### Example: 5-star reviews mentioning "support" — German market
+## Limits and FAQ
 
-```json
-{
-  "businessDomains": ["yourcompany.de"],
-  "mode": "reviews",
-  "minRating": 5,
-  "language": "de",
-  "containsKeyword": "support"
-}
-```
+**How does it get past AWS WAF without a proxy?** A headless Chromium session solves the WAF JavaScript challenge once per run and captures the anonymous `aws-waf-token`. All later pages are cheap JSON requests. The browser is refreshed every four minutes and on a 403/404. If direct solving is challenged, the actor tries an Apify datacenter proxy automatically; no proxy input is needed.
+
+**Why do some businesses stop at 200 reviews?** Trustpilot serves 20 reviews per page and 10 pages per filtered view, so one view is capped at 200. The actor adds star bands, language bands and every exposed location slice to reach further, up to 50,000 per business when enough disjoint slices exist. A single star band, a single language, or a star-plus-language filter remains capped near 200 unless locations add more; a single-language, single-location business can top out near 1,200 (base view plus five star bands). The 50,000 value is an input cap, not a guaranteed per-business reach.
+
+**Can it get a huge brand's full history?** No cookieless path exposes absolute-date pagination or the full history of a business with hundreds of thousands of reviews. The actor returns the largest reachable sample from star, language and location slices and says so in the run status. The official API requires a business key/OAuth.
+
+**What if I request a language the business does not have?** The actor reads Trustpilot's language histogram first and skips that business instead of silently returning all languages.
+
+**Are reviewer countries server-side?** No. Trustpilot has no reviewer-country facet, so the actor filters the fetched reviews client-side.
+
+**Why did a client-side filter scan stop early?** `containsKeyword`, reviewer-country, exact-date and incremental filters are applied after fetching. To stop an impossible filter (for example a 1,000-character keyword) from scanning every slice, the actor scans at most 20 pages per business for those filters and says so in the run status. For a broad or rare keyword, use `searchKeyword` (Trustpilot's server-side search); for a broad date range, use `filterDateRange` (the server-side window) or narrow the exact dates.
+
+**Why are some contact fields missing?** Trustpilot publishes a company email or phone only when the business supplies it. On a 2026-12-01 47-company probe, the Trustpilot profile carried an email for 10/47 (21.3%) and a phone for 6/47 (12.8%). Public business websites can add contacts (an independent probe reached about 51% either-contact across 53 domains), but that is not a Trustpilot field and this actor does not crawl external sites, so it is not guaranteed. The actor never invents values.
+
+**Does it need cookies or a login?** No. All supported surfaces are public. No user cookies, credentials or API keys are read.
+
+**Are dates exact?** `dateRangeFrom`, `dateRangeTo`, `publishedAfter` and `lastDays` are exact client-side cutoffs. `filterDateRange` is Trustpilot's relative server-side window; relative windows are nested, not historical partitions.
+
+**What is a verified review?** Trustpilot's strict verified flag (`verificationLevel: "verified"`). Invited reviews are not treated as verified.
+
+**Is this affiliated with Trustpilot?** No. This is an independent third-party actor that reads publicly accessible business pages.
 
 ## Use cases
 
-- **Reputation management** — daily monitor of new reviews and replies for tracked brands
-- **Competitor research** — bulk-summarize TrustScores + rating distributions across competitors
-- **Brand sentiment tracking** — keyword filter (e.g. `delivery`, `cancel`) for high-volume brands
-- **Compliance / consumer protection** — pull every 1-star review citing specific issues
-- **Customer-success ROI** — count replies-to-reviews ratio per business
-- **Localization research** — filter by `language` to compare sentiment across markets
-- **Investor due diligence** — track multi-month rating-distribution trends for a private brand
-- **Journalism** — bulk-export negative reviews for an investigative piece
-
-## FAQ
-
-**Why is residential proxy required?**  Trustpilot's pages are protected by AWS WAF, which blocks datacenter IPs with a JS-challenge interstitial. Residential IPs pass the challenge transparently. The actor fails fast if no residential proxy is configured.
-
-**Does it require login or cookies?**  No. All Trustpilot business pages are public.
-
-**What's the difference between `reviewedAt` and `experiencedAt`?**  `reviewedAt` is when the consumer published the review on Trustpilot. `experiencedAt` is the service date the consumer reported (when they actually used the service). Both are extracted when present.
-
-**Are reviewer profiles included?**  Yes — `reviewerName`, `reviewerCountry`, and `reviewerId` (when public). Some reviewers post anonymously and only the display name is available.
-
-**Can I scrape replies-only?**  Yes — set `responseRequired: true`. Note: many high-volume retailers (Amazon, Walmart, etc.) don't reply to most recent reviews on Trustpilot, so this filter may return 0 results for big brands; smaller businesses with active customer-care typically yield more matches.
-
-**What's the throughput?**  Trustpilot loads 20 reviews per page. Expect roughly 1,000 reviews per business within about a minute, including initial proxy session setup.
-
-**Are old reviews available?**  Yes — Trustpilot keeps reviews dating back years. `dateRangeFrom` lets you filter the window. Heads-up: Trustpilot returns reviews newest-first and caps deep pagination at ~10-12 pages (~200-240 reviews) from many IPs, so a tight `dateRangeFrom`/`dateRangeTo` window targeting reviews older than the actor can reach may return 0 records on high-volume businesses. For the broadest result set, use `dateRangeFrom` alone (no upper bound) or run on a smaller, lower-traffic business.
-
-**What's a "verified" review?**  Trustpilot flags a review as verified if it can confirm the reviewer used the service (e.g. via the company's review-invitation flow).
-
-**Can I scrape Trustpilot consumer profiles?**  Not in v1 — only business pages are supported.
-
-**Why don't I see a `helpfulCount` on every review?**  Trustpilot only surfaces helpful counts on reviews with at least one upvote. Reviews with zero helpful votes have `helpfulCount: 0` (kept) or omit the field if Trustpilot doesn't expose it.
-
-**Is this affiliated with Trustpilot?**  No, this actor is third-party and uses publicly accessible business pages.
+- Reputation monitoring: daily new-review and reply tracking for a brand portfolio
+- Competitor research: TrustScore, rating distribution and reply behaviour across markets
+- Sentiment analysis: filter by star, language and keyword before export
+- Company discovery: find businesses by category keyword and country
+- Compliance and consumer protection: export negative reviews for investigation
+- Customer-service ROI: compare reply rates and response times
+- Localization research: compare review language and reviewer country mix
+- Due diligence: track rating trends and transparency statistics over time
