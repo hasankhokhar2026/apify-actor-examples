@@ -1,0 +1,132 @@
+{
+  "description": "Scrape football standings, match results, team stats, and player profiles from ESPN's public API.",
+  "properties": {
+    "fromDate": {
+      "description": "Start date for match results in YYYYMMDD format (e.g. 20250101). Defaults to 30 days ago.",
+      "editor": "textfield",
+      "title": "From date (matchResults only)",
+      "type": "string"
+    },
+    "league": {
+      "default": "eng.1",
+      "description": "Football league to scrape. Covers all major European and global leagues.",
+      "editor": "select",
+      "enum": [
+        "eng.1",
+        "esp.1",
+        "ger.1",
+        "ita.1",
+        "fra.1",
+        "usa.1",
+        "uefa.champions",
+        "uefa.europa",
+        "uefa.europa.conf",
+        "eng.2",
+        "ger.2",
+        "ita.2",
+        "esp.2",
+        "fra.2",
+        "ned.1",
+        "por.1",
+        "bra.1",
+        "arg.1",
+        "mex.1",
+        "sco.1",
+        "tur.1",
+        "rus.1",
+        "bel.1",
+        "gre.1",
+        "ukr.1",
+        "jpn.1",
+        "kor.1",
+        "aus.1",
+        "chn.1",
+        "fifa.world"
+      ],
+      "enumTitles": [
+        "English Premier League",
+        "Spanish La Liga",
+        "German Bundesliga",
+        "Italian Serie A",
+        "French Ligue 1",
+        "US Major League Soccer (MLS)",
+        "UEFA Champions League",
+        "UEFA Europa League",
+        "UEFA Conference League",
+        "English Championship (2nd tier)",
+        "German 2. Bundesliga",
+        "Italian Serie B",
+        "Spanish Segunda División",
+        "French Ligue 2",
+        "Dutch Eredivisie",
+        "Portuguese Primeira Liga",
+        "Brazilian Série A",
+        "Argentine Primera División",
+        "Mexican Liga MX",
+        "Scottish Premiership",
+        "Turkish Süper Lig",
+        "Russian Premier League",
+        "Belgian Pro League",
+        "Greek Super League",
+        "Ukrainian Premier League",
+        "Japanese J1 League",
+        "South Korean K League 1",
+        "Australian A-League",
+        "Chinese Super League",
+        "FIFA World Cup"
+      ],
+      "prefill": "eng.1",
+      "title": "League",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of records to return.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "standings",
+      "description": "What data to fetch from the football API.",
+      "editor": "select",
+      "enum": [
+        "standings",
+        "matchResults",
+        "teamStats",
+        "playerSearch"
+      ],
+      "enumTitles": [
+        "League Standings — current table with points, wins, losses",
+        "Match Results — recent/past match scores and details",
+        "Team Stats — team-level season statistics",
+        "Player Search — search for player profiles by name"
+      ],
+      "prefill": "standings",
+      "title": "Mode",
+      "type": "string"
+    },
+    "playerQuery": {
+      "default": "Erling Haaland",
+      "description": "Player name to search for (e.g. 'Erling Haaland', 'Vinicius').",
+      "editor": "textfield",
+      "prefill": "Erling Haaland",
+      "title": "Player search query (playerSearch only)",
+      "type": "string"
+    },
+    "toDate": {
+      "description": "End date for match results in YYYYMMDD format (e.g. 20250131). Defaults to today.",
+      "editor": "textfield",
+      "title": "To date (matchResults only)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Football Stats Scraper Input",
+  "type": "object"
+}

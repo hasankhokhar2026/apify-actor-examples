@@ -1,0 +1,74 @@
+{
+  "description": "Fetch league stats, match results, or player stats from FBref (fbref.com).",
+  "properties": {
+    "league": {
+      "default": "premier-league",
+      "description": "Football league to scrape.",
+      "editor": "select",
+      "enum": [
+        "premier-league",
+        "la-liga",
+        "bundesliga",
+        "serie-a",
+        "ligue-1"
+      ],
+      "enumTitles": [
+        "Premier League (England)",
+        "La Liga (Spain)",
+        "Bundesliga (Germany)",
+        "Serie A (Italy)",
+        "Ligue 1 (France)"
+      ],
+      "prefill": "premier-league",
+      "title": "League",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 10,
+      "description": "Maximum number of records to return.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 10,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "leagueStats",
+      "description": "What to scrape from FBref.",
+      "editor": "select",
+      "enum": [
+        "leagueStats",
+        "matchResults",
+        "playerStats"
+      ],
+      "enumTitles": [
+        "League stats (all players in a league/season)",
+        "Match results (fixtures and scores)",
+        "Player stats (search by player name)"
+      ],
+      "prefill": "leagueStats",
+      "title": "Mode",
+      "type": "string"
+    },
+    "playerName": {
+      "description": "Player name to search for on FBref (e.g. Erling Haaland).",
+      "editor": "textfield",
+      "title": "Player name (mode=playerStats)",
+      "type": "string"
+    },
+    "season": {
+      "default": "2024-2025",
+      "description": "Season in FBref format, e.g. 2024-2025, 2023-2024.",
+      "editor": "textfield",
+      "prefill": "2024-2025",
+      "title": "Season",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "FBref Scraper Input",
+  "type": "object"
+}
