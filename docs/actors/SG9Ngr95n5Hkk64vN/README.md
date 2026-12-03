@@ -43,7 +43,7 @@ Added comment fields include: `body_html`, `replies` (direct child comment ids w
 
 Emitted when sources partially fail, are rate-limited, return no results, cannot supply a requested metric/NSFW flag, or when every source fails. They include `reason`, `message`, `keywords`, `sources`, `attemptedSources`, `counts`, `appliedFilters`, `sourceFailures` and `retryAfterSecs`.
 
-Typed reasons include: `invalid_input`, `all_sources_failed`, `transport_blocked`, `login_required`, `challenge_required`, `rate_limited`, `source_timeout`, `source_unavailable`, `metrics_unavailable`, `nsfw_status_unavailable`, `all_filters_dropped_results`, `partial_results` and `no_results`.
+Typed reasons include: `invalid_input`, `all_sources_failed`, `transport_blocked`, `login_required`, `challenge_required`, `rate_limited`, `source_timeout`, `source_unavailable`, `metrics_unavailable`, `nsfw_status_unavailable`, `all_filters_dropped_results`, `partial_results`, `run_deadline_reached` and `no_results`.
 
 ## Input
 
@@ -118,7 +118,8 @@ Typed reasons include: `invalid_input`, `all_sources_failed`, `transport_blocked
 - **Reddit RSS**: global/subreddit search, max 100 entries per request, no pagination, no score/comment/ratio metrics. **Retired on 2026-11-13**; the transport returns `source_retired` without making an HTTP request on or after that date. Self-post RSS content is split into plain `content` plus `content_html` with the `submitted by` boilerplate removed.
 - **Arctic Shift**: archive, not a monitor. Scoped keyword searches may return HTTP 422 “Timeout”; score/comment/ratio values are snapshots (`dataFreshness` and `scoreAsOf` say which). Used for subreddit-scoped backfill/hydration, as the third comment-body rung via `comments/search?subreddit=...&body=...`, and for by-ID enrichment via `posts/ids`/`comments/ids` (with `md2html=true` so comment `body_html` is available). Comment hydration pages forward with `after` (ascending) so multi-page threads are not re-requested. By-ID enrichment is best-effort: a failure is recorded in `attempts` but does not fail a run that already produced live web records.
 - **OAuth**: only when you supply a token; the actor never obtains one. `oauth.reddit.com` without a token returns a login/block page, so there is no fake “cookieless OAuth”.
-- **Retries**: HTTP and browser requests retry transient 429/5xx/timeouts with exponential backoff and honour `Retry-After` / `x-ratelimit-reset` (`retryAfterSecs` in status records), capped so a bad header cannot stall a run.
+- **Retries and run deadline**: HTTP and browser requests retry transient 429/5xx/timeouts with exponential backoff and honour `Retry-After` / `x-ratelimit-reset` (`retryAfterSecs` in status records), capped so a bad header cannot stall a run. A run-level deadline derived from `ACTOR_TIMEOUT_AT` (with a 45s reserve) stops new work, flushes records collected so far, and emits `run_deadline_reached` instead of letting the platform kill the run with 0 items. The AUTO -> RESIDENTIAL browser proxy ladder runs at most once per run.
+- **Sort fidelity**: `top`, `hot`, `comments` and `new` are enforced client-side on Translate/Arctic fallback rows, whose listings only expose chronological or server-side cursors. `relevance` keeps the source order because neither fallback exposes a relevance rank. Subreddit-scoped runs try cheap HTTP sources (Translate, Redlib, Arctic) before the expensive rendered-search ladder.
 
 ### Hard limits (2026-11)
 

@@ -21,7 +21,7 @@
     },
     "domainAllowlist": {
       "default": [],
-      "description": "Keep posts linking to these domains. Self-posts always pass. Accepts bare domains or URLs.",
+      "description": "Keep posts linking to these domains. Crossposts are checked against their original content domain, not only the Reddit parent. Self-posts always pass. Accepts bare domains or URLs.",
       "editor": "stringList",
       "example": [
         "github.com",
@@ -33,7 +33,7 @@
     },
     "domainBlocklist": {
       "default": [],
-      "description": "Drop posts linking to these domains. Self-posts always pass.",
+      "description": "Drop posts linking to these domains. Crossposts are checked against their original content domain, not only the Reddit parent. Self-posts always pass.",
       "editor": "stringList",
       "prefill": [],
       "title": "Block these link domains",
@@ -89,7 +89,7 @@
     },
     "includeSubredditInfo": {
       "default": false,
-      "description": "Emit one extra record per subreddit with its description, weekly active users and weekly contributions. Adds one request per subreddit.",
+      "description": "Emit one extra record per subreddit with its description, subscribers, creation date, weekly active users and weekly contributions. Records are still emitted when maxItems skips that subreddit's posts. Adds one or more requests per subreddit.",
       "prefill": false,
       "sectionCaption": "Advanced",
       "sectionDescription": "Optional extra output. The post scrape works without it.",

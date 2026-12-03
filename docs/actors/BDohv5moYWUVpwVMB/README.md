@@ -26,7 +26,7 @@ Reddit blocks plain HTTP clients on many networks. The actor therefore picks one
 2. **Arctic Shift archive (full-field fallback).** If the browser cannot load Reddit or is blocked, the actor reads `arctic-shift.photon-reddit.com/api/posts/search`. It returns full Reddit fields (score, comments, ratio, media, gallery, poll, crosspost, author flair, moderation flags and awards). Archive metrics lag roughly 36 hours and rows are newest-first.
 3. **Reddit RSS (last resort).** If both full-field paths fail, the actor reads the public Atom feed. It carries title, author, URL, body and timestamps, and can paginate with `after=t3_<last post>`, but has no score, comment count, upvote ratio or reliable media/flair.
 
-The chosen transport is sticky: a later block is reported as an error or status record instead of silently switching sources or retrying five times. A post record's `source` is `reddit-shreddit`, `arctic-shift` or `reddit-rss`; RSS records also carry `reduced: true`.
+A successful transport is sticky: a later block is reported as an error or status record instead of silently switching sources or retrying five times. If every transport fails for a subreddit, the actor does not lock onto that failed path; the next subreddit gets a fresh browser -> Arctic Shift -> RSS ladder. A post record's `source` is `reddit-shreddit`, `arctic-shift` or `reddit-rss`; RSS records also carry `reduced: true`.
 
 **Cloud behavior.** From Apify cloud IPs the browser path may be blocked by Reddit. That is expected: the verified cloud runs selected Arctic Shift and returned full score/comment/ratio records. The actor does **not** escalate the browser through `AUTO` or `RESIDENTIAL` proxies. `AUTO` datacenter proxies do not make Reddit's JavaScript challenge more reliable, and `RESIDENTIAL` is a paid proxy outside this actor's cookieless/free design. The full-field Arctic fallback is the escalation path; RSS is only chosen if Arctic is also unavailable. Optional HTTP requests (Arctic metadata, RSS) can use an `AUTO` proxy rung when the Apify proxy configuration is available; residential proxy groups are never selected automatically.
 
@@ -53,8 +53,8 @@ The chosen transport is sticky: a later block is reported as an error or status 
 | `excludeStickied` | boolean | `false` | Drop pinned posts. |
 | `excludeNsfw` | boolean | `false` | Drop posts marked NSFW. |
 | `authorAllowlist` / `authorBlocklist` | array | `[]` | Username allow/block lists. |
-| `domainAllowlist` / `domainBlocklist` | array | `[]` | Link-domain allow/block lists. Self-posts pass. |
-| `includeSubredditInfo` | boolean | `false` | Emit one community metadata record per subreddit. |
+| `domainAllowlist` / `domainBlocklist` | array | `[]` | Link-domain allow/block lists. Crossposts are checked against their original content domain, not only the Reddit parent. Self-posts pass. |
+| `includeSubredditInfo` | boolean | `false` | Emit one community metadata record per subreddit, including subreddits whose posts were skipped by `maxItems`. |
 
 ### Examples
 
@@ -104,7 +104,7 @@ Each post record includes:
 - `source` (`reddit-shreddit`, `arctic-shift` or `reddit-rss`) and `reduced` on RSS-only records
 - `author`, `author_fullname`, `author_id`
 - `subreddit`, `subreddit_prefixed`, `subreddit_id`, `subreddit_subscribers`, `subreddit_type`
-- `content`, `content_length` (self-post body; `content` is capped at 1,000 characters), `selftext_html` when the archive carries it
+- `content`, `content_length` (self-post body; `content` is capped at 1,000 characters for output, while keyword search still reads the full stored body), `selftext_html` when the archive carries it
 - `score`, `num_comments`, `upvote_ratio`
 - `url`, `permalink`, `old_reddit_url`, `external_url`, `domain`
 - `post_type`, `post_hint`, `language`
@@ -136,7 +136,7 @@ Field availability differs by transport. Every field is emitted only when the tr
 | `is_edited`, `edited_utc`, whitelist/ad flags, `gildings`, `awards` | no | yes | no |
 | `is_locked`, `is_archived` | status icons when rendered | yes | no |
 
-Optional community record (`recordType: "subreddit"`): `subreddit`, `subreddit_prefixed`, `subreddit_id`, `display_name`, `description`, `subscribers`, `created_utc`, `created_at`, `crawled_at`, `source`. `weekly_active_users` and `weekly_contributions` are included only when the direct Reddit page header provides them; the Arctic Shift metadata fallback does not expose those two values, so they are omitted rather than fabricated.
+Optional community record (`recordType: "subreddit"`): `subreddit`, `subreddit_prefixed`, `subreddit_id`, `display_name`, `description`, `subscribers`, `created_utc`, `created_at`, `crawled_at`, `source`. The direct Reddit page header is preferred; if it lacks documented fields such as `subscribers` or the creation timestamps, they are filled from Arctic Shift metadata when available. `weekly_active_users` and `weekly_contributions` are included only when the direct Reddit page header provides them; the Arctic Shift metadata fallback does not expose those two values, so they are omitted rather than fabricated.
 
 Status and error records explain what happened without failing the run:
 
