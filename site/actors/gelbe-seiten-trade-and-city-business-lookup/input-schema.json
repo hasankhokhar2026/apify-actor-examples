@@ -1,0 +1,219 @@
+{
+  "description": "Search German Yellow Pages (Gelbe Seiten) business listings by category and city, or fetch full business profiles by URL.",
+  "properties": {
+    "businessUrls": {
+      "default": [],
+      "description": "Direct Gelbe Seiten business profile URLs to fetch, e.g. https://www.gelbeseiten.de/gsbiz/&lt;id&gt;. Use the 'sourceUrl' field from search results.",
+      "editor": "requestListSources",
+      "items": {
+        "properties": {
+          "url": {
+            "description": "Gelbe Seiten business profile URL.",
+            "title": "URL",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "prefill": [],
+      "title": "Business profile URLs (mode=detail)",
+      "type": "array"
+    },
+    "category": {
+      "default": "Klempner",
+      "description": "Business category to search for. Pick a common category from the list, or choose 'Custom category' and type your own in the field below (mode=search).",
+      "editor": "select",
+      "enum": [
+        "custom",
+        "Klempner",
+        "Restaurant",
+        "Rechtsanwalt",
+        "Zahnarzt",
+        "Arzt",
+        "Allgemeinarzt",
+        "Friseur",
+        "Hotel",
+        "Elektroinstallation",
+        "Dachdecker",
+        "Maler",
+        "Steuerberater",
+        "Immobilien",
+        "Gartenbau & Landschaftsbau",
+        "Bestatter",
+        "Physiotherapie",
+        "Tierarzt",
+        "Apotheke",
+        "Optiker",
+        "Fahrschule",
+        "Kfz-Werkstatt",
+        "Gebäudereinigung",
+        "Umzugsunternehmen",
+        "Bäckerei",
+        "Metzgerei",
+        "Kosmetikstudio",
+        "Massage",
+        "Fitnessstudio",
+        "Sanitärinstallation",
+        "Heizung & Sanitär",
+        "Schreiner",
+        "Fenster",
+        "Kanalreinigung",
+        "Rohrreinigung",
+        "Kammerjäger",
+        "Logopädie",
+        "Bauunternehmen",
+        "Notar",
+        "Architekt",
+        "Versicherungsmakler",
+        "Nachhilfe"
+      ],
+      "enumTitles": [
+        "Custom category (type below)",
+        "Klempner (Plumber)",
+        "Restaurant",
+        "Rechtsanwalt (Lawyer)",
+        "Zahnarzt (Dentist)",
+        "Arzt (Doctor)",
+        "Allgemeinarzt (General practitioner)",
+        "Friseur (Hairdresser)",
+        "Hotel",
+        "Elektroinstallation (Electrician)",
+        "Dachdecker (Roofer)",
+        "Maler (Painter)",
+        "Steuerberater (Tax advisor)",
+        "Immobilien (Real estate)",
+        "Gartenbau & Landschaftsbau (Landscaping)",
+        "Bestatter (Funeral home)",
+        "Physiotherapie (Physiotherapy)",
+        "Tierarzt (Veterinarian)",
+        "Apotheke (Pharmacy)",
+        "Optiker (Optician)",
+        "Fahrschule (Driving school)",
+        "Kfz-Werkstatt (Car repair)",
+        "Gebäudereinigung (Building cleaning)",
+        "Umzugsunternehmen (Moving company)",
+        "Bäckerei (Bakery)",
+        "Metzgerei (Butcher)",
+        "Kosmetikstudio (Beauty salon)",
+        "Massage",
+        "Fitnessstudio (Gym)",
+        "Sanitärinstallation (Sanitary installation)",
+        "Heizung & Sanitär (Heating & sanitary)",
+        "Schreiner (Carpenter)",
+        "Fenster (Windows)",
+        "Kanalreinigung (Sewer cleaning)",
+        "Rohrreinigung (Pipe cleaning)",
+        "Kammerjäger (Pest control)",
+        "Logopädie (Speech therapy)",
+        "Bauunternehmen (Construction company)",
+        "Notar (Notary)",
+        "Architekt (Architect)",
+        "Versicherungsmakler (Insurance broker)",
+        "Nachhilfe (Tutoring)"
+      ],
+      "prefill": "Klempner",
+      "title": "Category (Branche)",
+      "type": "string"
+    },
+    "city": {
+      "default": "Berlin",
+      "description": "German city, town, or postal code to search in, e.g. 'Berlin', 'München', 'Köln', 'Hamburg' (mode=search).",
+      "editor": "textfield",
+      "prefill": "Berlin",
+      "title": "City / location (Ort)",
+      "type": "string"
+    },
+    "customCategory": {
+      "description": "Free-text Branche/category not in the curated list above, e.g. 'Fensterreinigung' or 'Yoga-Studio' (mode=search). Takes priority over 'Category' when set.",
+      "editor": "textfield",
+      "title": "Custom category (overrides selection above)",
+      "type": "string"
+    },
+    "fetchDetails": {
+      "default": false,
+      "description": "For each search result, also visit its business profile page to collect opening hours per weekday, precise coordinates, email, payment methods, and all listed categories. Slower (mode=search).",
+      "prefill": false,
+      "title": "Fetch full business profiles",
+      "type": "boolean"
+    },
+    "includeRelatedCategories": {
+      "default": false,
+      "description": "Broaden the search to include closely related business categories, not just an exact category match (mode=search).",
+      "prefill": false,
+      "title": "Include related categories",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on the number of business records to return.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "minRating": {
+      "description": "Only keep businesses with at least this star rating (1-5). Businesses without any rating are always kept.",
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Minimum rating",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch: search a category + city, or fetch full business profiles from direct URLs.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "detail"
+      ],
+      "enumTitles": [
+        "Search by category & city",
+        "Fetch business profiles by URL"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "openNowOnly": {
+      "default": false,
+      "description": "Only return businesses that are currently open (mode=search).",
+      "prefill": false,
+      "title": "Open now only",
+      "type": "boolean"
+    },
+    "radiusKm": {
+      "default": 0,
+      "description": "Widen the search beyond Gelbe Seiten's own default area for the city by this radius in kilometers. Leave at 0 to use the site's default (typically the city plus its immediate surrounding area -- Gelbe Seiten city searches are not strictly bounded to city limits even at 0). Every result includes its own 'city' and 'distanceKm' fields so you can filter precisely (mode=search).",
+      "maximum": 50,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Search radius (km)",
+      "type": "integer"
+    },
+    "sortBy": {
+      "default": "relevanz",
+      "description": "How to order search results (mode=search).",
+      "editor": "select",
+      "enum": [
+        "relevanz",
+        "bewertung",
+        "entfernung"
+      ],
+      "enumTitles": [
+        "Relevance (best match)",
+        "Rating (highest rated first)",
+        "Distance (nearest first)"
+      ],
+      "prefill": "relevanz",
+      "title": "Sort order",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Gelbe Seiten Scraper Input",
+  "type": "object"
+}

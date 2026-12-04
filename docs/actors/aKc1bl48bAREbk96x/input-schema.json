@@ -1,0 +1,64 @@
+{
+  "description": "Search drugs by name, get price comparisons across pharmacies, or scrape any GoodRx URL to find the best coupon prices.",
+  "properties": {
+    "drugName": {
+      "default": "ibuprofen",
+      "description": "Drug name to look up prices for — e.g. `ibuprofen`, `lisinopril`, `metformin` (mode=drugPrices).",
+      "editor": "textfield",
+      "prefill": "ibuprofen",
+      "title": "Drug name",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Maximum number of drug records to emit.",
+      "maximum": 100,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "drugPrices",
+      "description": "What to fetch from GoodRx.",
+      "editor": "select",
+      "enum": [
+        "drugPrices",
+        "search",
+        "byUrl"
+      ],
+      "enumTitles": [
+        "Get drug prices and pharmacy comparison",
+        "Search drugs by name",
+        "Scrape any GoodRx URL directly"
+      ],
+      "prefill": "drugPrices",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "description": "Drug name or keyword to search GoodRx (mode=search).",
+      "editor": "textfield",
+      "title": "Search query",
+      "type": "string"
+    },
+    "startUrls": {
+      "description": "List of GoodRx URLs to scrape directly (mode=byUrl). Supports drug price pages.",
+      "editor": "requestListSources",
+      "title": "Start URLs",
+      "type": "array"
+    },
+    "zipCode": {
+      "description": "US ZIP code for location-specific pharmacy prices (e.g. `10001` for New York). Leave blank for national average prices.",
+      "editor": "textfield",
+      "title": "ZIP code",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "GoodRx Scraper Input",
+  "type": "object"
+}

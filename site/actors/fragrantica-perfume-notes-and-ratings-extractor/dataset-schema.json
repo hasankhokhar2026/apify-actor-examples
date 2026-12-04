@@ -1,0 +1,213 @@
+{
+  "actorSpecification": 1,
+  "fields": {
+    "properties": {
+      "allNotes": {
+        "description": "All notes combined",
+        "type": "array"
+      },
+      "baseNotes": {
+        "description": "Base notes",
+        "type": "array"
+      },
+      "brand": {
+        "description": "Brand / designer",
+        "type": "string"
+      },
+      "fullName": {
+        "description": "Full title (Name + Brand)",
+        "type": "string"
+      },
+      "gender": {
+        "description": "for women / for men / for women and men",
+        "type": "string"
+      },
+      "id": {
+        "description": "Fragrantica perfume ID",
+        "type": "integer"
+      },
+      "imageUrl": {
+        "description": "Cover image URL",
+        "type": "string"
+      },
+      "mainAccords": {
+        "description": "Main accord names (e.g., woody, citrus, floral)",
+        "type": "array"
+      },
+      "middleNotes": {
+        "description": "Middle / heart notes",
+        "type": "array"
+      },
+      "name": {
+        "description": "Perfume name (without brand)",
+        "type": "string"
+      },
+      "perfumers": {
+        "description": "Perfumer / nose names",
+        "type": "array"
+      },
+      "ratingCount": {
+        "description": "Number of ratings",
+        "type": "integer"
+      },
+      "ratingValue": {
+        "description": "Average rating (1-5)",
+        "type": "number"
+      },
+      "scrapedAt": {
+        "description": "ISO 8601 scrape timestamp",
+        "type": "string"
+      },
+      "topNotes": {
+        "description": "Top notes",
+        "type": "array"
+      },
+      "url": {
+        "description": "Fragrantica perfume URL",
+        "type": "string"
+      },
+      "year": {
+        "description": "Launch year",
+        "type": "integer"
+      }
+    },
+    "type": "object"
+  },
+  "title": "Fragrantica Perfumes",
+  "views": {
+    "detailed": {
+      "display": {
+        "component": "table",
+        "properties": {
+          "baseNotes": {
+            "format": "array",
+            "label": "Base"
+          },
+          "brand": {
+            "format": "text",
+            "label": "Brand"
+          },
+          "gender": {
+            "format": "text",
+            "label": "Gender"
+          },
+          "id": {
+            "format": "number",
+            "label": "ID"
+          },
+          "imageUrl": {
+            "format": "link",
+            "label": "Image"
+          },
+          "mainAccords": {
+            "format": "array",
+            "label": "Accords"
+          },
+          "middleNotes": {
+            "format": "array",
+            "label": "Middle"
+          },
+          "name": {
+            "format": "text",
+            "label": "Name"
+          },
+          "perfumers": {
+            "format": "array",
+            "label": "Perfumers"
+          },
+          "ratingCount": {
+            "format": "number",
+            "label": "# Ratings"
+          },
+          "ratingValue": {
+            "format": "number",
+            "label": "Rating"
+          },
+          "scrapedAt": {
+            "format": "text",
+            "label": "Scraped At"
+          },
+          "topNotes": {
+            "format": "array",
+            "label": "Top"
+          },
+          "url": {
+            "format": "link",
+            "label": "URL"
+          },
+          "year": {
+            "format": "number",
+            "label": "Year"
+          }
+        }
+      },
+      "title": "Detailed Results",
+      "transformation": {
+        "fields": [
+          "id",
+          "name",
+          "brand",
+          "year",
+          "gender",
+          "perfumers",
+          "topNotes",
+          "middleNotes",
+          "baseNotes",
+          "mainAccords",
+          "ratingValue",
+          "ratingCount",
+          "imageUrl",
+          "url",
+          "scrapedAt"
+        ]
+      }
+    },
+    "overview": {
+      "display": {
+        "component": "table",
+        "properties": {
+          "brand": {
+            "format": "text",
+            "label": "Brand"
+          },
+          "gender": {
+            "format": "text",
+            "label": "Gender"
+          },
+          "name": {
+            "format": "text",
+            "label": "Name"
+          },
+          "ratingCount": {
+            "format": "number",
+            "label": "# Ratings"
+          },
+          "ratingValue": {
+            "format": "number",
+            "label": "Rating"
+          },
+          "url": {
+            "format": "link",
+            "label": "URL"
+          },
+          "year": {
+            "format": "number",
+            "label": "Year"
+          }
+        }
+      },
+      "title": "Overview",
+      "transformation": {
+        "fields": [
+          "name",
+          "brand",
+          "year",
+          "gender",
+          "ratingValue",
+          "ratingCount",
+          "url"
+        ]
+      }
+    }
+  }
+}

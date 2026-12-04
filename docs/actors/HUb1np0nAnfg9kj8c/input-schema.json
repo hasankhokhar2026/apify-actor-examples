@@ -1,0 +1,149 @@
+{
+  "description": "Search federal grant opportunities from Grants.gov or fetch a specific grant by ID.",
+  "properties": {
+    "agency": {
+      "description": "Filter by agency name or code, e.g. 'NASA', 'NIH', 'HHS', 'USDA'.",
+      "editor": "textfield",
+      "title": "Agency (text filter)",
+      "type": "string"
+    },
+    "category": {
+      "default": "",
+      "description": "Filter by opportunity category. Leave blank to search all categories.",
+      "editor": "select",
+      "enum": [
+        "",
+        "RA",
+        "HE",
+        "AG",
+        "AR",
+        "BC",
+        "CP",
+        "DPR",
+        "ED",
+        "ELT",
+        "EN",
+        "ENV",
+        "FN",
+        "HL",
+        "HR",
+        "HO",
+        "HU",
+        "IS",
+        "ISS",
+        "LJL",
+        "MH",
+        "MS",
+        "NR",
+        "OZ",
+        "RD",
+        "RC",
+        "RS",
+        "ST",
+        "T",
+        "TO"
+      ],
+      "enumTitles": [
+        "All categories",
+        "Recovery Act",
+        "Higher Education",
+        "Agriculture",
+        "Arts",
+        "Business and Commerce",
+        "Community Development",
+        "Disaster Prevention and Relief",
+        "Education",
+        "Employment, Labor and Training",
+        "Energy",
+        "Environment",
+        "Food and Nutrition",
+        "Health",
+        "Housing",
+        "Humanities",
+        "Information and Statistics",
+        "Income Security and Social Services",
+        "Law, Justice and Legal Services",
+        "Mental Health",
+        "Natural Resources",
+        "Opportunity Zone Benefits",
+        "Regional Development",
+        "Science and Technology",
+        "Regional Development and Construction",
+        "Science and Technology and other Research and Development",
+        "Transportation",
+        "Other (see text field for explanation)",
+        "Other"
+      ],
+      "prefill": "",
+      "title": "Category",
+      "type": "string"
+    },
+    "keyword": {
+      "default": "education",
+      "description": "Free-text keyword to search for grant opportunities.",
+      "editor": "textfield",
+      "prefill": "education",
+      "title": "Keyword (mode=searchGrants)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of grant opportunities to return.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "searchGrants",
+      "description": "searchGrants: search opportunities by keyword/filters; getGrantDetails: fetch a specific grant by opportunity ID.",
+      "editor": "select",
+      "enum": [
+        "searchGrants",
+        "getGrantDetails"
+      ],
+      "enumTitles": [
+        "Search grants (keyword + filters)",
+        "Get grant details by opportunity ID"
+      ],
+      "prefill": "searchGrants",
+      "title": "Mode",
+      "type": "string"
+    },
+    "oppStatus": {
+      "default": "posted",
+      "description": "Filter by opportunity status. Defaults to posted.",
+      "editor": "select",
+      "enum": [
+        "posted",
+        "forecasted",
+        "closed",
+        "archived"
+      ],
+      "enumTitles": [
+        "Posted (accepting applications)",
+        "Forecasted (upcoming)",
+        "Closed (deadline passed)",
+        "Archived"
+      ],
+      "prefill": "posted",
+      "title": "Opportunity status",
+      "type": "string"
+    },
+    "opportunityIds": {
+      "default": [],
+      "description": "List of Grants.gov opportunity numbers (e.g. 'PD-24-1340') or numeric IDs to fetch details for. Opportunity numbers are preferred as they support exact lookup.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Opportunity Numbers or IDs (mode=getGrantDetails)",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Gov Grants Federal Scraper Input",
+  "type": "object"
+}
