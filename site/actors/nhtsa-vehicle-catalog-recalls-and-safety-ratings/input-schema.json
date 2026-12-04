@@ -1,9 +1,53 @@
 {
-  "description": "Scrape US vehicle data from the NHTSA VPIC & Product Information Catalog. Search makes, models, recalls and safety data by year, make, model or VIN.",
+  "description": "Query the free NHTSA federal vehicle registry: model catalogs, VIN specifications, recall campaigns, owner complaints, NCAP crash-test ratings, defect investigations and manufacturer communications.",
   "properties": {
+    "campaignNumber": {
+      "description": "NHTSA recall campaign number for `getRecallByCampaign`, for example `20V682000`.",
+      "editor": "textfield",
+      "title": "Recall campaign number",
+      "type": "string"
+    },
+    "complaintComponent": {
+      "description": "Only return complaints whose component contains this text in `getComplaints` mode, for example `ENGINE` or `AIR BAGS`. Case-insensitive.",
+      "editor": "textfield",
+      "title": "Complaint component contains",
+      "type": "string"
+    },
+    "complaintSeverity": {
+      "default": "any",
+      "description": "Only return complaints that match this severity in `getComplaints` mode.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "crash",
+        "fire",
+        "injuryOrDeath"
+      ],
+      "enumTitles": [
+        "Any complaint",
+        "Crashes only",
+        "Fires only",
+        "Injuries or deaths only"
+      ],
+      "prefill": "any",
+      "title": "Complaint severity",
+      "type": "string"
+    },
+    "dateFrom": {
+      "description": "Optional lower date bound (`YYYY-MM-DD`) for recall, complaint, investigation and manufacturer-communication records. The actor compares the official report/filing/open date.",
+      "editor": "textfield",
+      "title": "Date from",
+      "type": "string"
+    },
+    "dateTo": {
+      "description": "Optional upper date bound (`YYYY-MM-DD`) for recall, complaint, investigation and manufacturer-communication records. An inverted range returns 0 records with a status message.",
+      "editor": "textfield",
+      "title": "Date to",
+      "type": "string"
+    },
     "make": {
       "default": "Toyota",
-      "description": "Vehicle manufacturer (e.g. Toyota, Ford, Honda). Required for most modes.",
+      "description": "Manufacturer name, for example `Toyota` or `Ford`. Used by every mode except `decodeVin`.",
       "editor": "textfield",
       "prefill": "Toyota",
       "title": "Vehicle make",
@@ -11,38 +55,49 @@
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
+      "description": "Hard cap on the number of records saved to the dataset.",
       "maximum": 1000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "mode": {
       "default": "searchByMakeYear",
-      "description": "What to fetch.",
+      "description": "What to fetch. Each mode returns one row per matching NHTSA record.",
       "editor": "select",
       "enum": [
         "searchByMakeYear",
         "getModels",
+        "getMakes",
+        "getVehicleTypes",
         "getRecalls",
+        "getRecallByCampaign",
+        "getComplaints",
         "getSafetyRatings",
+        "getInvestigations",
+        "getManufacturerCommunications",
         "decodeVin"
       ],
       "enumTitles": [
-        "Search vehicles by make and year",
-        "Get all models for a make",
-        "Get safety recalls by make/model/year",
-        "Get NCAP safety ratings",
-        "Decode a VIN number"
+        "Search models by make and year",
+        "List every model for a make",
+        "List makes by vehicle type",
+        "List vehicle types for a make",
+        "Get recalls by make, model and year",
+        "Get a recall by campaign number",
+        "Get owner complaints by make, model and year",
+        "Get NCAP crash-test ratings",
+        "Get defect investigations by make, model and year",
+        "Get manufacturer communications (TSBs)",
+        "Decode one or many VINs"
       ],
       "prefill": "searchByMakeYear",
       "title": "Mode",
       "type": "string"
     },
     "model": {
-      "default": "Camry",
-      "description": "Vehicle model name (e.g. Camry, F-150). Required for recall/rating modes.",
+      "description": "Model name, for example `Camry` or `F-150`. Required for recall, complaint, investigation and manufacturer-communication modes; optional for `getSafetyRatings`. NHTSA variant names are matched automatically (for example `F-150` also checks `F-150 SUPER CREW`).",
       "editor": "textfield",
       "prefill": "Camry",
       "title": "Vehicle model",
@@ -50,7 +105,7 @@
     },
     "modelYear": {
       "default": 2020,
-      "description": "Vehicle model year (e.g. 2020). Required for most modes.",
+      "description": "Four-digit model year, for example `2020`. Used by every mode except `getModels`, `getMakes`, `getVehicleTypes` and `decodeVin`.",
       "maximum": 2030,
       "minimum": 1900,
       "prefill": 2020,
@@ -59,41 +114,61 @@
     },
     "vehicleType": {
       "default": "car",
-      "description": "Filter results by vehicle body type.",
+      "description": "Catalog filter for `searchByMakeYear` and `getMakes`. Choose `any` to remove the filter. The empty legacy value is still accepted for saved tasks.",
       "editor": "select",
       "enum": [
+        "any",
         "",
         "car",
         "truck",
         "motorcycle",
         "bus",
         "trailer",
-        "multipurpose passenger vehicle (mpv)"
+        "multipurpose passenger vehicle (mpv)",
+        "low speed vehicle (lsv)",
+        "incomplete vehicle",
+        "off-road vehicle"
       ],
       "enumTitles": [
-        "Any",
-        "Passenger Car",
+        "Any type",
+        "Any type (legacy saved tasks)",
+        "Passenger car",
         "Truck",
         "Motorcycle",
         "Bus",
         "Trailer",
-        "MPV / SUV"
+        "Multipurpose passenger vehicle / SUV",
+        "Low-speed vehicle",
+        "Incomplete vehicle",
+        "Off-road vehicle"
       ],
       "prefill": "car",
-      "title": "Vehicle type filter",
+      "title": "Vehicle type",
       "type": "string"
     },
+    "vehicles": {
+      "description": "Optional list for the safety modes (`getRecalls`, `getComplaints`, `getSafetyRatings`, `getInvestigations`, `getManufacturerCommunications`): one `make,model,year` per entry. Use `make,,year` to cover every model of that make and year. When set, it overrides `make`, `model` and `modelYear` for those modes.",
+      "editor": "stringList",
+      "title": "Vehicle list",
+      "type": "array"
+    },
     "vin": {
-      "description": "17-character Vehicle Identification Number to decode.",
+      "description": "A 17-character VIN to decode in `decodeVin` mode. Spaces and dashes are ignored; partial VINs with `*` are accepted.",
       "editor": "textfield",
-      "title": "VIN (mode=decodeVin)",
+      "title": "VIN",
       "type": "string"
+    },
+    "vins": {
+      "description": "One or more VINs to decode in `decodeVin` mode. Decoded in batches of 50; duplicates are removed.",
+      "editor": "stringList",
+      "title": "VIN list",
+      "type": "array"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "AutoTrader US Vehicle Catalog Input",
+  "title": "NHTSA Vehicle Catalog, Recalls & Safety Ratings Input",
   "type": "object"
 }

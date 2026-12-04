@@ -8,11 +8,11 @@ Contracts Finder is the UK government's public procurement notice service. This 
 
 ## What this actor does
 
-- **Recent notices** — newest OCDS releases, following the API cursor, with optional stage, status, date and client-side filters.
+- **Recent notices** — newest OCDS releases, following the API cursor, with optional stage, status, date and client-side filters. If the OCDS feed is unavailable from the current network, the actor falls back to the Search API and says so in the run status.
 - **Keyword search** — real server-side text search over notice title, description, buyer, supplier and CPV text, with exact-phrase and required-word support.
 - **Browse by status** — the legacy `byStatus` mode, still accepted and mapped to the search API.
 - **Fetch by ID or URL** — paste Contracts Finder notice links or GUIDs and get the full notice detail in one batch.
-- **Filters** — stage, status, CPV sector or code prefix, region, value range, six date ranges, buyer name, SME/VCSE suitability, awarded-to SME/VCSE, subcontract and still-open.
+- **Filters** — stage, status, CPV sector or code prefix, region or country, value range, four date ranges, buyer name, SME/VCSE suitability, awarded-to SME/VCSE, subcontract and still-open.
 - **Full detail** — buyer contact block, awards (value, supplier name/address/DUNS, dates, procedure), CPV descriptions, framework and extension flags, documents and withdrawal data.
 - **No credentials** — public data only, no login, API key or proxy configuration. No personal contact data is required to run the actor.
 - Output is **omit-empty** at every depth: fields the notice does not carry are left out rather than stored as null or blank.
@@ -36,10 +36,10 @@ Data is published by Contracts Finder under the Open Government Licence v3.0. Th
 | `searchQuery` | string | `IT services` | Keyword search for `search` / `byStatus` |
 | `status` | string | `active` | `any`, `Open`, `Closed`, `Withdrawn`, `Awarded`, or legacy `active`, `closed`, `cancelled`, `complete` |
 | `stage` | string | `any` | `any`, `tender`, `award`, `planning`, `earlyEngagement` |
-| `noticeIds` | array | `[]` | Notice GUIDs or URLs for `byNoticeId` |
+| `noticeIds` | array | `[]` | Notice GUIDs or URLs for `byNoticeId`; duplicate entries are removed automatically |
 | `cpvSector` | string | `any` | One of the 45 CPV root sectors |
 | `cpvCodes` | array | `[]` | CPV codes or numeric prefixes, e.g. `72000000`, `72`; a prefix is padded to its 8-digit parent and matches sub-codes |
-| `regions` | array | `[]` | Delivery regions; empty means every region |
+| `regions` | array | `[]` | Delivery regions or countries; empty means every region. All 257 live values are selectable (UK nations and regions plus every country and territory the service uses) |
 | `valueFrom` | number | — | Minimum stated value in GBP |
 | `valueTo` | number | — | Maximum stated value in GBP |
 | `publishedFrom` | date | — | First publication on or after this date |
@@ -53,16 +53,16 @@ Data is published by Contracts Finder under the Open Government Licence v3.0. Th
 | `buyerContains` | string | — | Buyer name contains this text |
 | `suitableForSme` | boolean | `false` | Only notices suitable for SMEs |
 | `suitableForVcse` | boolean | `false` | Only notices suitable for VCSEs |
-| `awardedToSme` | boolean | `false` | Only awards to an SME |
-| `awardedToVcse` | boolean | `false` | Only awards to a VCSE |
+| `awardedToSme` | boolean | `false` | Only awards to an SME; implies awarded notices (conflicting stage/status/`onlyOpen` is ignored) |
+| `awardedToVcse` | boolean | `false` | Only awards to a VCSE; implies awarded notices (conflicting stage/status/`onlyOpen` is ignored) |
 | `subcontractOnly` | boolean | `false` | Only subcontract / supply-chain notices |
 | `onlyOpen` | boolean | `false` | Only Open notices with a future deadline |
-| `sortOrder` | string | `publishedAt:DESC` | `relevance`, publication, value, deadline, award or contract-end order |
+| `sortOrder` | string | `publishedAt:DESC` | `relevance`, publication, value, deadline, award date, awarded value, approach-to-market or contract-end order (ascending and descending) |
 | `maxItems` | integer | `50` | Hard cap on emitted records (1-2000) |
 | `includeDetails` | boolean | `true` | Fetch full notice details in batches |
 | `dedupeByOcid` | boolean | `false` | Keep the latest release per procurement where an `ocid` exists |
 
-The daily test prefill is the smallest run with output: `recent`, keyword `IT services`, status `active`, `maxItems` 3 and `includeDetails` off.
+The daily test prefill is the smallest reliable run with output: `search`, keyword `IT services`, status `active`, `maxItems` 3 and `includeDetails` off. It uses the Search API because the OCDS feed can be slow or unavailable from cloud datacenter IPs.
 
 ## Examples
 
@@ -137,7 +137,7 @@ Legacy input still works:
 - **Classification** — `cpvCodes`, `cpvDescriptions`, `cpvCategories`
 - **Delivery** — `deliveryRegions`, `deliveryPostcode`, `locationLat`, `locationLon`, `nationwide`, `subcontract`, `supplyChain`
 - **Dates** — `publishedDate`, `publishedAt`, `tenderEndDate`, `deadlineDate`, `approachMarketDate`, `awardedDate`, `contractStartDate`, `contractEndDate`, `lastUpdatedDate`, `withdrawnDate`
-- **Awards** — `supplierName`, `supplierNames`, `supplierAddress`, `supplierDuns`, `supplierId`, `supplierCountry`, `awardStatus`, `awards[]`
+- **Awards** — `supplierName`, `supplierNames`, `supplierAddress`, `supplierDuns`, `supplierId`, `supplierCountry`, `awardStatus`, `awards[]` (including procedure, awarded value, SME/VCSE flags and direct-award justification when published)
 - **Documents** — `documents[]` with title, URL, type, format and filename
 - **Suitability** — `suitableForSme`, `suitableForVcse`, `awardedToSme`, `awardedToVcse`
 - **Provenance** — `sourceUrl`, `license`, `recordType`, `scrapedAt`
@@ -147,9 +147,14 @@ Legacy input still works:
 - **Search API cap.** The keyword Search API returns at most 1,000 matches per request even when it reports more hits. Narrow the filters, split the date range, or use `recent` (OCDS cursor pages) when you need a long continuous window.
 - **Buyer filter cap.** `buyerContains` is applied to the first 1,000 search candidates because the API has no buyer field. Add a keyword or narrow the dates/CPV when the buyer is rare.
 - **OCID coverage.** The Search API and the full-notice endpoint do not expose the OCDS `ocid`. `ocidId`, `releaseId` and `releaseTags` are filled by `recent`; Search and by-ID records carry `noticeId` and omit `ocidId`.
+- **OCDS feed fallback.** From some cloud datacenter IPs the OCDS feed returns 502s or times out. `recent` retries twice with a 45-second request timeout and then falls back to the Search API, saying so in the run status; fallback rows may omit `ocidId`/`releaseId`.
+- **Mode scope.** `awardedToSme`, `awardedToVcse` and `subcontractOnly` are Search API filters and are reliable in `search`/`byStatus`. The `recent` OCDS feed does not carry the supplier SME/VCSE or subcontract flags, so those filters can under-deliver there.
 - **Detail enrichment.** `includeDetails` adds one batch request per 50 notices. Turning it off is faster but omits buyer contacts, award detail and documents.
 - **Notices without values.** Notices that publish no value are dropped when a value filter is set. The actor never guesses a value.
 - **Sorting window.** The APIs have no sort parameter. Value, deadline, award and contract-end sorts are applied to the fetched candidate window (up to 1,000 search results or the recent scan cap), not to the entire history.
+- **Region query speed.** Region and country filters are computed by the Search API across the whole notice base and can take up to two minutes on a cold request. The actor waits up to 180 seconds per request and retries transient failures. Leave `regions` empty for the fastest searches.
+- **Region aggregates.** The API has no reliable server-side filter for its high-level Europe or Rest of the World groups, so the actor lists the individual countries and territories instead. Nationwide "Any region" notices are always included in results.
+- **Broad status-only queries.** Very broad status-only searches (for example all `Awarded` notices with no keyword) can occasionally exceed the API's response time or return 502s. The actor retries and reports a clear status message; add a keyword or narrow the dates/CPV/region filters for a fast run.
 - **Service limits.** Contracts Finder applies rate limits. The actor paces its requests and waits when asked; a long run can therefore be slow.
 - **Implementation stage.** The OCDS feed includes implementation releases in `recent` with `status: any`; the keyword Search API has no reliable implementation-only filter, so `implementation` is not a stage option.
 - **Scope.** This actor covers Contracts Finder. Find a Tender is a separate service and is not read here.

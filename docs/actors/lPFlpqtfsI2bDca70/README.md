@@ -6,6 +6,8 @@
 
 Arkansas registers corporations, LLCs, partnerships, cooperatives, banks, insurers, name reservations and other filing types with the Secretary of State. This actor reads that free public register, follows each search hit to its own filing record, and returns the details the state publishes: filing type, status, date filed, registered agent, principal address, fictitious names, officers and out-of-state origin.
 
+You can screen one business or a list of names in a single run, and narrow the result set by the state's own status words, a filed-date window, or domestic-versus-foreign origin. Every record says which mode and which batch term produced it, so multi-name exports stay traceable.
+
 No login, cookie, API key or proxy setup is needed from you. The actor handles the state site's browser check automatically and uses the free Apify datacenter proxy when it is available.
 
 ## Search modes
@@ -25,6 +27,10 @@ No login, cookie, API key or proxy setup is needed from you. The actor handles t
 
 The state caps one query at 250 rows. Turn on `expandCappedResults` to repeat a capped query once per entity type and deduplicate the results; it costs extra requests but reaches past 250 rows for broad name/agent searches. Searches that are themselves narrowed to one entity type remain capped at 250 by the state.
 
+Name searches can take a batch in `corpNames`; the actor queries each term, folds the rows together by filing number, and records the winning term in `matchedSearchTerm`. `exactNameMatch` applies per term, not only to the first name.
+
+`filedFrom` and `filedTo` create a filed-date window, and `entityTypeGroup` keeps only Domestic or only Foreign entities. These three filters read the detail record, so they require `includeDetails=true`; the actor says so and stops rather than silently ignoring them. A record whose detail page has no filed date passes the date window, matching the actor's general omit-empty policy.
+
 ## Output per entity
 
 - `corporationName`, `filingNumber`
@@ -38,7 +44,7 @@ The state caps one query at 250 rows. Turn on `expandCappedResults` to repeat a 
 - `principalAddress` and `principalAddressLine1` / `State` / `PostalCode`
 - `registeredAgentName`, `registeredAgentAddress`
 - `registeredAgentCity`, `registeredAgentState`, `registeredAgentAddressLine1`, `registeredAgentPostalCode`
-- `dateFiled` - `YYYY-MM-DD`
+- `dateFiled` - `YYYY-MM-DD`; `filedYear` - the same date's four-digit year
 - `officers[]` - `{name, title, roleCategory}`; `currentOfficers[]` and `organizers[]` split by role
 - `officerCount`
 - `foreignName`, `foreignAddress` and `foreignAddressLine1` / `State` / `PostalCode`
@@ -46,6 +52,8 @@ The state caps one query at 250 rows. Turn on `expandCappedResults` to repeat a 
 - `certificateOfGoodStandingUrl`, `franchiseTaxPaymentUrl` - links to the state's own paid services; the actor never buys anything
 - `detailUrl` - the entity's own public record
 - `sourceUrl` - the filing-number search that reproduces the record
+- `searchMode` - the mode used for this run
+- `matchedSearchTerm` - for name searches, the `corpName` or `corpNames` entry that produced the record
 - `recordType: "entity"`, `scrapedAt`
 
 Every field is omit-empty at every depth: a value the state left blank is left out, never emitted as `null`, `""`, `N/A`, `-` or a lone comma. The state's `SEE FILE` officer placeholder is dropped and lone dotted initials (`SPENCER . WIRTHLIN`) are normalized (`SPENCER WIRTHLIN`).
@@ -56,7 +64,8 @@ Every field is omit-empty at every depth: a value the state left blank is left o
 |---|---|---|---|
 | `mode` | select | `byName` | One of the eight modes above |
 | `corpName` | string | - (prefill `GOOGLE`) | Name to search (byName) |
-| `exactNameMatch` | boolean | `false` | Keep only exact legal-name matches (byName) |
+| `corpNames` | string list | `[]` | Several business names in one run (byName, advanced) |
+| `exactNameMatch` | boolean | `false` | Keep only exact legal-name matches (byName), per term |
 | `fictitiousName` | string | - | DBA / assumed name (byFictitiousName) |
 | `agentName` | string | - | Registered agent name (byAgent) |
 | `agentCity` | string | - | Registered-agent city (byAgentCity, optional elsewhere) |
@@ -65,6 +74,9 @@ Every field is omit-empty at every depth: a value the state left blank is left o
 | `filingNumbers` | string list | `[]` | Several exact filing numbers in one run |
 | `corpTypeId` | select | All Types | Entity/filing type from the state's 36 options |
 | `statusFilter` | select | All statuses | Keep records with one state status, or `Other` |
+| `filedFrom` | date | - | Earliest state filed date (requires detail fetch) |
+| `filedTo` | date | - | Latest state filed date (requires detail fetch) |
+| `entityTypeGroup` | select | Any origin | Keep only `Domestic` or `Foreign` entities (requires detail fetch) |
 | `includeDetails` | boolean | `true` | Fetch the full detail record; off returns search-row fields only |
 | `expandCappedResults` | boolean | `false` | Repeat a capped query by entity type |
 | `maxItems` | integer | `25` | Hard cap on emitted records (1-1000) |
@@ -108,6 +120,25 @@ Batch filing numbers:
 { "mode": "byFilingNumber", "filingNumbers": ["811066819", "100067582"] }
 ```
 
+Screen several business names in one run:
+
+```json
+{ "mode": "byName", "corpNames": ["WALMART", "GOOGLE", "TYSON"], "maxItems": 50 }
+```
+
+Recent domestic entities from a filed-date window:
+
+```json
+{
+  "mode": "byCorpType",
+  "corpTypeId": "7",
+  "filedFrom": "2024-01-01",
+  "filedTo": "2024-12-31",
+  "entityTypeGroup": "Domestic",
+  "maxItems": 100
+}
+```
+
 Every domestic LLC name containing `WAL` (single type, so the state's 250 cap still applies):
 
 ```json
@@ -130,7 +161,11 @@ Filter by state status and fetch search-row fields only:
 
 The register is published by the Arkansas Secretary of State at `sos-corp-search.ark.org` and is free to read. Search results are a server-rendered table; each entity's `Corporation Details` view carries the fuller record. The free record has no filing history, no annual-report list and no document images; the state sells certified copies and bulk data separately, and this actor only surfaces the public links for those paid services.
 
-The site sits behind CloudFront and AWS WAF. A normal HTTP client can receive a `202`, `405` or `403` challenge. The actor opens the public search page in a real headless browser once per run to obtain the short-lived WAF token, then uses that token for the search and detail requests. If a later request is challenged, the token is refreshed and the request retried. This uses no user cookie or login. If an IP is temporarily rate-limited, the optional Apify datacenter proxy provides a fresh session; no residential proxy is used.
+The site sits behind CloudFront and AWS WAF. A normal HTTP client can receive a `202`, `405` or `403` challenge. The actor drives a real headless browser: it opens the public search page, passes the browser check, and then navigates the search and detail pages in that same session, so every request carries the browser's WAF clearance. If a request is challenged or blocked, the session is refreshed and the request retried. This uses no user cookie or login. Plain HTTP is kept only as a fallback when a browser cannot start. If an IP is temporarily rate-limited, the optional Apify datacenter proxy provides a fresh session; no residential proxy is used.
+
+The state also has its own burst limiter: too many rapid requests return a `Limit Exceeded` page instead of data. The actor recognizes that page, rotates the browser session, backs off, and reports the limit plainly if it still cannot get through. A normal run is paced below that threshold; very large runs are the most likely to meet it.
+
+`detailUrl`, `sourceUrl` and `franchiseTaxPaymentUrl` open in a browser: they sit behind the same state firewall, so a bare HTTP client may receive a `202` challenge. `certificateOfGoodStandingUrl` is on a different host and opens directly.
 
 ## Use cases
 
@@ -155,6 +190,12 @@ The query probably has no match. The site matches names anywhere inside the name
 **Why are there at most 250 results for one query?**
 The state truncates a single search at 250 rows and says so on the page. Narrow the search, add an entity type, or turn on `expandCappedResults` (which repeats a capped query once per entity type). Even that expansion cannot go past 250 for a query that already selects a single entity type, because the state's own cap then applies inside that slice.
 
+**Does a status, date or origin filter change the 250-row cap?**
+Only indirectly. Those filters run on rows the actor has already received. When `expandCappedResults` is on, a capped name/agent search is expanded across entity types before the filters run, which gives a filtered run more rows to inspect. A query the state already limits to one entity type still stops at 250.
+
+**Why do date and origin filters need `includeDetails`?**
+The search-row table only has name, city, state and status. The filed date and domestic/foreign origin appear on the entity's detail record. The actor therefore refuses to guess: it asks for detail fetching instead of returning an unfiltered list.
+
 **Why is `principalAddress` often missing?**
 The state leaves that field blank for many entities. The actor omits it rather than inventing a value. The same omit-empty rule applies to foreign-origin fields and officers.
 
@@ -167,11 +208,17 @@ No. It only records the state's own links for those paid services.
 **How current is the data?**
 Each run reads the live public search and detail pages, so the output reflects the register at the moment of the run.
 
+**Will my existing saved tasks keep working after the revamp?**
+Yes. Legacy input keys such as `query`, `searchTerms`, `entityIds`, `fetchDetails`, `maxResults` and `state` are read and mapped onto the current fields in code. Only the current fields appear in the input form, so new runs stay simple.
+
+**Why do some record links show a browser check?**
+`detailUrl`, `sourceUrl` and `franchiseTaxPaymentUrl` point to the state's own firewall-protected pages; a browser passes the check automatically. `certificateOfGoodStandingUrl` is on a different host and opens directly.
+
 **Can I get filing history, annual reports or document images?**
 No. The free public detail record does not publish them. The state sells certified copies and bulk data separately; this actor only links to the state's paid services and never buys them.
 
 **What happens if the state rate-limits the IP?**
-The actor uses a real browser session, retries with pacing, and can fall back from a failing proxy to a direct browser session. If the state keeps blocking a shared IP, wait and rerun, or enable the free AUTO proxy in the optional proxy field.
+The actor uses a real browser session, paces its requests, recognizes the state's `Limit Exceeded` page, rotates the session, and retries with a longer wait. If the limit persists, it says so in the run status. Wait a few minutes and rerun, or enable the free AUTO proxy in the optional proxy field. The actor never switches to a paid residential proxy.
 
 **Does this actor download the state's bulk data?**
 No. The bulk download service is a separate paid Tyler/Arkansas.gov subscription. This actor reads only the free public search pages.

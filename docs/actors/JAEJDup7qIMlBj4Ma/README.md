@@ -4,80 +4,73 @@
 
 # Exploit-DB & Google Hacking Database Extractor
 
-OffSec's Exploit Database catalogs public proof-of-concept exploits, security papers, shellcodes, and Google Hacking Database (GHDB) dorks. This actor turns that archive into structured records — search by title, CVE, author, or platform; browse a specific platform's full exploit list; pull an exact EDB-ID with its detail page; or sweep GHDB dorks by category.
+OffSec's Exploit Database is the public archive security teams use to check whether a disclosed vulnerability already has working exploit code. This actor turns that archive into a clean dataset you can schedule, filter, join and export: exploits, security papers, shellcodes and Google Hacking Database dorks, with CVE references, platform/type metadata, authors, dates, tags, verification flags and direct source links.
 
-## What this actor does
+## Modes
 
-- Searches or browses three collections — exploits, papers, and shellcodes — filtered by platform, exploit type, port, vulnerability tag, CVE, author name, or body text
-- Fetches exact records by EDB-ID (or a full exploit-db.com URL) across exploits, shellcodes, papers, and GHDB dorks in one request list, and can attach the raw exploit source code
-- Sweeps the Google Hacking Database by dork keyword and category
-- Applies a publication-date window and a verified-only / has-vulnerable-app / exclude-Metasploit filter set on top of any search or browse
-- Leaves out any field a given entry doesn't have instead of filling it with a placeholder
+| Mode | What it does |
+|---|---|
+| `search` | Keyword and filter query across exploits, papers or shellcodes |
+| `latest` | Newest entries in the selected collection |
+| `browseByPlatform` | Everything in a collection for one platform |
+| `byIds` | Exact records by EDB-ID or full exploit-db.com URL |
+| `ghdbSearch` | Google Hacking Database dorks by keyword and category |
 
-## Output per record
+`search`, `latest` and `browseByPlatform` work on all three collections. `byIds` accepts an exploit, shellcode, paper or GHDB dork in the same list, and `ghdbSearch` always reads the dork table.
 
-Every record carries a `recordType` (`exploit`, `paper`, `shellcode`, or `ghdbDork`) and a `scrapedAt` UTC timestamp. Fields present depend on the record type and on how much detail the source page exposes.
+## What you can filter
 
-**Exploits** (`recordType: "exploit"`)
-- `edbId`, `title`
-- `cveIds` — associated CVE identifiers
-- `osvdbIds`, `otherCodes` — OSVDB numbers and other bulletin references (e.g. `MS03-031`)
-- `type`, `typeDisplay` — e.g. `webapps` / `WebApps`
-- `platform` — e.g. `php`, `windows`, `multiple`
-- `author`, `authorId`
-- `publishedDate`, `verified`, `port`
-- `tags` — vulnerability tags such as `SQL Injection (SQLi)`
-- `appPath`, `appUrl` — the bundled vulnerable application, when the entry ships one
-- `screenshotUrl`, `screenshotThumbUrl` — exploit screenshots, present on a minority of entries
-- `downloadUrl`, `rawCodeUrl`, `sourceUrl`
-- `code` — full exploit source, only present in `byIds` mode with `includeCode: true`
+- Full-text title search, plus a separate body/code keyword filter for exploits
+- Platform (77 options), exploit type (7 options), affected port (319 options) and vulnerability tag (32 options)
+- CVE identifier with or without the `CVE-` prefix
+- Author name, EDB-verified only, has-vulnerable-app only, exclude-Metasploit
+- Publication-date window and a client-side contains-keyword check
+- Newest-first or oldest-first ordering
 
-**Papers** (`recordType: "paper"`)
-- `paperId`, `title`, `author`, `authorId`, `platform`, `publishedDate`, `language`, `fileType`
-- `downloadUrl`, `sourceUrl`
+## Output
 
-**Shellcodes** (`recordType: "shellcode"`)
-- `shellcodeId`, `title`, `author`, `authorId`, `platform`, `publishedDate`, `verified`
-- `size` — shellcode size, only present when fetched via `byIds`
-- `code` — shellcode source, only present when fetched via `byIds`
-- `downloadUrl`, `sourceUrl`
+Every record carries `recordType`, `sourceUrl` and a `scrapedAt` UTC timestamp. Empty fields are omitted at every depth, so there are no nulls or placeholders.
 
-**GHDB dorks** (`recordType: "ghdbDork"`)
-- `ghdbId`, `title` — the dork string itself
-- `category`, `categoryId`, `categoryDescription`
-- `author`, `authorId`, `publishedDate`
-- `googleSearchUrl`, `googleSearchTerm`, `dorkDescription`
-- `sourceUrl`
+**Exploits** — `edbId`, `title`, `cveIds`, `cveUrls`, `osvdbIds`, `otherCodes`, `type`, `typeDisplay`, `platform`, `author`, `authorId`, `publishedDate`, `verified`, `port`, `tags`, `appPath`, `appUrl`, `screenshotUrl`, `screenshotThumbUrl`, `downloadUrl`, `rawCodeUrl`, `sourceUrl`, and `code` (only in `byIds` with `includeCode`).
+
+**Papers** — `paperId`, `title`, `author`, `authorId`, `platform`, `publishedDate`, `language`, `fileType`, `downloadUrl`, `paperPageUrl`, `sourceUrl`.
+
+**Shellcodes** — `shellcodeId`, `title`, `author`, `authorId`, `type`, `platform`, `publishedDate`, `verified`, `downloadUrl`, `sourceUrl`, plus `size` and `code` when fetched through `byIds`.
+
+**Google dorks** — `ghdbId`, `title` (the dork itself), `category`, `categoryId`, `categoryDescription`, `categoryLastUpdate`, `categoryRecordCount`, `author`, `authorId`, `publishedDate`, `googleSearchUrl`, `googleSearchTerm`, `dorkDescription`, `sourceUrl`.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search`, `browseByPlatform`, `byIds`, or `ghdbSearch` |
-| `searchQuery` | string | `wordpress` | Title keyword to match (mode=search) |
-| `collection` | string | `exploits` | `exploits`, `papers`, or `shellcodes` (modes=search, browseByPlatform) |
-| `platform` | string | – | Platform filter/browse target, e.g. `windows`, `php`, `linux_x86-64` (77 options) |
-| `type` | string | – | Exploit type filter: `dos`, `local`, `remote`, `shellcode`, `papers`, `webapps`, `hardware` (mode=search) |
-| `port` | string | – | Affected port filter (mode=search) |
-| `tag` | string | – | Vulnerability tag filter, e.g. `SQL Injection` (mode=search) |
-| `cveSearch` | string | – | CVE filter, e.g. `2021-44228` (mode=search) |
-| `authorName` | string | – | Author name filter, e.g. `rgod` (mode=search) |
-| `bodyText` | string | – | Keyword that must appear in the exploit body/code (mode=search) |
-| `paperLanguage` | string | – | Language filter when `collection` is `papers` |
-| `verifiedOnly` | boolean | `false` | Only emit EDB-verified exploits (mode=search) |
-| `hasAppOnly` | boolean | `false` | Only emit exploits that ship a downloadable vulnerable app (mode=search) |
-| `excludeMetasploit` | boolean | `false` | Drop Metasploit Framework modules from results (mode=search) |
-| `containsKeyword` | string | – | Title must contain this substring (case-insensitive) |
-| `dateRangeFrom` | string | – | Only emit records published on or after this date (`YYYY-MM-DD`) |
-| `dateRangeTo` | string | – | Only emit records published on or before this date (`YYYY-MM-DD`) |
-| `exploitIds` | array | `[]` | EDB-IDs or full URLs to fetch directly (mode=byIds) |
-| `includeCode` | boolean | `false` | Also attach the raw exploit/shellcode source code (mode=byIds) |
-| `ghdbQuery` | string | – | Keyword the dork title must contain (mode=ghdbSearch) |
-| `ghdbCategory` | string | – | GHDB category filter, `1`–`14` (mode=ghdbSearch) |
-| `maxItems` | integer | `50` | Maximum number of records to return (1–1000) |
-| `proxyConfiguration` | object | off | Optional Apify Proxy configuration; not required for normal use |
+| `mode` | string | `search` | `search`, `latest`, `browseByPlatform`, `byIds` or `ghdbSearch` |
+| `searchQuery` | string | – | Title keyword (modes=search, browseByPlatform; ignored in latest) |
+| `collection` | string | `exploits` | `exploits`, `papers` or `shellcodes` |
+| `platform` | string | – | Platform filter; required in `browseByPlatform` (77 options) |
+| `type` | string | – | `dos`, `local`, `remote`, `shellcode`, `papers`, `webapps`, `hardware` |
+| `port` | string | – | Affected port filter (319 options; exploits) |
+| `tag` | string | – | Vulnerability tag filter (32 options; exploits) |
+| `cveSearch` | string | – | CVE filter, e.g. `2021-44228` or `CVE-2021-44228` |
+| `authorName` | string | – | Author-name filter, e.g. `rgod` |
+| `bodyText` | string | – | Keyword that must appear in the exploit body/code |
+| `paperLanguage` | string | – | Language filter when `collection` is `papers` (lowercase values) |
+| `verifiedOnly` | boolean | `false` | Only records marked EDB-verified |
+| `hasAppOnly` | boolean | `false` | Only exploits with a downloadable vulnerable app |
+| `excludeMetasploit` | boolean | `false` | Drop Metasploit Framework modules |
+| `containsKeyword` | string | – | Extra client-side title/description substring check |
+| `dateRangeFrom` | string | – | Earliest publication date (`YYYY-MM-DD`) |
+| `dateRangeTo` | string | – | Latest publication date (`YYYY-MM-DD`) |
+| `exploitIds` | array | `[]` | IDs or URLs for `byIds` mode |
+| `includeCode` | boolean | `false` | Attach the raw exploit or shellcode body in `byIds` |
+| `ghdbQuery` | string | – | Dork-title keyword for `ghdbSearch` |
+| `ghdbCategory` | string | – | GHDB category `1`–`14` for `ghdbSearch` |
+| `sortOrder` | string | `newest` | `newest` or `oldest` by publication date |
+| `maxItems` | integer | `50` | Record cap (1–50,000) |
+| `proxyConfiguration` | object | off | Optional override; the actor normally runs without any proxy setup |
 
-### Example: verified WordPress exploits
+### Examples
+
+Verified WordPress web applications:
 
 ```json
 {
@@ -89,18 +82,29 @@ Every record carries a `recordType` (`exploit`, `paper`, `shellcode`, or `ghdbDo
 }
 ```
 
-### Example: browse all Windows remote exploits
+The newest 25 shellcodes:
+
+```json
+{
+    "mode": "latest",
+    "collection": "shellcodes",
+    "maxItems": 25
+}
+```
+
+Windows remote exploits, oldest first:
 
 ```json
 {
     "mode": "browseByPlatform",
     "platform": "windows",
     "type": "remote",
+    "sortOrder": "oldest",
     "maxItems": 100
 }
 ```
 
-### Example: fetch specific entries with source code
+Mixed ID and URL list with source code attached:
 
 ```json
 {
@@ -108,14 +112,14 @@ Every record carries a `recordType` (`exploit`, `paper`, `shellcode`, or `ghdbDo
     "exploitIds": [
         "50592",
         "https://www.exploit-db.com/shellcodes/14113",
-        "https://www.exploit-db.com/ghdb/2",
-        "https://www.exploit-db.com/docs/33429"
+        "https://www.exploit-db.com/docs/33429",
+        "https://www.exploit-db.com/ghdb/2"
     ],
     "includeCode": true
 }
 ```
 
-### Example: Google dorks for exposed passwords
+Dorks in the passwords category:
 
 ```json
 {
@@ -125,30 +129,48 @@ Every record carries a `recordType` (`exploit`, `paper`, `shellcode`, or `ghdbDo
 }
 ```
 
-## Use cases
+Exploits published in 2021 that mention Log4j:
 
-- **Vulnerability research** — pull every public PoC for a product, CVE, or platform before a patch review
-- **Threat-intel enrichment** — key a pipeline on EDB-ID or CVE to flag which disclosed vulnerabilities already have working exploit code
-- **Red-team tooling prep** — bulk-fetch verified exploits with source code attached for a target platform
-- **Security training material** — collect papers and shellcodes filtered by platform or language for coursework
-- **OSINT dork sweeps** — export GHDB entries by category to seed a reconnaissance checklist
+```json
+{
+    "mode": "search",
+    "searchQuery": "log4j",
+    "dateRangeFrom": "2021-01-01",
+    "dateRangeTo": "2021-12-31",
+    "maxItems": 50
+}
+```
+
+## How it works
+
+The actor requests the same public JSON tables the website's search pages use, then enriches `byIds` records from the public detail pages. Requests retry on 429, 5xx and non-JSON challenge responses with backoff. It connects directly first; if Exploit-DB returns a block status, the same request is retried through Apify's datacenter proxy automatically. No account, cookie, API key or proxy configuration is needed for normal use.
+
+It runs comfortably in the 1,024 MB tier: the default prefill returns in a few seconds, and a 500-record pull completes in about 15 seconds without approaching the memory limit.
+
+## Limitations
+
+- The Google Hacking Database table ignores server-side text search. `ghdbQuery` is applied client-side while paging the dork list, so pair it with `ghdbCategory` and a modest `maxItems` for the fastest sweep.
+- The site exposes no publication-date filter. `dateRangeFrom` and `dateRangeTo` are applied in code; the actor stops paging as soon as the date-sorted feed passes the requested window.
+- `hasAppOnly` and `excludeMetasploit` apply to exploit searches. They are ignored for papers and shellcodes, which have no matching metadata.
+- Screenshot fields appear only when an exploit detail page includes a screenshot. They are populated in `byIds` mode, not in search/browse rows.
+- A bare numeric ID is resolved through the unified search table first (exploit, shellcode or paper) and then the GHDB. Use a `/ghdb/{id}` URL when a dork ID could collide with an exploit ID.
+- Paper `sourceUrl` points to the public PDF at `/docs/{id}`; `paperPageUrl` points to the HTML detail page. Paper CVE fields are absent for entries the site marks `N/A`.
+- `containsKeyword` checks the title (and the GHDB description), not the full exploit body. Use `bodyText` for the server-side body search.
 
 ## FAQ
 
-**What is an EDB-ID?** It's the unique numeric identifier Exploit-DB assigns to each entry, e.g. `50592` for a well-known Log4Shell proof of concept. Use it directly in `exploitIds` under `byIds` mode.
+**What is an EDB-ID?** The numeric identifier Exploit-DB gives every entry. `50592` is the Log4Shell proof of concept. Pass it in `exploitIds` with `mode: "byIds"`.
 
-**Does `byIds` only work for exploits?** No — it accepts exploit, shellcode (`/shellcodes/{id}`), GHDB dork (`/ghdb/{id}`), and paper (`/docs/{id}`) URLs or bare numeric IDs. A bare ID is tried as an exploit first, then a shellcode, then a GHDB dork.
+**Does `byIds` accept every record type?** Yes. Exploit, shellcode (`/shellcodes/{id}`), paper (`/docs/{id}` or `/papers/{id}`) and GHDB (`/ghdb/{id}`) URLs are recognised. Duplicate IDs are fetched once.
 
-**Why is `cveIds` missing from some exploits?** Older entries predate CVE tracking. When an entry has no associated CVE, the field is left out rather than sent empty.
+**Why is `cveIds` missing from some exploits?** Many older or non-CVE entries have no linked CVE. The field is omitted rather than sent empty.
 
-**Can I get the full exploit source code?** Yes, set `includeCode: true` while using `byIds` mode and the raw code body is attached to each matching exploit or shellcode record.
+**Can I download the full exploit source?** Set `includeCode: true` with `byIds`; the raw body is attached to exploit and shellcode records.
 
-**Why don't paper records have a title when fetched via `byIds`?** If a paper's detail page can't be reached directly, the record falls back to just `paperId`, `sourceUrl`, and `downloadUrl`; richer paper metadata (title, author, language) is only available from `search` or `browseByPlatform`.
+**Why did a dork keyword search return nothing?** `ghdbQuery` matches the dork title only. Try a broader term such as `intitle` or `inurl`, or select the matching category.
 
-**Why does `ghdbQuery` sometimes return dorks that don't look like an exact match?** The GHDB listing doesn't support server-side text search, so `ghdbQuery` filters the already-paginated dork titles on the client side; `ghdbCategory` is applied before that and is more exact.
+**What happens with an inverted date range?** The actor stops immediately with a status message instead of scanning the archive for an impossible window.
 
-**What happens if `dateRangeFrom` is after `dateRangeTo`?** That's an impossible range, so the actor stops immediately with a status message instead of scanning the whole archive for nothing.
+**Does this actor need a proxy?** No. It runs directly and falls back to Apify's datacenter proxy only if the site blocks a request.
 
-**Are screenshots available for every exploit?** No — only a minority of entries ship a screenshot. `screenshotUrl` and `screenshotThumbUrl` are only present when the source page includes one.
-
-**Is this affiliated with Exploit-DB or OffSec?** No. This actor reads Exploit-DB's publicly available pages and is not affiliated with, endorsed by, or sponsored by OffSec.
+**Is this affiliated with Exploit-DB or OffSec?** No. It reads publicly available pages and is not endorsed by or affiliated with OffSec.

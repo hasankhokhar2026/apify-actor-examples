@@ -1,21 +1,21 @@
 {
-  "description": "Search OffSec's Exploit Database, browse exploits by platform, fetch by EDB-ID, and search the Google Hacking Database. Also covers papers and shellcodes.",
+  "description": "Search OffSec's Exploit Database, list the newest entries, browse by platform, filter by CVE, author, tag or port, fetch exact EDB-IDs, and sweep the Google Hacking Database. Covers exploits, papers and shellcodes.",
   "properties": {
     "authorName": {
-      "description": "Filter by exploit author name, e.g. `rgod` (mode=search).",
+      "description": "Author-name filter, e.g. `rgod` (modes=search, latest, browseByPlatform).",
       "editor": "textfield",
       "title": "Author filter",
       "type": "string"
     },
     "bodyText": {
-      "description": "Keyword that must appear in the exploit body/code content (mode=search).",
+      "description": "Keyword that must appear in the exploit body/code content (exploits; modes=search, latest, browseByPlatform).",
       "editor": "textfield",
       "title": "Body text filter",
       "type": "string"
     },
     "collection": {
       "default": "exploits",
-      "description": "Which Exploit-DB collection to search or browse (modes=search, browseByPlatform).",
+      "description": "Which collection to search or list (modes=search, latest, browseByPlatform). `ghdbSearch` always uses the Google Hacking Database.",
       "editor": "select",
       "enum": [
         "exploits",
@@ -32,46 +32,48 @@
       "type": "string"
     },
     "containsKeyword": {
-      "description": "Client-side filter — title must contain this substring (case-insensitive).",
+      "description": "Client-side filter - the title (or Google dork description) must contain this substring, case-insensitive.",
       "editor": "textfield",
       "title": "Contains keyword",
       "type": "string"
     },
     "cveSearch": {
-      "description": "Filter by CVE identifier, e.g. `2021-44228` (mode=search).",
+      "description": "CVE identifier filter, with or without the `CVE-` prefix, e.g. `2021-44228` (exploits; modes=search, latest, browseByPlatform).",
       "editor": "textfield",
       "title": "CVE filter",
       "type": "string"
     },
     "dateRangeFrom": {
-      "description": "Only emit records published on or after this date.",
+      "description": "Only emit records published on or after this date (client-side; the site has no date filter).",
       "editor": "textfield",
       "title": "Published from (YYYY-MM-DD)",
       "type": "string"
     },
     "dateRangeTo": {
-      "description": "Only emit records published on or before this date.",
+      "description": "Only emit records published on or before this date (client-side; the site has no date filter).",
       "editor": "textfield",
       "title": "Published to (YYYY-MM-DD)",
       "type": "string"
     },
     "excludeMetasploit": {
       "default": false,
-      "description": "Drop Metasploit Framework (MSF) modules from results (mode=search).",
+      "description": "Drop Metasploit Framework (MSF) modules from results (exploits only).",
+      "editor": "checkbox",
       "prefill": false,
       "title": "Exclude Metasploit modules",
       "type": "boolean"
     },
     "exploitIds": {
       "default": [],
-      "description": "EDB-IDs or full URLs. Accepts exploits (`50592`, `.../exploits/50592`), shellcodes (`.../shellcodes/14113`), Google dorks (`.../ghdb/2`) and papers (`.../docs/33429`). Bare numeric IDs try the exploit detail page first, then shellcode, then GHDB.",
+      "description": "EDB-IDs or full URLs. Accepts exploits (`50592`, `.../exploits/50592`), shellcodes (`.../shellcodes/14113`), papers (`.../docs/33429`) and Google dorks (`.../ghdb/2`). A bare numeric ID resolves through the site's unified search (exploit, shellcode or paper), then falls back to a GHDB dork.",
       "editor": "stringList",
       "prefill": [],
+      "sectionCaption": "3. Fetch specific entries",
       "title": "Exploit IDs (mode=byIds)",
       "type": "array"
     },
     "ghdbCategory": {
-      "description": "GHDB category filter (mode=ghdbSearch).",
+      "description": "GHDB category filter (mode=ghdbSearch). 14 categories from the site's own filter.",
       "editor": "select",
       "enum": [
         "1",
@@ -111,54 +113,60 @@
     "ghdbQuery": {
       "description": "Keyword the Google dork title must contain, e.g. `inurl`, `intitle`, `password` (the GHDB table ignores server-side text search, so this filters client-side).",
       "editor": "textfield",
+      "sectionCaption": "4. Google Hacking Database",
       "title": "Dork keyword (mode=ghdbSearch)",
       "type": "string"
     },
     "hasAppOnly": {
       "default": false,
-      "description": "Only emit exploits that ship a downloadable vulnerable app (mode=search).",
+      "description": "Only emit exploits that ship a downloadable vulnerable app (exploits only).",
+      "editor": "checkbox",
       "prefill": false,
       "title": "Has vulnerable app only",
       "type": "boolean"
     },
     "includeCode": {
       "default": false,
-      "description": "Also fetch and attach the raw exploit code body (mode=byIds).",
+      "description": "Also fetch and attach the raw exploit or shellcode code body (mode=byIds).",
+      "editor": "checkbox",
       "prefill": false,
       "title": "Include exploit code",
       "type": "boolean"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
-      "maximum": 1000,
+      "description": "Hard cap on emitted records. The live archive has about 49,450 exploits, 1,680 papers, 1,070 shellcodes and 7,940 dorks.",
+      "maximum": 50000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch. `search` runs a keyword/filter query; `latest` lists the newest entries in a collection; `browseByPlatform` lists everything for one platform; `byIds` fetches exact EDB-IDs or URLs; `ghdbSearch` sweeps Google Hacking Database dorks.",
       "editor": "select",
       "enum": [
         "search",
+        "latest",
         "browseByPlatform",
         "byIds",
         "ghdbSearch"
       ],
       "enumTitles": [
-        "Search exploits",
+        "Search by keyword and filters",
+        "Latest / newest entries",
         "Browse by platform",
-        "Fetch by exploit ID (EDB-ID)",
+        "Fetch by EDB-ID or URL",
         "Search Google Hacking Database"
       ],
       "prefill": "search",
+      "sectionCaption": "1. What to scrape",
       "title": "Mode",
       "type": "string"
     },
     "paperLanguage": {
-      "description": "Language filter when collection=papers (modes=search, browseByPlatform).",
+      "description": "Language filter when collection=papers (values are lowercase, e.g. `english`, `french`; modes=search, latest, browseByPlatform).",
       "editor": "select",
       "enum": [
         "english",
@@ -220,7 +228,7 @@
       "type": "string"
     },
     "platform": {
-      "description": "Platform to filter/browse by (mode=browseByPlatform, or filter in mode=search).",
+      "description": "Platform filter (modes=search, latest, browseByPlatform; required in mode=browseByPlatform). 77 platforms from the site's own filter.",
       "editor": "select",
       "enum": [
         "aix",
@@ -384,7 +392,7 @@
       "type": "string"
     },
     "port": {
-      "description": "Filter by affected port number (mode=search).",
+      "description": "Affected port filter (modes=search, latest, browseByPlatform; exploits only). 319 ports from the site's own filter.",
       "editor": "select",
       "enum": [
         "14",
@@ -1032,24 +1040,41 @@
       "type": "string"
     },
     "proxyConfiguration": {
-      "description": "Optional Apify proxy. Only engaged automatically if Exploit-DB returns 403/429 on the default connection.",
+      "description": "Optional advanced override. The actor uses the free direct connection and falls back to Apify's datacenter proxy automatically if Exploit-DB blocks it.",
       "editor": "proxy",
       "prefill": {
         "useApifyProxy": false
       },
+      "sectionCaption": "6. Advanced",
       "title": "Proxy configuration",
       "type": "object"
     },
     "searchQuery": {
-      "default": "wordpress",
-      "description": "Title keyword — matches against the exploit/paper/shellcode title (mode=search).",
+      "description": "Keyword matched against entry titles (modes=search, browseByPlatform; ignored in mode=latest). Leave empty to list without a keyword.",
       "editor": "textfield",
       "prefill": "wordpress",
       "title": "Search query",
       "type": "string"
     },
+    "sortOrder": {
+      "default": "newest",
+      "description": "Publication-date order for search, latest, browse and Google dork results.",
+      "editor": "select",
+      "enum": [
+        "newest",
+        "oldest"
+      ],
+      "enumTitles": [
+        "Newest first",
+        "Oldest first"
+      ],
+      "prefill": "newest",
+      "sectionCaption": "5. Output limits",
+      "title": "Sort order",
+      "type": "string"
+    },
     "tag": {
-      "description": "Filter by vulnerability tag, e.g. SQL Injection or Buffer Overflow (mode=search).",
+      "description": "Vulnerability tag filter, e.g. SQL Injection or Buffer Overflow (modes=search, latest, browseByPlatform; exploits only). 32 tags from the site's own filter.",
       "editor": "select",
       "enum": [
         "16",
@@ -1082,7 +1107,8 @@
         "19",
         "1",
         "4",
-        "23"
+        "23",
+        "29"
       ],
       "enumTitles": [
         "Authentication Bypass / Credentials Bypass (AB/CB)",
@@ -1115,13 +1141,14 @@
         "Use After Free (UAF)",
         "WordPress Core",
         "WordPress Plugin",
-        "XML External Entity (XXE)"
+        "XML External Entity (XXE)",
+        "Proof of Concept (PoC)"
       ],
       "title": "Tag",
       "type": "string"
     },
     "type": {
-      "description": "Exploit type filter (mode=search).",
+      "description": "Exploit type filter (modes=search, latest, browseByPlatform). Selecting `papers` or `shellcode` switches to that collection, matching legacy inputs.",
       "editor": "select",
       "enum": [
         "dos",
@@ -1146,8 +1173,10 @@
     },
     "verifiedOnly": {
       "default": false,
-      "description": "Only emit EDB-verified exploits (mode=search).",
+      "description": "Only emit records marked EDB-verified (exploits and shellcodes).",
+      "editor": "checkbox",
       "prefill": false,
+      "sectionCaption": "2. Result filters",
       "title": "Verified only",
       "type": "boolean"
     }

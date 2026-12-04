@@ -136,6 +136,17 @@
       "title": "Corporation / business name (mode=byName)",
       "type": "string"
     },
+    "corpNames": {
+      "default": [],
+      "description": "Search several business names in one run. Combined with `corpName`; duplicates are removed. Each record notes the term that matched it in `matchedSearchTerm`. Applies to byName and advanced.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Corporation / business names (batch, mode=byName)",
+      "type": "array"
+    },
     "corpTypeId": {
       "default": "",
       "description": "Restrict results to one entity/filing type from the state's own dropdown. Leave as All Types to search every type.",
@@ -220,6 +231,24 @@
       "title": "Entity type filter (all modes, optional)",
       "type": "string"
     },
+    "entityTypeGroup": {
+      "default": "",
+      "description": "Keep only Domestic (Arkansas) or Foreign (formed elsewhere) entities. Derived from the detail record's filing type and state of origin, so `includeDetails` must stay on.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Domestic",
+        "Foreign"
+      ],
+      "enumTitles": [
+        "Any origin",
+        "Domestic (Arkansas)",
+        "Foreign (formed elsewhere)"
+      ],
+      "prefill": "",
+      "title": "Entity origin (requires detail fetch)",
+      "type": "string"
+    },
     "exactNameMatch": {
       "default": false,
       "description": "Keep only results whose legal name exactly matches `corpName` (case-insensitive). The site search itself is always a contains match, so this filter runs on the returned rows.",
@@ -238,6 +267,18 @@
       "description": "DBA or assumed name to search for, e.g. `GOOGLE FI`.",
       "editor": "textfield",
       "title": "Fictitious / assumed name (mode=byFictitiousName)",
+      "type": "string"
+    },
+    "filedFrom": {
+      "description": "Keep entities whose state-recorded date filed is on or after this date. Applied to the detail record, so `includeDetails` must stay on. Entities with no filed date are kept.",
+      "editor": "datepicker",
+      "title": "Filed from (YYYY-MM-DD, requires detail fetch)",
+      "type": "string"
+    },
+    "filedTo": {
+      "description": "Keep entities whose state-recorded date filed is on or before this date. Applied to the detail record, so `includeDetails` must stay on. Entities with no filed date are kept.",
+      "editor": "datepicker",
+      "title": "Filed to (YYYY-MM-DD, requires detail fetch)",
       "type": "string"
     },
     "filingNumber": {
@@ -366,6 +407,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Arkansas Secretary of State Business Search Scraper Input",
+  "title": "Arkansas Business Entity Filings and Officers Scraper Input",
   "type": "object"
 }
