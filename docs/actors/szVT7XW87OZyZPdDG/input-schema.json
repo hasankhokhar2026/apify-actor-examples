@@ -1,42 +1,268 @@
 {
-  "description": "Search FotMob's football database, browse leagues, tables and fixtures, or look up teams, matches and players by ID.",
+  "description": "Search FotMob, browse the worldwide competition directory, pull league tables and fixtures, team and squad profiles, player careers, transfer rows, or full match details.",
   "properties": {
     "containsKeyword": {
-      "description": "Only keep records whose team / player / league name contains this text.",
+      "description": "Keep only records whose team, player, league, venue, referee, club or status text contains this value.",
       "editor": "textfield",
+      "sectionCaption": "Filters",
+      "sectionDescription": "Optional filters applied after records are built.",
       "title": "Keyword filter",
       "type": "string"
     },
+    "countryCodes": {
+      "default": [],
+      "description": "Keep only domestic leagues from these FIFA country codes, e.g. `ENG`, `ESP`, `GER` (mode=leagues).",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Country codes (mode=leagues)",
+      "type": "array"
+    },
     "date": {
       "default": "2024-08-01",
-      "description": "Match date as YYYY-MM-DD (mode=byDate).",
+      "description": "Match date as `YYYY-MM-DD` or `YYYYMMDD` (mode=byDate). Ignored when `fromDate`/`toDate` are set.",
       "editor": "textfield",
-      "title": "Date (mode=byDate)",
+      "prefill": "2024-08-01",
+      "sectionCaption": "Date search",
+      "sectionDescription": "Fetch one day, or an inclusive range of days, across every competition.",
+      "title": "Match date (mode=byDate)",
       "type": "string"
     },
     "fromDate": {
-      "description": "Keep only matches on or after this date (YYYY-MM-DD).",
+      "description": "First day of an inclusive range as `YYYY-MM-DD` or `YYYYMMDD` (mode=byDate).",
       "editor": "textfield",
-      "title": "From date (filter)",
+      "title": "From date (mode=byDate)",
       "type": "string"
+    },
+    "includeCareer": {
+      "default": false,
+      "description": "Attach club and season career entries to the player record in mode=byPlayer.",
+      "prefill": false,
+      "title": "Include career history",
+      "type": "boolean"
+    },
+    "includeEvents": {
+      "default": true,
+      "description": "Add goals, cards and substitutions to mode=byMatch records.",
+      "prefill": false,
+      "title": "Match: include event timeline",
+      "type": "boolean"
     },
     "includeFixtures": {
       "default": false,
-      "description": "Also emit upcoming fixtures (mode=byLeague).",
+      "description": "Emit every fixture and result in mode=byLeague or mode=byTeam.",
       "prefill": false,
       "title": "Include fixtures",
       "type": "boolean"
     },
+    "includeH2H": {
+      "default": false,
+      "description": "Add up to 10 previous meetings to mode=byMatch records.",
+      "prefill": false,
+      "title": "Match: include head-to-head",
+      "type": "boolean"
+    },
+    "includeLeagueWinners": {
+      "default": false,
+      "description": "Emit one record per past season with the winner and runner-up in mode=byLeague.",
+      "prefill": false,
+      "title": "Include past league winners",
+      "type": "boolean"
+    },
+    "includeLineups": {
+      "default": true,
+      "description": "Add formations, starters, substitutes and coaches to mode=byMatch records.",
+      "prefill": false,
+      "title": "Match: include lineups",
+      "type": "boolean"
+    },
+    "includeMatchTeamStats": {
+      "default": true,
+      "description": "Add the team-vs-team stat comparison (possession, shots, xG, passes...) to mode=byMatch records.",
+      "prefill": false,
+      "title": "Match: include team stats",
+      "type": "boolean"
+    },
+    "includeMomentum": {
+      "default": false,
+      "description": "Add the minute-by-minute momentum series to mode=byMatch records.",
+      "prefill": false,
+      "title": "Match: include momentum",
+      "type": "boolean"
+    },
+    "includePlayerStats": {
+      "default": true,
+      "description": "Add per-player match stats and ratings to mode=byMatch records.",
+      "prefill": false,
+      "title": "Match: include player stats",
+      "type": "boolean"
+    },
+    "includeRecentMatches": {
+      "default": true,
+      "description": "Attach the player's 10 most recent matches to the player record in mode=byPlayer.",
+      "prefill": false,
+      "title": "Include recent matches",
+      "type": "boolean"
+    },
+    "includeShotmap": {
+      "default": false,
+      "description": "Add the shot-by-shot map with pitch coordinates and xG to mode=byMatch records.",
+      "prefill": false,
+      "title": "Match: include shotmap",
+      "type": "boolean"
+    },
     "includeSquad": {
       "default": false,
-      "description": "Also emit squad members (mode=byTeam).",
+      "description": "Emit one record per squad member in mode=byTeam.",
       "prefill": false,
       "title": "Include squad",
       "type": "boolean"
     },
+    "includeStandings": {
+      "default": true,
+      "description": "Emit the league table in mode=byLeague. Mode=standings always emits it.",
+      "prefill": false,
+      "sectionCaption": "Output options",
+      "sectionDescription": "Choose which extra record types and detail sections to emit.",
+      "title": "Include standings",
+      "type": "boolean"
+    },
+    "includeTeamStats": {
+      "default": false,
+      "description": "Emit the team's season stat categories in mode=byTeam.",
+      "prefill": false,
+      "title": "Include team season stats",
+      "type": "boolean"
+    },
+    "includeTopPlayers": {
+      "default": false,
+      "description": "Emit the league's top players by rating, goals and assists in mode=byLeague.",
+      "prefill": false,
+      "title": "Include season top players",
+      "type": "boolean"
+    },
+    "includeTransfers": {
+      "default": false,
+      "description": "Emit transfer rows in mode=byLeague, mode=byTeam or mode=byPlayer.",
+      "prefill": false,
+      "title": "Include transfers",
+      "type": "boolean"
+    },
+    "includeTrophies": {
+      "default": false,
+      "description": "Emit trophy rows in mode=byTeam, and attach the trophy list to the player record in mode=byPlayer.",
+      "prefill": false,
+      "title": "Include trophies",
+      "type": "boolean"
+    },
+    "language": {
+      "default": "en",
+      "description": "Language used for search suggestions, the league directory and localized names.",
+      "editor": "select",
+      "enum": [
+        "en",
+        "de",
+        "es",
+        "fr",
+        "it",
+        "pt",
+        "nl",
+        "tr",
+        "ar",
+        "ru",
+        "ja",
+        "ko",
+        "zh",
+        "pl",
+        "sv",
+        "da",
+        "no",
+        "fi",
+        "cs",
+        "el",
+        "he",
+        "hi",
+        "id",
+        "ro",
+        "uk",
+        "vi",
+        "th",
+        "ms",
+        "bg",
+        "hr",
+        "sk",
+        "sl",
+        "hu",
+        "sr",
+        "ca",
+        "fa",
+        "ur"
+      ],
+      "enumTitles": [
+        "English",
+        "German",
+        "Spanish",
+        "French",
+        "Italian",
+        "Portuguese",
+        "Dutch",
+        "Turkish",
+        "Arabic",
+        "Russian",
+        "Japanese",
+        "Korean",
+        "Chinese",
+        "Polish",
+        "Swedish",
+        "Danish",
+        "Norwegian",
+        "Finnish",
+        "Czech",
+        "Greek",
+        "Hebrew",
+        "Hindi",
+        "Indonesian",
+        "Romanian",
+        "Ukrainian",
+        "Vietnamese",
+        "Thai",
+        "Malay",
+        "Bulgarian",
+        "Croatian",
+        "Slovak",
+        "Slovenian",
+        "Hungarian",
+        "Serbian",
+        "Catalan",
+        "Persian",
+        "Urdu"
+      ],
+      "prefill": "en",
+      "title": "Language",
+      "type": "string"
+    },
+    "leagueCategory": {
+      "default": "all",
+      "description": "Which part of the FotMob directory to return (mode=leagues).",
+      "editor": "select",
+      "enum": [
+        "all",
+        "popular",
+        "international",
+        "domestic"
+      ],
+      "enumTitles": [
+        "All leagues",
+        "Popular leagues",
+        "International tournaments",
+        "Domestic leagues"
+      ],
+      "prefill": "all",
+      "title": "League category (mode=leagues)",
+      "type": "string"
+    },
     "leagueId": {
       "default": "47",
-      "description": "League to fetch (mode=byLeague / standings).",
+      "description": "Popular FotMob league (modes=byLeague, standings). For any other competition use `leagueIdCustom`.",
       "editor": "select",
       "enum": [
         "47",
@@ -103,47 +329,91 @@
         "Liga AUF Uruguaya"
       ],
       "prefill": "47",
-      "title": "League (mode=byLeague / standings)",
+      "sectionCaption": "Leagues",
+      "sectionDescription": "Use the popular dropdown, or paste any other league ID or FotMob league URL in the custom field.",
+      "title": "Popular league (modes=byLeague, standings)",
       "type": "string"
+    },
+    "leagueIdCustom": {
+      "description": "Any FotMob league ID or league URL, e.g. `260` or `https://www.fotmob.com/leagues/260/overview/kategoria-superiore`. Overrides `leagueId`.",
+      "editor": "textfield",
+      "title": "Any other league ID or URL (modes=byLeague, standings)",
+      "type": "string"
+    },
+    "leagueIds": {
+      "default": [],
+      "description": "Keep only matches from these FotMob league IDs (mode=byDate). Empty = every competition.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "League filter (mode=byDate)",
+      "type": "array"
     },
     "matchIds": {
       "default": [],
-      "description": "FotMob match IDs (mode=byMatch).",
+      "description": "FotMob match IDs or match URLs (mode=byMatch). Numeric IDs and `#<id>` URLs both work.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Match IDs (mode=byMatch)",
+      "sectionCaption": "Matches",
+      "title": "Match IDs or URLs (mode=byMatch)",
       "type": "array"
+    },
+    "matchStatus": {
+      "default": "all",
+      "description": "Keep only matches in this state (mode=byDate).",
+      "editor": "select",
+      "enum": [
+        "all",
+        "finished",
+        "live",
+        "upcoming",
+        "cancelled"
+      ],
+      "enumTitles": [
+        "All matches",
+        "Finished",
+        "Live",
+        "Upcoming",
+        "Cancelled"
+      ],
+      "prefill": "all",
+      "title": "Match status (mode=byDate)",
+      "type": "string"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
-      "maximum": 1000,
+      "description": "Hard cap on emitted records across all record types.",
+      "maximum": 100000,
       "minimum": 1,
-      "prefill": 10,
+      "prefill": 3,
+      "sectionCaption": "Run options",
       "title": "Max items",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch. Pick the mode first; only the fields for that mode are used.",
       "editor": "select",
       "enum": [
         "search",
+        "leagues",
         "byLeague",
         "standings",
         "byTeam",
         "byMatch",
         "byPlayer",
-        "byDate"
+        "byDate",
+        "transfers"
       ],
       "enumTitles": [
-        "Search teams, players and matches",
-        "League overview (table + fixtures)",
-        "League standings",
-        "Team overview",
-        "Matches by ID",
-        "Players by ID",
-        "All matches on a date"
+        "Search teams, players, leagues and matches",
+        "Worldwide league directory",
+        "League overview (table + optional extras)",
+        "League standings only",
+        "Team profile (squad, fixtures, transfers)",
+        "Match details (lineups, events, stats)",
+        "Player profile (career, form, transfers)",
+        "Matches on a date or date range",
+        "Global transfer feed"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -151,46 +421,140 @@
     },
     "playerIds": {
       "default": [],
-      "description": "FotMob player IDs (mode=byPlayer).",
+      "description": "FotMob player IDs or player URLs (mode=byPlayer).",
       "editor": "stringList",
       "prefill": [],
-      "title": "Player IDs (mode=byPlayer)",
+      "sectionCaption": "Players",
+      "title": "Player IDs or URLs (mode=byPlayer)",
       "type": "array"
     },
     "proxyConfiguration": {
-      "description": "Optional proxy (used automatically if the API blocks the datacenter IP).",
+      "description": "Optional Apify Proxy override. Leave disabled for direct signed requests; the actor never requires a proxy.",
       "editor": "proxy",
       "prefill": {
         "useApifyProxy": false
       },
-      "title": "Proxy configuration",
+      "title": "Proxy configuration (optional)",
       "type": "object"
     },
     "searchTerm": {
       "default": "manchester",
-      "description": "Team, player or league name (mode=search).",
+      "description": "Team, player, league or match name (mode=search). Comma-separated or newline-separated values are accepted; `searchTerms` takes precedence.",
       "editor": "textfield",
       "prefill": "manchester",
+      "sectionCaption": "Search",
+      "sectionDescription": "Options for the free-text search mode.",
       "title": "Search term (mode=search)",
       "type": "string"
     },
+    "searchTerms": {
+      "default": [],
+      "description": "One or more search terms (mode=search). Leave empty to use `searchTerm`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Search terms (mode=search)",
+      "type": "array"
+    },
+    "searchType": {
+      "default": "all",
+      "description": "Keep only one kind of search result (mode=search).",
+      "editor": "select",
+      "enum": [
+        "all",
+        "team",
+        "player",
+        "match",
+        "league"
+      ],
+      "enumTitles": [
+        "All result types",
+        "Teams",
+        "Players",
+        "Matches",
+        "Leagues"
+      ],
+      "prefill": "all",
+      "title": "Result type (mode=search)",
+      "type": "string"
+    },
     "season": {
-      "description": "Season label like `2026/2027`; empty uses the league's current season (mode=byLeague / standings).",
+      "description": "Season label such as `2025/2026`; empty uses the league's current season (modes=byLeague, standings).",
       "editor": "textfield",
-      "title": "Season (mode=byLeague / standings)",
+      "title": "Season (modes=byLeague, standings)",
+      "type": "string"
+    },
+    "standingsType": {
+      "default": "all",
+      "description": "Which standings split to emit (modes=byLeague, standings). `xg` adds expected goals and expected points where FotMob publishes them.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "home",
+        "away",
+        "xg"
+      ],
+      "enumTitles": [
+        "Overall table",
+        "Home table",
+        "Away table",
+        "Expected-goals table"
+      ],
+      "prefill": "all",
+      "title": "Table split (modes=byLeague, standings)",
       "type": "string"
     },
     "teamId": {
-      "description": "FotMob team ID, e.g. `8456` for Manchester City (mode=byTeam).",
+      "description": "FotMob team ID or team URL, e.g. `8456` for Manchester City (mode=byTeam).",
       "editor": "textfield",
-      "title": "Team ID (mode=byTeam)",
+      "sectionCaption": "Teams",
+      "title": "Team ID or URL (mode=byTeam)",
+      "type": "string"
+    },
+    "timezone": {
+      "default": "UTC",
+      "description": "IANA timezone FotMob uses to bucket matches into a day, e.g. `UTC` or `Europe/London` (mode=byDate).",
+      "editor": "textfield",
+      "prefill": "UTC",
+      "title": "Timezone (mode=byDate)",
       "type": "string"
     },
     "toDate": {
-      "description": "Keep only matches on or before this date (YYYY-MM-DD).",
+      "description": "Last day of an inclusive range as `YYYY-MM-DD` or `YYYYMMDD` (mode=byDate).",
       "editor": "textfield",
-      "title": "To date (filter)",
+      "title": "To date (mode=byDate)",
       "type": "string"
+    },
+    "transferMaxFee": {
+      "description": "Keep transfers with a fee at or below this amount in EUR (mode=transfers). `0` keeps free transfers.",
+      "maximum": 500000000,
+      "minimum": 0,
+      "title": "Max fee in EUR (mode=transfers)",
+      "type": "integer"
+    },
+    "transferMaxMarketValue": {
+      "description": "Keep transfers whose player market value is at or below this amount in EUR (mode=transfers).",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Max market value in EUR (mode=transfers)",
+      "type": "integer"
+    },
+    "transferMinAge": {
+      "description": "Keep transfers whose player is at least this age (mode=transfers).",
+      "maximum": 60,
+      "minimum": 0,
+      "title": "Min player age (mode=transfers)",
+      "type": "integer"
+    },
+    "transferPages": {
+      "default": 1,
+      "description": "Number of latest-transfer pages to fetch (mode=transfers). One page is about 50 rows; `maxItems` still caps the output.",
+      "maximum": 20,
+      "minimum": 1,
+      "prefill": 1,
+      "sectionCaption": "Global transfers",
+      "sectionDescription": "Options for the latest worldwide transfer feed. Use `fromDate`/`toDate` to bound the feed by date.",
+      "title": "Transfer pages (mode=transfers)",
+      "type": "integer"
     }
   },
   "required": [

@@ -43,10 +43,10 @@ WebsiteClosers is a brokerage for internet, e-commerce, SaaS, agency and service
 | `maxYearEstablished` | integer | - | Drop listings established after this year. |
 | `minEmployees` | integer | - | Drop listings with fewer disclosed employees. |
 | `maxEmployees` | integer | - | Drop listings with more disclosed employees. |
-| `maxItems` | integer | `50` | Hard cap on emitted listings (1â€“5000). |
-| `maxConcurrency` | integer | `6` | Simultaneous listing-page requests (1â€“12). |
+| `maxItems` | integer | `50` | Hard cap on emitted listings (1–5000). |
+| `maxConcurrency` | integer | `6` | Simultaneous listing-page requests (1–12). |
 
-The default run is deliberately small: browse live listings and return 20 rows.
+The daily-test prefill is deliberately small: browse live listings and return 3 card rows. Turn on `includeDetails` for the full listing fields.
 
 ### Examples
 
@@ -136,7 +136,7 @@ Each row is one business listing.
 
 **Money and business profile**
 
-- `askingPrice` - numeric USD price; absent when the site shows â€œOpenâ€
+- `askingPrice` - numeric USD price; absent when the site shows “Open”
 - `priceText` - price as displayed, for example `$4,600,000` or `Open`
 - `cashFlow` - annual cash flow / seller's discretionary earnings in USD
 - `revenue` - annual revenue in USD
@@ -172,13 +172,13 @@ Every row also has `recordType: "businessListing"` and `scrapedAt`.
 
 Saved tasks built on the previous version keep running. These legacy keys are accepted invisibly and mapped in code:
 
-- `category` â†’ `categories` in `byCategory` mode
-- `searchQuery` â†’ `searchQueries`
-- `minGrossIncome` / `maxGrossIncome` â†’ `minRevenue` / `maxRevenue`
-- `maxResults` â†’ `maxItems`
-- `startUrls` â†’ `listingUrls`
-- `details` â†’ `includeDetails`
-- `proxyConfiguration` â†’ ignored; the site is read directly
+- `category` → `categories` in `byCategory` mode
+- `searchQuery` → `searchQueries`
+- `minGrossIncome` / `maxGrossIncome` → `minRevenue` / `maxRevenue`
+- `maxResults` → `maxItems`
+- `startUrls` → `listingUrls`
+- `details` → `includeDetails`
+- `proxyConfiguration` → ignored; the site is read directly
 
 All previous output fields are retained. `grossIncome` and `brokerCode` are kept as aliases beside the newer `revenue` and `reference` fields.
 
@@ -188,13 +188,13 @@ All previous output fields are retained. `grossIncome` and `brokerCode` are kept
 No. WebsiteClosers serves these pages publicly, and the actor reads them with plain HTTP. No cookies, account or proxy setup is required.
 
 **Are asking prices always numbers?**
-No. Some sellers publish â€œOpenâ€. Those rows keep `priceText: "Open"` and omit `askingPrice`.
+No. Some sellers publish “Open”. Those rows keep `priceText: "Open"` and omit `askingPrice`.
 
 **Why are some fields missing on some rows?**
 WebsiteClosers only publishes what each broker discloses. Undisclosed fields are omitted, never filled with `0`, `null` or a guess.
 
 **Is revenue the same as gross income?**
-Yes. The site labels it â€œRevenueâ€. `grossIncome` is retained as a backward-compatible alias.
+Yes. The site labels it “Revenue”. `grossIncome` is retained as a backward-compatible alias.
 
 **Do I get the seller's contact details?**
 No. The actor reads public listing pages only and does not submit contact or NDA forms. Use `sourceUrl` to contact WebsiteClosers.
@@ -206,4 +206,4 @@ WebsiteClosers does not publish a business location on these listing pages; conf
 Every run reads the live site. There is no cached copy.
 
 **What are the hard limits?**
-The sold archive is historical: some old pages no longer exist, and those rows keep the card asking price and cash flow with `hasDetails: false`. Some industries currently have only sold deals; live modes return nothing for them, so use `closedDeals` with that category. `onlyNew` tracks emitted IDs per filter combination and does not detect price or status changes. Individual seller contacts, private financial statements and NDA-gated documents are not public. The site shows a code name rather than the business's real name.
+The sold archive is historical: some old pages no longer exist, and those rows keep the card asking price and cash flow with `hasDetails: false`. Deleted sold pages cannot be recovered reliably from the site or public web archives, and old sold pages often omit categories; when you filter by category, the actor stamps the requested category on the row. Some industries currently have only sold deals; live modes return nothing for them, so use `closedDeals` with that category. `onlyNew` tracks emitted IDs per filter combination and does not detect price or status changes. Individual seller contacts, private financial statements and NDA-gated documents are not public. The site shows a code name rather than the business's real name.

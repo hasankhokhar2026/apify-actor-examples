@@ -4,156 +4,253 @@
 
 # Apple Podcasts Show & Episode Keyword Search Scraper
 
-Search and discover shows and episodes on Apple's public podcast directory. Search podcasts or episodes by keyword, browse trending/top-chart shows by category and country, or pull the full episode list for specific podcast URLs. No API key or registration required.
+Search Apple Podcasts shows and episodes, read Apple's top charts by country and genre, pull a show's full episode archive, collect listener reviews, expand a publisher's catalog, or list paid subscriber channels. Every record is built from Apple's public podcast directory and each publisher's public RSS feed. No account, API key, proxy setup, or browser is required.
 
 ## What this actor does
 
-- **Four modes:** `searchPodcasts`, `searchEpisodes`, `trending` (top-chart shows), and `podcastDetails` (full episode list for given podcast URLs)
-- **16 category filters** — True Crime, Comedy, News, Technology, Business, and more, usable across every mode
-- **22 country stores** — filter podcasts and charts by country/language, from the US to Japan to Brazil
-- **Direct audio links** — every episode record includes the direct MP3/M4A file URL
-- **Empty fields are omitted** — a record only carries the attributes the source actually returned
+- **Eight modes:** keyword search for shows, keyword search for episodes, Top Shows charts, Trending Episodes, show details with an episode archive, listener reviews, publisher catalogs, and subscriber channels.
+- **Full show metadata:** description, artwork, rating and rating histogram, review count, episode count, feed URL, website, copyright, language, launch date, format, release frequency, paid/free offers, hosts and guests, channel/network, and RSS owner contacts.
+- **Full episode metadata:** title, description and HTML show notes, publish date, duration in milliseconds/seconds/minutes, direct audio URL, audio size and MIME type, episode and season numbers, episode type, GUID, artwork, transcript and chapter links, and keywords.
+- **Charts with rank:** Top Shows, Top Series, Top Subscriber Shows, Trending Episodes, and Top Subscriber Channels, with `chartRank`, `chartName`, `chartType`, `chartGenre`, and `chartCountry`.
+- **174 country stores and 110 genres** exposed as dropdowns, so you do not have to guess a valid value.
+- **Optional RSS contact enrichment:** owner name, owner email, website, language, copyright, and description from the publisher's own public feed.
+- **Clean data:** empty fields are omitted at every depth; no `null`, empty string, empty list, or sentinel values.
 
-## Output per podcast / episode
+## Modes
 
-| Field | Description |
-|---|---|
-| `podcastId` | Apple Podcasts ID |
-| `title` | Podcast title |
-| `author` | Publisher / author name |
-| `authorUrl` | Author's Apple Podcasts page, when available |
-| `url` | Apple Podcasts URL |
-| `sourceUrl` | Source URL |
-| `feedUrl` | RSS feed URL |
-| `imageUrl` | Cover artwork (600x600) |
-| `episodeCount` | Total number of episodes |
-| `latestEpisodeDate` | Date of most recent episode |
-| `isExplicit` | Whether the podcast is marked explicit |
-| `primaryGenre` | Primary genre (e.g., True Crime) |
-| `categories` | All genre categories (array) |
-| `language` | Language of the podcast |
-| `country` | Country store |
-| `contentRating` | Content rating (Clean, Explicit) |
-| `recordType` | Always `"podcast"` |
-| `scrapedAt` | UTC timestamp |
-
-### Episode Records
-
-| Field | Description |
-|---|---|
-| `episodeId` | Apple episode ID |
-| `episodeTitle` | Episode title |
-| `podcastTitle` | Parent podcast title |
-| `podcastId` | Parent podcast ID |
-| `podcastUrl` | Parent podcast Apple Podcasts URL |
-| `episodeUrl` | Episode page URL |
-| `sourceUrl` | Source URL |
-| `audioUrl` | Direct audio file URL (MP3) |
-| `imageUrl` | Episode artwork |
-| `description` | Episode description |
-| `publishDate` | Publish date (ISO 8601) |
-| `durationMinutes` | Duration in minutes |
-| `isExplicit` | Explicit content flag |
-| `episodeGuid` | Unique episode GUID |
-| `categories` | Genre categories |
-| `fileExtension` | Audio file format (e.g. `"mp3"`, `"m4a"`) |
-| `contentType` | Episode content type: `"audio"` or `"video"` |
-| `recordType` | Always `"episode"` |
-| `scrapedAt` | UTC timestamp |
-
-### Sample podcast record
-
-```json
-{
-  "podcastId": "1322200189",
-  "title": "Crime Junkie",
-  "author": "Audiochuck",
-  "url": "https://podcasts.apple.com/us/podcast/crime-junkie/id1322200189",
-  "sourceUrl": "https://podcasts.apple.com/us/podcast/crime-junkie/id1322200189",
-  "feedUrl": "https://feeds.simplecast.com/qm_9xx0g",
-  "imageUrl": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts126/.../600x600bb.jpg",
-  "episodeCount": 516,
-  "latestEpisodeDate": "2026-06-29T07:00:00Z",
-  "isExplicit": false,
-  "primaryGenre": "True Crime",
-  "categories": ["True Crime"],
-  "language": "English",
-  "country": "USA",
-  "contentRating": "Clean",
-  "recordType": "podcast",
-  "scrapedAt": "2026-06-30T10:00:00+00:00"
-}
-```
+| Mode | What it returns | Main inputs |
+|---|---|---|
+| `searchPodcasts` | Shows found by one or more keywords | `searchQueries`, `searchBy`, `category`, `country` |
+| `searchEpisodes` | Episodes found by one or more keywords | `searchQueries`, `searchBy`, `category`, `country` |
+| `trending` | Top Shows, Top Series, or Top Subscriber Shows | `chartType`, `category`, `country` |
+| `trendingEpisodes` | Apple's Trending Episodes chart | `category`, `country` |
+| `podcastDetails` | One or more shows plus their episode archive | `podcastUrls`, `sortEpisodes`, `maxEpisodesPerPodcast` |
+| `reviews` | Listener reviews for one or more shows | `podcastUrls`, `maxReviews`, `country` |
+| `byPublisher` | Every show owned by a publisher/artist | `publisherIds`, `country` |
+| `channels` | Top Subscriber Channels, or the shows inside given channels | `channelIds`, `country` |
 
 ## Input
 
+Every finite-value field is a dropdown. Mode-specific fields are labelled in their descriptions; fields that do not apply to the selected mode are ignored.
+
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `searchPodcasts` | `searchPodcasts` / `searchEpisodes` / `trending` / `podcastDetails` |
-| `searchQuery` | string | – | Search term (modes `searchPodcasts`, `searchEpisodes`) |
-| `category` | string | – (all) | One of 16 category filters, e.g. `True Crime`, `Technology` |
-| `language` | string | `us` | Country store, e.g. `us`, `gb`, `de`, `jp` |
-| `podcastUrls` | array | `[]` | Podcast URLs to fetch episode lists for (mode `podcastDetails`) |
-| `maxItems` | int | `50` | Hard cap on emitted records (1–500) |
+| `mode` | string | `searchPodcasts` | What to scrape. One of the eight modes above. |
+| `searchQueries` | array | none | Keywords for `searchPodcasts` and `searchEpisodes`. The old `searchQuery` key is still accepted and mapped here. |
+| `searchBy` | string | Any field | `Any field`, `Title`, `Author / publisher`, or `Description`. The selected field is checked on each returned record, so loose relevance matches are removed. |
+| `category` | string | All categories | One of 110 Apple podcast genres. Charts filter by genre on Apple's side; search and details filter by genre ID on the results. |
+| `country` | string | none | One of 174 working Apple Podcasts storefronts. Defaults to `us` when omitted; the form prefill is `us`. |
+| `podcastUrls` | array | `[]` | Apple Podcasts show URLs, numeric show IDs, or direct RSS feed URLs. Used by `podcastDetails` and `reviews`. |
+| `publisherIds` | array | `[]` | Apple artist/publisher IDs, or any show URL/ID whose publisher catalog to expand. Used by `byPublisher`. |
+| `channelIds` | array | `[]` | Apple channel IDs or channel URLs. Leave empty in `channels` mode to get the Top Subscriber Channels chart. |
+| `chartType` | string | `top` | `top` (Top Shows), `topSeries` (Top Series), or `topSubscriber` (Top Subscriber Shows) for `trending`. |
+| `sortEpisodes` | string | `newest` | `newest`, `oldest`, or `popular` for a show's episodes in `podcastDetails`. |
+| `maxEpisodesPerPodcast` | integer | 200 | Episode cap per show (1–5000). |
+| `maxReviews` | integer | 50 | Review cap per show (1–5000). |
+| `maxItems` | integer | 50 | Hard cap on all records emitted by the run (1–5000). |
+| `includeOwnerContacts` | boolean | false | Fetch each show's public RSS feed to add owner name, owner email, website, description, and copyright. Adds one request per show. `podcastDetails` always reads the feed when one exists. |
+| `explicitFilter` | string | `all` | `all`, `clean` (exclude explicit; a missing flag counts as clean), or `explicit` (only records with an explicit flag). |
+| `publishedAfter` | string | none | Only episodes published on or after this `YYYY-MM-DD` date. |
+| `publishedBefore` | string | none | Only episodes published on or before this `YYYY-MM-DD` date. |
 
-### Example: search podcasts in a category
+### Example: search shows by keyword
 
 ```json
 {
   "mode": "searchPodcasts",
-  "searchQuery": "true crime",
-  "category": "1488",
-  "maxItems": 30
+  "searchQueries": ["true crime", "investigative journalism"],
+  "country": "us",
+  "maxItems": 25
 }
 ```
 
-### Example: trending shows in Germany
+### Example: search episodes about a topic
 
 ```json
 {
-  "mode": "trending",
-  "language": "de",
+  "mode": "searchEpisodes",
+  "searchQueries": ["artificial intelligence"],
+  "country": "gb",
+  "publishedAfter": "2026-01-01",
   "maxItems": 50
 }
 ```
 
-### Example: episode list for a specific podcast
+### Example: Top Shows in a genre
+
+```json
+{
+  "mode": "trending",
+  "chartType": "top",
+  "category": "1488",
+  "country": "de",
+  "maxItems": 50
+}
+```
+
+### Example: a show's full episode archive
 
 ```json
 {
   "mode": "podcastDetails",
   "podcastUrls": ["https://podcasts.apple.com/us/podcast/crime-junkie/id1322200189"],
+  "sortEpisodes": "oldest",
+  "maxEpisodesPerPodcast": 500,
+  "maxItems": 500
+}
+```
+
+### Example: listener reviews
+
+```json
+{
+  "mode": "reviews",
+  "podcastUrls": ["1200361736", "1322200189"],
+  "maxReviews": 100,
   "maxItems": 100
 }
 ```
 
+### Example: every show by a publisher
+
+```json
+{
+  "mode": "byPublisher",
+  "publisherIds": ["121664449"],
+  "maxItems": 50
+}
+```
+
+### Example: Top Subscriber Channels
+
+```json
+{
+  "mode": "channels",
+  "country": "us",
+  "maxItems": 25
+}
+```
+
+## Output
+
+Each row is one record with a `recordType`: `podcast`, `episode`, `review`, or `channel`. Every record also has `sourceUrl` and `scrapedAt` (UTC ISO timestamp).
+
+### Podcast fields
+
+| Field | Description |
+|---|---|
+| `podcastId` | Apple Podcasts show ID |
+| `title` | Show title |
+| `author` | Publisher / author name |
+| `authorUrl` | Publisher page, when present |
+| `publisherId` | Apple artist/publisher ID |
+| `publisherUrl` | Apple publisher page |
+| `description` | Show description |
+| `url` / `sourceUrl` | Apple Podcasts show URL |
+| `feedUrl` | Public RSS feed URL |
+| `imageUrl` | Artwork at 600×600 |
+| `episodeCount` | Number of episodes Apple reports |
+| `latestEpisodeDate` | Newest episode date |
+| `isExplicit` / `contentRating` | Explicit flag and Clean/Explicit rating |
+| `primaryGenre` / `categories` / `genreIds` | Genres from Apple |
+| `language` / `languageTag` | Human language name and BCP-47 tag |
+| `country` / `countryCode` | 3-letter country and 2-letter storefront |
+| `averageRating` / `ratingCount` / `ratingHistogram` | Listener rating, number of ratings, and 1–5 star counts |
+| `websiteUrl` / `copyright` | Show website and copyright |
+| `releaseFrequency` / `releaseFrequencyShort` | Publishing cadence |
+| `createdDate` | Show launch date |
+| `kind` | `episodic` or `serial` |
+| `mediaKinds` | `audio` and/or `video` |
+| `subscribable` / `subscriptionUrl` / `displayType` / `offers` | Paid/free subscription surface |
+| `seasonNumbers` | Season numbers present on the show |
+| `hosts` / `guests` / `participants` | Hosts, guests, and every participant with a role |
+| `channelId` / `channelName` / `channelUrl` / `channelSeller` / `channelShowCount` | Apple channel/network |
+| `ownerName` / `ownerEmail` | Public RSS owner contacts (when `includeOwnerContacts` is on) |
+| `chartRank` / `chartName` / `chartType` / `chartGenre` / `chartCountry` | Chart provenance and position |
+| `searchRank` | Position in the search results |
+| `recordType` / `scrapedAt` | Record type and UTC timestamp |
+
+### Episode fields
+
+| Field | Description |
+|---|---|
+| `episodeId` | Apple episode ID |
+| `episodeTitle` | Episode title |
+| `podcastId` / `podcastTitle` / `podcastUrl` | Parent show |
+| `episodeUrl` / `sourceUrl` | Apple episode page |
+| `audioUrl` | Direct audio file URL (MP3/M4A), when Apple publishes it |
+| `audioFileSizeBytes` / `audioMimeType` | Audio size and MIME type from RSS |
+| `imageUrl` | Episode artwork at 600×600 |
+| `description` / `descriptionHtml` | Plain description and RSS HTML show notes |
+| `publishDate` | Publish date |
+| `durationMinutes` / `durationSeconds` / `durationMilliseconds` | Duration in three units |
+| `isExplicit` / `contentRating` / `contentAdvisory` | Content flags |
+| `episodeGuid` | RSS/GUID identity |
+| `seasonNumber` / `episodeNumber` / `episodeType` | Season, episode, and full/trailer/bonus type |
+| `fileExtension` / `contentType` | Audio extension and audio/video content type |
+| `websiteUrl` / `feedUrl` | Episode website and show feed |
+| `transcriptUrl` / `transcriptType` / `chaptersUrl` | Podcast 2.0 transcript and chapter links |
+| `keywords` | Episode keywords from RSS |
+| `categories` | Genres |
+| `chartRank` / `chartName` / `chartCountry` | Chart provenance |
+| `recordType` / `scrapedAt` | Record type and UTC timestamp |
+
+### Review fields
+
+`reviewId`, `podcastId`, `podcastTitle`, `rating`, `title`, `content`, `author`, `date`, `reviewerUrl`, `voteSum`, `voteCount`, `sourceUrl`, `recordType`, `scrapedAt`.
+
+### Channel fields
+
+`channelId`, `name`, `seller`, `showCount`, `description`, `releaseFrequency`, `displayType`, `channelUrl`, `websiteUrl`, `imageUrl`, `logoImageUrl`, `backgroundColor`, `offers`, `rank`, `country`, `recordType`, `scrapedAt`.
+
 ## Use cases
 
-- **Podcast discovery tools** — power a recommendation engine or directory search box
-- **Trend tracking** — monitor which shows are climbing the charts by category and country
-- **Content aggregation** — gather podcast and episode metadata for a database
-- **Audio pipelines** — collect direct episode audio URLs for downstream processing
-- **Market research** — compare category and country coverage for podcast advertising
+- Build a podcast outreach list with show metadata, RSS owner contacts, and recent episodes.
+- Track chart positions and new entries by country and genre on a schedule.
+- Collect full episode archives with direct audio URLs for research, transcription, or archiving.
+- Monitor listener reviews and ratings for reputation or sentiment analysis.
+- Map a publisher's or network's catalog without paid database access.
+- Find episodes about a topic across every show in Apple's catalog.
 
 ## FAQ
 
-**Do I need an API key?**
-No. This actor reads Apple Podcasts' own free public directory and chart data — no keys, no registration.
+**Do I need an account, API key, cookie, or proxy?**
+No. The actor uses Apple's public podcast directory, Apple's public charts, and each publisher's public RSS feed. No login, key, cookie, or proxy setup is required.
 
 **How many results can I get?**
-Up to 500 records per run with `maxItems`. `trending` is capped at the chart's own top-100 positions.
+`maxItems` caps the whole run at 1–5000. Show charts return up to 100 entries per chart (Trending Episodes up to 200). A show's episode archive is paginated in pages of 300 and is not limited to Apple's old 200-episode lookup cap. Reviews paginate in pages of 20 up to `maxReviews`.
 
-**Which countries are supported?**
-22 country stores: US, GB, DE, FR, ES, PT, JP, KR, CN, IT, NL, SE, DK, FI, NO, PL, RU, BR, MX, IN, AU, CA.
+**Why does a search return fewer shows than I asked for?**
+Apple's search endpoint has a per-query ceiling. Add more keywords to `searchQueries` to cover more ground; duplicates are removed automatically.
 
-**Can I get episodes for a specific podcast?**
-Yes — use `mode=podcastDetails` with podcast URLs like `https://podcasts.apple.com/us/podcast/crime-junkie/id1322200189`.
+**Are ratings and review counts available?**
+Yes. `averageRating`, `ratingCount`, and `ratingHistogram` come from Apple's public catalog. `reviews` mode returns individual listener reviews.
 
-**Does this return audio URLs?**
-Yes — episode records include `audioUrl` with the direct audio file link.
+**Are owner emails real?**
+`ownerName` and `ownerEmail` come only from the public `itunes:owner` block in the publisher's own RSS feed, and only when `includeOwnerContacts` is on. They are never guessed. Not every feed includes an email.
 
-**Can I find non-English podcasts?**
-Yes — set `language` to a non-US country code (e.g. `de` for German, `jp` for Japanese) to get podcasts from that store.
+**Can I scrape Podchaser-specific data such as sponsors or audience reach?**
+No. That data is behind Podchaser Pro or a paid API. This actor is an Apple Podcasts scraper; it ships the Apple-native equivalents (ratings, reviews, participants, channels, publisher catalogs, RSS contacts) and does not fabricate the rest.
 
-**Is this affiliated with Apple Podcasts?**
-No. This is an independent third-party actor that reads Apple Podcasts' own free public directory data; it is not affiliated with or endorsed by Apple.
+**Does it return direct audio URLs?**
+Yes, for episodes where Apple publishes an audio asset. Subscriber-only episodes may omit the audio URL while still returning duration and metadata.
+
+**Can I get non-English podcasts?**
+Yes. Choose any of the 174 country stores. Charts, search, reviews, and show metadata are read from that storefront.
+
+**Is this affiliated with Apple?**
+No. This is an independent third-party actor that reads Apple's public podcast directory data. It is not affiliated with or endorsed by Apple.
+
+## Limitations
+
+- Reviews are returned in Apple's most-recent order. Apple's public catalog ignores a most-helpful sort, and the alternative customer-reviews RSS is capped at 50 and is intermittently empty, so a reliable most-helpful mode is not shipped.
+- Show and channel charts are capped at 100 entries, and the Trending Episodes chart at 200 — those are Apple's own public limits.
+- Search falls back to Apple's 100-result-per-query endpoint only if Apple's public catalog is unavailable. The primary path paginates in 25-result pages.
+- `searchBy` is an exact contains check on the returned records. It is intentionally stricter than Apple's relevance-ranked attribute search.
+- Chart rank changes between runs, new-only delivery, and in-actor webhooks are not part of this version; use Apify schedules and platform webhooks for delivery. A chart snapshot can be diffed between runs.
+- Spotify IDs and Spotify chart positions require Spotify OAuth credentials and are out of scope.
+- Sponsor history, audience reach, demographics, and full credits are Podchaser Pro data and are not available from Apple's public catalog.
+- Some shows publish only a partial RSS archive. The actor reads Apple's catalog when it can and falls back to RSS; a show that is absent from Apple and has a partial feed can only return what its feed contains.
+- Publisher websites can block automated HEAD requests (403), and some publishers wrap audio in ad-tracking redirects that occasionally reset a connection. The actor still returns Apple's canonical page/audio URLs.
+- Chart positions and search order are a snapshot of the moment the run starts.
+- Owner email and Podcast 2.0 fields are conditional: they appear only when the publisher's RSS feed includes them.

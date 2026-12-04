@@ -1,37 +1,92 @@
 {
-  "description": "Scrape golf player profiles using TheSportsDB free API.",
+  "description": "Search professional golfers by name, fetch profiles by PGA Tour or ESPN ID / profile URL, or pull a curated roster. Adds a Wikipedia biography when available.",
   "properties": {
+    "includeBio": {
+      "default": true,
+      "description": "Add a short biography, a full biography extract and a Wikipedia link when the golfer has a page. Adds one extra lookup per record.",
+      "prefill": true,
+      "title": "Include Wikipedia biography",
+      "type": "boolean"
+    },
     "maxItems": {
       "default": 20,
-      "description": "Maximum records to return.",
+      "description": "Maximum number of golfer profiles to return.",
       "maximum": 200,
       "minimum": 1,
-      "prefill": 20,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "Player search or golf teams.",
+      "description": "How to find golfers: search by name, pull the built-in top-player roster, look up IDs, or paste profile URLs.",
       "editor": "select",
       "enum": [
         "search",
-        "topPlayers"
+        "topPlayers",
+        "byPlayerIds",
+        "byProfileUrls"
       ],
       "enumTitles": [
-        "Player Search",
-        "Top Tour Golfers"
+        "Search by player name",
+        "Top tour golfers",
+        "Look up by player ID",
+        "Scrape these profile URLs"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
+    "playerIds": {
+      "default": [],
+      "description": "PGA Tour IDs (e.g. 08793), ESPN IDs (e.g. 462), prefixed IDs (pgatour:08793, espn:462), or profile URLs.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Player IDs (mode=byPlayerIds)",
+      "type": "array"
+    },
+    "profileUrls": {
+      "default": [],
+      "description": "PGA Tour, ESPN or Wikipedia player profile URLs.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Profile URLs (mode=byProfileUrls)",
+      "type": "array"
+    },
     "searchQuery": {
       "default": "Tiger Woods",
-      "description": "Golfer name to search.",
+      "description": "Golfer name to search, e.g. Tiger Woods, Rory McIlroy, Nelly Korda. Accents are optional (Ludvig Aberg finds Ludvig Åberg).",
       "editor": "textfield",
       "prefill": "Tiger Woods",
-      "title": "Player name",
+      "title": "Player name (mode=search)",
+      "type": "string"
+    },
+    "tourFilter": {
+      "default": "all",
+      "description": "Constrain a name search to one tour, or search all tours.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "R",
+        "S",
+        "H",
+        "Y"
+      ],
+      "enumTitles": [
+        "All tours",
+        "PGA Tour",
+        "PGA Tour Champions",
+        "Korn Ferry Tour",
+        "PGA Tour Americas"
+      ],
+      "prefill": "all",
+      "title": "Tour filter (mode=search)",
       "type": "string"
     }
   },
@@ -39,6 +94,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Golf Tour Stats Scraper Input",
+  "title": "Golf Player Profile & Bio Lookup Input",
   "type": "object"
 }

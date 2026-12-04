@@ -4,75 +4,222 @@
 
 # Golf Player Profile & Bio Lookup
 
-Look up biographical profiles for professional golfers — nationality, birth date, height, weight, tour affiliation, and a short bio — sourced from TheSportsDB's public sports database. Search for any golfer by name, or pull profiles for a curated roster of well-known tour players in one run.
+Find a professional golfer and get a complete profile in one row: who they are, where they were
+born, how old they are, their height and weight in both units, when they turned pro, where they
+went to school and live, their career earnings, their world ranking, and a short biography.
 
-## What this actor does
+Search by name, look up PGA Tour or ESPN IDs, paste profile URLs, or pull a built-in roster of
+well-known tour players. No account, login, API key or proxy is needed.
 
-- Searches for a player by name and returns every matching profile the source has for that name (if the name is shared with an athlete in another sport, that profile can be returned too)
-- Fetches profiles for a built-in roster of well-known PGA/DP World/LPGA-caliber tour golfers in one run, without needing to know their names in advance
-- Includes a profile photo and description text when the source has one
-- Deduplicates players across the roster lookup so each golfer appears once
-- Omits any field the source doesn't have for a given player rather than sending it empty
+## What you get
 
-## Output per player
+- **Search by name** across more than 4,700 tour golfers on the PGA Tour, PGA Tour Champions,
+  Korn Ferry Tour and PGA Tour Americas. Accents are optional: `Ludvig Aberg` finds
+  `Ludvig Åberg`.
+- **Look up by ID or URL** when you already have a PGA Tour player ID, an ESPN athlete ID, or a
+  profile link.
+- **Top tour golfers** returns profiles for a curated roster of famous players without needing to
+  know their names first.
+- **Biographies** come from Wikipedia when a page exists. Turn them off with `includeBio` to save
+  one lookup per record.
+- **Official ranking context**: OWGR position and FedExCup standings, plus career earnings, for
+  players the PGA Tour publishes them for.
+- **Working media and links**: a PGA Tour headshot (or ESPN headshot) that is checked before it is
+  emitted, and a profile URL that resolves from a plain HTTP client. If the source has no usable
+  headshot, `imageUrl` is omitted rather than shipping a 404. Wikipedia links are included when a
+  biography is found.
+- Every record is omit-empty: fields the source does not publish for a player are left out, never
+  sent as `null`, `""`, `"N/A"` or guessed.
 
-- `playerId` — the source's internal player identifier
-- `playerName`
-- `nationality`
-- `birthDate`
-- `height`, `weight` — as published by the source (not normalized to a single unit)
-- `team` — tour or team affiliation, when the source records one for that player
-- `description` — a short biography excerpt (up to 300 characters)
-- `imageUrl` — a profile photo or cutout image
-- `profileUrl` — a link to the player's page on the source site
-- `scrapedAt` — ISO 8601 timestamp of when the record was collected
+## Modes
+
+| Mode | What it does | Main input |
+|---|---|---|
+| `search` (default) | Accent-insensitive name search, PGA Tour profile first, ESPN fallback | `searchQuery` |
+| `topPlayers` | Profiles for the built-in 20-player roster | `maxItems` |
+| `byPlayerIds` | Exact lookup by PGA Tour / ESPN ID, prefixed ID or URL | `playerIds` |
+| `byProfileUrls` | Scrape pasted PGA Tour, ESPN or Wikipedia player URLs | `profileUrls` |
+
+`tourFilter` (mode `search`) narrows a name search to `R` (PGA Tour), `S` (PGA Tour Champions),
+`H` (Korn Ferry Tour), `Y` (PGA Tour Americas) or `all`. A tour-filtered search only returns
+players from that tour's directory, because the fallback sports feed cannot be filtered by tour.
+`primaryTour`/`team` come from the player's own profile; a player listed in the Champions
+directory can still have `primaryTour: "R"` if that is what the tour publishes for them.
+
+When a name is not found in the live tour directories, the actor falls back to the public
+`pgatour.com/players` directory (including historical PGA Tour players) before trying ESPN.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` or `topPlayers` |
-| `searchQuery` | string | `Tiger Woods` | Golfer name to search for (mode=search) |
-| `maxItems` | integer | `20` | Maximum number of player records to return (1-200) |
+| `mode` | select | `search` | One of the four modes above |
+| `searchQuery` | string | `Tiger Woods` | Golfer name for mode `search` |
+| `tourFilter` | select | `all` | Tour filter for mode `search` |
+| `playerIds` | string list | `[]` | IDs or URLs for mode `byPlayerIds` |
+| `profileUrls` | string list | `[]` | URLs for mode `byProfileUrls` |
+| `includeBio` | boolean | `true` | Fetch a Wikipedia biography |
+| `maxItems` | integer | `20` | Maximum records to return (1–200) |
 
-### Example: look up a specific golfer
-
-```json
-{
-    "mode": "search",
-    "searchQuery": "Rory McIlroy",
-    "maxItems": 5
-}
-```
-
-### Example: pull profiles for well-known tour golfers
+### Search a golfer
 
 ```json
 {
-    "mode": "topPlayers",
-    "maxItems": 20
+  "mode": "search",
+  "searchQuery": "Nelly Korda",
+  "includeBio": true,
+  "maxItems": 3
 }
 ```
 
-## Use cases
+### Look up known players
 
-- **Player bio lookups** — grab nationality, birth date, and a short bio for a golfer you're writing about
-- **Roster enrichment** — add profile photos and basic bio fields to a list of players you already track
-- **Quick fan-site content** — pull a batch of well-known golfers' profiles for a leaderboard or player-card page
-- **Research starting point** — use `profileUrl` and `playerId` as a stable reference before cross-checking other sources
+```json
+{
+  "mode": "byPlayerIds",
+  "playerIds": ["08793", "espn:9012", "https://www.pgatour.com/player/28237/rory-mcilroy"],
+  "maxItems": 10
+}
+```
+
+PGA Tour IDs are the five-digit IDs in a PGA Tour profile URL (for example `08793` for Tiger
+Woods). ESPN IDs are the numeric IDs in an ESPN golf profile URL (for example `462`). A bare
+five-digit ID that does not start with `0` can exist in both systems; the actor checks both and
+skips it as ambiguous when both resolve. Prefix such an ID with `pgatour:` or `espn:`, or paste
+the full profile URL, to make it unambiguous.
+
+### Paste profile URLs
+
+```json
+{
+  "mode": "byProfileUrls",
+  "profileUrls": [
+    "https://www.pgatour.com/player/52955/ludvig-aberg",
+    "https://en.wikipedia.org/wiki/Nelly_Korda"
+  ]
+}
+```
+
+## Output per golfer
+
+Identity and profile:
+
+`playerId`, `playerIdSource`, `playerName`, `firstName`, `lastName`, `nationality`,
+`countryCode`, `profileUrl`, `imageUrl`, `recordType`, `scrapedAt`.
+
+Physical and personal:
+
+`birthDate`, `age`, `birthPlace`, `birthCity`, `birthState`, `birthCountry`, `height`, `heightImperial`,
+`heightMeters`, `weight`, `weightImperial`, `weightKilograms`, `turnedPro`, `debutYear`, `college`,
+`degree`, `graduationYear`, `residence`, `residenceCity`, `residenceState`, `residenceCountry`,
+`playsFrom`, `family`, `hand`, `gender`, `deceased`, `deceasedDate` (only when the tour marks a
+player as deceased).
+
+Career and ranking:
+
+`team`, `tourName`, `primaryTour`, `careerEarnings`, `careerEarningsUsd`, `owgrRank`,
+`fedexCupRank`, `pronunciation`, `socialLinks` (HTTPS links to the golfer's official social
+profiles when the tour publishes them).
+
+Biography:
+
+`description` (up to 300 characters), `biography` (full extract), `biographyDescription`,
+`wikipediaUrl`, `wikidataId`.
+
+Example record:
+
+```json
+{
+  "playerId": "08793",
+  "playerIdSource": "pgatour",
+  "playerName": "Tiger Woods",
+  "firstName": "Tiger",
+  "lastName": "Woods",
+  "nationality": "United States",
+  "countryCode": "USA",
+  "birthDate": "1975-12-30",
+  "age": 50,
+  "birthPlace": "Cypress, California, United States",
+  "heightImperial": "6'1\"",
+  "heightMeters": 1.85,
+  "weight": "185 lbs",
+  "weightKilograms": 84,
+  "turnedPro": 1996,
+  "college": "Stanford University",
+  "residence": "Jupiter, Florida, United States",
+  "careerEarnings": "$120,999,166",
+  "careerEarningsUsd": 120999166,
+  "team": "PGA Tour",
+  "tourName": "PGA Tour",
+  "primaryTour": "R",
+  "imageUrl": "https://pga-tour-res.cloudinary.com/image/upload/c_thumb,g_face,w_280,h_350,z_0.7/headshots_08793.jpg",
+  "profileUrl": "https://www.pgatour.com/player/08793/tiger-woods",
+  "description": "Eldrick Tont \"Tiger\" Woods is an American professional golfer...",
+  "recordType": "golf_player",
+  "scrapedAt": "2026-12-04T00:00:00+00:00"
+}
+```
+
+## Where the data comes from
+
+- **PGA Tour** publishes the official player directory and profile facts through its public web
+  API. It supplies the profile fields, OWGR and FedExCup ranks, earnings, residence, family,
+  social links and headshots for tour players.
+- **ESPN** supplies the same core physical and birth facts for LPGA and retired players who are
+  not in the PGA Tour directory.
+- **Wikipedia** supplies biography text and a stable profile page. Wikipedia is a secondary
+  source: when it has no page for a player, the profile still ships without biography fields.
+
+All three sources are read without cookies or user credentials. A public web key for the PGA Tour
+endpoint is embedded in the actor, exactly as the tour's own website uses it; you never have to
+supply one.
+
+## Limitations
+
+- **Biography coverage is not universal.** Wikipedia has pages for most famous and current tour
+  players, but some obscure or very new professionals do not have one. Those records are still
+  complete profiles, just without `description`/`biography`.
+- **Some fields are published only for some players.** OWGR and FedExCup positions exist only for
+  ranked players; degree, graduation year, pronunciation, social links and the deceased flag are
+  also optional. They are omitted when absent.
+- **LPGA weight is not published by the fallback source**, so ESPN-sourced records usually have
+  height but no weight.
+- **ESPN profile pages block plain HTTP clients.** The actor therefore uses the Wikipedia page as
+  `profileUrl` for ESPN-sourced records instead of an ESPN link that returns an empty challenge
+  page.
+- **Historical PGA-only players** who never appear on the Champions, Korn Ferry or Americas tours
+  are resolved through the public `pgatour.com/players` directory before ESPN. Names that are
+  absent from every public directory return 0 with a status message.
+- **External links can change.** Social links are copied from the official profile, upgraded to
+  HTTPS and limited to well-known social platforms and well-formed handles. Facebook is excluded
+  because it rejected clean HTTP clients with HTTP 400 in testing; Instagram, X/Twitter and
+  YouTube answered normally. Personal website links are deliberately not emitted because a
+  sampled share of them were already dead on the source.
+- **Some headshots do not exist.** The tour publishes a headshot URL pattern but not every player
+  has an image behind it. The actor checks the image and omits `imageUrl` when the URL is not a
+  real image, falling back to a Wikipedia thumbnail when the biography lookup finds one.
+- **The historical-player fallback adds one page request** to searches that match nothing in the
+  live directories. Normal searches and the daily prefill do not pay that cost.
 
 ## FAQ
 
-**What's the difference between `search` and `topPlayers`?** `search` looks up whichever name you give it in `searchQuery`. `topPlayers` instead runs a built-in list of well-known tour golfers so you get a batch of profiles without supplying any names.
+**Do I need an API key or proxy?** No. The actor reads public endpoints directly and manages its
+own request pacing and retries.
 
-**Why is `team` often missing?** Golf is an individual sport, so most players have no club/team affiliation on record; the field only appears when the source has one for that specific player.
+**What is the difference between `playerId` and `playerIdSource`?** `playerId` is the identifier
+from the profile source; `playerIdSource` says whether it is a PGA Tour ID or an ESPN ID.
 
-**Does this include tournament leaderboards or scores?** No — this actor only returns player biographical profiles, not live or historical tournament results.
+**Why are heights and weights strings in two places?** `height` and `weight` keep the source's
+published display text, while `heightMeters`, `heightImperial`, `weightKilograms` and
+`weightImperial` give you normalized values for filtering and sorting.
 
-**Why might `searchQuery` return non-golf players?** The search matches by name across all sports in the source database and does not restrict results to golf — if another sport has an athlete with the same name, that profile can appear too. Use a full, specific name to get a clean match.
+**Why is a field missing from one record but present in another?** The actor only emits real data.
+Optional facts are omitted per player rather than filled with placeholders.
 
-**Are height and weight in a consistent unit?** No — they're returned exactly as published by the source, which can mix imperial and metric formatting between players.
+**Can I get scores, leaderboards or odds?** No. This actor is deliberately a profile and biography
+lookup, not a tournament feed.
 
-**How current is this data?** It reflects whatever is currently published on the source database at the time of the run; it is not a live tournament feed.
+**How many records can one run return?** Up to 200 profiles per run, controlled by `maxItems`.
 
-**Is this affiliated with any golf tour or TheSportsDB?** No. This actor reads publicly available player profile data and is not affiliated with, endorsed by, or sponsored by any golf tour or the source database.
+**Is this affiliated with any golf tour, ESPN or Wikipedia?** No. It reads publicly available
+profile data and is not endorsed by or affiliated with any of those organizations.
