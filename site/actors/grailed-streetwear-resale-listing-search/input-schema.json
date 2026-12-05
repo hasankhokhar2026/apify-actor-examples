@@ -1,0 +1,91 @@
+{
+  "description": "Search Grailed listings by keyword, designer, category, size, condition, and price range.",
+  "properties": {
+    "category": {
+      "description": "Filter listings by clothing category.",
+      "editor": "select",
+      "enum": [
+        "tops",
+        "bottoms",
+        "footwear",
+        "outerwear",
+        "tailoring",
+        "accessories"
+      ],
+      "enumTitles": [
+        "Tops",
+        "Bottoms",
+        "Footwear",
+        "Outerwear",
+        "Tailoring",
+        "Accessories"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "condition": {
+      "description": "Filter by item condition.",
+      "editor": "select",
+      "enum": [
+        "is_new",
+        "is_gently_used",
+        "is_used",
+        "is_worn"
+      ],
+      "enumTitles": [
+        "New / Not worn (deadstock)",
+        "Gently used",
+        "Used",
+        "Worn"
+      ],
+      "title": "Condition",
+      "type": "string"
+    },
+    "designerName": {
+      "description": "Filter by designer or brand name (e.g. \"Supreme\", \"Off-White\", \"Yeezy\").",
+      "editor": "textfield",
+      "title": "Designer / brand name",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Maximum number of listings to return.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Only return listings priced at or below this amount (in USD).",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Max price (USD)",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Only return listings priced at or above this amount (in USD).",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Min price (USD)",
+      "type": "integer"
+    },
+    "searchQuery": {
+      "description": "Keyword to search for (e.g. \"Supreme hoodie\", \"Yeezy 350\", \"Rick Owens jacket\").",
+      "editor": "textfield",
+      "prefill": "supreme",
+      "title": "Search query",
+      "type": "string"
+    },
+    "size": {
+      "description": "Size filter (e.g. \"M\", \"L\", \"XL\", \"32\", \"10\").",
+      "editor": "textfield",
+      "title": "Size",
+      "type": "string"
+    }
+  },
+  "required": [],
+  "schemaVersion": 1,
+  "title": "Grailed Marketplace Scraper Input",
+  "type": "object"
+}

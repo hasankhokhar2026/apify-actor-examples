@@ -1,0 +1,70 @@
+{
+  "description": "Scrape NFL teams, players, game schedules, and standings via TheSportsDB free public API.",
+  "properties": {
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of records to return. Applies across all modes.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "teams",
+      "description": "What data to fetch from the NFL dataset.",
+      "editor": "select",
+      "enum": [
+        "teams",
+        "players",
+        "schedule",
+        "standings",
+        "teamDetails",
+        "searchPlayers"
+      ],
+      "enumTitles": [
+        "Teams — list all NFL teams",
+        "Players — get players for a team",
+        "Schedule — game schedule for a season",
+        "Standings — league standings for a season",
+        "Team Details — full team profile",
+        "Search Players — search players by name"
+      ],
+      "prefill": "teams",
+      "title": "Mode",
+      "type": "string"
+    },
+    "playerName": {
+      "description": "Player name to search for (mode=searchPlayers). E.g. 'Patrick Mahomes'.",
+      "editor": "textfield",
+      "title": "Player Name",
+      "type": "string"
+    },
+    "season": {
+      "default": "2023",
+      "description": "Season identifier for schedule and standings (e.g. '2023' or '2023-2024'). Used in modes: schedule, standings.",
+      "editor": "textfield",
+      "prefill": "2023",
+      "title": "Season",
+      "type": "string"
+    },
+    "teamId": {
+      "description": "TheSportsDB team ID (e.g. 134946 for Arizona Cardinals). Used in modes: players, schedule (filter), teamDetails.",
+      "editor": "textfield",
+      "title": "Team ID",
+      "type": "string"
+    },
+    "teamName": {
+      "description": "NFL team name for lookup (e.g. 'Kansas City Chiefs'). Alternative to teamId for modes: players, teamDetails.",
+      "editor": "textfield",
+      "title": "Team Name",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "NFL Data Scraper Input",
+  "type": "object"
+}

@@ -1,0 +1,70 @@
+{
+  "description": "Configure OECD data retrieval: browse available datasets or fetch economic indicator time series for specific countries and periods.",
+  "properties": {
+    "countries": {
+      "description": "List of ISO-3 country codes to filter data. Examples: USA, GBR, AUS, DEU, FRA, JPN, CAN, ITA. Leave empty for all countries.",
+      "editor": "stringList",
+      "prefill": [
+        "USA"
+      ],
+      "title": "Countries (ISO-3 codes)",
+      "type": "array"
+    },
+    "datasetCode": {
+      "description": "The OECD dataflow ID to fetch data from. Run searchDatasets first to get valid codes. Example: DSD_NAMAIN1@DF_QNA_EXPENDITURE_GROWTH_OECD",
+      "editor": "textfield",
+      "prefill": "DSD_NAMAIN1@DF_QNA_EXPENDITURE_GROWTH_OECD",
+      "title": "Dataset Code",
+      "type": "string"
+    },
+    "endYear": {
+      "default": 2022,
+      "description": "Last year of the time period to fetch (inclusive).",
+      "maximum": 2030,
+      "minimum": 1990,
+      "prefill": 2022,
+      "title": "End Year",
+      "type": "integer"
+    },
+    "maxItems": {
+      "default": 100,
+      "description": "Maximum number of records to return (1â€“1000).",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 100,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "searchDatasets",
+      "description": "searchDatasets: list all available OECD datasets with descriptions. getIndicator: fetch actual time-series data for a dataset.",
+      "editor": "select",
+      "enum": [
+        "searchDatasets",
+        "getIndicator"
+      ],
+      "enumTitles": [
+        "Search / List Datasets",
+        "Get Indicator Data"
+      ],
+      "prefill": "searchDatasets",
+      "title": "Mode",
+      "type": "string"
+    },
+    "startYear": {
+      "default": 2020,
+      "description": "First year of the time period to fetch (inclusive).",
+      "maximum": 2030,
+      "minimum": 1990,
+      "prefill": 2020,
+      "title": "Start Year",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "OECD Data Scraper Input",
+  "type": "object"
+}

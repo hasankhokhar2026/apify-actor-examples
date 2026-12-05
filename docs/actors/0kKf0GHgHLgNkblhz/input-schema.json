@@ -1,0 +1,158 @@
+{
+  "properties": {
+    "communityUrls": {
+      "description": "Full Lennar community/MPC page URLs to scrape (used when mode=byCommunityUrl). E.g. https://www.lennar.com/new-homes/texas/austin-central-texas/hutto/cotton-brook",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "https://www.lennar.com/new-homes/texas/austin-central-texas/hutto/cotton-brook"
+      ],
+      "title": "Community URLs",
+      "type": "array"
+    },
+    "isHotwOnly": {
+      "default": false,
+      "description": "Only return homes flagged as 'Hot of the Week' by Lennar.",
+      "prefill": false,
+      "title": "Hot of the Week Only",
+      "type": "boolean"
+    },
+    "marketCodes": {
+      "default": [
+        "AUS"
+      ],
+      "description": "One or more Lennar market codes to scrape (used when mode=byMarket). Each code maps to a metro area.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "AUS"
+      ],
+      "title": "Market Codes",
+      "type": "array"
+    },
+    "maxBaths": {
+      "description": "Maximum number of bathrooms (full baths only).",
+      "maximum": 10,
+      "minimum": 1,
+      "title": "Max Bathrooms",
+      "type": "integer"
+    },
+    "maxBeds": {
+      "description": "Maximum number of bedrooms.",
+      "maximum": 10,
+      "minimum": 1,
+      "title": "Max Bedrooms",
+      "type": "integer"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of home records to return.",
+      "maximum": 10000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Maximum asking price in dollars.",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Max Price ($)",
+      "type": "integer"
+    },
+    "maxSqft": {
+      "description": "Maximum home size in square feet.",
+      "maximum": 20000,
+      "minimum": 100,
+      "title": "Max Square Feet",
+      "type": "integer"
+    },
+    "minBaths": {
+      "description": "Minimum number of bathrooms (full baths only).",
+      "maximum": 10,
+      "minimum": 1,
+      "title": "Min Bathrooms",
+      "type": "integer"
+    },
+    "minBeds": {
+      "description": "Minimum number of bedrooms.",
+      "maximum": 10,
+      "minimum": 1,
+      "title": "Min Bedrooms",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Minimum asking price in dollars.",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Min Price ($)",
+      "type": "integer"
+    },
+    "minSqft": {
+      "description": "Minimum home size in square feet.",
+      "maximum": 20000,
+      "minimum": 100,
+      "title": "Min Square Feet",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "byMarket",
+      "description": "Choose how to find homes: by market code(s), by direct community URL(s), or scrape all markets.",
+      "editor": "select",
+      "enum": [
+        "byMarket",
+        "byCommunityUrl",
+        "allMarkets"
+      ],
+      "enumTitles": [
+        "By Market — scrape one or more Lennar markets (e.g. AUS, CHI, MIA)",
+        "By Community URL — scrape specific community pages",
+        "All Markets — scrape every Lennar market (~95 markets)"
+      ],
+      "prefill": "byMarket",
+      "title": "Mode",
+      "type": "string"
+    },
+    "offerAvailableOnly": {
+      "default": false,
+      "description": "Only return homes that currently have an active offer/incentive.",
+      "prefill": false,
+      "title": "With Active Offer Only",
+      "type": "boolean"
+    },
+    "statuses": {
+      "default": [],
+      "description": "Only return homes with these statuses. Leave empty to include all statuses.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "MOVE_IN_READY",
+          "UNDER_CONSTRUCTION",
+          "AVAILABLE",
+          "SOLD",
+          "PENDING",
+          "COMING_SOON"
+        ],
+        "enumTitles": [
+          "Move-In Ready",
+          "Under Construction",
+          "Available",
+          "Sold",
+          "Pending",
+          "Coming Soon"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Filter by Status",
+      "type": "array"
+    }
+  },
+  "schemaVersion": 1,
+  "title": "Lennar Home Scraper Input",
+  "type": "object"
+}
