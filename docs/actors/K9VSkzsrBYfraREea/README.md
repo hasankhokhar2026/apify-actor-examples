@@ -4,92 +4,169 @@
 
 # CarMax Inventory Price & Mileage Scraper
 
-Scrape used car listings from [CarMax](https://www.carmax.com) — America's largest used-car retailer. Search inventory by keyword or browse by manufacturer, and get price, mileage, model year, trim, color, transmission, fuel type, drivetrain, and photos for every vehicle. No login and no browser required — results come back in seconds.
+Pull live used-vehicle inventory from CarMax into one clean dataset. Search by keyword, browse a manufacturer or body style, paste CarMax search links, or look up stock numbers directly. Every row carries the no-haggle price, mileage, VIN, full specification set, store and transfer details, availability flags and equipment lists. No login, no cookies, no API key and no proxy setup.
 
-## What this actor does
+CarMax publishes roughly 97,000 used vehicles across the United States. This actor paginates the public search results instead of stopping at the first page, and it re-checks every filter locally so a result can never slip through unmatched.
 
-- **Search by keyword** — free-text search across CarMax's nationwide inventory (e.g. `toyota camry`, `suv`, `pickup truck`)
-- **Browse by manufacturer** — pick any of CarMax's 35 supported brands, optionally narrowed to a specific model
-- **Location-aware** — supply a US ZIP code to center results on a specific CarMax store's local inventory
-- **Built-in filters** — price range, model-year range, and maximum mileage
-- **Rich vehicle data** — VIN, trim, drivetrain, horsepower, city/highway MPG, exterior/interior color, and top vehicle features
-- **Clean output** — every field is real data pulled straight from CarMax; empty fields are simply omitted, never left blank or null
+## How it searches
 
-## Output per vehicle
+| Mode | What it does | Required field |
+|---|---|---|
+| `search` | Free-text inventory search, from a model name to a body style | `searchQuery` |
+| `byMake` | One manufacturer, optionally narrowed to a model | `make` |
+| `byBodyType` | A body style such as SUVs, pickup trucks or sedans | `bodyType` |
+| `byUrl` | One or more CarMax search URLs, with the filters already in the link | `searchUrls` |
+| `byStockNumbers` | Full records for specific CarMax stock numbers | `stockNumbers` |
 
-- `vehicleId`, `vin`
-- `make`, `model`, `year`, `trim`
-- `price` (USD), `mileage`
-- `exteriorColor`, `interiorColor`
-- `transmission`, `fuelType`, `driveTrain`, `bodyType`
-- `horsepower`, `mpgCity`, `mpgHighway`
-- `location` (store city + state), `storeName`
-- `features[]` — top equipment highlights
-- `imageUrl` — vehicle photo
-- `vehicleUrl` — direct link to the CarMax listing
-- `isNewArrival` — whether CarMax flags the vehicle as a new arrival (boolean)
-- `sourceUrl`, `scrapedAt`, `recordType`
+All modes share the same optional filters: price, model year, mileage, exterior and interior color, engine type, drivetrain, transmission, cylinder count, vehicle size, required features, price-drop status, availability and maximum transfer fee. Nine sort orders are available, including newest arrival and lowest price.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` (keyword) or `byMake` (browse by manufacturer) |
-| `searchQuery` | string | `toyota` | Free-text search (mode=search) |
-| `make` | string | `Toyota` | Manufacturer to browse (mode=byMake) |
-| `model` | string | – | Narrow `byMake` browsing, or filter `search` results, to a specific model |
-| `zipCode` | string | – | US ZIP code to center results on a local store |
-| `minPrice` / `maxPrice` | int | – | Price range in USD |
-| `minYear` / `maxYear` | int | – | Model-year range |
-| `maxMileage` | int | – | Drop vehicles with more miles than this |
-| `maxItems` | int | `24` | Hard cap on emitted records |
+| `mode` | string | `search` | `search`, `byMake`, `byBodyType`, `byUrl` or `byStockNumbers` |
+| `searchQuery` | string | — | Free-text query for `search` |
+| `make` | string | — | Manufacturer for `byMake`, or an extra filter |
+| `model` | string | — | Model to narrow `byMake` or filter `search` rows |
+| `bodyType` | string | — | Body style for `byBodyType`, or an extra filter |
+| `searchUrls` | array | — | CarMax search URLs for `byUrl` |
+| `stockNumbers` | array | — | CarMax stock numbers for `byStockNumbers` |
+| `sort` | string | `bestmatch` | Best match, distance, price, mileage, year or newest arrival |
+| `zipCode` | string | — | US ZIP code for local inventory and distance |
+| `distance` | string | `nationwide` | Radius around the ZIP: 5 to 500 miles, or nationwide |
+| `minPrice` | integer | — | Lowest price in USD |
+| `maxPrice` | integer | — | Highest price in USD |
+| `minYear` | integer | — | Oldest model year |
+| `maxYear` | integer | — | Newest model year |
+| `minMileage` | integer | — | Lowest odometer reading |
+| `maxMileage` | integer | — | Highest odometer reading |
+| `exteriorColor` | string | — | Exterior color |
+| `interiorColor` | string | — | Interior color |
+| `engineType` | string | — | Diesel, electric, gas, hybrid or plug-in hybrid |
+| `driveTrain` | string | — | All-wheel, four-wheel, front-wheel or rear-wheel drive |
+| `transmission` | string | — | Automatic or manual |
+| `cylinders` | string | — | 2, 3, 4, 5, 6, 8 or 12 cylinders |
+| `vehicleSize` | string | — | Compact, large, midsize or very large |
+| `requiredFeatures` | array | — | Keep only vehicles with every selected feature |
+| `maxTransferFee` | string | — | Highest shipping or transfer fee option to keep |
+| `priceDropOnly` | boolean | `false` | Keep only vehicles flagged with a price drop |
+| `onlySaleable` | boolean | `false` | Drop reserved and coming-soon vehicles |
+| `includeVehicleDetails` | boolean | `false` | Open each vehicle page for history, warranty and categorized specs |
+| `maxItems` | integer | `100` | Hard cap on emitted records (1 to 10,000) |
 
-### Example: keyword search with filters
+### Examples
+
+Keyword search with a budget and mileage limit:
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "toyota",
+  "searchQuery": "toyota camry",
   "maxPrice": 30000,
-  "minYear": 2020,
-  "maxMileage": 40000
+  "maxMileage": 50000,
+  "sort": "price-asc",
+  "maxItems": 50
 }
 ```
 
-### Example: browse by manufacturer
+Browse electric SUVs near a ZIP code and keep only available vehicles:
 
 ```json
 {
-  "mode": "byMake",
-  "make": "Honda",
-  "model": "Civic"
+  "mode": "byBodyType",
+  "bodyType": "SUVs",
+  "engineType": "Electric",
+  "zipCode": "90210",
+  "distance": "100",
+  "onlySaleable": true,
+  "maxItems": 40
 }
 ```
 
-## Use cases
+Look up specific stock numbers with full details:
 
-- **Used-car shopping** — scan nationwide or local inventory for a model within your budget and mileage limit
-- **Price tracking** — monitor how prices move on a specific make/model over time
-- **Dealer competitive research** — compare CarMax pricing and mileage against other used-car sources for the same model
-- **Local market snapshots** — pull inventory near a specific ZIP code to see what's available at a nearby store
-- **Fleet remarketing research** — survey available trims, colors, and mileage bands for a model before buying in bulk
+```json
+{
+  "mode": "byStockNumbers",
+  "stockNumbers": ["70200844", "70363884"],
+  "includeVehicleDetails": true
+}
+```
+
+## Output per vehicle
+
+Identity and pricing:
+
+- `vehicleId`, `stockNumber`, `vin`
+- `make`, `model`, `year`, `trim`, `body`, `bodyType`, `series`, `vehicleSize`, `vehicleTypes`
+- `price`, `originalPrice`, `hasPriceDrop`, `priceDropAmount`, `priceDropPercent`, `currency`
+
+Performance and equipment:
+
+- `mileage`, `engineType`, `fuelType`, `engineSize`, `cylinders`
+- `horsepower`, `horsepowerRpm`, `engineTorque`, `engineTorqueRpm`
+- `mpgCity`, `mpgHighway`, `mpgCombined`, `rangeMiles`
+- `driveTrain`, `transmission`, `exteriorColor`, `interiorColor`
+- `features`, `highlightedFeatures`, `highlights`, `packages`, `priorUseDescriptions`
+- `featureScore`, `featureScoreDescription`, `installedPackages`, `featureDetails`
+- `rating`, `reviewCount`, `badge`
+
+Store, transfer and availability:
+
+- `storeId`, `storeName`, `storeCity`, `state`, `stateCode`, `location`, `distanceMiles`
+- `transferFee`, `transferType`, `transferText`, `transferTags`
+- `transferMinDays`, `transferMaxDays`, `transferArrival`, `isTransferable`
+- `lastMadeSaleableDate`, `firstMadeSaleableDate`, `lastUpdatedDate`
+- `isSaleable`, `isComingSoon`, `isReserved`, `isAvailableToTransact`, `isNewArrival`, `isEVTaxCreditEligible`, `isSold`
+
+Optional detail fields (when `includeVehicleDetails` is on):
+
+- `accidentCount`, `ownerCount`, `priorUses`
+- `warrantyBasic`, `warranties`
+- `specifications` (specifications grouped by category)
+- `ownershipHighlights`, `carLifeHighlights`, `priceDropDate`, `priceDropDescription`, `savedCount`
+- `generationImageUrl`, `storeLatitude`, `storeLongitude`, `lotLocation`, `vehicleHistoryUrl`
+- `engineDisplay`, `fuelTypeDetail`, `fuelCapacityGallons`, `passengerCapacity`
+
+Links and audit fields:
+
+- `imageUrl`, `vehicleUrl`, `sourceUrl`
+- `recordType`, `scrapedAt`
+
+Empty values are omitted at every depth, never returned as `null`, `""` or placeholder text.
+
+## How far a run can go
+
+- A single run can emit up to 10,000 vehicles. The schema default is 100 and the console prefill is 5.
+- CarMax reports the total match count in every search response; the actor keeps requesting pages until it reaches your cap or CarMax runs out of matches.
+- If CarMax's JSON search endpoint is temporarily unavailable, the actor falls back to the public search page, which carries the first 48 matches. The status message says when that happens.
+- `includeVehicleDetails` opens one extra page per vehicle, so it is much slower than a search-only run. Detail failures never drop a search row; they are counted in the status message.
+- CarMax inventory changes continuously. For price history, save each run and compare `stockNumber` values across datasets.
+
+## What you can build
+
+- Used-vehicle price and mileage dashboards for a model or region
+- Dealer competitive research against CarMax's no-haggle prices
+- New-arrival and price-drop alerts by diffing consecutive runs
+- Local market snapshots by ZIP code and radius
+- Valuation and depreciation datasets with VIN-level specs
 
 ## FAQ
 
 **Is this affiliated with CarMax?**
-No. This is an independent third-party actor that reads CarMax's own publicly available inventory pages.
+No. This is an independent third-party actor that reads CarMax's publicly available inventory pages.
 
-**Do I need a CarMax account or cookies?**
-No. This actor reads CarMax's public inventory pages directly — no login, no API key, no cookies.
+**Do I need a CarMax account, cookies or a proxy?**
+No. The actor reads public inventory and ships with no credential or proxy requirement.
 
-**How many vehicles does one run return?**
-CarMax renders a single results page per unique search/manufacturer/ZIP combination, typically up to ~24 vehicles. Run different searches (by model, price range, or ZIP code) to explore more of the nationwide inventory.
+**Why are some fields missing on a vehicle?**
+CarMax does not publish every attribute for every listing. Fields the source does not provide are omitted rather than guessed.
 
-**Why are some vehicle fields missing?**
-Only fields CarMax actually publishes for a given vehicle are included — for example, not every listing has a documented trim level or interior color. Fields are never filled with placeholder or guessed values.
+**Are reserved or coming-soon vehicles included?**
+They are included by default because CarMax returns them. Set `onlySaleable` to keep only vehicles that are saleable, not reserved and not coming soon.
 
-**Can I filter by price or mileage?**
-Yes — `minPrice`, `maxPrice`, `minYear`, `maxYear`, and `maxMileage` are all supported and applied to every result.
+**Can I use my own CarMax search URL?**
+Yes. Choose `byUrl` and paste one or more links. Filters in the URL are preserved, and the actor's own filters are applied on top.
 
-**Is this actor region-specific?**
-CarMax operates across the United States. Use the `zipCode` input to see inventory near a specific location.
+**Does this return vehicle-history reports?**
+It returns the public history summary CarMax shows: accident count, owner count and prior-use labels. It does not return paid AutoCheck reports or personal data.

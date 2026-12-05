@@ -4,134 +4,195 @@
 
 # Resident Advisor Lineup, Artist & Venue Extractor
 
-Resident Advisor is the main listings hub for electronic music events worldwide, along with artist and club profile pages. This actor pulls event line-ups for any city and date range, full artist profiles with socials and upcoming shows, or venue profiles with address, capacity and recent events.
+Resident Advisor (ra.co) is the main public listings site for electronic music events, DJ profiles and clubs. This actor reads its public event data and turns it into structured records: complete line-ups, schedules, ticket tiers, promoter links, artist biographies and socials, and venue addresses with coordinates.
 
-## What this actor does
+There is no login, cookie, API key or proxy setup. Records are trimmed of empty fields, so every field that appears in a result holds real data.
 
-- Fetches upcoming events for a city and date range, with full line-up, venue and ticket details
-- Fetches an artist's profile: biography, socials, follower count and upcoming events
-- Fetches a venue's profile: address, capacity, description and recent events
-- Resolves RA's two separate artist-reference formats (linked profiles and plain-text names) into one combined line-up field
-- Empty fields are omitted from records
+## What you can collect
 
-## Output per record
-
-### Events by city
-
-- `eventId` — Resident Advisor event ID
-- `title` — event name
-- `eventUrl` — link to the event page
-- `date`, `startTime`, `endTime` — event schedule
-- `venue`, `venueUrl` — venue name and link
-- `city`, `country` — event location
-- `artists` — artists with a linked RA profile
-- `unlinkedArtists` — line-up names without an RA profile (plain text only)
-- `allArtists` — the complete line-up, merging `artists` and `unlinkedArtists` in order
-- `lineupText` — the raw line-up as plain text, one slot per line
-- `genres` — music genres tagged on the event
-- `isTicketed` — whether the event sells tickets through RA
-- `ticketUrl` — ticket purchase link
-- `cost` — ticket price as shown on RA
-- `flyerUrl` — event flyer image
-- `recordType` — always `event`
-- `scrapedAt` — timestamp of extraction
-
-### Artist profile
-
-- `artistId`, `name`, `urlSafeName` — RA artist identifiers
-- `artistUrl`, `imageUrl` — profile link and photo
-- `biography` — artist bio text
-- `country`, `region` — artist's listed location
-- `facebook`, `instagram`, `soundcloud`, `discogs`, `bandcamp`, `website` — social/profile links set by the artist
-- `followerCount`, `upcomingEventsCount` — RA profile stats
-- `upcomingEvents` — list of upcoming events (id, title, date, start time, venue, venue link, genres)
-- `recordType` — always `artist`
-- `scrapedAt` — timestamp of extraction
-
-### Venue profile
-
-- `venueId`, `name`, `venueUrl` — venue identifiers and link
-- `address`, `phone`, `website` — contact details
-- `description` — venue blurb
-- `capacity` — listed venue capacity
-- `city`, `country` — venue location
-- `followerCount` — RA profile followers
-- `recentEvents` — list of recent events (id, title, date, start time, link, artists, genres)
-- `recordType` — always `venue`
-- `scrapedAt` — timestamp of extraction
+| Mode | What it returns |
+|---|---|
+| `eventsByCity` | Events for one or more cities, an RA area URL/ID, or the whole world, between two dates. |
+| `searchEvents` | Events matching a keyword. RA title matches are combined with RA's event search index, which also matches line-up names and venues. |
+| `eventDetails` | Full records for specific event URLs or numeric event IDs. |
+| `artistProfile` | Artist biography, socials, labels, related artists, most-played places, follower count, first event and upcoming shows. |
+| `venueProfile` | Venue address, phone, website, capacity, coordinates, followers, top artists and recent shows. |
+| `venuesByCity` | The top clubs and venues in a city, ordered by followers or name. |
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `eventsByCity` | `eventsByCity`, `artistProfile` or `venueProfile` |
-| `countryCode` | string | `gb` | Two-letter country code for the city search (mode=eventsByCity) |
-| `city` | string | – | City name or slug (mode=eventsByCity); falls back to `london` if left empty |
-| `dateFrom` | string | – | Start date `YYYY-MM-DD`; defaults to today if left empty |
-| `dateTo` | string | – | End date `YYYY-MM-DD`; leave empty for no upper bound |
-| `artistName` | string | – | Artist slug or name, required for `artistProfile` |
-| `venueSlug` | string | – | Venue slug or search term, required for `venueProfile` |
-| `maxItems` | integer | `20` | Maximum records to return (1–200) |
+| `mode` | string | `eventsByCity` | What to collect. One of `eventsByCity`, `searchEvents`, `eventDetails`, `artistProfile`, `venueProfile`, `venuesByCity`. |
+| `cities` | array | `[]` | City names, RA city page URLs, or numeric RA area IDs. Used by `eventsByCity` and `venuesByCity`; empty means everywhere for `searchEvents`. The saved prefill uses London. |
+| `countryCode` | string | `uk` | Country used to disambiguate a city name. `uk` and `gb` both mean United Kingdom. City URLs and numeric IDs do not need it. |
+| `worldwide` | boolean | `false` | Ignore `cities` and collect events from every RA area (`eventsByCity`). |
+| `dateFrom` | string | - | First event date: `YYYY-MM-DD`, `today`, `tomorrow`, `yesterday`, `+7` or `-30`. Starts today when both dates are empty. |
+| `dateTo` | string | - | Last event date, same formats, inclusive. Empty means no upper bound. |
+| `searchQuery` | string | - | Keyword for `searchEvents` (required there) or an extra filter for `eventsByCity`. Matches titles, line-ups and venues. |
+| `genres` | array | `[]` | Keep events tagged with any of the selected RA genres. Empty means every genre. |
+| `editorPicksOnly` | boolean | `false` | Keep only Resident Advisor editorial picks (event modes). |
+| `ticketedOnly` | boolean | `false` | Keep only events marked as ticketed on RA (event modes). |
+| `soldOutOnly` | boolean | `false` | Keep only events whose RA ticket tiers are all sold out (event modes). |
+| `sortBy` | string | `dateAsc` | `dateAsc`, `dateDesc`, `popularity`, `recentlyPosted`, `relevance`, or `alphabetical`. Popularity is attending count for events and followers for venues. |
+| `artistNames` | array | `[]` | Artist names, RA slugs (for example `aphextwin`) or `https://ra.co/dj/...` URLs for `artistProfile`. |
+| `venueNames` | array | `[]` | Venue names, numeric RA IDs or `https://ra.co/clubs/...` URLs for `venueProfile`. |
+| `includePastEvents` | boolean | `false` | Add previous shows to artist and venue profiles. |
+| `eventUrls` | array | `[]` | Event URLs or numeric IDs for `eventDetails`. |
+| `includeDescription` | boolean | `true` | Add the promoter-written event description to event records. |
+| `includeTicketTiers` | boolean | `true` | Add RA ticket tiers with price, currency, sale window and availability. |
+| `maxItems` | integer | `20` | Maximum records. In profile modes it also caps the embedded event list per profile. Range 1-10000. |
 
-### Example: events in a city and date range
+Legacy task inputs are still accepted by the code even though they are not shown in the form: `city`, `genre`, `artistName`, `venueSlug`, `eventIds` and `eventUrl`.
+
+## Examples
+
+Events in two cities:
 
 ```json
 {
   "mode": "eventsByCity",
-  "countryCode": "gb",
-  "city": "london",
-  "dateFrom": "2026-07-01",
-  "dateTo": "2026-07-31",
+  "cities": ["london", "berlin"],
+  "dateFrom": "today",
+  "dateTo": "+31",
+  "genres": ["Techno", "House"],
   "maxItems": 50
 }
 ```
 
-### Example: artist profile
+Keyword search across every city:
+
+```json
+{
+  "mode": "searchEvents",
+  "searchQuery": "Ben Klock",
+  "dateFrom": "today",
+  "dateTo": "+90",
+  "maxItems": 20
+}
+```
+
+Specific events:
+
+```json
+{
+  "mode": "eventDetails",
+  "eventUrls": ["https://ra.co/events/2476980", "2512636"],
+  "includeDescription": true,
+  "includeTicketTiers": true
+}
+```
+
+Artist and venue profiles:
 
 ```json
 {
   "mode": "artistProfile",
-  "artistName": "bicep",
+  "artistNames": ["Bicep", "https://ra.co/dj/peggygou"],
+  "includePastEvents": true,
   "maxItems": 10
 }
 ```
-
-### Example: venue profile
 
 ```json
 {
   "mode": "venueProfile",
-  "venueSlug": "fabric",
+  "venueNames": ["fabric", "https://ra.co/clubs/5031"],
+  "includePastEvents": true,
   "maxItems": 10
 }
 ```
 
-## Use cases
+Venues in a city:
 
-- **Local listings and newsletters** — pull this week's club nights for a city into a calendar or digest
-- **Lineup research** — check which acts are confirmed for an event, including names without an RA profile
-- **Artist touring trackers** — monitor an artist's upcoming show count and tour stops
-- **Venue monitoring** — keep tabs on a club's booking activity and recent event history
-- **Genre-based scene mapping** — aggregate events by `genres` across multiple cities
+```json
+{
+  "mode": "venuesByCity",
+  "cities": ["https://ra.co/events/us/newyork"],
+  "sortBy": "alphabetical",
+  "maxItems": 20
+}
+```
+
+## Event output
+
+Every event record includes the fields RA provides for that event, with empty values omitted.
+
+- Identity and links: `eventId`, `title`, `eventUrl`, `sourceUrl`, `listingDate`
+- Schedule: `date`, `startTime`, `endTime`, `startDateTime`, `endDateTime`, `timeZone`
+- Flags: `isMultiDayEvent`, `isFestival`, `isTicketed`, `queueItEnabled`, `live`, `eventStatus`
+- Posting dates: `datePosted`, `dateUpdated`, `dateCreated`
+- Price and crowd: `cost`, `minimumAge`, `attendingCount`, `interestedCount`
+- Event text: `content` (when descriptions are enabled), `setTimes`, `raPick`, `isRaPick`
+- Venue: `venue`, `venueId`, `venueUrl`, `venueAddress`, `venuePhone`, `venueWebsite`, `venueCapacity`, `venueLatitude`, `venueLongitude`, `venueLive`, `areaId`, `timeZone`, `countryCode`, `city`, `country`
+- Line-up: `artists`, `artistIds`, `artistUrls`, `unlinkedArtists`, `allArtists`, `lineupText`
+- Tags: `genres`, `genreSlugs`
+- Promoters: `promoters`, `promoterUrls`, `promotionalLinks`, `ticketUrl`
+- Tickets: `ticketTiers`, `isSoldOut` (tiers include `ticketId`, `name`, `price`, `bookingFee`, `currency`, `status`, `soldOut`, `onSaleFrom`, `onSaleUntil`, `visible`, `isAddOn`)
+- Media: `flyerUrl`, `flyerBackUrl`, `imageUrls`
+- Provenance: `recordType` (`event`), `scrapedAt`
+
+`artists` holds only acts with a linked RA profile. `unlinkedArtists` holds plain-text names from the line-up. `allArtists` merges both in running order. `lineupText` keeps the original line breaks so you can parse rooms or set times yourself.
+
+## Artist output
+
+- Identity: `artistId`, `name`, `firstName`, `lastName`, `urlSafeName`, `aliases`, `pronouns`, `artistStatus`, `bookingDetails`
+- Links and media: `artistUrl`, `sourceUrl`, `imageUrl`
+- Biography: `biography`, `biographyFull`, `discography`
+- Location: `region`, `areaId`, `timeZone`, `country`, `countryCode`, `residentCountry`
+- Socials: `facebook`, `instagram`, `twitter`, `soundcloud`, `discogs`, `bandcamp`, `website`
+- Stats: `followerCount`, `upcomingEventsCount`, `viewCount`
+- Scene: `labels`, `labelUrls`, `relatedArtists`, `relatedArtistIds`, `relatedArtistUrls`, `regionsMostPlayed`, `venuesMostPlayed`, `venuesMostPlayedUrls`
+- Shows: `firstEvent`, `upcomingEvents`, `previousEvents` (when enabled)
+- Provenance: `recordType` (`artist`), `scrapedAt`
+
+## Venue output
+
+- Identity: `venueId`, `name`, `venueUrl`, `sourceUrl`
+- Contact: `address`, `phone`, `website`
+- Description and size: `description`, `capacity`
+- Location: `city`, `areaId`, `timeZone`, `country`, `countryCode`, `latitude`, `longitude`
+- Media: `photoUrl`, `logoUrl`
+- Stats and flags: `followerCount`, `eventCountThisYear`, `isClosed`, `tba`, `raSays`, `live`
+- Scene: `topArtists`, `topArtistUrls`
+- Shows: `recentEvents`, `previousEvents` (when enabled)
+- Provenance: `recordType` (`venue`), `scrapedAt`
+
+Event lists inside artist and venue records use a compact card: `eventId`, `title`, `date`, `startTime`, `eventUrl`, `venue`, `venueUrl`, `artists`, `genres`.
+
+## How it works
+
+The actor calls the same public GraphQL endpoint that the ra.co website uses. It resolves city names, URLs and numeric area IDs to RA areas, pages through event listings, batch-loads event details, and reads artist and venue profiles. Requests retry on rate limits, server errors and network failures, and there is a short pause between pages and profiles.
+
+No proxy is used and no proxy input is required. The actor does not log in, does not send cookies, and does not scrape private data.
+
+## Limits and notes
+
+- **10,000 listings per search.** RA stops a single event search at 10,000 listings. Split by date range, city or genre to reach more. The run logs a warning when it hits the cap.
+- **20 venues per city.** RA's venue list returns at most 20 venues for one area. A multi-city run can return more because the cap applies per city.
+- **Keyword search depth.** Title matches page up to `maxItems`. RA's event search index supplies additional line-up and venue matches and returns at most 20 matches per run.
+- **Sold-out filter.** `soldOutOnly` only sees events that sell tickets through RA. Events ticketed elsewhere have no RA tiers and are excluded.
+- **Local times.** `startTime` and `endTime` are the local clock times shown by RA. `timeZone` gives the IANA zone for the venue. DateTime fields keep RA's timezone-free format.
+- **Country names.** RA's area search expects English city names. Common accented spellings are transliterated, and joined slugs such as `newyork` are split automatically.
+- **Data changes.** RA can change or remove listings at any time. A city with no matching events returns an explanatory status message instead of an empty run failure.
+- **Page links and bot protection.** `eventUrl`, `artistUrl` and `venueUrl` point to the canonical ra.co pages. RA may answer automated HTML requests with a 403 bot-protection page even though the links open normally in a browser. The GraphQL data path is unaffected. All image/media fields (`flyerUrl`, `flyerBackUrl`, `imageUrls`, `imageUrl`, `photoUrl`, `logoUrl`) come from RA's image CDN and were verified 200 with an image content type from a clean shell.
 
 ## FAQ
 
-**Is this affiliated with Resident Advisor?** No. This is an independent tool and is not affiliated with or endorsed by Resident Advisor.
+**Do I need a Resident Advisor account?** No. The actor reads public listing and profile data with no login, cookie or API key.
 
-**Why are there three separate artist-related fields on events (`artists`, `unlinkedArtists`, `allArtists`)?** RA stores line-ups as a mix of linked profiles and plain-text names. `artists` only has linked acts, `unlinkedArtists` only the plain-text names, and `allArtists` merges both into the full line-up in order — use `allArtists` unless you specifically need the split.
+**How do I use a city page URL?** Paste the URL into `cities`, for example `https://ra.co/events/de/berlin`, or use the numeric area ID (`34` for Berlin). A plain city name works too.
 
-**What does `lineupText` give me that the other fields don't?** It preserves the raw layout, including which acts share a slot (joined with `+`), in case you want to parse set times or groupings yourself.
+**Can I search line-ups as well as titles?** Yes in `searchEvents`. The actor combines title filtering with RA's event search index, so artist and venue names can surface events whose title does not contain the keyword.
 
-**How do I find the correct city value?** Use the lowercase, hyphenated slug RA shows in its own URLs, e.g. `new-york`, `los-angeles`, `sao-paulo`.
+**Why are some social links missing?** Only links the artist has added to their profile are returned. Empty values are omitted rather than filled with placeholders.
 
-**Can I enter an artist or venue name instead of its slug?** Yes — both `artistName` and `venueSlug` accept a plain name or the RA slug; the actor resolves either to the right profile.
+**Why does an event have no ticket tiers?** RA only exposes tiers for events sold through RA. Events sold elsewhere still keep `isTicketed`, `cost`, `promotionalLinks` and the event page URL.
 
-**Why do some artist profiles have no social links?** Only the links an artist has actually added to their RA profile are included; everything else is omitted rather than returned empty.
+**Are ticket prices final?** `priceRetail` is the amount RA lists for the tier. Promoters can add booking fees, which are returned separately as `bookingFee` when RA provides them.
 
-**Can I set only one of `dateFrom` or `dateTo`?** Yes. Setting only `dateFrom` returns everything from that date onward; setting only `dateTo` returns everything up to that date.
+**Can I run more than one city?** Yes. Add city names, URLs or area IDs to `cities`. Duplicate events are written once.
 
-**Why did a city return no events?** Either the slug doesn't match RA's format, or that city genuinely has no listed events in the selected date range — try a wider range or a nearby larger city.
+**Why does an event page link return 403 from a script?** Resident Advisor protects its HTML pages from automated clients. The link is still the correct public page and opens in a browser. Media URLs are separate CDN links and remain accessible.
 
-**How many records can one run return?** Up to `maxItems`, capped at 200 per run.
-
-**Which countries are supported for `eventsByCity`?** 35 of RA's most active markets are available via the `countryCode` dropdown, covering North America, Europe, Latin America, Asia-Pacific and South Africa.
+**Is this an official Resident Advisor tool?** No. This is an independent scraper and is not affiliated with or endorsed by Resident Advisor.

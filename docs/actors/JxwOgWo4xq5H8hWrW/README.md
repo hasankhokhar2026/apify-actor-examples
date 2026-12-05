@@ -179,4 +179,5 @@ Yes. Set `includeAds` to `false`. The output marks sponsored rows with `isAd: tr
 - Some profile fields are only present when the business owner supplied them; no actor can fill them for every business.
 - The site limits how deep a single query paginates. For very large categories, split by ZIP code, neighborhood, or sub-category.
 - Photos, logos, and thumbnails are served from a Cloudflare-protected image host; the actor does not emit those URLs because they cannot be verified from a clean environment.
+- `businessUrl` values are the public Yellow Pages profile URLs and open in a browser. Plain HTTP clients may receive a Cloudflare challenge (403); that is anti-bot protection, not a broken URL.
 - Yellow Pages can rate-limit or challenge automated traffic. The actor rotates proxy sessions and retries, and reports a clear status message instead of returning partial garbage.

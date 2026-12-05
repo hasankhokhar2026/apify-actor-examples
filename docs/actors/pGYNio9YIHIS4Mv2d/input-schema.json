@@ -1,5 +1,5 @@
 {
-  "description": "Search or browse job listings on karriere.at, Austria's largest job board.",
+  "description": "Search or browse job listings on karriere.at, Austria's largest job board, or paste search, job, and company URLs / job IDs.",
   "properties": {
     "category": {
       "default": [],
@@ -59,10 +59,10 @@
     },
     "companySlug": {
       "default": [],
-      "description": "One or more karriere.at company slugs to browse all open listings from that employer (mode=byCompany, or as an extra filter on any mode). Copy the slug from a job's `companySlug` output field, or from a company page URL, e.g. `https://www.karriere.at/f/epunkt-linz` → `epunkt-linz`. Companies number in the tens of thousands, so this is free text rather than a dropdown. Each slug runs as a separate lookup (karriere.at does not support OR-combining companies in one request), so keep the list short for fast runs.",
+      "description": "One or more karriere.at company slugs or company profile URLs to browse all open listings from that employer (mode=byCompany, or as an extra filter on any mode). Copy the slug from a job's `companySlug` output field, or paste the company page URL, e.g. `https://www.karriere.at/f/epunkt-linz`. Companies number in the tens of thousands, so this is free text rather than a dropdown. Each slug runs as a separate lookup, so keep the list short for fast runs.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Company slug (mode=byCompany)",
+      "title": "Company slug or profile URL (mode=byCompany)",
       "type": "array"
     },
     "contractType": {
@@ -95,10 +95,18 @@
       "type": "array",
       "uniqueItems": true
     },
+    "fetchCompanyDetails": {
+      "default": false,
+      "description": "Fetch each employer's karriere.at company profile once per run and add its public website, phone, email, industry, postal address, social links, and public contact person when published. Adds one extra request per unique employer — best for smaller runs or `byCompany`.",
+      "prefill": false,
+      "title": "Fetch company profile details (slower)",
+      "type": "boolean"
+    },
     "fetchJobDetails": {
       "default": false,
-      "description": "Also fetch each job's detail page for a full HTML/text description, exact posted timestamp, the hiring company's own website, a structured salary breakdown (amount/currency/period), whether one-click \"smart apply\" is available, and standardized employment-type code(s). Adds one extra request per job, so runs take noticeably longer — recommended for smaller `maxItems` runs.",
+      "description": "Also fetch each job's detail page for a full HTML/text description, exact posted timestamp, the hiring company's own website, a structured salary breakdown (amount/currency/period), whether one-click \"smart apply\" is available, benefits and a public contact person when the ad publishes them, job-location regions, and standardized employment-type code(s). Adds one extra request per job, so runs take noticeably longer — recommended for smaller `maxItems` runs.",
       "prefill": false,
+      "sectionCaption": "Details & output",
       "title": "Fetch full job details (slower)",
       "type": "boolean"
     },
@@ -108,6 +116,21 @@
       "prefill": false,
       "title": "Home office only",
       "type": "boolean"
+    },
+    "incrementalMode": {
+      "default": false,
+      "description": "Compare each job against the previous run of the same search (stored in the actor's key-value store) and emit only jobs that are new or whose content changed. Ideal for scheduled monitoring. The first run emits everything.",
+      "prefill": false,
+      "title": "Emit only new or changed jobs",
+      "type": "boolean"
+    },
+    "jobIds": {
+      "default": [],
+      "description": "Specific karriere.at job IDs, e.g. `10028603`, or full job URLs. Each ID is fetched as a full job detail record. Duplicates are removed. When set, the actor runs in URL mode regardless of `mode`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Job IDs (or job URLs)",
+      "type": "array"
     },
     "jobLevel": {
       "default": [],
@@ -231,7 +254,7 @@
     },
     "locationSlug": {
       "default": [],
-      "description": "One or more additional karriere.at location slugs not covered by the `Location` dropdown above — Austria has thousands of town/district slugs beyond the 30 curated major cities. Free text; combines via OR with `location` (mode=browseLocation, or as an extra filter on any mode). Find a slug from a job's location link, e.g. `https://www.karriere.at/jobs/eferding` → `eferding`. An unrecognized slug cleanly returns 0 jobs rather than erroring.",
+      "description": "One or more additional karriere.at location slugs or town URLs not covered by the `Location` dropdown above — Austria has thousands of town/district slugs beyond the 30 curated major cities. Combines via OR with `location` (mode=browseLocation, or as an extra filter on any mode). E.g. `eferding` or `https://www.karriere.at/jobs/eferding`. An unrecognized slug cleanly returns 0 jobs rather than erroring.",
       "editor": "stringList",
       "prefill": [],
       "title": "Additional location slug (any Austrian town/district)",
@@ -239,32 +262,43 @@
     },
     "maxItems": {
       "default": 50,
-      "description": "Maximum number of job listings to scrape.",
-      "maximum": 2000,
+      "description": "Maximum number of job listings to scrape. karriere.at itself exposes at most 500 result pages (~7,500 listings) per search, so larger values simply stop at the source ceiling.",
+      "maximum": 7500,
       "minimum": 1,
-      "prefill": 20,
+      "prefill": 3,
       "title": "Max jobs",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch. `search` uses a free-text keyword (or leave blank to browse the newest listings nationwide), `browseLocation` browses by Bundesland/city, `browseCategory` browses by job field, `byCompany` browses all open listings from one or more specific employers.",
+      "description": "What to fetch. `search` uses a free-text keyword (or leave blank to browse the newest listings nationwide), `browseLocation` browses by Bundesland/city, `browseCategory` browses by job field, `byCompany` browses all open listings from one or more specific employers, and `byUrls` scrapes pasted search/job/company URLs or job IDs. Setting `startUrls` or `jobIds` switches to URL mode automatically.",
       "editor": "select",
       "enum": [
         "search",
         "browseLocation",
         "browseCategory",
-        "byCompany"
+        "byCompany",
+        "byUrls"
       ],
       "enumTitles": [
         "Search by keyword",
         "Browse by Bundesland / city",
         "Browse by job category",
-        "Browse by company"
+        "Browse by company",
+        "Paste search / job / company URLs or job IDs"
       ],
       "prefill": "search",
+      "sectionCaption": "What to scrape",
       "title": "Mode",
       "type": "string"
+    },
+    "postedWithinDays": {
+      "description": "Keep only jobs published in the last N calendar days (1-365). Applied by the actor after reading the listing, because karriere.at's public search has no server-side date filter. Jobs without a readable posting date are kept rather than dropped. Leave empty for no date filtering.",
+      "maximum": 365,
+      "minimum": 1,
+      "sectionCaption": "Monitoring & filters",
+      "title": "Posted within the last N days",
+      "type": "integer"
     },
     "radius": {
       "default": "",
@@ -290,11 +324,35 @@
       "title": "Search radius around location",
       "type": "string"
     },
+    "searchQueries": {
+      "default": [],
+      "description": "Extra keywords to search in the same run (mode=search). Each keyword runs its own search and the results are de-duplicated, so a run can cover several roles at once. `searchQuery` (if set) always runs first.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Additional search queries",
+      "type": "array"
+    },
     "searchQuery": {
       "description": "Free-text keyword to search job titles and descriptions (mode=search). Leave blank to browse the newest active listings nationwide. E.g. `Softwareentwickler`, `Buchhaltung`, `Marketing`.",
       "editor": "textfield",
       "prefill": "Softwareentwickler",
       "title": "Search query",
+      "type": "string"
+    },
+    "startUrls": {
+      "default": [],
+      "description": "karriere.at URLs to scrape directly. Search URLs keep all of their own filters (query-string or path form), a job URL returns that one listing with full details, and a company profile URL (https://www.karriere.at/f/<slug>) returns that employer's open jobs. Mixed lists are allowed. When set, the actor runs in URL mode regardless of `mode`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Start URLs (search, job, or company pages)",
+      "type": "array"
+    },
+    "stateKey": {
+      "default": "",
+      "description": "Optional stable name for the incremental history. Use the same key in every scheduled run of the same search. Leave empty to derive the key automatically from the search inputs.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Incremental state key",
       "type": "string"
     }
   },

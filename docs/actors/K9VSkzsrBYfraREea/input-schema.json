@@ -1,13 +1,208 @@
 {
-  "description": "Search CarMax used-car inventory by keyword, or browse by manufacturer.",
+  "description": "Choose how to search CarMax's public used-car inventory, then narrow the results with the optional filters.",
   "properties": {
+    "bodyType": {
+      "description": "Body style to browse when mode is `byBodyType`, or an extra filter for other search modes.",
+      "editor": "select",
+      "enum": [
+        "Convertibles",
+        "Coupes",
+        "Hatchbacks",
+        "Luxury Vehicles",
+        "Minivans",
+        "Pickup Trucks",
+        "SUVs",
+        "Sedans",
+        "Sports Cars",
+        "Vans",
+        "Wagons"
+      ],
+      "enumTitles": [
+        "Convertibles",
+        "Coupes",
+        "Hatchbacks",
+        "Luxury vehicles",
+        "Minivans",
+        "Pickup trucks",
+        "SUVs",
+        "Sedans",
+        "Sports cars",
+        "Vans",
+        "Wagons"
+      ],
+      "title": "Body type",
+      "type": "string"
+    },
+    "cylinders": {
+      "description": "Keep only vehicles with this cylinder count.",
+      "editor": "select",
+      "enum": [
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "8",
+        "12"
+      ],
+      "enumTitles": [
+        "2 cylinders",
+        "3 cylinders",
+        "4 cylinders",
+        "5 cylinders",
+        "6 cylinders",
+        "8 cylinders",
+        "12 cylinders"
+      ],
+      "title": "Cylinders",
+      "type": "string"
+    },
+    "distance": {
+      "default": "nationwide",
+      "description": "Radius around the ZIP code. Use `nationwide` for every store.",
+      "editor": "select",
+      "enum": [
+        "nationwide",
+        "5",
+        "25",
+        "50",
+        "75",
+        "100",
+        "250",
+        "500"
+      ],
+      "enumTitles": [
+        "Nationwide",
+        "5 miles",
+        "25 miles",
+        "50 miles",
+        "75 miles",
+        "100 miles",
+        "250 miles",
+        "500 miles"
+      ],
+      "title": "Distance from ZIP",
+      "type": "string"
+    },
+    "driveTrain": {
+      "description": "Keep only vehicles with this drivetrain.",
+      "editor": "select",
+      "enum": [
+        "All Wheel Drive",
+        "Four Wheel Drive",
+        "Front Wheel Drive",
+        "Rear Wheel Drive"
+      ],
+      "enumTitles": [
+        "All-wheel drive",
+        "Four-wheel drive",
+        "Front-wheel drive",
+        "Rear-wheel drive"
+      ],
+      "title": "Drivetrain",
+      "type": "string"
+    },
+    "engineType": {
+      "description": "Keep only vehicles with this engine or fuel type.",
+      "editor": "select",
+      "enum": [
+        "Diesel",
+        "Electric",
+        "Gas",
+        "Hybrid",
+        "Plug-In Hybrid"
+      ],
+      "enumTitles": [
+        "Diesel",
+        "Electric",
+        "Gas",
+        "Hybrid",
+        "Plug-in hybrid"
+      ],
+      "title": "Engine type",
+      "type": "string"
+    },
+    "exteriorColor": {
+      "description": "Keep only vehicles with this exterior color.",
+      "editor": "select",
+      "enum": [
+        "Black",
+        "Blue",
+        "Brown",
+        "Gold",
+        "Gray",
+        "Green",
+        "Orange",
+        "Pink",
+        "Purple",
+        "Red",
+        "Silver",
+        "Tan",
+        "White",
+        "Yellow"
+      ],
+      "enumTitles": [
+        "Black",
+        "Blue",
+        "Brown",
+        "Gold",
+        "Gray",
+        "Green",
+        "Orange",
+        "Pink",
+        "Purple",
+        "Red",
+        "Silver",
+        "Tan",
+        "White",
+        "Yellow"
+      ],
+      "sectionCaption": "Vehicle filters",
+      "title": "Exterior color",
+      "type": "string"
+    },
+    "includeVehicleDetails": {
+      "default": false,
+      "description": "Open each vehicle page to add accident and owner counts, warranty coverage, categorized specifications and feature categories. This adds one request per vehicle.",
+      "prefill": false,
+      "title": "Include vehicle details",
+      "type": "boolean"
+    },
+    "interiorColor": {
+      "description": "Keep only vehicles with this interior color.",
+      "editor": "select",
+      "enum": [
+        "Black",
+        "Blue",
+        "Brown",
+        "Gray",
+        "Green",
+        "Orange",
+        "Red",
+        "Tan",
+        "White",
+        "Yellow"
+      ],
+      "enumTitles": [
+        "Black",
+        "Blue",
+        "Brown",
+        "Gray",
+        "Green",
+        "Orange",
+        "Red",
+        "Tan",
+        "White",
+        "Yellow"
+      ],
+      "title": "Interior color",
+      "type": "string"
+    },
     "make": {
-      "default": "Toyota",
-      "description": "Browse CarMax inventory for a specific manufacturer.",
+      "description": "Manufacturer to browse when mode is `byMake`, or an extra filter when mode is `search`.",
       "editor": "select",
       "enum": [
         "Acura",
-        "Alfa Romeo",
         "Audi",
         "BMW",
         "Buick",
@@ -28,7 +223,6 @@
         "Land Rover",
         "Lexus",
         "Lincoln",
-        "Maserati",
         "Mazda",
         "Mercedes-Benz",
         "Mini",
@@ -36,6 +230,9 @@
         "Nissan",
         "Porsche",
         "Ram",
+        "Rivian",
+        "Scion",
+        "Smart",
         "Subaru",
         "Tesla",
         "Toyota",
@@ -44,7 +241,6 @@
       ],
       "enumTitles": [
         "Acura",
-        "Alfa Romeo",
         "Audi",
         "BMW",
         "Buick",
@@ -65,7 +261,6 @@
         "Land Rover",
         "Lexus",
         "Lincoln",
-        "Maserati",
         "Mazda",
         "Mercedes-Benz",
         "Mini",
@@ -73,6 +268,9 @@
         "Nissan",
         "Porsche",
         "Ram",
+        "Rivian",
+        "Scion",
+        "Smart",
         "Subaru",
         "Tesla",
         "Toyota",
@@ -80,87 +278,310 @@
         "Volvo"
       ],
       "prefill": "Toyota",
-      "title": "Manufacturer (mode=byMake)",
+      "title": "Manufacturer",
       "type": "string"
     },
     "maxItems": {
-      "default": 24,
-      "description": "Hard cap on emitted records. CarMax renders a single results page per search/make combination (typically up to ~24 vehicles); use ZIP code, model, or price/year/mileage filters to explore additional inventory.",
-      "maximum": 100,
+      "default": 100,
+      "description": "Hard cap on emitted records. Use filters to split large searches; CarMax reports around 97,000 used vehicles nationwide.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 24,
-      "title": "Max items",
+      "prefill": 5,
+      "title": "Maximum vehicles",
       "type": "integer"
     },
     "maxMileage": {
       "description": "Drop vehicles with more miles than this.",
       "maximum": 500000,
       "minimum": 0,
-      "title": "Max mileage",
+      "title": "Maximum mileage",
       "type": "integer"
     },
     "maxPrice": {
       "description": "Drop vehicles priced above this amount.",
       "maximum": 500000,
       "minimum": 0,
-      "title": "Max price (USD)",
+      "title": "Maximum price (USD)",
       "type": "integer"
+    },
+    "maxTransferFee": {
+      "description": "Drop vehicles whose shipping or transfer fee is above this amount. Vehicles with no fee shown are kept.",
+      "editor": "select",
+      "enum": [
+        "49",
+        "99",
+        "199",
+        "299",
+        "399",
+        "499",
+        "999"
+      ],
+      "enumTitles": [
+        "$49 or less",
+        "$99 or less",
+        "$199 or less",
+        "$299 or less",
+        "$399 or less",
+        "$499 or less",
+        "$999 or less"
+      ],
+      "title": "Maximum transfer fee (USD)",
+      "type": "string"
     },
     "maxYear": {
       "description": "Drop vehicles newer than this model year.",
       "maximum": 2100,
       "minimum": 1980,
-      "title": "Max model year",
+      "title": "Maximum model year",
+      "type": "integer"
+    },
+    "minMileage": {
+      "description": "Drop vehicles with fewer miles than this.",
+      "maximum": 500000,
+      "minimum": 0,
+      "title": "Minimum mileage",
       "type": "integer"
     },
     "minPrice": {
       "description": "Drop vehicles priced below this amount.",
       "maximum": 500000,
       "minimum": 0,
-      "title": "Min price (USD)",
+      "sectionCaption": "Price, year and mileage",
+      "title": "Minimum price (USD)",
       "type": "integer"
     },
     "minYear": {
       "description": "Drop vehicles older than this model year.",
       "maximum": 2100,
       "minimum": 1980,
-      "title": "Min model year",
+      "title": "Minimum model year",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "`search` finds inventory by free text. `byMake` browses one manufacturer (and optional model). `byBodyType` browses a body style. `byUrl` scrapes CarMax search URLs you paste. `byStockNumbers` opens specific vehicle listings.",
       "editor": "select",
       "enum": [
         "search",
-        "byMake"
+        "byMake",
+        "byBodyType",
+        "byUrl",
+        "byStockNumbers"
       ],
       "enumTitles": [
         "Search by keyword",
-        "Browse by manufacturer"
+        "Browse by manufacturer",
+        "Browse by body type",
+        "Scrape CarMax search URLs",
+        "Look up stock numbers"
       ],
       "prefill": "search",
-      "title": "Mode",
+      "sectionCaption": "What to search",
+      "title": "What to search",
       "type": "string"
     },
     "model": {
-      "description": "Narrow `byMake` browsing to a specific model (e.g. `Camry`), or filter `search` results whose model contains this text.",
+      "description": "Narrow `byMake` browsing to a model (for example `Camry`), or filter `search` results whose model contains this text.",
       "editor": "textfield",
-      "title": "Model (optional)",
+      "title": "Model",
       "type": "string"
     },
+    "onlySaleable": {
+      "default": false,
+      "description": "Drop reserved and coming-soon vehicles.",
+      "prefill": false,
+      "title": "Available vehicles only",
+      "type": "boolean"
+    },
+    "priceDropOnly": {
+      "default": false,
+      "description": "Keep only vehicles CarMax marks as having a recent price drop.",
+      "prefill": false,
+      "sectionCaption": "Availability and output",
+      "title": "Price drops only",
+      "type": "boolean"
+    },
+    "requiredFeatures": {
+      "description": "Keep only vehicles that have every selected feature.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "20 Inch Plus Wheels",
+          "A/C Seat(s)",
+          "ABS Brakes",
+          "Adjustable Suspension",
+          "Alloy Wheels",
+          "Android Auto",
+          "Apple CarPlay",
+          "Automated Cruise Control",
+          "Automated Parking",
+          "Auxiliary Audio Input",
+          "Barn Doors",
+          "Bed Cover",
+          "Bed Liner",
+          "Blind Spot Monitor",
+          "Bluetooth Technology",
+          "CD Audio",
+          "Cloth Seats",
+          "Cruise Control",
+          "Dual Rear Wheels",
+          "Entune",
+          "Fifth Wheel Tow Hitch",
+          "Fold-Away Middle Row",
+          "Fold-Away Third Row",
+          "Front Seat Heaters",
+          "Full Leather Interior",
+          "Full Roof Rack",
+          "Gooseneck Tow Hitch",
+          "Hard Top",
+          "Head Up Display",
+          "Heated Steering Wheel",
+          "Lane Departure Warning",
+          "Leather & Suede Seats",
+          "Leather Seats",
+          "Leatherette & Cloth",
+          "Leatherette Seats",
+          "Memory Seat(s)",
+          "Navigation System",
+          "Overhead Airbags",
+          "Panoramic Sunroof",
+          "Parking Sensors",
+          "Power Folding Third Row",
+          "Power Hatch/Deck Lid",
+          "Power Locks",
+          "Power Mirrors",
+          "Power Seat(s)",
+          "Power Sliding Door(s)",
+          "Power Windows",
+          "Premium Sound",
+          "Quad Seats",
+          "RamBox",
+          "Rear A/C Seat(s)",
+          "Rear Air Conditioning",
+          "Rear Defroster",
+          "Rear Entertainment System",
+          "Rear Seat Heaters",
+          "Rear Spoiler",
+          "Rear Sunshade",
+          "Rear View Camera",
+          "Remote Start",
+          "Run Flat Tires",
+          "Running Boards",
+          "Satellite Radio Ready",
+          "Seat Massagers",
+          "Side Airbags",
+          "SiriusXM Trial Available",
+          "Skylight(s)",
+          "Smart Key",
+          "Soft Top",
+          "Suede Seats",
+          "Sunroof(s)",
+          "Supercharged Engine",
+          "Sync System",
+          "Targa",
+          "Third Row Seat",
+          "Tow Hitch",
+          "Turbo Charged Engine",
+          "Turbo/Supercharged Engine",
+          "Vinyl Seats"
+        ],
+        "type": "string"
+      },
+      "title": "Required features",
+      "type": "array",
+      "uniqueItems": true
+    },
     "searchQuery": {
-      "default": "toyota",
-      "description": "Free-text search, e.g. `toyota camry`, `suv`, `honda civic`.",
+      "description": "Free-text search, for example `toyota camry`, `electric suv`, or `pickup truck`. Required when mode is `search`.",
       "editor": "textfield",
-      "prefill": "toyota",
-      "title": "Search query (mode=search)",
+      "prefill": "toyota camry",
+      "title": "Keyword search",
+      "type": "string"
+    },
+    "searchUrls": {
+      "description": "One or more CarMax search page URLs, for example `https://www.carmax.com/cars/honda/civic`. Required when mode is `byUrl`. Filters already in the URL are kept.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "CarMax search URLs",
+      "type": "array"
+    },
+    "sort": {
+      "default": "bestmatch",
+      "description": "Order CarMax returns matches in. `newarrival` is the newest listings first.",
+      "editor": "select",
+      "enum": [
+        "bestmatch",
+        "distance-asc",
+        "price-asc",
+        "price-desc",
+        "mileage-asc",
+        "mileage-desc",
+        "year-desc",
+        "year-asc",
+        "newarrival"
+      ],
+      "enumTitles": [
+        "Best match",
+        "Nearest distance",
+        "Lowest price",
+        "Highest price",
+        "Lowest mileage",
+        "Highest mileage",
+        "Newest year",
+        "Oldest year",
+        "Newest arrival"
+      ],
+      "sectionCaption": "Order and location",
+      "title": "Sort order",
+      "type": "string"
+    },
+    "stockNumbers": {
+      "description": "CarMax stock numbers to open as full vehicle records, for example `70200844`. Required when mode is `byStockNumbers`.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Stock numbers",
+      "type": "array"
+    },
+    "transmission": {
+      "description": "Keep only vehicles with this transmission.",
+      "editor": "select",
+      "enum": [
+        "Automatic",
+        "Manual"
+      ],
+      "enumTitles": [
+        "Automatic",
+        "Manual"
+      ],
+      "title": "Transmission",
+      "type": "string"
+    },
+    "vehicleSize": {
+      "description": "Keep only vehicles in this size class.",
+      "editor": "select",
+      "enum": [
+        "Compact",
+        "Large",
+        "Midsize",
+        "Very Large"
+      ],
+      "enumTitles": [
+        "Compact",
+        "Large",
+        "Midsize",
+        "Very large"
+      ],
+      "title": "Vehicle size",
       "type": "string"
     },
     "zipCode": {
-      "description": "US ZIP code to center results on a specific CarMax store's local inventory (defaults to CarMax's own IP-based location).",
+      "description": "Five-digit US ZIP code used for local inventory, distance and shipping estimates.",
       "editor": "textfield",
-      "title": "ZIP code (optional)",
+      "title": "ZIP code",
       "type": "string"
     }
   },
@@ -168,6 +589,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "CarMax Scraper Input",
+  "title": "CarMax Inventory Scraper Input",
   "type": "object"
 }

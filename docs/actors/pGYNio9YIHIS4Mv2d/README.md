@@ -4,133 +4,169 @@
 
 # karriere.at Austrian Job Listings & Salary Extractor
 
-karriere.at is Austria's largest job board, with listings spanning every Bundesland and job field in the country. This actor searches or browses it the same way a job-seeker would — by keyword, state/city, job category, or employer — and can optionally open each listing's own detail page for its full description and structured salary breakdown.
+karriere.at is Austria's largest job board, covering every Bundesland and Berufsfeld from Vienna tech roles to Salzburg tourism and Linz industrial engineering. This actor reads the site's own public search data — no account, cookie, API key, or proxy — and turns each listing into a clean record with location hierarchy, contract and employment types, a parsed salary figure or range, posting dates, and optional detail-page enrichment.
 
 ## What this actor does
 
-- Searches by free-text keyword, or browses the newest listings nationwide when the keyword is left blank
+- Searches by one or several free-text keywords, or browses the newest nationwide listings when no keyword is given
 - Browses by Austrian state (Bundesland) or city, by job category (Berufsfeld), or by a specific employer's open roles
-- Combines location, category, contract type, job level, and home-office filters on top of any mode — all of these accept multiple values at once (OR logic)
-- Expands a single-city location search to a chosen radius in kilometers
-- Optionally fetches each job's own detail page for its full description, exact posting timestamp, structured salary, and direct application link
-- Omits any field a listing doesn't publish rather than sending it empty
+- Accepts pasted karriere.at links: search result pages (with all their filters intact), individual job pages, and company profile pages — plus a list of job IDs
+- Stacks location, category, contract type, job level, radius, and home-office filters on top of any search; each multi-select accepts several values with OR logic
+- Parses the advertised salary text into structured fields (`salaryAmount` or `salaryMin`/`salaryMax`, `salaryCurrency`, `salaryPeriod`) on every record where a salary is disclosed
+- Filters by recency (`postedWithinDays`) after reading the listing, because karriere.at's public search exposes no date parameter
+- Emits only new or changed jobs on a schedule (`incrementalMode`) using a persistent state key
+- Optionally opens each job's detail page for the full description, exact timestamp, benefits, a public contact person, regional hierarchy, and direct application link
+- Optionally reads an employer's company profile for its website, phone, postal address, social links, and public contact person
+- Omits a field when the source does not publish it instead of writing an empty value
+
+## Modes
+
+| `mode` | What it returns |
+|---|---|
+| `search` | Jobs matching `searchQuery` and/or `searchQueries`; an empty keyword browses the newest listings |
+| `browseLocation` | Jobs in the selected Bundesländer/cities, plus any `locationSlug` entries |
+| `browseCategory` | Jobs in the selected Berufsfelder |
+| `byCompany` | All open jobs from the employers in `companySlug` |
+| `byUrls` | Jobs from `startUrls` and `jobIds`; setting either field also switches to this mode automatically |
 
 ## Output per job
 
-- `jobId`, `title`
-- `companyId`, `companyName`, `companySlug`, `companyUrl`, `companyLogoUrl`, `companyEmployees`, `companyMainLocation` — left out entirely for anonymous ("Chiffre") listings
-- `location` — comma-joined location names; `locations` — the same as a list
-- `contractType` — e.g. `Vollzeit`, or `Vollzeit, Teilzeit` when a role offers more than one
-- `salary` — the advertised range or figure exactly as shown on the listing, when disclosed
-- `isHomeOffice`, `isPushedJob` — whether home office is offered and whether the posting is a promoted listing
-- `postedLabel` — the original German relative-date text, e.g. `vor 3 Tagen veröffentlicht`
-- `postedDate` — the same date parsed to `YYYY-MM-DD`
-- `snippet` — a short preview of the job description
-- `sourceUrl`
-- `scrapedAt` — ISO 8601 timestamp of when the record was collected
+Base fields from the search listing:
 
-**With `fetchJobDetails: true`, each record also gets:**
-- `descriptionHtml`, `descriptionText` — the full job description
-- `datePostedExact` — the posting timestamp with timezone offset
-- `companyWebsite` — the employer's own site (omitted for Chiffre listings)
-- `salaryAmount`, `salaryCurrency`, `salaryPeriod` — a structured breakdown when the salary is a single figure
-- `salaryMin`, `salaryMax` — used instead of `salaryAmount` when the employer discloses a range
-- `isDirectApply` — whether karriere.at's one-click "smart apply" is available
-- `employmentTypeCodes` — machine-readable schema.org employment-type codes, e.g. `["FULL_TIME"]`
-- `jobLevel` — the free-text German seniority label, e.g. `Berufserfahrung`
-- `companyIsEmploymentAgency` — whether the hiring company is itself a staffing agency rather than the employer
-- `categoryIds`, `categoryLabels` — the job's own category/Berufsfeld ID(s) and label(s)
-- `applyUrl` — the direct application target, whether that's smart-apply or the employer's own application page
+- `jobId`, `title`, `sourceUrl`, `scrapedAt`, `recordType`
+- `companyId`, `companyName`, `companySlug`, `companyUrl`, `companyLogoUrl`, `companyEmployees`, `companyMainLocation` — omitted for anonymous ("Chiffre") ads
+- `location` (comma-joined names), `locations` (list), `locationSlugs` (list of place slugs)
+- `contractType` (e.g. `Vollzeit` or `Vollzeit, Teilzeit`), `employmentTypes` (list form)
+- `salary` (the original German text) and its parsed form: `salaryAmount`, or `salaryMin` + `salaryMax`, plus `salaryCurrency` and `salaryPeriod`
+- `isHomeOffice`, `isPushedJob`, `isDirectApply`, `isChiffre` (only when true)
+- `postedLabel` (the site's German date text), `postedDate` (`YYYY-MM-DD`)
+- `summary` (the longer listing summary when present), `snippet` (short preview when present)
+
+Detail fields added by `fetchJobDetails`:
+
+- `descriptionHtml`, `descriptionText`
+- `datePostedExact` (timestamp with offset)
+- `companyWebsite`, `companyIsEmploymentAgency`
+- `salaryMin`/`salaryMax`/`salaryAmount`, `salaryCurrency`, `salaryPeriod` (the detail page's authoritative version replaces the text-parsed one)
+- `employmentTypeCodes` (schema.org codes such as `FULL_TIME`), `employmentTypeIds` (karriere.at's numeric IDs)
+- `jobLevel` (German seniority label), `jobLevelId` (numeric ID)
+- `categoryIds`, `categoryLabels`
+- `regions`, `countries` (from the job-location hierarchy)
+- `benefits` (when the ad has an explicit Benefits section)
+- `contactName`, `contactTitle`, `contactPhone`, `contactEmail`, `contactWebsite`, `contactImageUrl` (only when the ad publishes a contact block)
+- `applyUrl` (smart-apply or the employer's own application page)
+- `isInactive` (only when the detail page marks the ad inactive)
+- `detailsIncluded` (true when detail data was requested and parsed, false when the detail request failed but the base record still shipped)
+
+Company-profile fields added by `fetchCompanyDetails`:
+
+- `companyWebsite`, `companyLogoUrl`, `companyPhone`
+- `companyEmail` and `companyIndustry` when the employer page exposes them
+- `companyAddress` with `street`, `postalCode`, and `city` when published
+- `companySocialLinks`
+- `companyContactName`, `companyContactTitle`, `companyContactImage`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search`, `browseLocation`, `browseCategory`, or `byCompany` |
-| `searchQuery` | string | – | Free-text keyword (mode=search); leave blank to browse the newest listings nationwide |
-| `location` | array | `[]` | One or more Bundesländer or major cities; combines with OR; applies to any mode |
-| `locationSlug` | array | `[]` | Any additional karriere.at town/district slug not in the `location` list, e.g. `eferding`; combines with `location` via OR |
-| `category` | array | `[]` | One or more job categories (Berufsfelder); combines with OR; applies to any mode |
-| `contractType` | array | `[]` | One or more employment types, e.g. Vollzeit, Teilzeit; combines with OR; applies to any mode |
-| `jobLevel` | array | `[]` | One or more seniority levels; combines with OR; applies to any mode |
-| `companySlug` | array | `[]` | One or more employer slugs to browse their open listings; each slug runs as its own lookup |
-| `radius` | string | – | Search radius in km (`0`, `10`, `20`, `30`, `50`); only takes effect with exactly one city (not a Bundesland) in `location` |
-| `homeofficeOnly` | boolean | `false` | Only return jobs offering home office |
-| `fetchJobDetails` | boolean | `false` | Also fetch each job's own detail page for description, exact date, structured salary, and application link (one extra request per job) |
-| `maxItems` | integer | `50` | Maximum number of jobs to return (1-2000) |
+| `mode` | string | `search` | `search`, `browseLocation`, `browseCategory`, `byCompany`, or `byUrls` |
+| `searchQuery` | string | - | Main keyword (mode=search); leave blank to browse the newest listings nationwide |
+| `searchQueries` | array | `[]` | Extra keywords to run in the same de-duplicated pass |
+| `startUrls` | array | `[]` | Pasted search, job, or company URLs; each keeps its own filters |
+| `jobIds` | array | `[]` | Specific job IDs or job URLs to fetch as full detail records |
+| `location` | array | `[]` | Bundesländer and major cities; multiple values are OR-combined |
+| `locationSlug` | array | `[]` | Any other town/district slug or town URL, OR-combined with `location` |
+| `category` | array | `[]` | One or more Berufsfelder; OR-combined |
+| `contractType` | array | `[]` | One or more employment types (Vollzeit, Teilzeit, …); OR-combined |
+| `jobLevel` | array | `[]` | One or more seniority levels; OR-combined |
+| `companySlug` | array | `[]` | Employer slugs or company profile URLs; one request sequence per employer |
+| `radius` | string | `""` | `0`, `10`, `20`, `30`, or `50` km around exactly one city |
+| `homeofficeOnly` | boolean | `false` | Only jobs that offer home office |
+| `postedWithinDays` | integer | - | Keep only jobs published in the last 1-365 days (client-side) |
+| `incrementalMode` | boolean | `false` | Emit only new or content-changed jobs |
+| `stateKey` | string | `""` | Stable name for the incremental history; empty derives it from the inputs |
+| `fetchJobDetails` | boolean | `false` | Fetch each job's detail page (one extra request per job) |
+| `fetchCompanyDetails` | boolean | `false` | Fetch each employer's profile page (one extra request per employer) for website, phone, email, industry, address, social links, and public contact |
+| `maxItems` | integer | `50` | Maximum jobs to return (1-7500; the source caps at ~7,500) |
 
-### Example: keyword search, full-time only
+### Example: keyword search with a structured salary
 
 ```json
 {
     "mode": "search",
     "searchQuery": "Softwareentwickler",
-    "contractType": ["3960"],
-    "maxItems": 50
-}
-```
-
-### Example: browse a Bundesland with home office required
-
-```json
-{
-    "mode": "browseLocation",
     "location": ["wien"],
-    "homeofficeOnly": true,
-    "maxItems": 50
+    "contractType": ["3960"],
+    "maxItems": 100
 }
 ```
 
-### Example: a job category filtered by seniority
+### Example: several keywords plus recency
 
 ```json
 {
-    "mode": "browseCategory",
-    "category": ["2172"],
-    "jobLevel": ["3955"],
+    "mode": "search",
+    "searchQuery": "Buchhaltung",
+    "searchQueries": ["Controlling", "Rechnungswesen"],
+    "postedWithinDays": 14,
+    "maxItems": 200
+}
+```
+
+### Example: paste a search URL and a job URL
+
+```json
+{
+    "mode": "byUrls",
+    "startUrls": [
+        "https://www.karriere.at/jobs/softwareentwickler/wien",
+        "https://www.karriere.at/jobs/10028603"
+    ],
     "maxItems": 50
 }
 ```
 
-### Example: a company's open listings with full detail
+### Example: scheduled monitoring of one employer
 
 ```json
 {
     "mode": "byCompany",
     "companySlug": ["epunkt-linz"],
     "fetchJobDetails": true,
-    "maxItems": 20
+    "incrementalMode": true,
+    "stateKey": "epunkt-linz-monitor",
+    "maxItems": 100
 }
 ```
 
 ## Use cases
 
-- **Salary benchmarking** — collect advertised salary figures by category or region to build a pay-range reference
-- **Labor market monitoring** — track hiring volume across Austrian Bundesländer and job fields over time
-- **Remote-work research** — measure what share of roles in a category or region offer home office
-- **Recruiter competitive tracking** — follow a specific employer's open positions and hiring pace via `byCompany`
-- **Job feed aggregation** — bring structured Austrian listings into your own search or alert product
+- **Salary benchmarking** — collect advertised monthly/yearly figures by Bundesland, category, or seniority
+- **Labor-market monitoring** — follow hiring volume for a role family or region over time
+- **Remote-work research** — measure what share of roles in a field offer home office
+- **Recruiter and employer tracking** — watch a company's open positions and hiring pace
+- **Job-board feeds** — pipe structured Austrian listings into an internal search, alerting, or analytics product
+- **Application research** — enrich specific job URLs or IDs with full descriptions, benefits, and public contacts
+
+## Limits and honest ceilings
+
+karriere.at's public search exposes at most **500 result pages** (about **7,500 jobs**) per search path; the actor stops there rather than inventing more. Above **1,000 matches** the site itself only reports "more than 1,000", so exact totals are not available. The **salary filter** is available only inside a logged-in account and is not used by this actor; salary values are still extracted from every ad that publishes one. Sorting and posting-date filtering are likewise not offered by the public search — `postedWithinDays` is applied by the actor after reading the listing, so it may scan more pages than it emits. Radius choices are `0`, `10`, `20`, `30`, and `50` km; larger values are ignored by the site. Benefits, contact details, and company-profile extras appear only when the source publishes them. Employer email addresses are taken only from the employer's own karriere.at profile when it publishes one; they are never guessed or collected from third-party websites.
 
 ## FAQ
 
-**Do I need a login or API key?** No — this works against karriere.at's public job search with no credentials required.
+**Do I need a login, cookie, or API key?** No. Every shipped field is reachable from karriere.at's public pages without credentials, and no proxy configuration is required.
 
-**Can I combine several filter types at once?** Yes. Location, category, contract type, and job level all stack on top of each other and on top of any mode — e.g. browse a category, restrict it to one Bundesland, and limit it to full-time roles, all in one run. Each of those four fields also accepts multiple values with OR logic, e.g. `contractType: ["3960", "3961"]` returns full-time or part-time jobs.
+**How do I scrape specific jobs I already found?** Put their URLs or numeric IDs in `startUrls` or `jobIds`; the actor fetches each detail page once and returns a full record.
 
-**How do I browse one specific employer's jobs?** Set `mode: "byCompany"` with that employer's slug in `companySlug` — it's the part of their karriere.at page URL after `/f/` (`karriere.at/f/epunkt-linz` → `epunkt-linz`), or you can reuse a `companySlug` value from an earlier run's output.
+**Can I combine a keyword with a location and filters?** Yes. All filter fields stack on top of any mode, and each multi-select combines its values with OR.
 
-**What happens if my search keyword matches nothing?** karriere.at's own search returns a clean empty result, and the run still finishes successfully — it just emits zero records for that keyword rather than inventing placeholder listings.
+**How does the salary parsing work?** The listing's German salary text (for example `ab 3.500 € monatlich` or `3.888,53 € – 4.993,21 € monatlich`) becomes `salaryAmount`, or `salaryMin`/`salaryMax`, plus `salaryCurrency` and `salaryPeriod`. Detail enrichment replaces it with the job page's structured value when available.
 
-**Why would a non-Latin-script keyword (e.g. Chinese or Russian) behave like an empty search?** karriere.at's backend strips non-Latin-script keywords server-side and falls back to the newest nationwide listings instead of returning zero results. This only affects non-Latin scripts; accented German, French, or Spanish text is matched normally. Search the German or English equivalent term if you need results for a non-Latin-script query.
+**What happens if a job has no salary?** The salary fields are simply omitted; no placeholder is written.
 
-**What does `radius` actually do?** It widens a search around exactly one selected city to include jobs within that many kilometers. It has no effect when a Bundesland or multiple locations are selected — karriere.at itself ignores it in that case.
+**Will a scheduled run re-send jobs I already have?** By default yes, because every run returns the current search. Turn on `incrementalMode` and reuse the same `stateKey` to receive only new or changed jobs.
 
-**If I pick a small town and leave `radius` blank, will I only get jobs from that exact town?** Not always. For well-known cities this is usually exact, but for some smaller towns karriere.at's own default widens to a nearby commuter area when too few jobs exist for that exact town that day. Set `radius: "0"` explicitly if you need a strictly exact-location match regardless of town size.
+**Why are some descriptions or contacts missing?** Only ads that publish those fields provide them. Anonymous ("Chiffre") ads hide the employer and contact by design, and the actor omits those fields rather than fabricating values.
 
-**My town isn't in the `location` dropdown — can I still target it?** Yes, via `locationSlug`. The dropdown only covers the 9 Bundesländer and 30 largest cities; `locationSlug` accepts any other town or district slug as free text, and an unrecognized slug simply returns zero jobs instead of erroring.
-
-**Why is company information missing on some listings?** Some employers post anonymously ("Chiffre" listings); all company-identifying fields are left out for those rather than filled with a placeholder.
-
-**Can I filter by a minimum salary directly?** No — karriere.at's own salary filter requires a logged-in account and isn't available through the public search this actor uses. The `salary` field (and the structured salary fields with `fetchJobDetails`) is still returned wherever an employer discloses one, so you can filter after the fact.
-
-**Is this affiliated with karriere.at?** No. This actor reads karriere.at's publicly accessible job listings and is not affiliated with, endorsed by, or sponsored by karriere.at.
+**Is this affiliated with karriere.at?** No. This actor reads publicly accessible listings and is not endorsed by or affiliated with karriere.at.
