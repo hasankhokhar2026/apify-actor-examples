@@ -1,9 +1,115 @@
 {
-  "description": "Scrape products from B&H Photo Video (bhphotovideo.com). Search by keyword, browse categories, fetch product details, or scrape from URLs.",
+  "description": "Choose what to scrape from B&H Photo Video: keyword search, a product category, exact product IDs or SKUs, or your own B&H URLs. Add price, rating, stock, brand and sort filters, or enrich every record with full specifications.",
   "properties": {
+    "brand": {
+      "default": "any",
+      "description": "Keep only products from this brand. Choose a common brand, or type any other brand in \"Other brand name\".",
+      "editor": "select",
+      "enum": [
+        "any",
+        "Canon",
+        "Nikon",
+        "Sony",
+        "Fujifilm",
+        "Panasonic",
+        "Leica",
+        "OM SYSTEM",
+        "Sigma",
+        "Tamron",
+        "Tokina",
+        "Samyang",
+        "DJI",
+        "GoPro",
+        "Insta360",
+        "Godox",
+        "Profoto",
+        "Aputure",
+        "Nanlite",
+        "Rode",
+        "Shure",
+        "Sennheiser",
+        "Audio-Technica",
+        "Yamaha",
+        "Focusrite",
+        "Universal Audio",
+        "PreSonus",
+        "Blackmagic Design",
+        "Atomos",
+        "SmallRig",
+        "Peak Design",
+        "Manfrotto",
+        "Gitzo",
+        "Benro",
+        "Lowepro",
+        "Pelican",
+        "SanDisk",
+        "Lexar",
+        "Apple",
+        "Samsung",
+        "LG",
+        "Dell",
+        "ASUS",
+        "Epson"
+      ],
+      "enumTitles": [
+        "Any brand",
+        "Canon",
+        "Nikon",
+        "Sony",
+        "Fujifilm",
+        "Panasonic",
+        "Leica",
+        "OM SYSTEM",
+        "Sigma",
+        "Tamron",
+        "Tokina",
+        "Samyang",
+        "DJI",
+        "GoPro",
+        "Insta360",
+        "Godox",
+        "Profoto",
+        "Aputure",
+        "Nanlite",
+        "Rode",
+        "Shure",
+        "Sennheiser",
+        "Audio-Technica",
+        "Yamaha",
+        "Focusrite",
+        "Universal Audio",
+        "PreSonus",
+        "Blackmagic Design",
+        "Atomos",
+        "SmallRig",
+        "Peak Design",
+        "Manfrotto",
+        "Gitzo",
+        "Benro",
+        "Lowepro",
+        "Pelican",
+        "SanDisk",
+        "Lexar",
+        "Apple",
+        "Samsung",
+        "LG",
+        "Dell",
+        "ASUS",
+        "Epson"
+      ],
+      "prefill": "any",
+      "title": "Brand",
+      "type": "string"
+    },
+    "brandName": {
+      "description": "Any B&H brand not listed above. Overrides the Brand dropdown when set. Examples: \"Peak Design\", \"3 Legged Thing\".",
+      "editor": "textfield",
+      "title": "Other brand name",
+      "type": "string"
+    },
     "category": {
       "default": "cameras-and-camcorders",
-      "description": "Product category to browse (mode=byCategory).",
+      "description": "B&H department or category to browse (mode=byCategory). Landing pages are expanded into their listed subcategories automatically.",
       "editor": "select",
       "enum": [
         "cameras-and-camcorders",
@@ -14,18 +120,28 @@
         "televisions-and-displays",
         "video",
         "tripods-and-supports",
-        "accessories"
+        "accessories",
+        "drones",
+        "optics",
+        "surveillance",
+        "camcorders",
+        "used-equipment"
       ],
       "enumTitles": [
-        "Cameras & Camcorders",
+        "Cameras & Camcorders (Digital Cameras)",
         "Lenses & Filters",
-        "Lighting",
+        "Lighting & Studio",
         "Audio",
         "Computers & Tablets",
         "Televisions & Displays",
         "Video",
         "Tripods & Supports",
-        "Accessories"
+        "Accessories",
+        "Drones",
+        "Optics",
+        "Surveillance",
+        "Camcorders",
+        "Used Equipment"
       ],
       "prefill": "cameras-and-camcorders",
       "title": "Category",
@@ -33,7 +149,7 @@
     },
     "condition": {
       "default": "all",
-      "description": "Filter by product condition.",
+      "description": "B&H's main search returns new stock; used gear lives in the separate Used marketplace. Choose \"Used marketplace\" to search used listings (mode=search and mode=byCategory).",
       "editor": "select",
       "enum": [
         "all",
@@ -41,56 +157,67 @@
         "used"
       ],
       "enumTitles": [
-        "All conditions",
+        "All (B&H new listings)",
         "New only",
-        "Used only"
+        "Used marketplace"
       ],
       "prefill": "all",
-      "title": "Condition filter",
+      "title": "Condition",
       "type": "string"
     },
     "fetchDetails": {
       "default": false,
-      "description": "When enabled in search/category modes, visits each product page to fetch full specs and description. Slower but more complete.",
+      "description": "When enabled in search, category or URL mode, visit each product page for full specifications, description, UPC, in-the-box contents, warranty and category path. Slower but complete.",
       "prefill": false,
+      "sectionCaption": "Limits and enrichment",
       "title": "Fetch full product details",
       "type": "boolean"
     },
     "inStockOnly": {
       "default": false,
-      "description": "When enabled, only emit products that are currently in stock.",
+      "description": "Only keep products B&H currently shows as in stock.",
       "prefill": false,
       "title": "In-stock items only",
       "type": "boolean"
     },
     "maxItems": {
       "default": 20,
-      "description": "Maximum number of products to emit.",
-      "maximum": 500,
+      "description": "Maximum number of product records to save.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 20,
-      "title": "Max items",
+      "prefill": 2,
+      "title": "Max products",
+      "type": "integer"
+    },
+    "maxPages": {
+      "default": 50,
+      "description": "Maximum listing pages to read per starting URL or search (28 products per page). Department landing pages are expanded separately and do not count. Keep this small for cheap daily runs.",
+      "maximum": 200,
+      "minimum": 1,
+      "prefill": 1,
+      "title": "Max listing pages",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Skip products priced above this value.",
+      "description": "Drop products priced above this value. Applied to the emitted records.",
       "maximum": 100000,
       "minimum": 0,
       "title": "Maximum price (USD)",
       "type": "integer"
     },
     "minPrice": {
-      "description": "Skip products priced below this value.",
+      "description": "Drop products priced below this value. Applied to the emitted records.",
       "maximum": 100000,
       "minimum": 0,
       "title": "Minimum price (USD)",
       "type": "integer"
     },
     "minRating": {
-      "description": "Only emit products with rating >= this value (1.0–5.0).",
+      "description": "Keep products rated at least this many stars (1–5). Leave empty for any rating. B&H's own customer-rating filter is used for whole-star values.",
+      "editor": "number",
       "maximum": 5,
       "minimum": 1,
-      "title": "Minimum star rating",
+      "title": "Minimum customer rating",
       "type": "number"
     },
     "mode": {
@@ -106,24 +233,32 @@
       "enumTitles": [
         "Search products by keyword",
         "Browse a product category",
-        "Fetch product details by product ID or SKU",
-        "Scrape one or more product URLs"
+        "Fetch products by ID, SKU or URL",
+        "Scrape specific B&H URLs"
       ],
       "prefill": "search",
+      "sectionCaption": "What to scrape",
       "title": "Mode",
       "type": "string"
     },
     "productIds": {
       "default": [],
-      "description": "List of B&H product IDs (numeric, e.g. '1769090') or B&H SKUs (e.g. 'CAER1001845'). Used with mode=productDetails.",
+      "description": "B&H numeric product IDs (e.g. \"1769090\"), used-item IDs with a suffix (e.g. \"803530738-USE\"), B&H SKUs (e.g. \"CAER1001845\") or product URLs. Used with mode=productDetails.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product IDs (mode=productDetails)",
+      "title": "Product IDs, SKUs or URLs",
       "type": "array"
+    },
+    "proxyConfiguration": {
+      "description": "Optional. Leave empty to run without a proxy — the actor works without one and never requires proxy setup.",
+      "editor": "proxy",
+      "sectionCaption": "Proxy (optional)",
+      "title": "Proxy configuration (optional)",
+      "type": "object"
     },
     "searchQuery": {
       "default": "mirrorless camera",
-      "description": "Keyword or phrase to search for (mode=search).",
+      "description": "Keyword or phrase to search for (mode=search). Examples: \"mirrorless camera\", \"Sony 70-200\", \"studio monitor\".",
       "editor": "textfield",
       "prefill": "mirrorless camera",
       "title": "Search query",
@@ -131,32 +266,43 @@
     },
     "sortBy": {
       "default": "relevance",
-      "description": "How to sort search or category results.",
+      "description": "How to order search and category results.",
       "editor": "select",
       "enum": [
         "relevance",
+        "bestSellers",
         "priceAsc",
         "priceDesc",
         "topRated",
+        "mostRated",
+        "brandAZ",
+        "brandZA",
+        "newest",
         "newArrivals"
       ],
       "enumTitles": [
-        "Relevance (default)",
-        "Price: Low to High",
-        "Price: High to Low",
-        "Top Rated",
-        "New Arrivals"
+        "Relevance",
+        "Best sellers",
+        "Price: low to high",
+        "Price: high to low",
+        "Top rated",
+        "Most reviewed",
+        "Brand: A to Z",
+        "Brand: Z to A",
+        "Newest arrivals",
+        "Newest arrivals (legacy name)"
       ],
       "prefill": "relevance",
+      "sectionCaption": "Filters and sorting",
       "title": "Sort results by",
       "type": "string"
     },
     "startUrls": {
       "default": [],
-      "description": "List of B&H Photo product or search page URLs to scrape.",
+      "description": "B&H product, used-product, search, category or brand URLs. Each entry can be a URL string or an object like {\"url\": \"...\"}. Used with mode=byUrl.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Start URLs (mode=byUrl)",
+      "title": "Start URLs",
       "type": "array"
     }
   },
@@ -164,6 +310,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "B&H Photo Scraper Input",
+  "title": "B&H Photo Video Gear Pricing and Specs Scraper Input",
   "type": "object"
 }

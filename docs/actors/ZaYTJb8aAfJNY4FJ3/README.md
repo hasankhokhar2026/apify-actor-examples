@@ -4,60 +4,99 @@
 
 # Centris.ca Quebec Property Listings by Region Scraper
 
-Scrape [Centris.ca](https://www.centris.ca) — the official real estate listing network used by every real estate board in the province of Quebec, Canada. Browse houses, condos, plexes, cottages, lots and lofts for sale or for rent across 67 Quebec regions and cities (plus province-wide and cross-Canada views), or fetch full details for specific listing URLs.
+Centris.ca is the listing network operated by Quebec's real estate boards and the most complete public source of Quebec property listings. This actor turns those public listings into clean, structured records: asking price, address, property type, bedrooms, bathrooms, coordinates, photos, and - for full-detail runs - municipal assessment, taxes, condo fees, broker phones, walk score and every published characteristic.
 
-## What this actor does
+It needs no Centris account, API key, cookie or proxy configuration. Data comes from the same public pages a browser sees.
 
-- **Two modes:** `search` (browse by region, property type, transaction type) and `byUrls` (fetch specific listing pages you already have links for)
-- **7 property types:** house, condo/apartment, plex (duplex/triplex/income property), cottage, lot/land, loft/studio, or all
-- **Buy or rent:** every property type is available for sale; most are also available for rent
-- **67 regions/cities:** every Quebec administrative region plus major cities, or search all of Quebec / all of Canada at once (69 total `location` options)
-- **Client-side filters:** price range, minimum bedrooms, minimum bathrooms, listing badge (new price / new property / open house)
-- **Full detail enrichment (optional):** net area, year built, parking, move-in date, extra characteristics, full description, listing broker and agency
-- **Empty fields are omitted** — every record only contains fields Centris actually published for that listing
+## Modes
+
+- **Browse / search** (`search`) - sale or rent, residential or commercial, 21 property types, 69 Quebec regions/cities, or any city, borough, neighbourhood, postal code or address through free-text location lookup.
+- **Fetch listing or search URLs** (`byUrls`) - paste Centris listing URLs or search-results URLs.
+- **Fetch by Centris / MLS number** (`byListings`) - one or more numeric listing numbers.
+- **Replay Centris search URLs** (`bySearchUrls`) - reproduce a filtered search URL exactly, including filters encoded in its `q` token.
+- **Address lookup** (`byAddress`) - street addresses, postal codes, boroughs or Centris numbers; a single-listing match returns that listing, a wider match returns the matching search results.
+
+## Server-side filters
+
+Filters run on Centris itself (the actor also double-checks them on the returned rows): price, minimum bedrooms, bathrooms/powder rooms, parking spaces, garages, living area and land area (with unit), year built, number of units, new construction, open house, repossession, pool, waterfront, pets allowed (rentals), furnished (rentals), listing badges and sort order.
 
 ## Output per listing
 
-- `mlsNumber` — the Centris listing number
-- `title`, `propertyType`, `transactionType` (`sale` / `rent`)
-- `price`, `currency`
-- `addressStreet`, `addressCity`, `fullAddress`
-- `bedrooms`, `bathrooms`
-- `netArea`, `lotArea`, `buildingArea`, `yearBuilt`, `parkingTotal`, `additionalFeatures`, `moveInDate`
-- `characteristics` — any other listing attributes Centris publishes (condo type, fireplace, heating, etc.)
-- `description` — full listing remarks
-- `brokerName`, `brokerTitle`, `agencyName`
-- `imageUrl`, `imageUrls[]`, `imageCount`
+- `mlsNumber` - the Centris listing number
+- `title`, `propertyType`, `propertyTypeCode`, `propertyTypeKey`, `category`, `transactionType` (`sale` / `rent`)
+- `price`, `currency`, `priceText`, `priceNote`
+- `addressStreet`, `addressCity`, `fullAddress`, `postalCode`, `neighborhood`
 - `latitude`, `longitude`
-- `listingBadges` — Centris.ca merchandising badges currently on the listing (e.g. `New price`, `New property`, `Open house`)
-- `openHouseSchedule` — upcoming open-house date/time slots, when the listing has any scheduled (`includeDetails`/`byUrls` only)
-- `sourceUrl` — the canonical Centris.ca listing page
-- `recordType: "listing"`, `scrapedAt`
+- `bedrooms`, `bathrooms`, `rooms`
+- `livingAreaSqft`, `netArea`, `netAreaSqft`, `lotArea`, `lotAreaSqft`, `landArea`, `landAreaSqft`, `buildingArea`, `buildingAreaSqft`
+- `yearBuilt`, `buildingStyle`, `buildingType`, `plexType`, `parkingTotal`, `parkingSpaces`, `garageSpaces`, `drivewaySpaces`, `numberOfUnits`, `residentialUnits`, `mainUnit`, `useOfProperty`, `intergenerational`, `potentialGrossRevenue`, `pool`, `condominiumType`, `commercialArea`, `commercialAreaSqft`
+- `financialDetails` - every public assessment/tax/fee/expense line (section, period, label, amount)
+- `assessmentYear`, `assessmentLot`, `assessmentBuilding`, `assessmentTotal`
+- `municipalTaxAnnual`, `schoolTaxAnnual`, `taxTotalAnnual`, `municipalTaxMonthly`, `schoolTaxMonthly`, `taxTotalMonthly`
+- `condoFeesAnnual`, `condoFeesMonthly`, `commonExpensesAnnual`, `commonExpensesMonthly`, `otherFeesAnnual`, `otherFeesMonthly`, `feesTotalAnnual`, `feesTotalMonthly`, `otherExpensesAnnual`, `otherExpensesMonthly`
+- `walkScore`, `nearbyAmenities`
+- `virtualTourUrl` (when Centris publishes a virtual tour), `hasVirtualTour`
+- `description`, `additionalFeatures`, `moveInDate`, `characteristics` - all remaining public characteristics
+- `brokerName`, `brokerTitle`, `brokerId`, `brokerPhone`, `brokerPhotoUrl`
+- `agencyName`, `agencyPhone`, `agencyLogoUrl`
+- `imageUrl`, `imageUrls[]`, `imageCount`
+- `listingBadges`, `openHouseSchedule`
+- `sourceUrl`, `recordType: "listing"`, `scrapedAt`
+
+Empty fields are omitted - a record only contains data Centris actually published for that listing.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | select | `search` | `search` / `byUrls` |
-| `transactionType` | select | `for-sale` | `for-sale` / `for-rent` (mode=search) |
-| `propertyType` | select | `all` | `all` / `house` / `condo` / `plex` / `cottage` / `lot` / `loft-studio` (mode=search) |
-| `location` | select | `all-quebec` | Quebec region or city, `all-quebec`, or `canada` (mode=search) |
-| `minPrice` | int | – | Drop listings priced below this (CAD) |
-| `maxPrice` | int | – | Drop listings priced above this (CAD) |
-| `minBedrooms` | int | – | Drop listings with fewer bedrooms |
-| `minBathrooms` | int | – | Drop listings with fewer bathrooms |
-| `listingBadge` | select | – | Only keep listings carrying this badge: `newPrice` / `newProperty` / `openHouse` |
-| `sortBy` | select | `relevance` | Server-side order to fetch listings in: `relevance` / `priceAsc` / `priceDesc` / `newest` / `oldest` (mode=search) |
-| `includeDetails` | bool | `true` | Fetch each listing's detail page for full fields (slower, more complete) |
-| `startUrls` | array | – | Centris.ca listing URLs to fetch (mode=byUrls) |
-| `maxItems` | int | `20` | Hard cap on emitted records (1–500) |
+| `mode` | select | `search` | `search` / `byUrls` / `byListings` / `bySearchUrls` / `byAddress` |
+| `transactionType` | select | `for-sale` | `for-sale` / `for-rent` |
+| `category` | select | `residential` | `residential` / `commercial` |
+| `propertyType` | select | `all` | `all`, `house`, `condo`, `plex`, `duplex`, `triplex`, `quadruplex`, `quintuplex`, `intergenerational`, `mobile-home`, `cottage`, `loft-studio`, `lot`, `hobby-farm`, `commercial-building`, `office`, `industrial`, `business`, `accommodation`, `agricultural`, `commercial-lot` |
+| `location` | select | `all-quebec` | One of 69 Quebec regions/cities, `all-quebec`, or `canada` |
+| `locationQuery` | text | - | Any city, borough, neighbourhood, postal code, address or Centris number; overrides `location` |
+| `minPrice` | int | - | Drop listings below this price (CAD) |
+| `maxPrice` | int | - | Drop listings above this price (CAD) |
+| `minBedrooms` | int | - | Minimum bedrooms; 0 = no minimum |
+| `minBathrooms` | int | - | Minimum bathrooms/powder rooms; 0 = no minimum |
+| `minParkingSpaces` | int | - | Minimum parking spaces; 0 = no minimum |
+| `minGarages` | int | - | Minimum garages; 0 = no minimum |
+| `minLivingArea` | int | - | Minimum living area in `livingAreaUnit` |
+| `maxLivingArea` | int | - | Maximum living area in `livingAreaUnit` |
+| `livingAreaUnit` | select | `sqft` | `sqft` / `sqm` |
+| `minLandArea` | int | - | Minimum land area in `landAreaUnit` |
+| `maxLandArea` | int | - | Maximum land area in `landAreaUnit` |
+| `landAreaUnit` | select | `sqft` | `sqft` / `sqm` / `acre` / `arpent` / `hectare` |
+| `minYearBuilt` | int | - | Minimum year built |
+| `maxYearBuilt` | int | - | Maximum year built |
+| `minUnits` | int | - | Minimum units for plexes/multi-unit properties |
+| `maxUnits` | int | - | Maximum units for plexes/multi-unit properties |
+| `newConstructionOnly` | bool | `false` | New construction only |
+| `openHouseOnly` | bool | `false` | Open house only |
+| `foreclosedOnly` | bool | `false` | Repossession only |
+| `hasPool` | bool | `false` | Pool only |
+| `waterfrontOnly` | bool | `false` | Waterfront only |
+| `petsAllowedOnly` | bool | `false` | Pets allowed (rentals) |
+| `furnished` | select | `Any` | `Any` / `full` / `half` (rentals) |
+| `listingBadge` | select | `Any badge` | `Any badge` / `newPrice` / `newProperty` / `openHouse` |
+| `listedWithinDays` | select | `Any time` | `Any time` / `1` / `3` / `7` / `14` / `30` / `60` / `90` days |
+| `sortBy` | select | `relevance` | `relevance` / `priceAsc` / `priceDesc` / `newest` / `oldest` |
+| `startUrls` | array | - | Listing or search URLs for `byUrls` |
+| `searchUrls` | array | - | Search URLs for `bySearchUrls` |
+| `listingIds` | array | - | Centris/MLS numbers for `byListings` |
+| `addresses` | array | - | Addresses, postal codes or MLS numbers for `byAddress` |
+| `includeDetails` | bool | `false` | Fetch each listing's detail page for financials, phones, walk score and gallery |
+| `maxItems` | int | `20` | Hard cap on emitted records (1-5,000) |
 
-### Example: houses for sale in Montreal, $400K–$700K, 3+ bedrooms
+## Examples
+
+### Houses for sale in Montreal, $400K-$700K, 3+ bedrooms
 
 ```json
 {
   "mode": "search",
   "transactionType": "for-sale",
+  "category": "residential",
   "propertyType": "house",
   "location": "montreal-island",
   "minPrice": 400000,
@@ -67,53 +106,78 @@ Scrape [Centris.ca](https://www.centris.ca) — the official real estate listing
 }
 ```
 
-### Example: condo rentals in Laval
+### Commercial offices for rent in Laval
 
 ```json
 {
   "mode": "search",
   "transactionType": "for-rent",
-  "propertyType": "condo",
+  "category": "commercial",
+  "propertyType": "office",
   "location": "laval",
-  "maxItems": 30
+  "maxItems": 25
 }
 ```
 
-### Example: fetch specific listing URLs
+### Any neighbourhood or postal code
 
 ```json
 {
-  "mode": "byUrls",
-  "startUrls": [
-    "https://www.centris.ca/en/condos~for-sale~montreal-saint-laurent/17985337"
-  ]
+  "mode": "search",
+  "locationQuery": "H4R 2V3",
+  "transactionType": "for-sale",
+  "maxItems": 10
 }
 ```
 
-## Use cases
+### Fetch specific listings
 
-- **Real estate market research** — track prices, inventory, and days-on-market across Quebec regions
-- **Investment analysis** — screen plexes and income properties for cap-rate modeling
-- **Relocation / rental search** — pull all rentals in a target city into a spreadsheet or CRM
-- **Lead generation for agents/brokers** — monitor new listings in a farm area
-- **Data aggregation** — feed a real estate portal or price-tracking tool
+```json
+{
+  "mode": "byListings",
+  "listingIds": ["17985337", "27127277"],
+  "maxItems": 2
+}
+```
+
+### Replay a filtered search URL
+
+```json
+{
+  "mode": "bySearchUrls",
+  "searchUrls": ["https://www.centris.ca/en/houses~for-sale~laval"],
+  "maxItems": 20
+}
+```
 
 ## FAQ
 
-**What's Centris?**  The official MLS-backed listing network operated by Quebec's real estate boards (AQPI / QPAREB). Every licensed Quebec broker publishes listings there, making it the most complete source for Quebec real estate.
+**What is Centris?** Centris.ca is the public listing site operated by Quebec's real estate boards (AQPI / QPAREB). Every licensed Quebec broker publishes listings there, making it the most complete source of Quebec property data.
 
-**Does this cover all of Canada?**  Centris itself is Quebec-focused, though it also carries some listings tagged "Canada" (mostly other-province listings cross-posted by Quebec brokers). Set `location` to `canada` to include those -- but note Centris only exposes this cross-Canada view for `propertyType: "all"` combined with `transactionType: "for-sale"`; any other property type or `for-rent` combined with `location: "canada"` isn't routable on Centris.ca, and the actor fails soft with a clear status message instead of returning 0 unexplained records.
+**Does this need an account or API key?** No. It only reads publicly visible pages. No Centris login, cookie, API key or proxy setup is required.
 
-**Why do some listings have fewer fields than others?**  Fields depend on what the listing agent published — e.g. a vacant lot has no `bedrooms`; a rental usually omits `yearBuilt`. The actor only includes fields Centris actually populated.
+**How many listings can I get?** Up to 5,000 per single search. Centris itself stops paginating a search after 250 pages of 20 results; when more listings match, the run says so in its status message. Narrow the location, property type, price or other filters to reach the rest.
 
-**Why is `includeDetails` optional?**  Search-results pages already carry price, address, bedrooms, bathrooms and a thumbnail. Turning on `includeDetails` fetches each listing's own page for net area, year built, description, broker/agency and the full photo gallery — more complete but roughly 2x slower.
+**Does it include sold prices?** No. Centris does not publish sold prices; it publishes active for-sale and for-rent listings.
 
-**How many listings can I pull at once?**  Up to 500 per run. Centris paginates 20 listings per page.
+**Are prices in CAD?** Yes. Sale prices are total asking prices; rental prices are monthly rent where Centris publishes a monthly figure.
 
-**Can I search by keyword/address?**  Not directly — Centris's keyword search requires a stateful multi-step session. Use `location` (region/city) combined with `propertyType`/`transactionType`/price/bedroom filters, or supply specific listing URLs via `byUrls` if you already know which properties you want.
+**Why do some listings have fewer fields?** Fields depend on what the listing broker published. A vacant lot has no bedrooms; a rental often omits year built; a listing without a pool has no pool field. Empty fields are omitted rather than sent as null.
 
-**Are prices in CAD?**  Yes, all Centris listings are priced in Canadian dollars.
+**Can I search by keyword or address?** Use `locationQuery` for a city, borough, neighbourhood, postal code or street address, or `mode: byAddress`. There is no free-text keyword search because Centris's keyword search is a stateful multi-step session.
 
-**What are `listingBadges`?**  Merchandising flags Centris itself displays on a listing: `New price` (recent price reduction), `New property` (newly listed), and `Open house` (a scheduled showing). Use `listingBadge` to filter to just one of these -- badges are read straight off the search-results page, so this filter works with or without `includeDetails`.
+**What about plexes and rentals?** Centris lists plexes (duplex, triplex, etc.) and accommodation properties (hotel, B&B, etc.) for sale only. Rental searches cover houses, condos/apartments, lofts/studios, lots, intergenerational and mobile homes, and commercial space.
 
-**When is `openHouseSchedule` populated?**  Only when the listing has an `Open house` badge AND you fetch its detail page — i.e. with `includeDetails: true` (the default in `search` mode) or always in `byUrls` mode. It lists each upcoming showing's date and time window.
+**What is the cross-Canada view?** Centris is Quebec-focused. Its small cross-Canada view is only available for `location: canada` with `propertyType: all` and `transactionType: for-sale`; it currently contains only a handful of listings.
+
+**Can I only get new or recently updated listings?** Yes. Set `listedWithinDays` to 1, 3, 7, 14, 30, 60 or 90. It uses Centris's own listing-date filter.
+
+**Do you return virtual tours?** When Centris publishes one, `virtualTourUrl` points to the tour and `hasVirtualTour` is true. The URL is public and works without a referer.
+
+**Which proxy does it use?** None by default. If Centris starts blocking the datacenter IP, the actor retries and may switch to an Apify datacenter proxy automatically. You do not need to configure anything.
+
+**Does it work with French URLs?** Search and listing URLs in either `/en/` or `/fr/` form are accepted. Output labels are normalized to English where Centris exposes equivalent fields.
+
+## Data source
+
+Public Centris.ca search results and listing detail pages. The actor is independent and is not affiliated with Centris, AQPI/QPAREB or their member boards. Use the data in line with Centris.ca's terms and applicable privacy law.

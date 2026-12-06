@@ -4,113 +4,106 @@
 
 # HLTV CS2 Results, Rankings & Team Profile Extractor
 
-HLTV is the primary results and ranking authority for competitive Counter-Strike. This actor pulls recent match results, the upcoming match schedule, full match detail pages (maps, scores, event info), team profiles with current rosters, and the HLTV world team ranking.
+Turn HLTV's public Counter-Strike pages into structured JSON: finished match results, the live and upcoming schedule, complete match pages (vetoes, maps, lineups, player stats, head-to-head), team profiles, the HLTV and Valve world rankings, and site search results.
 
-## What this actor does
+No account, cookies or API key is needed. The actor connects directly and selects a working access path automatically.
 
-- Paginates through HLTV's recent results feed, grouped by date
-- Lists upcoming and live matches with star rating, format, and scheduled start time
-- Fetches full detail for specific matches by ID, including per-map scores when played
-- Fetches team profiles by ID, including current roster, coach, and world/peak ranking
-- Fetches the current HLTV world team ranking with points and roster per team
-- Filters matches by a team/event keyword and upcoming matches by a minimum star rating
-- Omits any field HLTV's page doesn't expose for that record rather than sending it empty
+## Modes
 
-## Output per record
+| Mode | What it returns |
+|---|---|
+| `results` (default) | The recent results feed, newest first, paginated in 100-match blocks |
+| `upcoming` | Live and scheduled matches for the next ten days, including bracket slots whose teams are not decided yet |
+| `byMatch` | One full record per match ID or match URL |
+| `byTeam` | One full record per team ID or team URL |
+| `ranking` | HLTV world ranking or Valve global ranking, with optional historical date and region |
+| `search` | HLTV site search across teams, players, events and news |
 
-Every record carries a `recordType`, a `sourceUrl`/`hltvUrl`, and a `scrapedAt` UTC timestamp.
+## Output
 
-**Match result** (`recordType: "matchResult"`, default mode)
-- `matchId`, `hltvUrl`, `date`
-- `teamOne`, `teamTwo`, `teamOneId`, `teamTwoId`
-- `scoreOne`, `scoreTwo`, `eventName`
+Every record has `recordType`, `sourceUrl` (or `hltvUrl`) and a UTC `scrapedAt` timestamp. Empty values are omitted rather than sent as `null`, `""` or `[]`.
 
-**Upcoming match** (`recordType: "upcomingMatch"`, mode=upcoming)
-- `matchId`, `hltvUrl`, `eventName`, `eventId`, `region`, `eventType`
-- `stars` — HLTV's 0-5 match-importance rating
-- `teamOne`, `teamTwo`, `teamOneId`, `teamTwoId`
-- `format` — e.g. `bo3`
-- `startTime` — ISO 8601 scheduled start
-- `live` — `true` only on matches currently in progress
+**`matchResult`** — `matchId`, `hltvUrl`, `date`, `dateIso`, `endedAt`, `endTimestamp`, `teamOne`, `teamTwo`, `teamOneLogoUrl`, `teamTwoLogoUrl`, `scoreOne`, `scoreTwo`, `winner`, `eventName`, `eventLogoUrl`, `stars`, `format`.
 
-**Match detail** (`recordType: "matchDetail"`, mode=byMatch)
-- `matchId`, `hltvUrl`, `name`, `description`
-- `eventStatus`, `startDate`, `location`
-- `teams` — each with `name` and `hltvUrl`
-- `maps` — each with `name`, `teamOne`, `teamTwo`, `scoreOne`, `scoreTwo`, for maps that were played
+**`upcomingMatch`** — `matchId`, `hltvUrl`, `status`, `date`, `dateIso`, `startTime`, `startTimestamp`, `teamOne`, `teamTwo`, team IDs and logo URLs, `eventName`, `eventId`, `eventLogoUrl`, `eventType`, `region`, `lan`, `stars`, `format`, `live`. Live matches also carry `liveScoreOne`, `liveScoreTwo`, `mapsWonOne`, `mapsWonTwo` and the current map pool. Undecided bracket slots carry `matchDescription` such as `Upper Bracket Final`.
 
-**Team profile** (`recordType: "teamProfile"`, mode=byTeam)
-- `teamId`, `hltvUrl`, `name`, `country`, `sport`
-- `worldRanking`, `peakRanking`
-- `players` — each with `name`, `nick`, `nationality`, `imageUrl`, `hltvUrl`
-- `coach` — `name`, `nationality`, `hltvUrl`, when the team has a listed coach
+**`matchDetail`** — match name, description, event, start time, teams with country/logo/score, `format`, `lan`, `formatNote`, ordered `vetoes`, `leftoverMap`, `maps` (map number, final score, half scores, winner, picker, map stats URL), `playerStats` (K-D, K/D, swing, ADR, KAST, Rating 3.0), `lineups` (HLTV and Valve ranking plus each player's role, country and profile), `headToHead` (series tally and prior meetings), `vrsForecast`, `streams`, `demoUrl`, `playerOfTheMatch`.
 
-**Ranking entry** (`recordType: "rankingEntry"`, mode=ranking)
-- `rank`, `teamName`, `teamId`, `hltvUrl`, `points`
-- `players` — the roster HLTV lists for the ranking period
+**`teamProfile`** — name, country, logo, social links, HLTV and Valve rankings (global and regional), weeks in the top 30, average player age, coach with career stats, full roster with status/time on team/maps/rating, trophy cabinet, ranking-development history, win streak and three-month win rate, upcoming and recent matches, map win statistics, Major and LAN achievements, and fan count/rank.
+
+**`rankingEntry`** — `rankingType`, `rankingDate`, `rankingRegion`, `rank`, `teamName`, `teamId`, `hltvUrl`, `teamLogoUrl`, `points`, `change`, `isNew`, `region` (Valve), plus the roster both as nicknames (`players`) and as detailed player objects (`playerDetails`).
+
+**`searchResult`** — `resultType`, `resultId`, `searchResultPosition`, `name` or `title`, `hltvUrl`, optional `country`, `imageUrl`, `date`, `author`, `authorUrl`, and the originating `query`.
 
 ## Input
 
-| Field | Type | Default | Description |
+| Field | Type | Default | Notes |
 |---|---|---|---|
-| `mode` | string | `results` | `results`, `upcoming`, `byMatch`, `byTeam`, or `ranking` |
-| `searchQuery` | string | – | Reserved for a future name-based lookup; currently has no effect on results |
-| `matchIds` | array | `[]` | HLTV match IDs or full match URLs, e.g. `2396583` (mode=byMatch) |
-| `teamIds` | array | `[]` | HLTV team IDs or full team URLs, e.g. `4608` (mode=byTeam) |
-| `containsKeyword` | string | – | Only emit matches whose team or event name contains this substring |
-| `minStars` | integer | – | Only emit upcoming matches with at least this many stars, 0-5 (mode=upcoming) |
-| `maxItems` | integer | `50` | Maximum number of records to return (1-1000) |
-| `proxyConfiguration` | object | Apify proxy on | Optional; engaged automatically only if HLTV returns a 403/429 |
+| `mode` | select | `results` | One of the six modes above |
+| `searchQuery` | string | – | Required by `search` mode; e.g. `Natus Vincere` |
+| `matchIds` | string list | `[]` | `byMatch` IDs or full match URLs |
+| `teamIds` | string list | `[]` | `byTeam` IDs or full team URLs |
+| `containsKeyword` | string | – | Keep records whose team, event, match or result name contains this text |
+| `minStars` | integer | – | 0-5 HLTV importance filter for `results` and `upcoming` |
+| `rankingType` | select | `hltv` | `hltv` or `valve` |
+| `rankingDate` | string | – | `YYYY-MM-DD`; empty means the latest ranking |
+| `rankingRegion` | select | `Global` | HLTV regions and countries (Brazil, Denmark, Türkiye, …); Valve supports Europe, Americas and Asia only |
+| `includeMatchDetails` | boolean | `false` | Add the full `matchDetails` object to result/upcoming rows |
+| `maxItems` | integer | `50` | 1-1000 emitted records |
 
-### Example: recent results for a specific team
-
-```json
-{
-    "mode": "results",
-    "containsKeyword": "Natus Vincere",
-    "maxItems": 30
-}
-```
-
-### Example: high-profile upcoming matches
+Examples:
 
 ```json
-{
-    "mode": "upcoming",
-    "minStars": 3,
-    "maxItems": 50
-}
+{ "mode": "results", "containsKeyword": "Natus Vincere", "minStars": 3, "maxItems": 30 }
 ```
-
-### Example: fetch specific team profiles
 
 ```json
-{
-    "mode": "byTeam",
-    "teamIds": ["4608", "6667"]
-}
+{ "mode": "upcoming", "minStars": 4, "maxItems": 20 }
 ```
 
-## Use cases
+```json
+{ "mode": "byMatch", "matchIds": ["2400785", "https://www.hltv.org/matches/2400784/g2-vs-spirit-pgl-major-singapore-2026"] }
+```
 
-- **Results tracking** — pull recent match results for a specific team or event to maintain a historical log
-- **Match schedule alerts** — filter upcoming matches by star rating to surface only the highest-profile fixtures
-- **Roster monitoring** — fetch team profiles periodically to catch lineup or coach changes
-- **Power-ranking tracking** — re-fetch the world ranking weekly to chart movement for teams you follow
-- **Match detail archiving** — pull full map-by-map scorelines for completed matches by ID
+```json
+{ "mode": "byTeam", "teamIds": [4608, 9565] }
+```
+
+```json
+{ "mode": "ranking", "rankingType": "valve", "rankingRegion": "Europe", "rankingDate": "2025-01-06", "maxItems": 50 }
+```
+
+```json
+{ "mode": "search", "searchQuery": "zywoo", "maxItems": 20 }
+```
+
+## How it works
+
+Each mode reads the same public HTML that a browser receives, so results match the live site. Results paginate until `maxItems` is reached or the feed ends. Rankings return every team on the page (HLTV currently publishes hundreds, Valve publishes several hundred). Team profiles and match details are fetched one page per ID. With `includeMatchDetails`, listing rows get an extra `matchDetails` object from the corresponding match page.
 
 ## FAQ
 
-**Does `searchQuery` let me search by team or player name?** Not yet — the field is defined for a future name-based lookup but currently has no effect; use `teamIds` or `matchIds` with HLTV's numeric IDs instead.
+**Do I need an HLTV login?** No. All supported data is visible to a logged-out visitor.
 
-**Where do I find a match or team ID?** They're in the HLTV URL itself, e.g. `hltv.org/matches/2396583/...` has match ID `2396583`, and `hltv.org/team/4608/...` has team ID `4608`. You can also pass the full URL instead of the bare ID.
+**Can I search by team name instead of remembering IDs?** Yes — run `mode=search` with `searchQuery`, then pass the returned team ID to `mode=byTeam`. Match and team URLs are also accepted anywhere IDs are.
 
-**Why is `maps` sometimes missing from a match detail record?** It's only populated for matches that have actually been played; matches that haven't started yet won't have map scores.
+**Why does a ranking need a date for a region?** HLTV's regional ranking URLs are date-scoped. The actor first resolves the current ranking date, then applies the region.
 
-**Why is `live` usually absent?** It's only set to `true` on matches HLTV currently marks as in progress; it's left out entirely for finished or not-yet-started matches rather than being sent as `false`.
+**Why are some upcoming rows missing teams?** HLTV keeps bracket slots with a match ID and time before the teams are decided. They are returned with `matchDescription` so schedules stay complete.
 
-**Does `minStars` apply to results or rankings too?** No — it only filters `upcoming` mode; HLTV doesn't publish a star rating for past results or ranking entries.
+**What happens when HLTV blocks a request?** The actor rotates browser TLS profiles. On Apify Cloud it can fall back to Apify Proxy's included datacenter pool. It never asks you for proxy settings and never uses a residential proxy.
 
-**How far back does `results` mode go?** It paginates through HLTV's results feed starting from the most recent matches; `maxItems` controls how many pages it fetches before stopping.
+**Cloud network note (verified 2026-12-06).** HLTV returns 403 for `/matches` and `/matches/{id}` from Apify Cloud datacenter IPs, both directly and through Apify Proxy AUTO — including a real Playwright browser + AUTO probe. As a result, `upcoming`, `byMatch` and `includeMatchDetails` return 0 rows on the cloud and say so in the run status. `results`, `ranking`, `byTeam` and `search` work on the cloud. Run the blocked modes from a residential network.
 
-**Is this affiliated with HLTV?** No. This actor reads HLTV's publicly accessible pages and is not affiliated with, endorsed by, or sponsored by HLTV.
+**What about the daily cloud test?** It uses `mode=results` with `maxItems=3`; that path works on the cloud and returns records every day.
+
+**Is this affiliated with HLTV?** No. This actor reads publicly accessible pages and is not affiliated with, endorsed by, or sponsored by HLTV.
+
+## Limitations
+
+- Results are read from HLTV's recent feed, which is capped at the number of pages HLTV serves; `maxItems` is capped at 1,000.
+- On Apify Cloud, `upcoming`, `byMatch` and `includeMatchDetails` cannot reach HLTV's `/matches` pages (403 on datacenter IPs, direct and via AUTO). Use a residential network for those paths; `results`, `ranking`, `byTeam` and `search` are unaffected.
+- HLTV's search results page returns the first page of teams, players and events plus paginated news; deeper result types are not paginated by HLTV's own search UI.
+- Live round-by-round data changes during a match; rerun `upcoming` for fresh scores.
+- Player and team images are hotlink-friendly CDN URLs verified from a clean client, but availability is controlled by HLTV.
+- Event pages and player profiles are not separate modes. Search resolves their IDs; event results can be reached through `containsKeyword` on `results`.

@@ -1,16 +1,122 @@
 {
-  "description": "Browse Centris.ca real-estate listings by region/city, property type and transaction type, or fetch full details for specific listing URLs.",
+  "description": "Browse Centris.ca listings by region, city, borough or free-text location, or fetch specific listing URLs, listing numbers or addresses. Every record includes asking price, address, bedrooms, bathrooms, property type, photos and - when detail enrichment is on - financials, broker phones and characteristics.",
   "properties": {
-    "includeDetails": {
-      "default": true,
-      "description": "When on, fetches each listing's detail page for extra fields (net area, year built, parking, description). Slower but more complete.",
-      "prefill": true,
-      "title": "Fetch full detail page per listing (mode=search)",
+    "addresses": {
+      "default": [],
+      "description": "Street addresses, postal codes, boroughs or Centris numbers, e.g. `383 Rue Heriot, Drummondville` or `H4R 2V3`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Addresses / postal codes / MLS numbers (mode=byAddress)",
+      "type": "array"
+    },
+    "category": {
+      "default": "residential",
+      "description": "Residential or commercial listings. The property type wins when the two conflict.",
+      "editor": "select",
+      "enum": [
+        "residential",
+        "commercial"
+      ],
+      "enumTitles": [
+        "Residential",
+        "Commercial"
+      ],
+      "prefill": "residential",
+      "title": "Category (mode=search, byAddress)",
+      "type": "string"
+    },
+    "foreclosedOnly": {
+      "default": false,
+      "description": "Only keep listings Centris marks as repossessed/foreclosed.",
+      "prefill": false,
+      "title": "Repossession only",
       "type": "boolean"
+    },
+    "furnished": {
+      "default": "",
+      "description": "Rentals only: keep fully or semi-furnished listings.",
+      "editor": "select",
+      "enum": [
+        "",
+        "full",
+        "half"
+      ],
+      "enumTitles": [
+        "Any",
+        "Fully furnished",
+        "Semi-furnished"
+      ],
+      "prefill": "",
+      "title": "Furnished (rentals)",
+      "type": "string"
+    },
+    "hasPool": {
+      "default": false,
+      "description": "Only keep listings with a pool.",
+      "prefill": false,
+      "title": "Has pool",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "When on, fetches each listing's detail page for financials, broker phones, walk score, areas, characteristics and the full photo gallery. Off by default for fast card-level runs; turn on for the complete record.",
+      "prefill": false,
+      "title": "Fetch full detail page per listing",
+      "type": "boolean"
+    },
+    "landAreaUnit": {
+      "default": "sqft",
+      "description": "Unit for land-area filters.",
+      "editor": "select",
+      "enum": [
+        "sqft",
+        "sqm",
+        "acre",
+        "arpent",
+        "hectare"
+      ],
+      "enumTitles": [
+        "Square feet (sqft)",
+        "Square metres (m²)",
+        "Acres",
+        "Arpents",
+        "Hectares"
+      ],
+      "prefill": "sqft",
+      "title": "Land area unit",
+      "type": "string"
+    },
+    "listedWithinDays": {
+      "default": "",
+      "description": "Only keep listings Centris added or updated within this window, based on its public listing-date filter.",
+      "editor": "select",
+      "enum": [
+        "",
+        "1",
+        "3",
+        "7",
+        "14",
+        "30",
+        "60",
+        "90"
+      ],
+      "enumTitles": [
+        "Any time",
+        "Last 24 hours",
+        "Last 3 days",
+        "Last 7 days",
+        "Last 14 days",
+        "Last 30 days",
+        "Last 60 days",
+        "Last 90 days"
+      ],
+      "prefill": "",
+      "title": "Listed / updated within (mode=search, byAddress)",
+      "type": "string"
     },
     "listingBadge": {
       "default": "",
-      "description": "Only keep listings currently carrying this Centris.ca merchandising badge.",
+      "description": "Only keep listings carrying this Centris merchandising badge.",
       "editor": "select",
       "enum": [
         "",
@@ -19,18 +125,42 @@
         "openHouse"
       ],
       "enumTitles": [
-        "(none — no badge filter)",
-        "New price (recent price reduction)",
+        "Any badge",
+        "Price drop (recent price reduction)",
         "New property (newly listed)",
-        "Open house (has a scheduled showing)"
+        "Open house (scheduled showing)"
       ],
       "prefill": "",
       "title": "Listing badge",
       "type": "string"
     },
+    "listingIds": {
+      "default": [],
+      "description": "Numeric Centris listing numbers, e.g. `17985337`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Centris / MLS numbers (mode=byListings)",
+      "type": "array"
+    },
+    "livingAreaUnit": {
+      "default": "sqft",
+      "description": "Unit for living-area filters.",
+      "editor": "select",
+      "enum": [
+        "sqft",
+        "sqm"
+      ],
+      "enumTitles": [
+        "Square feet (sqft)",
+        "Square metres (m²)"
+      ],
+      "prefill": "sqft",
+      "title": "Living area unit",
+      "type": "string"
+    },
     "location": {
       "default": "all-quebec",
-      "description": "Quebec region or city to search in. Note: 'canada' only works with propertyType=all and transactionType=for-sale (Centris's only routable cross-Canada view).",
+      "description": "Quebec region or city to search in. Use `locationQuery` for boroughs, neighbourhoods, postal codes or addresses not listed here.",
       "editor": "select",
       "enum": [
         "all-quebec",
@@ -105,7 +235,7 @@
       ],
       "enumTitles": [
         "All Quebec (province-wide)",
-        "All Canada",
+        "All Canada (cross-Canada view)",
         "Abitibi-Témiscamingue",
         "Alma",
         "Baie-Comeau",
@@ -120,16 +250,16 @@
         "Chaudière-Appalaches",
         "Côte-Nord",
         "Côte-Saint-Luc",
-        "Dollard-Des Ormeaux",
+        "Dollard-des-Ormeaux",
         "Drummondville",
         "Estrie",
-        "Gaspésie—Iles-de-la-Madeleine",
+        "Gaspésie–Îles-de-la-Madeleine",
         "Gatineau",
         "Granby",
         "Kirkland",
         "La Prairie",
         "Lanaudière",
-        "Les Laurentides",
+        "Laurentides",
         "Laval",
         "Lévis",
         "Longueuil",
@@ -138,18 +268,18 @@
         "Mauricie",
         "Mirabel",
         "Montérégie",
-        "Montréal",
-        "Le Plateau-Mont-Royal",
-        "Montréal Centre-ville / Vieux Montréal",
+        "Montréal (Island)",
+        "Montréal (Le Plateau-Mont-Royal)",
+        "Montréal (Ville-Marie)",
         "Nord-du-Québec",
         "Outaouais",
         "Pointe-Claire",
-        "Québec",
-        "Québec La Cité / Vieux Québec",
+        "Québec City",
+        "Québec (La Cité-Limoilou)",
         "Repentigny",
         "Rimouski",
         "Rouyn-Noranda",
-        "Saguenay—Lac-Saint-Jean",
+        "Saguenay–Lac-Saint-Jean",
         "Saint-Bruno-de-Montarville",
         "Saint-Constant",
         "Saint-Eustache",
@@ -157,7 +287,7 @@
         "Saint-Hyacinthe",
         "Saint-Jean-sur-Richelieu",
         "Saint-Jérôme",
-        "Saint-Lambert",
+        "Saint-Lambert (Montérégie)",
         "Sainte-Julie",
         "Sainte-Thérèse",
         "Salaberry-de-Valleyfield",
@@ -178,88 +308,229 @@
       "title": "Region / city (mode=search)",
       "type": "string"
     },
+    "locationQuery": {
+      "default": "",
+      "description": "Optional. Any city, borough, neighbourhood, postal code, address or Centris number, e.g. \"Plateau\", \"Westmount\", \"H4R 2V3\" or \"383 Rue Heriot, Drummondville\". Overrides `location`. A single-listing match is fetched as a listing; other matches become the search area.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Free-text location (mode=search)",
+      "type": "string"
+    },
     "maxItems": {
       "default": 20,
-      "description": "Hard cap on emitted records.",
-      "maximum": 500,
+      "description": "Hard cap on emitted records. Centris exposes at most 5,000 results per single search (250 pages); narrow filters to reach more.",
+      "maximum": 5000,
       "minimum": 1,
-      "prefill": 20,
+      "prefill": 2,
       "title": "Max items",
       "type": "integer"
     },
+    "maxLandArea": {
+      "description": "Drop listings above this land/lot area, in the unit selected below.",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Max land area",
+      "type": "integer"
+    },
+    "maxLivingArea": {
+      "description": "Drop listings above this living area, in the unit selected below.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Max living area",
+      "type": "integer"
+    },
     "maxPrice": {
-      "description": "Drop listings priced above this (CAD).",
+      "description": "Drop listings priced above this (CAD; monthly rent for rentals).",
       "maximum": 100000000,
       "minimum": 0,
       "title": "Max price (CAD)",
       "type": "integer"
     },
+    "maxUnits": {
+      "description": "For plexes / multi-unit properties: drop listings with more units.",
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Max units",
+      "type": "integer"
+    },
+    "maxYearBuilt": {
+      "description": "Drop properties built after this year.",
+      "maximum": 2100,
+      "minimum": 1600,
+      "title": "Max year built",
+      "type": "integer"
+    },
     "minBathrooms": {
-      "description": "Drop listings with fewer bathrooms than this.",
-      "maximum": 20,
+      "description": "Drop listings with fewer bathrooms/powder rooms. 0 = no minimum. Centris groups 5+ together.",
+      "maximum": 5,
       "minimum": 0,
-      "title": "Min bathrooms",
+      "title": "Min bathrooms / powder rooms",
       "type": "integer"
     },
     "minBedrooms": {
-      "description": "Drop listings with fewer bedrooms than this.",
-      "maximum": 20,
+      "description": "Drop listings with fewer bedrooms. 0 = no minimum. Centris groups 5+ together.",
+      "maximum": 5,
       "minimum": 0,
       "title": "Min bedrooms",
       "type": "integer"
     },
+    "minGarages": {
+      "description": "Drop listings with fewer garages. 0 = no minimum. Centris groups 5+ together.",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Min garages",
+      "type": "integer"
+    },
+    "minLandArea": {
+      "description": "Drop listings below this land/lot area, in the unit selected below.",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Min land area",
+      "type": "integer"
+    },
+    "minLivingArea": {
+      "description": "Drop listings below this living area, in the unit selected below.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Min living area",
+      "type": "integer"
+    },
+    "minParkingSpaces": {
+      "description": "Drop listings with fewer parking spaces. 0 = no minimum. Centris groups 5+ together.",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Min parking spaces",
+      "type": "integer"
+    },
     "minPrice": {
-      "description": "Drop listings priced below this (CAD).",
+      "description": "Drop listings priced below this (CAD; monthly rent for rentals).",
       "maximum": 100000000,
       "minimum": 0,
       "title": "Min price (CAD)",
       "type": "integer"
     },
+    "minUnits": {
+      "description": "For plexes / multi-unit properties: drop listings with fewer units.",
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Min units",
+      "type": "integer"
+    },
+    "minYearBuilt": {
+      "description": "Drop properties built before this year.",
+      "maximum": 2100,
+      "minimum": 1600,
+      "title": "Min year built",
+      "type": "integer"
+    },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to scrape.",
       "editor": "select",
       "enum": [
         "search",
-        "byUrls"
+        "byUrls",
+        "byListings",
+        "bySearchUrls",
+        "byAddress"
       ],
       "enumTitles": [
         "Browse / search listings",
-        "Fetch specific listing URLs"
+        "Fetch listing or search URLs",
+        "Fetch by Centris / MLS number",
+        "Replay Centris search URLs",
+        "Look up addresses, postal codes or MLS numbers"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
+    "newConstructionOnly": {
+      "default": false,
+      "description": "Only keep listings Centris marks as new construction.",
+      "prefill": false,
+      "title": "New construction only",
+      "type": "boolean"
+    },
+    "openHouseOnly": {
+      "default": false,
+      "description": "Only keep listings with an open-house badge or a scheduled showing.",
+      "prefill": false,
+      "title": "Open house only",
+      "type": "boolean"
+    },
+    "petsAllowedOnly": {
+      "default": false,
+      "description": "Rentals only: keep listings where pets are allowed.",
+      "prefill": false,
+      "title": "Pets allowed (rentals)",
+      "type": "boolean"
+    },
     "propertyType": {
       "default": "all",
-      "description": "Type of property to browse.",
+      "description": "Property type to browse. Residential types are listed first, commercial types after. Use 'all' with `category` to browse a whole category. Plex/duplex/triplex/quadruplex/quintuplex and accommodation are sale-only on Centris.",
       "editor": "select",
       "enum": [
         "all",
         "house",
         "condo",
         "plex",
+        "duplex",
+        "triplex",
+        "quadruplex",
+        "quintuplex",
+        "intergenerational",
+        "mobile-home",
         "cottage",
+        "loft-studio",
         "lot",
-        "loft-studio"
+        "hobby-farm",
+        "commercial-building",
+        "office",
+        "industrial",
+        "business",
+        "accommodation",
+        "agricultural",
+        "commercial-lot"
       ],
       "enumTitles": [
         "All property types",
-        "House",
+        "House / single-family",
         "Condo / apartment",
-        "Plex (duplex / triplex / income property)",
-        "Cottage / country home",
+        "Plex (any multi-unit)",
+        "Duplex",
+        "Triplex",
+        "Quadruplex",
+        "Quintuplex",
+        "Intergenerational home",
+        "Mobile home",
+        "Cottage / chalet",
+        "Loft / studio",
         "Lot / land",
-        "Loft / studio"
+        "Hobby farm",
+        "Commercial building",
+        "Office",
+        "Industrial building",
+        "Business (commerce)",
+        "Accommodation (hotel, B&B, etc.)",
+        "Agricultural / farm",
+        "Commercial lot / land"
       ],
       "prefill": "house",
-      "title": "Property type (mode=search)",
+      "title": "Property type (mode=search, byAddress)",
       "type": "string"
+    },
+    "searchUrls": {
+      "default": [],
+      "description": "Centris.ca search-results URLs whose filters should be replayed exactly, e.g. `https://www.centris.ca/en/houses~for-sale~laval`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Search URLs (mode=bySearchUrls)",
+      "type": "array"
     },
     "sortBy": {
       "default": "relevance",
-      "description": "Order to fetch listings in from Centris.ca. Applied server-side (Centris's own \"Sort by\" dropdown), so it changes which listings appear first/within `maxItems` when not fetching the full result set.",
+      "description": "Server-side order. It changes which listings appear first and which ones fit inside `maxItems`.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -276,20 +547,20 @@
         "Least recently published first"
       ],
       "prefill": "relevance",
-      "title": "Sort order (mode=search)",
+      "title": "Sort order (mode=search, bySearchUrls)",
       "type": "string"
     },
     "startUrls": {
       "default": [],
-      "description": "Direct Centris.ca listing URLs to fetch full details for, e.g. `https://www.centris.ca/en/condos~for-sale~montreal-saint-laurent/17985337`.",
+      "description": "Centris.ca listing URLs or search-results URLs, e.g. `https://www.centris.ca/en/condos~for-sale~montreal-saint-laurent/17985337`.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Listing URLs (mode=byUrls)",
+      "title": "Listing or search URLs (mode=byUrls)",
       "type": "array"
     },
     "transactionType": {
       "default": "for-sale",
-      "description": "Buy or rent.",
+      "description": "For sale or for rent.",
       "editor": "select",
       "enum": [
         "for-sale",
@@ -300,14 +571,21 @@
         "For rent"
       ],
       "prefill": "for-sale",
-      "title": "Transaction type (mode=search)",
+      "title": "Transaction type (mode=search, byAddress)",
       "type": "string"
+    },
+    "waterfrontOnly": {
+      "default": false,
+      "description": "Only keep listings Centris marks as waterfront.",
+      "prefill": false,
+      "title": "Waterfront only",
+      "type": "boolean"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Centris Real Estate Scraper Input",
+  "title": "Centris.ca Quebec Property Listings Scraper Input",
   "type": "object"
 }

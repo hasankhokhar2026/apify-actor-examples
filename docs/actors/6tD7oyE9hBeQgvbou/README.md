@@ -4,123 +4,189 @@
 
 # B&H Photo Video Gear Pricing and Specs Scraper
 
-B&H Photo Video is one of the largest professional camera, audio and electronics retailers in the US. This actor turns a keyword search, a category page, a list of product IDs, or direct product URLs into structured records with price, discount, stock status, rating and — on request — full specifications.
+B&H Photo Video is a major US retailer for cameras, lenses, lighting, pro audio, video, computers and electronics. This actor turns a keyword search, a department page, a product ID, a B&H SKU or a list of B&H URLs into clean product records with current pricing, discount, stock wording, ratings, images, key features and — when you ask for it — the full specification sheet, UPC, in-the-box contents, warranty options and category path.
+
+It runs without a B&H account, login, cookie or API key. No proxy setup is required.
 
 ## What this actor does
 
-- Searches by keyword, browses one of nine product categories, looks up products by B&H product ID/SKU, or scrapes a list of product or search URLs directly
-- Sorts keyword-search results by relevance, price, rating or newest arrivals (category browsing uses the category page's own default order)
-- Filters by condition (new/used), price range, minimum rating and in-stock status
-- Optionally visits each product's own page to pull full specifications, description and UPC, instead of just the search-card summary
-- Omits any field a product listing didn't show — no empty strings or nulls in the output
+- **Four ways to start:** search by keyword, browse a category, fetch exact products by ID/SKU/URL, or paste any B&H product, used-product, search, category or brand URL.
+- **Used marketplace support:** switch `condition` to `used` to search used stock, or paste a used-product URL. Used records keep the condition grade, condition description, shutter count (when B&H publishes it) and the used warranty line.
+- **Server-side filters:** B&H applies the brand, minimum-rating and in-stock filters before the page is read. Price limits and a second stock/condition check run on the emitted records.
+- **All nine B&H sort orders:** relevance, best sellers, price low/high, top rated, most reviewed, brand A–Z/Z–A and newest.
+- **Category expansion:** department landing pages are expanded into their listed subcategories automatically, so a broad category still produces products. Landing pages do not consume the `maxPages` listing budget.
+- **Optional full detail:** turn on `fetchDetails` in search/category/URL mode to add the complete specification table, description, UPC, package contents and warranty data to each record.
+- **Duplicate-safe and bounded:** products are de-duplicated across pages and URLs; `maxItems` and `maxPages` keep runs inside the size and cost you choose.
 
 ## Output per product
 
-- `title`, `url`
-- `productId` — B&H's internal product ID
-- `sku` — B&H item number (e.g. `CAER1001845`)
-- `mfrPartNumber` — manufacturer part number
-- `price` — current price in USD
-- `originalPrice` — original/MSRP price, when the item is discounted
-- `discountPercent` — percent off, when discounted
-- `inStock`, `stockStatus` — e.g. "In Stock"
-- `rating`, `reviewCount`
-- `imageUrl`
-- `keyFeatures[]` — bullet list of key features
-- `description` — full product description, with detail enrichment or `productDetails`/`byUrl` modes
-- `specs` — full specifications as key-value pairs, with detail enrichment or `productDetails`/`byUrl` modes
-- `brand`, `upc`, `category` — from the product's own detail page; only present with detail enrichment or `productDetails`/`byUrl` modes
-- `condition` — e.g. `USED`, `REFURB` (omitted for new items)
-- `scrapedAt`
+Every record contains the fields B&H provides for that product. Empty fields are omitted — no `null`, empty string or placeholder value is ever emitted.
+
+**Pricing and availability**
+
+`price`, `originalPrice`, `discountPercent`, `savingsAmount`, `savingsLabel`, `priceCurrency`, `inStock`, `stockStatus`, `stockStatusText`, `condition`, `quantityMax`, `minOrderQuantity`
+
+**Identity and classification**
+
+`productId`, `itemSource`, `sku` (B&H number), `mfrPartNumber` (manufacturer number / MPN), `brand`, `brandSeriesModel`, `title`, `url`, `sourceUrl`, `category`, `categoryPath`
+
+**Reviews and media**
+
+`rating`, `reviewCount`, `reviewUrl`, `imageUrl`, `imageUrls`, `keyFeatures`, `badge`, `flags`
+
+**Used gear**
+
+`usedPrice`, `usedConditionCode`, `usedConditionDescription`, `usedConditionDetails`
+
+**Buying options and logistics**
+
+`openBoxPrice`, `refurbishedPrice`, `canNotShipTo`, `storePickupAvailable`
+
+**Full-detail fields** (when B&H publishes them, or when `fetchDetails` is on)
+
+`description`, `specs` (flat key/value map), `specifications` (grouped by included item and specification group), `upc`, `includedItems`, `warranty`, `canonicalUrl`, `seoTitle`, `metaDescription`
+
+**Run metadata**
+
+`recordType`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search`, `byCategory`, `productDetails` or `byUrl` |
-| `searchQuery` | string | `mirrorless camera` | Keyword or phrase to search (mode=search) |
-| `category` | string | `cameras-and-camcorders` | Category to browse, one of 9 (mode=byCategory) |
-| `productIds` | array | `[]` | B&H product IDs or SKUs to fetch (mode=productDetails) |
-| `startUrls` | array | `[]` | B&H product or search page URLs to scrape (mode=byUrl) |
-| `sortBy` | string | `relevance` | `relevance`, `priceAsc`, `priceDesc`, `topRated` or `newArrivals` (mode=search only; ignored in `byCategory`) |
-| `condition` | string | `all` | `all`, `new` or `used` |
-| `inStockOnly` | boolean | `false` | Only emit products currently in stock |
-| `minPrice` | integer | – | Skip products priced below this, USD |
-| `maxPrice` | integer | – | Skip products priced above this, USD |
-| `minRating` | number | – | Only emit products rated at least this (1.0–5.0) |
-| `fetchDetails` | boolean | `false` | Visit each product page for full specs and description (search/category modes); slower |
-| `maxItems` | integer | `20` | Maximum number of products to emit (1–500) |
+| `mode` | string | `search` | What to scrape: `search`, `byCategory`, `productDetails` or `byUrl`. |
+| `searchQuery` | string | `mirrorless camera` | Keyword or phrase for `mode=search`. |
+| `category` | string | `cameras-and-camcorders` | Department for `mode=byCategory`. Landing pages are expanded into their subcategories. |
+| `productIds` | array | – | Numeric product IDs, used-item IDs like `803530738-USE`, B&H SKUs like `CAER1001845`, or product URLs for `mode=productDetails`. |
+| `startUrls` | array | – | B&H product, used-product, search, category or brand URLs for `mode=byUrl`. Accepts URL strings or `{"url": "..."}` objects. |
+| `sortBy` | string | `relevance` | `relevance`, `bestSellers`, `priceAsc`, `priceDesc`, `topRated`, `mostRated`, `brandAZ`, `brandZA`, `newest` or the legacy alias `newArrivals`. |
+| `brand` | string | `any` | Keep one brand. Choose from common brands or use `brandName` for any other. |
+| `brandName` | string | – | Free-text brand name; overrides `brand` when set. Example: `3 Legged Thing`. |
+| `condition` | string | `all` | `all` or `new` for B&H's new-stock search; `used` for the used marketplace. |
+| `inStockOnly` | boolean | `false` | Keep only products B&H shows as in stock. |
+| `minRating` | number | – | Keep products rated at least this many stars (1–5). Leave empty for any rating. |
+| `minPrice` | integer | – | Drop products below this price (USD). |
+| `maxPrice` | integer | – | Drop products above this price (USD). |
+| `fetchDetails` | boolean | `false` | Visit each product page to add specs, description, UPC, package contents and warranty. Slower. |
+| `maxItems` | integer | `20` | Maximum product records to save (1–10,000). |
+| `maxPages` | integer | `50` | Maximum listing pages per starting URL (1–200). Each page holds 28 products. |
+| `proxyConfiguration` | object | – | Optional. Leave empty to run without a proxy; the actor never requires one. |
 
-### Example: search with a price ceiling
+## Examples
+
+### Search with a price ceiling and rating floor
 
 ```json
 {
   "mode": "search",
   "searchQuery": "mirrorless camera",
+  "brand": "Canon",
+  "minRating": 4,
+  "inStockOnly": true,
   "maxPrice": 1500,
-  "sortBy": "topRated",
-  "maxItems": 20
+  "sortBy": "priceAsc",
+  "maxItems": 50,
+  "maxPages": 5
 }
 ```
 
-### Example: browse a category with full specs
+### Browse a department
 
 ```json
 {
   "mode": "byCategory",
-  "category": "audio",
-  "fetchDetails": true,
-  "maxItems": 25
+  "category": "lenses-and-filters",
+  "sortBy": "newest",
+  "maxItems": 100,
+  "maxPages": 10
 }
 ```
 
-### Example: look up specific products by SKU
+### Look up exact products
 
 ```json
 {
   "mode": "productDetails",
-  "productIds": ["1769090", "CAER1001845"]
+  "productIds": ["1769090", "CAER1001845", "803530738-USE"],
+  "maxItems": 3
 }
 ```
 
-### Example: scrape a list of product URLs
+### Scrape specific URLs (including used and category pages)
 
 ```json
 {
   "mode": "byUrl",
   "startUrls": [
-    "https://www.bhphotovideo.com/c/product/1769090-REG/canon_6052c012_eos_r100_mirrorless_camera.html"
-  ]
+    "https://www.bhphotovideo.com/c/product/1769090-REG/canon_6052c012_eos_r100_mirrorless_camera.html",
+    "https://www.bhphotovideo.com/c/buy/Digital-Cameras/ci/9811/N/4288586282",
+    "https://www.bhphotovideo.com/c/used/1459282/canon_eos_rp_mirrorless_digital.html"
+  ],
+  "maxItems": 60,
+  "maxPages": 5
+}
+```
+
+### Search used gear
+
+```json
+{
+  "mode": "search",
+  "searchQuery": "canon",
+  "condition": "used",
+  "maxItems": 25,
+  "maxPages": 2
 }
 ```
 
 ## Use cases
 
-- **Price tracking** — monitor a camera or lens's price and discount over time
-- **Competitive retail research** — compare pricing and stock status against your own catalog
-- **Gear buying research** — filter by rating, price and condition before a purchase decision
-- **Catalog enrichment** — pull full specs and UPC codes into your own product database
-- **Deal alerts** — scan a category sorted by price for newly discounted items
+- **Price monitoring:** rerun the same query or category on a schedule and compare `price`, `originalPrice` and `savingsAmount`.
+- **Stock alerts:** watch `inStock` and `stockStatusText` for a product list, including pre-order and temporarily-out-of-stock wording.
+- **Catalog enrichment:** add `specs`, `upc`, `mfrPartNumber`, `includedItems` and `categoryPath` to an existing product database.
+- **Used-gear research:** track used prices, condition grades, shutter counts and warranty terms.
+- **Competitive assortment analysis:** count products per brand or category and compare ratings and review counts.
+- **Deal discovery:** sort a category by newest or price and filter by discount, rating and stock.
+
+## How it works
+
+B&H serves product data to the browser as structured JSON on each listing and product page. This actor reads that JSON in a real headless browser session, so it gets the complete record instead of scraping a handful of visible labels. Each page is loaded in a fresh browser session with normal browser headers; if B&H presents a bot check, the actor waits and retries with a new session. No login or cookie is used.
+
+## Limits and notes
+
+- B&H shows **28 products per page**. `maxPages` caps listing pages; department landing pages are extra and do not count against it. `maxItems` is the hard record cap.
+- **Price limits are applied after reading the page.** B&H does not expose a stable URL parameter for a price range, so the actor reads pages up to `maxPages` and keeps the records inside your range.
+- **Used category browse:** B&H ignores `usedSearch` on a category-ID URL. In `byCategory` mode, `condition=used` therefore searches the category name in the used marketplace. The `used-equipment` category browses B&H's used camera and gear department. For exact used categories, paste the used category URL in `byUrl` mode.
+- **Product-page links may show a bot check to a plain HTTP client.** The URLs are the canonical B&H pages and open normally in a browser; use a browser or rerun this actor if you open them programmatically. Image links load directly from `static.bhphoto.com` without a Referer.
+- **Search result rows do not carry a category breadcrumb.** Detail records (`productDetails`, `byUrl` product URLs, or `fetchDetails=true`) do.
+- **Full review text is not included.** The actor captures the rating, review count and a review link. Review text and reviewer metadata belong to B&H's review widget and are out of scope for a product scraper.
+- **Some products have no advertised price** (for example MAP-restricted lines) or no rating yet. Those fields are omitted rather than filled with zero or a placeholder.
+- **Some kits have no UPC of their own.** The actor only emits a UPC when it matches the exact product ID; it does not borrow the base body's UPC for a kit.
+- **A used item is one physical unit.** Once it sells, its B&H ID returns no product record. Use `condition=used` with a keyword, or paste the full used-product URL while the unit is live.
+- **A broad category or very large search can exceed 200 pages.** Narrow the query, add filters, or split by category.
 
 ## FAQ
 
-**Does this need a B&H account or API key?**
-No — this actor reads B&H's public website and needs no login or key.
+**Do I need a B&H account, cookie or API key?**
+No. Every mode works anonymously.
 
 **Is this affiliated with B&H Photo Video?**
-No. This is an independent actor intended for research and competitive-intelligence use; it is not affiliated with or endorsed by B&H Photo Video.
+No. This is an independent data tool for research, price monitoring and catalog work. B&H trademarks belong to their owners.
 
-**What does `fetchDetails` actually add?**
-It visits each product's own page to pull the full description, specification table and UPC, rather than relying on the search-result card's shorter summary — useful when you need specs, not just price and rating.
+**What does `fetchDetails` add?**
+It visits each product page and adds `description`, the full `specs`/`specifications` tables, `upc`, `includedItems`, `warranty`, `categoryPath` and SEO fields. Search and category records already include price, stock, rating, images and key features.
+
+**Why is `condition` `all` the same as `new`?**
+B&H's main store search returns new stock. Used gear is a separate marketplace, so the actor only switches to it when you choose `used` or paste a used-product URL.
 
 **Why is a product missing `price` or `rating`?**
-Newly listed products sometimes have no public price yet, and unrated products simply don't have enough reviews for a rating; both fields are left out rather than shown as zero.
+B&H sometimes withholds a price (MAP rules) or a product has no rating yet. The actor omits those fields instead of inventing values.
 
-**What's the difference between `productDetails` and `byUrl`?**
-`productDetails` looks up products by their B&H product ID or SKU. `byUrl` instead takes full product or search page URLs — useful when you already have links rather than IDs.
+**Are image URLs permanent and public?**
+Yes. The actor only emits `static.bhphoto.com` image URLs, which load from a clean browser without a Referer. It deliberately does not emit B&H's social-preview image URLs, which are hotlink-protected.
 
-**How many products can one run return?**
-Up to 500, set by `maxItems`; for a larger dataset, run the actor again with a different query or category.
+**How current is the data?**
+Every run reads the live pages, so price, discount, stock and rating reflect what B&H is showing at that moment.
 
-**How current is the pricing and stock data?**
-Each run reads the live B&H site, so price, discount and stock status reflect what's currently shown.
+**Can I use a proxy?**
+You never need to configure one. The actor tries a direct connection first and automatically selects a working Apify proxy if B&H challenges it. If you prefer your own proxy, the optional proxy field overrides the automatic choice.

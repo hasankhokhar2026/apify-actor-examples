@@ -1,18 +1,27 @@
 {
-  "description": "Scrape HLTV match results, upcoming matches, match details, team profiles and world rankings.",
+  "description": "Collect HLTV CS2 match results, the upcoming schedule, full match detail, team profiles, HLTV and Valve rankings, or search results.",
   "properties": {
     "containsKeyword": {
-      "description": "Only emit matches whose team or event name contains this substring.",
+      "description": "Only keep records whose team, event, match or result name contains this text. Applies to every mode.",
       "editor": "textfield",
+      "sectionCaption": "Filters",
       "title": "Keyword filter",
       "type": "string"
     },
+    "includeMatchDetails": {
+      "default": false,
+      "description": "Open each result or upcoming match page and add its `matchDetails` object (maps, vetoes, lineups, player stats, head-to-head). Slower and costs one extra request per record.",
+      "prefill": false,
+      "sectionCaption": "Output options",
+      "title": "Enrich match rows",
+      "type": "boolean"
+    },
     "matchIds": {
       "default": [],
-      "description": "HLTV match IDs or full match URLs, e.g. `2396583`.",
+      "description": "(mode=byMatch) HLTV match IDs or full match URLs, e.g. `2400785` or `https://www.hltv.org/matches/2400785/...`.",
       "editor": "stringList",
-      "prefill": [],
-      "title": "Match IDs (mode=byMatch)",
+      "sectionCaption": "Lookup by ID or URL",
+      "title": "Match IDs or URLs",
       "type": "array"
     },
     "maxItems": {
@@ -20,63 +29,135 @@
       "description": "Hard cap on emitted records.",
       "maximum": 1000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "minStars": {
-      "description": "Only emit upcoming matches with at least this many stars (0-5).",
+      "description": "Only keep match results or upcoming matches rated at least this many stars by HLTV (0-5).",
       "maximum": 5,
       "minimum": 0,
-      "title": "Min star rating",
+      "title": "Minimum match stars",
       "type": "integer"
     },
     "mode": {
       "default": "results",
-      "description": "What to fetch.",
+      "description": "What to collect.",
       "editor": "select",
       "enum": [
         "results",
         "upcoming",
         "byMatch",
         "byTeam",
-        "ranking"
+        "ranking",
+        "search"
       ],
       "enumTitles": [
-        "Recent match results (paginated)",
-        "Upcoming matches",
-        "Full match detail (by match ID)",
-        "Team profile (by team ID)",
-        "HLTV world team ranking"
+        "Recent match results",
+        "Upcoming and live matches",
+        "Full match detail by match ID or URL",
+        "Team profile by team ID or URL",
+        "HLTV or Valve world ranking",
+        "Search teams, players, events and news"
       ],
       "prefill": "results",
+      "sectionCaption": "What to fetch",
       "title": "Mode",
       "type": "string"
     },
-    "proxyConfiguration": {
-      "default": {
-        "useApifyProxy": true
-      },
-      "description": "Optional. Engaged automatically only if HLTV returns 403/429.",
-      "editor": "proxy",
-      "prefill": {
-        "useApifyProxy": true
-      },
-      "title": "Proxy configuration",
-      "type": "object"
+    "rankingDate": {
+      "description": "(mode=ranking) Optional historical date in `YYYY-MM-DD` format. Leave empty for the latest ranking.",
+      "editor": "textfield",
+      "title": "Ranking date",
+      "type": "string"
+    },
+    "rankingRegion": {
+      "default": "Global",
+      "description": "(mode=ranking) Optional regional filter. Valve supports Europe, Americas and Asia; other values return the global ranking.",
+      "editor": "select",
+      "enum": [
+        "Global",
+        "Europe",
+        "North America",
+        "South America",
+        "Asia",
+        "Oceania",
+        "Argentina",
+        "Australia",
+        "Brazil",
+        "China",
+        "Denmark",
+        "Finland",
+        "Kazakhstan",
+        "Mongolia",
+        "Poland",
+        "Portugal",
+        "Romania",
+        "Russia",
+        "Sweden",
+        "Türkiye",
+        "Ukraine",
+        "United Kingdom",
+        "United States"
+      ],
+      "enumTitles": [
+        "Global",
+        "Europe",
+        "North America",
+        "South America",
+        "Asia",
+        "Oceania",
+        "Argentina",
+        "Australia",
+        "Brazil",
+        "China",
+        "Denmark",
+        "Finland",
+        "Kazakhstan",
+        "Mongolia",
+        "Poland",
+        "Portugal",
+        "Romania",
+        "Russia",
+        "Sweden",
+        "Türkiye",
+        "Ukraine",
+        "United Kingdom",
+        "United States"
+      ],
+      "prefill": "Global",
+      "title": "Ranking region",
+      "type": "string"
+    },
+    "rankingType": {
+      "default": "hltv",
+      "description": "(mode=ranking) Choose HLTV's world ranking or Valve's official global ranking.",
+      "editor": "select",
+      "enum": [
+        "hltv",
+        "valve"
+      ],
+      "enumTitles": [
+        "HLTV world ranking",
+        "Valve global ranking"
+      ],
+      "prefill": "hltv",
+      "sectionCaption": "Ranking options",
+      "title": "Ranking type",
+      "type": "string"
     },
     "searchQuery": {
-      "description": "Reserved for name-based lookups; team/match IDs remain the primary axis.",
+      "description": "(mode=search) Team, player, event or news name, e.g. `Natus Vincere`.",
       "editor": "textfield",
+      "sectionCaption": "Search by name",
       "title": "Search query",
       "type": "string"
     },
     "teamIds": {
       "default": [],
-      "description": "HLTV team IDs or full team URLs, e.g. `4608`.",
+      "description": "(mode=byTeam) HLTV team IDs or full team URLs, e.g. `4608` or `https://www.hltv.org/team/4608/...`.",
       "editor": "stringList",
-      "prefill": [],
-      "title": "Team IDs (mode=byTeam)",
+      "title": "Team IDs or URLs",
       "type": "array"
     }
   },
@@ -84,6 +165,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "HLTV Scraper Input",
+  "title": "HLTV CS2 Results, Rankings & Team Profile Input",
   "type": "object"
 }

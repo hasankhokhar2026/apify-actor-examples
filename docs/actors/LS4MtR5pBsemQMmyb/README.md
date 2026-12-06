@@ -4,98 +4,220 @@
 
 # Vitals.com Physician Search & Profile Extractor
 
-Vitals.com is a US physician directory where patients look up doctors by specialty, location or name and read patient ratings. This actor turns those search results and profile pages into structured records with ratings, credentials, insurance and contact details.
+Vitals.com is a US doctor directory where patients compare physicians, dentists, hospitals and
+practices by specialty, location, ratings and insurance. This actor turns those public pages into
+clean records for directories, market research, recruiting and insurance analysis.
+
+It runs without cookies, login or API keys. The actor uses Vitals.com's own JSON responses for
+search and reads the structured profile data embedded in each public page.
 
 ## What this actor does
 
-- Searches doctors by any combination of name/keyword, medical specialty (20 curated specialties, from cardiologist to urologist), city and US state — `searchDoctors`, `searchBySpecialty` and `searchByLocation` all run the same underlying search and accept the same filters, so pick whichever name fits your use case
-- Fetches specific doctor profiles directly from their Vitals.com profile URLs (`mode=doctorProfile`)
-- Empty fields are omitted from records
+- **Search doctors and dentists** by name, keyword, specialty, city, state or ZIP code, with
+  filters for rating, gender, years in practice, languages, insurance, Medicare/Medicaid, new
+  patients and virtual visits.
+- **Fetch profiles by URL** for doctors, dentists, hospitals and practices, including optional
+  patient reviews.
+- **Search hospitals and practices** by location and name.
+- **Paste a Vitals.com URL**: a search result URL, a specialty/city browse URL such as
+  `/cardiology/ny/new-york`, or a profile URL. Browse URLs use the site's 60-records-per-page
+  server-rendered view, which is the fastest way to collect a large list.
+- **Omit empty fields**: a value the source does not publish is left out instead of being written
+  as `null`, `""` or a placeholder.
 
-## Output per doctor
+## Output per doctor or dentist
 
-- `doctorId` — Vitals.com internal doctor identifier (when available)
-- `name` — doctor's full name
-- `specialty` — medical specialty
-- `credentials` — degree/credentials, e.g. `MD`, `DO`
-- `address`, `city`, `state`, `zipCode` — practice location
-- `rating` — patient rating on Vitals.com's scale
-- `reviewCount` — number of patient reviews
-- `acceptingPatients` — whether the doctor is listed as accepting new patients
-- `insurancesAccepted` — insurance plans the doctor is listed as accepting
-- `yearsExperience` — years in practice (when published on the profile)
-- `languages` — languages spoken (when published on the profile)
-- `imageUrl` — profile photo URL
-- `profileUrl` — link to the doctor's Vitals.com profile
-- `recordType` — always `doctor`
-- `scrapedAt` — timestamp of extraction
+- `doctorId`, `providerId`, `npi` — Vitals internal IDs and the National Provider Identifier
+- `name`, `firstName`, `middleName`, `lastName`, `namePrefix`, `formattedName` — name parts
+- `credentials`, `gender`, `specialty`, `specialties`, `primarySpecialty`, `jobTitle`,
+  `providerType`, `profileType`, `isDentist`
+- `address`, `city`, `state`, `zipCode`, `latitude`, `longitude`, `distanceMiles`, `phone`, `fax`
+- `practiceName`, `practiceNames`, `locations` — every practice location with address, phone,
+  coordinates, hours, new-patient status, Medicare/Medicaid and listed insurance
+- `officeHours`, `rating`, `ratingCount`, `reviewCount`, `ratingsPerStar`,
+  `averageWaitTimeMinutes`, `reviewSummary`, `acceptingPatients`, `telehealth`, `appointmentUrl`
+- `languages`, `yearsExperience`, `medicalSchool`, `education`, `licenses`, `certifications`,
+  `awards`, `insurancesAccepted`, `medicareAccepted`, `medicaidAccepted`, `hospitalAffiliations`,
+  `expertise`, `patientPerspective`
+- `reviews` — optional newest patient reviews (star rating, date, text, helpful votes, criteria)
+- `imageUrl`, `profileUrl`, `sourceUrl`, `recordType`, `scrapedAt`
+
+## Output per hospital or practice
+
+- `facilityId`, `name`, `facilityType`, `address`, `city`, `state`, `zipCode`, `latitude`,
+  `longitude`, `phone`, `website`, `about`
+- `rating`, `ratingCount`, `reviewCount`, `providersCount`, `specialtiesCount`, `specialties`
+- `acceptingPatients`, `medicareAccepted`, `medicaidAccepted`, `hours`, `insurancesAccepted`
+- `providers` — listed doctors with name, profile URL and credentials
+- `profileUrl`, `sourceUrl`, `recordType`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `searchDoctors` | `searchDoctors`, `doctorProfile`, `searchBySpecialty` or `searchByLocation` |
-| `specialty` | string | – (all) | Medical specialty filter |
-| `searchQuery` | string | – | Doctor name or keyword (mode=searchDoctors) |
-| `city` | string | – | City to search in |
-| `state` | string | – (all) | Two-letter US state code |
-| `profileUrls` | array | `[]` | Vitals.com doctor profile URLs (mode=doctorProfile) |
-| `maxItems` | integer | `20` | Maximum doctor records to return (1–500) |
+| `mode` | string | `searchDoctors` | `searchDoctors`, `doctorProfile` or `searchFacilities`. The legacy values `searchBySpecialty` and `searchByLocation` are still accepted and run a doctor search. |
+| `searchQuery` | string | none | Doctor name, condition, procedure or free text. Specialty phrases such as `heart doctor` or `cardiologist who takes Aetna` are resolved automatically. |
+| `specialty` | string | All specialties | Specialty dropdown. Legacy specialty slugs such as `cardiologist` or `family-medicine` are still accepted. |
+| `city` | string | none | US city to search around. Combine with `state` or use `zipCode`. |
+| `state` | string | All states | US state abbreviation. |
+| `zipCode` | string | none | US ZIP code; takes precedence over city/state for the search location. |
+| `radiusMiles` | integer | `25` | Search radius around the location, 1–250 miles. |
+| `gender` | string | `any` | `any`, `female`, `male` or `non-binary`. |
+| `minRating` | string | `any` | Minimum star rating: `any`, `1`, `2`, `3`, `4`, `4.5` or `5`. |
+| `minYearsExperience` | integer | `0` | Minimum years in practice; 0 = no minimum. |
+| `maxYearsExperience` | integer | `0` | Maximum years in practice; 0 = no maximum. |
+| `acceptingNewPatients` | boolean | `false` | Only providers listed as accepting new patients. |
+| `virtualVisit` | boolean | `false` | Only providers offering virtual visits. |
+| `medicare` | boolean | `false` | Only providers or facilities that accept Medicare. |
+| `medicaid` | boolean | `false` | Only providers or facilities that accept Medicaid. |
+| `insurance` | string | Any insurance | Common insurance plan dropdown. Values are Vitals plan IDs; the UI shows the plan names. |
+| `customInsurance` | string | none | Another plan name from Vitals.com, used when `insurance` is `Any insurance`. |
+| `language` | string | Any language | Language the provider speaks. |
+| `sortBy` | string | `bestmatch` | `bestmatch`, `avg_rating`, `num_rating` or `distance`. |
+| `searchUrls` | array | `[]` | Vitals.com search, specialty/city browse or profile URLs. Each URL is classified and crawled. |
+| `profileUrls` | array | `[]` | Doctor, dentist, hospital or practice profile URLs for `mode=doctorProfile`. |
+| `facilityType` | string | `practice` | `practice` or `hospital` for `mode=searchFacilities`. |
+| `maxItems` | integer | `20` | Maximum records to save, 1–1000. |
+| `maxReviews` | integer | `0` | For `mode=doctorProfile`: attach up to this many newest patient reviews per doctor/dentist (0–100). 0 = no reviews. |
+| `onlyNewItems` | boolean | `false` | Emit only records not seen in previous runs. Useful for scheduled monitoring. |
+| `stateKey` | string | `vitals-seen-records` | Key-value store key used by `onlyNewItems`. Change it to keep separate monitor histories. |
+| `proxyConfiguration` | object | none | Optional. The actor works without a proxy. Use it only if your own runs are rate-limited. |
 
-### Example: search by keyword
+### Example: search cardiologists in New York
 
 ```json
 {
   "mode": "searchDoctors",
-  "searchQuery": "John Smith",
+  "specialty": "Cardiology",
+  "city": "New York",
+  "state": "NY",
+  "maxItems": 25
+}
+```
+
+### Example: highly rated female cardiologists accepting new patients
+
+```json
+{
+  "mode": "searchDoctors",
+  "specialty": "Cardiology",
+  "city": "New York",
+  "state": "NY",
+  "gender": "female",
+  "minRating": "4",
+  "acceptingNewPatients": true,
+  "maxItems": 25
+}
+```
+
+### Example: fetch a doctor with the newest reviews
+
+```json
+{
+  "mode": "doctorProfile",
+  "profileUrls": ["https://www.vitals.com/doctors/satjit-bhusri-ms507s"],
+  "maxReviews": 10
+}
+```
+
+### Example: bulk collect a specialty/city browse page
+
+```json
+{
+  "mode": "searchDoctors",
+  "searchUrls": ["https://www.vitals.com/cardiology/ny/new-york"],
+  "maxItems": 200
+}
+```
+
+### Example: scheduled monitoring of new cardiologists
+
+```json
+{
+  "mode": "searchDoctors",
+  "specialty": "Cardiology",
+  "city": "New York",
+  "state": "NY",
+  "maxItems": 50,
+  "onlyNewItems": true,
+  "stateKey": "vitals-cardiology-ny-monitor"
+}
+```
+
+### Example: hospitals in New York
+
+```json
+{
+  "mode": "searchFacilities",
+  "facilityType": "hospital",
+  "city": "New York",
   "state": "NY",
   "maxItems": 20
 }
 ```
 
-### Example: browse by specialty and city
+### Example: ZIP code and insurance
 
 ```json
 {
-  "mode": "searchBySpecialty",
-  "specialty": "cardiologist",
-  "city": "New York",
-  "state": "NY",
-  "maxItems": 30
-}
-```
-
-### Example: fetch specific profiles
-
-```json
-{
-  "mode": "doctorProfile",
-  "profileUrls": [
-    "https://www.vitals.com/doctors/dr-john-smith"
-  ]
+  "mode": "searchDoctors",
+  "specialty": "Dermatology",
+  "zipCode": "10001",
+  "insurance": "48240",
+  "maxItems": 20
 }
 ```
 
 ## Use cases
 
-- **Provider directory building** — assemble a local list of specialists with ratings and contact details
-- **Patient-facing research tools** — power a "find a doctor near me" feature with structured data
-- **Healthcare market research** — compare provider density and ratings across cities or specialties
-- **Insurance network checks** — scan `insurancesAccepted` to find in-network providers
-- **Lead generation for healthcare services** — identify practices by specialty and location
+- **Provider directories** — build a searchable list of doctors by specialty and location.
+- **Healthcare market research** — compare provider density, ratings and experience by city.
+- **Insurance network analysis** — find in-network providers by plan, Medicare or Medicaid.
+- **Recruiting and outreach** — source physicians by specialty, years in practice and languages.
+- **Reputation monitoring** — track ratings, review counts and newest patient reviews.
+- **Facility research** — list hospitals and practices with provider counts and specialties.
 
 ## FAQ
 
-**Is this affiliated with Vitals.com?** No. This is an independent profile extraction tool and is not affiliated with or endorsed by Vitals.com.
+**Do I need an account, cookies or an API key?** No. The actor reads public Vitals.com pages
+without login, cookies or user credentials.
 
-**Do I need an account to search doctors?** No. Search results and profile pages on Vitals.com are publicly accessible without login.
+**Which countries are covered?** Vitals.com is a US directory. The actor is intentionally US-only.
 
-**What's the difference between `searchDoctors`, `searchBySpecialty` and `searchByLocation`?** None functionally — all three run the same search against whichever of `searchQuery`, `specialty`, `city` and `state` you set. They exist as separate dropdown options for clarity; combine any of those filters regardless of which one you pick.
+**Why are some doctors missing a rating, phone, insurance or review summary?** Those fields are
+published only for some profiles. The actor omits a field when the source does not have it; it
+never writes placeholders.
 
-**Why do some doctors have no `yearsExperience` or `languages`?** Those fields depend on what the doctor or Vitals.com has published on that specific profile; many profiles don't include them.
+**How many reviews can I get?** Set `maxReviews` to 0–100 for profile mode. Reviews are read newest
+first. Search mode returns rating summaries but does not fetch review pages.
 
-**Will I always get insurance information?** Only for doctors who list accepted insurance plans on their Vitals.com profile — `insurancesAccepted` is omitted otherwise.
+**Can I get only new providers on a schedule?** Yes. Set `onlyNewItems` to true and keep the same
+`stateKey` between runs. The actor stores seen provider/facility keys in a named key-value store and
+emits only records not delivered by earlier runs.
 
-**How current is the rating data?** Ratings and review counts reflect whatever is published on Vitals.com at the time of the run; patient reviews accumulate over time and update on the site independently of this actor.
+**Can I use accented city names?** Yes. City names are normalized for geocoding, so `San José`
+works the same as `San Jose`.
 
-**Can I look up a doctor directly if I already have their profile URL?** Yes — use `mode=doctorProfile` with `profileUrls` to fetch one or more specific profiles without searching.
+**Can I paste a Vitals.com URL?** Yes. `search` URLs, specialty/city browse URLs and profile URLs
+are all accepted in `searchUrls`; profiles can also go in `profileUrls`.
+
+**Why can a New York search return a provider in another state?** A 25-mile radius can cross state
+lines, and virtual-visit providers can be listed outside the search metro. Increase the ZIP/city
+specificity or reduce `radiusMiles` if you need a tighter area.
+
+**What about rate limits?** Vitals.com can slow down bursts of requests. The actor retries with
+backoff and continues where it can. For large or recurring runs, an optional proxy configuration is
+available; it is never required.
+
+**Is this affiliated with Vitals.com?** No. This is an independent public-data extraction tool.
+
+## Limitations
+
+- US providers only.
+- Conditional fields are present only when Vitals.com publishes them.
+- `maxItems` is capped at 1,000 per run; use multiple search or browse URLs to cover more.
+- Review collection is capped by `maxReviews` (0–100); the full history is not fetched by default.
+- `onlyNewItems` stores state in the actor's named key-value store. Clearing that store or changing
+  `stateKey` resets the monitor.
+- The site rate-limits bursts. The actor retries and supports an optional proxy, but very large
+  runs may need pacing or a proxy.

@@ -1,13 +1,19 @@
 {
   "actorOutputSchemaVersion": 1,
-  "description": "Doctor profile records from Vitals.com with specialty, credentials, rating, review count, location and accepted insurance.",
+  "description": "Provider and facility records from Vitals.com with NPI, specialties, credentials, locations, phone and hours, ratings, patient reviews, insurance, Medicare/Medicaid and profile links.",
   "properties": {
     "doctors": {
-      "description": "Dataset containing all scraped doctor profile records.",
+      "description": "Dataset containing doctor and dentist records (recordType=doctor), with optional patient reviews.",
       "template": "{{links.apiDefaultDatasetUrl}}/items",
-      "title": "Doctors",
+      "title": "Doctors & dentists",
+      "type": "string"
+    },
+    "facilities": {
+      "description": "Dataset containing hospital and practice records (recordType=hospital or practice).",
+      "template": "{{links.apiDefaultDatasetUrl}}/items",
+      "title": "Hospitals & practices",
       "type": "string"
     }
   },
-  "title": "Vitals.com Physician Search & Profile Extractor Output"
+  "title": "Vitals.com Physician & Facility Scraper Output"
 }
