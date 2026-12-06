@@ -1,0 +1,128 @@
+{
+  "description": "Search or browse n8n workflow templates (publicly accessible automation marketplace). The Dropbox App Center requires authentication, so this actor uses the n8n template library as a freely accessible equivalent.",
+  "properties": {
+    "category": {
+      "default": "",
+      "description": "Browse templates by category (mode=browse).",
+      "editor": "select",
+      "enum": [
+        "",
+        "AI",
+        "AI Chatbot",
+        "AI RAG",
+        "AI Summarization",
+        "Content Creation",
+        "CRM",
+        "Crypto Trading",
+        "DevOps",
+        "Document Extraction",
+        "Document Ops",
+        "Engineering",
+        "File Management",
+        "HR",
+        "Internal Wiki",
+        "Invoice Processing",
+        "IT Ops",
+        "Lead Generation",
+        "Lead Nurturing",
+        "Marketing",
+        "Market Research",
+        "Miscellaneous",
+        "Multimodal AI",
+        "Other",
+        "Personal Productivity",
+        "Project Management",
+        "Sales",
+        "SecOps",
+        "Social Media",
+        "Support",
+        "Support Chatbot",
+        "Ticket Management"
+      ],
+      "enumTitles": [
+        "All categories",
+        "AI",
+        "AI Chatbot",
+        "AI RAG",
+        "AI Summarization",
+        "Content Creation",
+        "CRM",
+        "Crypto Trading",
+        "DevOps",
+        "Document Extraction",
+        "Document Ops",
+        "Engineering",
+        "File Management",
+        "HR",
+        "Internal Wiki",
+        "Invoice Processing",
+        "IT Ops",
+        "Lead Generation",
+        "Lead Nurturing",
+        "Marketing",
+        "Market Research",
+        "Miscellaneous",
+        "Multimodal AI",
+        "Other",
+        "Personal Productivity",
+        "Project Management",
+        "Sales",
+        "SecOps",
+        "Social Media",
+        "Support",
+        "Support Chatbot",
+        "Ticket Management"
+      ],
+      "prefill": "",
+      "title": "Category",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 100,
+      "description": "Maximum number of template records to emit.",
+      "maximum": 10000,
+      "minimum": 1,
+      "prefill": 100,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch. 'search' finds templates by keyword. 'browse' lists templates by category. 'getByIds' fetches specific templates by their numeric IDs.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "browse",
+        "getByIds"
+      ],
+      "enumTitles": [
+        "Search templates by keyword",
+        "Browse templates by category",
+        "Get specific templates by ID"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "query": {
+      "description": "Keyword search term (mode=search). Examples: 'backup', 'google drive', 'dropbox', 'slack'.",
+      "editor": "textfield",
+      "prefill": "backup",
+      "title": "Search query",
+      "type": "string"
+    },
+    "slugs": {
+      "description": "List of numeric template IDs to fetch (mode=getByIds). Example: [1234, 5678].",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Template IDs (mode=getByIds)",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Dropbox App Center Scraper Input",
+  "type": "object"
+}

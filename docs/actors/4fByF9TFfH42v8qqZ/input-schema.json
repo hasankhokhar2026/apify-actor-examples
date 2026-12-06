@@ -1,0 +1,150 @@
+{
+  "description": "Scrape property listings from OnTheMarket.com — UK's third largest property portal.",
+  "properties": {
+    "isNewBuild": {
+      "default": false,
+      "description": "Filter to show only new build properties.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "New Build Only",
+      "type": "boolean"
+    },
+    "isRetirement": {
+      "default": false,
+      "description": "Filter to show only retirement properties.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Retirement Properties Only",
+      "type": "boolean"
+    },
+    "location": {
+      "description": "City, area, postcode or region to search (e.g. London, Manchester, SW1A 1AA, Greater London).",
+      "editor": "textfield",
+      "prefill": "Manchester",
+      "title": "Location",
+      "type": "string"
+    },
+    "maxBedrooms": {
+      "description": "Maximum number of bedrooms.",
+      "editor": "number",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Maximum Bedrooms",
+      "type": "integer"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of listings to return.",
+      "editor": "number",
+      "maximum": 5000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Maximum asking price in GBP.",
+      "editor": "number",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Maximum Price (£)",
+      "type": "integer"
+    },
+    "minBedrooms": {
+      "description": "Minimum number of bedrooms.",
+      "editor": "number",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Minimum Bedrooms",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Minimum asking price in GBP.",
+      "editor": "number",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Minimum Price (£)",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "searchForSale",
+      "description": "Search mode — for sale, to rent, new homes, or enrich specific listing URLs.",
+      "editor": "select",
+      "enum": [
+        "searchForSale",
+        "searchForRent",
+        "searchNewHomes",
+        "byListingUrls"
+      ],
+      "enumTitles": [
+        "For Sale",
+        "For Rent",
+        "New Homes",
+        "By Listing URLs"
+      ],
+      "prefill": "searchForSale",
+      "title": "Mode",
+      "type": "string"
+    },
+    "propertyType": {
+      "default": "property",
+      "description": "Type of property to filter results by.",
+      "editor": "select",
+      "enum": [
+        "property",
+        "houses",
+        "flats-apartments",
+        "detached",
+        "semi-detached",
+        "terraced",
+        "bungalows",
+        "land",
+        "commercial-property"
+      ],
+      "enumTitles": [
+        "All Types",
+        "Houses",
+        "Flats / Apartments",
+        "Detached",
+        "Semi-Detached",
+        "Terraced",
+        "Bungalows",
+        "Land",
+        "Commercial"
+      ],
+      "prefill": "property",
+      "title": "Property Type",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "recently-added",
+      "description": "How to sort search results.",
+      "editor": "select",
+      "enum": [
+        "recently-added",
+        "price-asc",
+        "price-desc"
+      ],
+      "enumTitles": [
+        "Recently Added",
+        "Lowest Price",
+        "Highest Price"
+      ],
+      "prefill": "recently-added",
+      "title": "Sort By",
+      "type": "string"
+    },
+    "startUrls": {
+      "description": "List of OnTheMarket listing URLs to enrich (for byListingUrls mode). E.g. https://www.onthemarket.com/details/12345678/",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Start URLs",
+      "type": "array"
+    }
+  },
+  "schemaVersion": 1,
+  "title": "OnTheMarket Property Listings Scraper",
+  "type": "object"
+}

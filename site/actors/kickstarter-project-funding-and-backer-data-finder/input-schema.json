@@ -1,0 +1,72 @@
+{
+  "properties": {
+    "maxResults": {
+      "default": 50,
+      "description": "Maximum number of projects to return (across all queries).",
+      "maximum": 2000,
+      "minimum": 1,
+      "prefill": 3,
+      "title": "Max Results",
+      "type": "integer"
+    },
+    "searchQueries": {
+      "default": [
+        "smartwatch"
+      ],
+      "description": "Keywords to search on Kickstarter (e.g., \"smartwatch\", \"board game\").",
+      "editor": "stringList",
+      "prefill": [
+        "smartwatch"
+      ],
+      "title": "Search Queries",
+      "type": "array"
+    },
+    "sort": {
+      "default": "popularity",
+      "description": "Sort order of results.",
+      "editor": "select",
+      "enum": [
+        "popularity",
+        "newest",
+        "end_date",
+        "most_funded",
+        "most_backed"
+      ],
+      "enumTitles": [
+        "Popularity",
+        "Newest",
+        "End Date",
+        "Most Funded",
+        "Most Backed"
+      ],
+      "title": "Sort By",
+      "type": "string"
+    },
+    "state": {
+      "default": "any",
+      "description": "Filter by project state. Use 'any' to include all states.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "live",
+        "successful",
+        "failed",
+        "canceled",
+        "submitted"
+      ],
+      "enumTitles": [
+        "Any",
+        "Live",
+        "Successful",
+        "Failed",
+        "Canceled",
+        "Submitted"
+      ],
+      "title": "Project State",
+      "type": "string"
+    }
+  },
+  "schemaVersion": 1,
+  "title": "Kickstarter Scraper Input",
+  "type": "object"
+}
