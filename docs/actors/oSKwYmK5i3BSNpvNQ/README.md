@@ -4,282 +4,254 @@
 
 # DBA.dk Marketplace & Vehicle Listings Extractor
 
-Scrape [DBA.dk](https://www.dba.dk) — Denmark's largest online marketplace for new and used items. Search by keyword, browse any top-level category, search DBA's dedicated car marketplace, or pull full details for specific listings by ID/URL. Get prices, images, condition, location, seller type and more. No login, no API key, no cookies required.
+Collect structured listings from [DBA.dk](https://www.dba.dk) (Den Blå Avis), Denmark's classifieds marketplace. The actor searches the general marketplace, browses categories, queries all 13 vehicle and machinery verticals, opens individual listings for their full detail record, walks dealer shop inventories, or follows any set of DBA.dk URLs you paste.
 
-## What this actor does
+Every run is public-data only: no DBA account, cookie, API key or proxy configuration is required.
 
-- **Five modes:** `search` (keyword), `browseCategory` (no keyword needed), `carSearch` (DBA's dedicated vehicle marketplace — cars, motorcycles, boats, caravans, motorhomes, ATVs & scooters), `itemDetail` (fetch specific listings), `sellerListings` (browse a dealer's entire shop)
-- **Filters:** category, sub-category, product-category, region, city/town, map bounding box, price range, condition, listing type, private vs. dealer, brand, free shipping, published today, sort order
-- **Vehicle marketplace** (`carSearch`): search cars (default), motorcycles, boats, caravans, motorhomes/camper vans, ATVs or scooters via `vehicleType` — each vertical returns its own specialized fields (e.g. boat motor power/speed/length, motorcycle engine size). No `searchQuery`/`carVariant` is required — omit both to browse every listing in a vertical, optionally narrowed by any other filter
-- **Car-specific filters** (`carSearch`): make/model, model year range, max mileage, fuel type, transmission, body type, drivetrain, registration class, exterior colour, horsepower range, equipment (e.g. Apple CarPlay, tow bar, cruise control), warranty, documented service history, wheel-set count, allowed trailer/towing weight, dealer vs. private seller
-- **Full-size images** with all photo URLs per listing
-- **GPS coordinates** for map-based use cases
-- **Buy Now / shipping indicators** — whether a listing supports instant checkout, seller-paid shipping, or DBA.dk's "Fiks færdig" shipping option
-- **Item size** — clothing/shoe size, when the listing specifies one
-- **Storage capacity & sport type** — device storage size (electronics) and sport/activity type (sport & outdoor), when the listing specifies one
-- **Empty fields are omitted** — every record only contains data that was actually found
+## Modes
 
-## Output per listing
+| Mode | What it does |
+|---|---|
+| `search` | Keyword search across the general marketplace, with category, region, price, condition, seller, shipping, sort and map-bounding-box filters. |
+| `browseCategory` | Walk a category (optionally narrowed to a sub-category or product-category) without a keyword. |
+| `carSearch` | Search DBA's dedicated vehicle marketplace. `vehicleType` selects one of 13 verticals: car, motorcycle, boat, caravan, motorhome, ATV, scooter, truck/trailer, bus/minibus, construction machinery, tractor, agricultural machinery, or combine harvester. |
+| `itemDetail` | Fetch complete records for specific listing IDs or URLs (general marketplace and vehicle pages are both supported). |
+| `sellerListings` | Walk a dealer shop's inventory and attach the dealer profile (name, phone, website, CVR, address, coordinates). |
+| `urls` | Paste any mix of DBA.dk search, shop and listing URLs. Each URL is classified automatically and paginated. |
 
-- `itemId` — DBA.dk listing ID
-- `title`, `description` (mode=`itemDetail` only)
-- `priceAmount`, `priceCurrency` (DKK)
-- `location` — city/region or full street address (detail mode)
-- `postalCode` — Danish postal/zip code (mode=`itemDetail` only)
-- `latitude`, `longitude` — approximate GPS coordinates (all modes except `sellerListings`)
-- `category` — full category path (detail mode)
-- `brand`
-- `itemSize` — clothing or shoe size, when the listing specifies one (both `search`/`browseCategory` and `itemDetail` modes)
-- `storageCapacity` — device storage size (e.g. `128 GB`), when the listing specifies one (electronics; `search`/`browseCategory` modes)
-- `sportType` — sport/activity type (e.g. `Løb`, `Fitness`), when the listing specifies one (sport & outdoor items; `search`/`browseCategory` modes)
-- `condition` — e.g. `Brand new`, `Used`, `Refurbished`, `Needs repair` (mode=`itemDetail` only; DBA.dk's search results don't expose a per-listing condition value even when the `condition` input filter is applied)
-- `tradeType` — e.g. `Til salg` (for sale)
-- `sellerName`, `sellerType` — `Private` or `Dealer`
-- `shopSlug` — the dealer's shop slug (mode=`itemDetail` only, dealer listings), e.g. `bike4sport` — feed it straight into `mode=sellerListings` to pull every other listing from that same shop
-- `buyNowAvailable` — `true` if the listing supports DBA.dk's instant "Buy now" checkout
-- `shippingAvailable` — `true` if the seller offers DBA.dk's "Fiks færdig" shipping & payment handling
-- `freeShipping` — `true` if the seller pays for shipping (matches the `shippingType` filter)
-- `imageUrl`, `imageUrls[]` — full photo gallery (all photos, both `search`/`browseCategory` and `itemDetail` modes; single cover photo for `sellerListings`)
-- `publishedAt` — ISO 8601 timestamp (`search`/`browseCategory` modes: exact; `sellerListings` mode: derived from the shop page's Danish "posted X ago" / date text, so it's accurate to the minute for just-posted listings, to the hour for listings posted earlier the same day, and to the day for older ones)
-- `listingUrl`
-- `recordType: "listing"`, `scrapedAt`
+## What each record contains
 
-`mode=sellerListings` returns a lighter record per listing (`itemId`, `title`, `priceAmount`, `priceCurrency`, `location`, `imageUrl`, `sellerName`, `sellerType: "Dealer"`, `publishedAt`, `listingUrl`) since DBA.dk's shop pages don't expose the richer per-listing metadata that search/detail pages do — use `mode=itemDetail` with the returned `itemId`s for full details on any listing.
+Records are omit-empty: a field appears only when DBA.dk actually publishes it.
 
-## Output per vehicle (mode=`carSearch`)
+**All listing records**
 
-`mode=carSearch` scrapes DBA.dk's dedicated vehicle marketplace (`dba.dk/mobility`) — a distinct set of verticals from the general marketplace, with their own richer per-listing data. Use `vehicleType` to pick which vertical to search: `car` (default), `motorcycle`, `boat`, `caravan`, `motorhome`, `atv` or `scooter`. Records carry a `recordType` matching the vertical (`carListing`, `motorcycleListing`, `boatListing`, `caravanListing`, `motorhomeListing`, `atvListing`, `scooterListing`) and include:
+- `itemId`, `title`, `listingUrl`, `recordType`, `scrapedAt`
+- `priceAmount`, `priceCurrency`, `priceUnit`
+- `location`, `postalCode`, `latitude`, `longitude`, `coordinateAccuracyM`, `distanceKm`
+- `sellerName`, `sellerType` (`Private` or `Dealer`), `labels`
+- `tradeType`, `brand`, `itemSize`, `storageCapacity`, `sportType`
+- `buyNowAvailable`, `shippingAvailable`, `freeShipping`
+- `imageUrl`, `imageUrls`, `imageWidth`, `imageHeight`
+- `publishedAt` (UTC ISO timestamp)
 
-- `itemId`, `title`, `listingUrl`, `location`, `latitude`/`longitude`, `publishedAt`, `priceAmount`/`priceCurrency`
-- `make`, `carModel`, `series`, `modelSpecification` — manufacturer, model name, model series and trim (cars/motorcycles/caravans/motorhomes)
-- `year` — first-registration year (or build year for boats)
-- `mileage`, `mileageUnit` — odometer reading (cars/motorcycles/caravans/motorhomes)
-- `fuel` — e.g. `Benzin` (petrol), `Diesel`, `El` (electric), `Hybrid benzin`
-- `transmission` — `Manuelt` (manual) or `Automatisk` (automatic)
-- `registrationClass` — e.g. `Personbil` (passenger car)
-- `registrationNumber`, `chassisNumber` — Danish plate number and VIN, when disclosed on the listing
-- `drivingRangeKm` — electric-vehicle range, when applicable
-- `engineVolumeCc` — engine displacement in cc (motorcycles)
-- `boatClass`, `motorType`, `motorFuel`, `motorPowerHp`, `maxSpeedKnots`, `lengthFt`, `widthCm` — boat-specific specs (`vehicleType=boat` only)
-- `hasServiceHistory` — `true` when the seller has attached a documented service-history record (cars/motorcycles/caravans/motorhomes; omitted, not `false`, when none is attached)
-- `warrantyMonths` — remaining manufacturer/dealer warranty in months, when disclosed (cars/motorcycles/caravans/motorhomes)
-- `sellerType` — `Private` or `Dealer`
-- `imageUrl`, `imageUrls[]` — full photo gallery
-- `scrapedAt`
+**General marketplace detail records (`itemDetail`)**
 
-`mode=itemDetail` also works for any vehicle listing ID (car, motorcycle, boat, caravan or motorhome) — the actor automatically retries under DBA's vehicle item-URL pattern if the general marketplace URL 404s — though it returns a lighter record (no mileage/year/fuel/transmission, since those fields live only in the `carSearch` results) since vehicle detail pages don't embed the same rich data as general marketplace ones. Use `carSearch` for full vehicle specs.
+- Full untruncated `description`
+- `category` path, `condition`, `conditionLabel`, `conditionId`
+- `attributes` — DBA's own category-specific label/value pairs (e.g. condition, bike type, gender)
+- `streetAddress`, `city`, `countryCode`, `webstoreListing`, `lastEditedAt`
+- Full photo gallery and seller/shop identifiers
+
+**Vehicle and machinery records (`carSearch`, plus the same spec fields on vehicle `itemDetail`)**
+
+- `make`, `carModel`, `series`, `modelSpecification`, `facadeTitle`
+- `year`, `mileage`, `mileageUnit`, `hoursUsed`
+- `fuel`, `transmission`, `bodyType`, `wheelDrive`, `registrationClass`
+- `registrationNumber`, `chassisNumber`, `firstRegistrationDate`
+- `engineEffectHp`, `engineVolumeCc`, `batteryCapacityKwh`, `drivingRangeKm`
+- `maxTrailerWeightKg`, `weightKg`, `grossWeightKg`, `doors`, `bootCapacityL`
+- `exteriorColour`, `interiorColour`, `vehicleLocation`
+- Boat fields: `boatClass`, `motorIncluded`, `motorPowerHp`, `motorManufacturer`, `motorType`, `hullMaterial`, `lengthFt`, `draftCm`, `widthCm`, `berths`, `maxSpeedKnots`
+- Machinery fields: `vehicleGroup`, `axleType`, `rearSuspension`, `lift`, tyre-tread percentages
+- `specifications` — the complete Danish spec table as `{name, value}` pairs
+- `hasServiceHistory`, `warrantyMonths`, `sellerId`, `dealerGroupId`
+- `carSearch` records carry a vertical-specific `recordType` (`carListing`, `boatListing`, `tractorListing`, …); `itemDetail` keeps `recordType: "listing"` for both marketplace and vehicle pages
+
+**Dealer shop records (`sellerListings`)**
+
+- Listing basics plus `sellerName`, `sellerPhone`, `sellerWebsite`, `sellerCvr`
+- `sellerAddress`, `sellerCity`, `sellerPostalCode`, `sellerDescription`, `shopSlug`
+- Dealer coordinates on every record
+- `publishedAt` is omitted for shop rows because the current shop payload does not expose it
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` / `browseCategory` / `carSearch` / `itemDetail` / `sellerListings` |
-| `searchQuery` | string | `cykel` | Free-text keyword (mode=`search`); free-text make/model search (mode=`carSearch`) |
-| `category` | string | – | Top-level category (required for `browseCategory` unless `subCategory`/`productCategory` is set; optional filter for `search`) |
-| `subCategory` | string | – | Narrower sub-category code, e.g. `1.90.82` (see below for how to find codes) |
-| `productCategory` | string | – | Most specific product-category code, e.g. `2.90.82.4` |
+| `mode` | string | `search` | `search` / `browseCategory` / `carSearch` / `itemDetail` / `sellerListings` / `urls` |
+| `searchQuery` | string | — | Keyword for `search`; free-text make/model search for `carSearch`. Leave empty to browse a whole category/vertical. |
+| `category` | string | All categories | Top-level marketplace category. Required for `browseCategory` unless a sub-category/product-category is set. |
+| `subCategory` | string | — | DBA sub-category code, e.g. `1.90.82`. Copy it from a category URL. |
+| `productCategory` | string | — | Most specific DBA product-category code, e.g. `2.90.82.4`. |
 | `sortBy` | string | `RELEVANCE` | `RELEVANCE` / `PUBLISHED_DESC` / `PUBLISHED_ASC` / `PRICE_DESC` / `PRICE_ASC` |
-| `location` | string | – | Danish region filter |
-| `subLocation` | string | – | Narrower city/town location code within a region, e.g. `1.200010.213700` (see below for how to find codes) |
-| `condition` | string | – | Item condition filter |
-| `tradeType` | string | – | For sale / giving away / wanted to buy |
-| `dealerSegment` | string | – | Private seller vs. dealer |
-| `priceMin` | int | – | Minimum price in DKK |
-| `priceMax` | int | – | Maximum price in DKK |
-| `shippingType` | string | – | Filter by delivery option: DBA shipping & payment handling ("Fiks færdig") or free shipping only |
-| `boundingBox` | string | – | Restrict results to a rectangular map area: `minLon,minLat,maxLon,maxLat` (e.g. `12.4,55.6,12.7,55.8` covers central Copenhagen). Can be used alone or combined with any other filter |
-| `publishedToday` | boolean | `false` | Only include listings published today |
-| `brandQuery` | string | – | Only keep listings whose `brand` contains this text (case-insensitive) |
-| `itemIds` | array | – | Listing IDs or URLs (mode=`itemDetail`) |
-| `shopSlug` | string | – | Dealer shop slug or full shop URL, e.g. `bike4sport` (mode=`sellerListings`) |
-| `vehicleType` | string | `car` | `car` / `motorcycle` / `boat` / `caravan` / `motorhome` / `atv` / `scooter` (mode=`carSearch`) — which mobility-marketplace vertical to search |
-| `carVariant` | string | – | Car make/model code, e.g. `0.813` for Toyota (mode=`carSearch`; see below for how to find codes) |
-| `yearMin` / `yearMax` | int | – | Model-year range (mode=`carSearch`) |
-| `mileageMax` | int | – | Maximum odometer reading in km (mode=`carSearch`) |
-| `fuelType` | string | – | Petrol / Diesel / Electric / Gas / Hybrid (mode=`carSearch`) |
-| `transmissionType` | string | – | Manual / Automatic (mode=`carSearch`) |
-| `bodyType` | string | – | Hatchback / Sedan / SUV / etc. (mode=`carSearch`) |
-| `wheelDrive` | string | – | Front / rear / 4-wheel drive (mode=`carSearch`) |
-| `carDealerSegment` | string | – | Private seller vs. dealer, for cars (mode=`carSearch`; separate from `dealerSegment` since DBA uses a different value mapping in this vertical) |
-| `registrationClass` | string | – | Passenger car / van (mode=`carSearch`) |
-| `exteriorColour` | string | – | Filter cars by exterior colour (mode=`carSearch`) |
-| `engineEffectMin` / `engineEffectMax` | int | – | Horsepower range (mode=`carSearch`) |
-| `carEquipment` | string | – | Filter cars by a single equipment feature, e.g. Apple CarPlay, tow bar, cruise control (mode=`carSearch`) |
-| `warrantyInsurance` | string | – | Only include cars sold with a warranty (mode=`carSearch`) |
-| `carCondition` | string | – | Only include cars with a documented service history (mode=`carSearch`) |
-| `wheelSets` | string | – | Filter by number of included wheel sets, e.g. summer + winter tyres (mode=`carSearch`) |
-| `trailerWeightMin` / `trailerWeightMax` | int | – | Allowed trailer/towing weight range in kg, 0–4000 (mode=`carSearch`) |
-| `maxItems` | int | `50` | Hard cap on emitted records (1–1000) |
+| `location` | string | All regions | Danish region filter. |
+| `subLocation` | string | — | City/town code within a region, e.g. `1.200010.213700`. |
+| `condition` | string | Any condition | Marketplace item condition (`1`–`5`). |
+| `tradeType` | string | Any type | For sale / giving away / wanted to buy. |
+| `dealerSegment` | string | Any seller | Private or dealer (general marketplace mapping). |
+| `shippingType` | string | Any shipping | DBA "Fiks færdig" handling or free shipping. |
+| `boundingBox` | string | — | Map rectangle `minLon,minLat,maxLon,maxLat`, e.g. `12.4,55.6,12.7,55.8`. |
+| `publishedToday` | boolean | `false` | Only listings created today. |
+| `brandQuery` | string | — | Keep only records whose extracted brand contains this text (case-insensitive). |
+| `priceMin` | integer | — | Minimum price in DKK. |
+| `priceMax` | integer | — | Maximum price in DKK. |
+| `urls` | array | `[]` | DBA.dk search, shop or listing URLs (`mode=urls`). |
+| `itemIds` | array | `[]` | Listing IDs or URLs (`mode=itemDetail`). |
+| `shopSlug` | string | — | Dealer shop slug or URL, e.g. `bike4sport` (`mode=sellerListings`). |
+| `vehicleType` | string | `car` | `car` / `motorcycle` / `boat` / `caravan` / `motorhome` / `atv` / `scooter` / `truck` / `bus` / `construction` / `tractor` / `agricultureTools` / `agricultureCombines` |
+| `carVariant` | string | — | Exact DBA make/model code, e.g. `0.813` (all Toyota) or `1.8093.2476` (Abarth 500 series). |
+| `carMake` | string | Any make | Manufacturer dropdown; uses the same `variant` parameter as `carVariant` and is overridden by it when both are set. |
+| `boatType` | string | Any boat type | Boat hull/use type (`vehicleType=boat`). |
+| `motorType` | string | Any motor type | Inboard or outboard (`vehicleType=boat`). |
+| `motorIncluded` | string | Any | Boat comes with a motor, or without one. |
+| `boatLocation` | string | Any location | Boat currently in Denmark or abroad. |
+| `salesForm` | string | Any | Used boat or new boat. |
+| `yearMin` | integer | — | Earliest model year. |
+| `yearMax` | integer | — | Latest model year. |
+| `mileageMax` | integer | — | Maximum odometer reading in km. |
+| `fuelType` | string | Any fuel | Petrol / diesel / electric / gas / hybrid / plug-in. |
+| `transmissionType` | string | Any transmission | Manual or automatic. |
+| `bodyType` | string | Any body type | Hatchback, sedan, estate, SUV, van, etc. |
+| `wheelDrive` | string | Any drivetrain | Front, rear or four-wheel drive. |
+| `carDealerSegment` | string | Any seller | Private or dealer (vehicle-marketplace mapping). |
+| `registrationClass` | string | Any class | Passenger car or van. |
+| `exteriorColour` | string | Any colour | Vehicle exterior colour. |
+| `engineEffectMin` | integer | — | Minimum horsepower. |
+| `engineEffectMax` | integer | — | Maximum horsepower. |
+| `carEquipment` | string | Any equipment | A single equipment feature, e.g. Apple CarPlay, tow bar, reversing camera. |
+| `warrantyInsurance` | string | Any | Only vehicles sold with a warranty. |
+| `carCondition` | string | Any | Only vehicles with documented service history. |
+| `wheelSets` | string | Any | One, or two-plus, wheel sets included. |
+| `trailerWeightMin` | integer | — | Minimum permitted trailer weight in kg. |
+| `trailerWeightMax` | integer | — | Maximum permitted trailer weight in kg. |
+| `drivingRangeMin` | integer | — | Minimum WLTP electric range in km. |
+| `drivingRangeMax` | integer | — | Maximum WLTP electric range in km. |
+| `batteryCapacityMin` | integer | — | Minimum battery capacity in kWh. |
+| `batteryCapacityMax` | integer | — | Maximum battery capacity in kWh. |
+| `lengthMin` | integer | — | Minimum boat length in feet. |
+| `lengthMax` | integer | — | Maximum boat length in feet. |
+| `speedMin` | integer | — | Minimum boat top speed in knots. |
+| `speedMax` | integer | — | Maximum boat top speed in knots. |
+| `motorPowerMin` | integer | — | Minimum boat motor power in hp. |
+| `motorPowerMax` | integer | — | Maximum boat motor power in hp. |
+| `maxItems` | integer | `50` | Hard cap on emitted records (1–1000). |
 
-### Finding sub-category / product-category codes
+### Finding filter codes
 
-Browse any category on [dba.dk](https://www.dba.dk) and drill into a sub-category or product-category in the sidebar — the code appears in the page URL as `sub_category=1.xx.xxxx` or `product_category=2.xx.xxxx.xxxx`. Paste that code into `subCategory`/`productCategory` to scrape that exact listing group.
+DBA.dk encodes its taxonomy in the page URL. Apply a filter in the browser and copy the value:
 
-### Finding city/town location codes
+- `category=0.69`, `sub_category=1.90.82`, `product_category=2.90.82.4`
+- `location=0.200010`, `location=1.200010.213700`
+- `variant=0.813` (car make) or `variant=1.8093.2476` (make + model)
 
-Select a region on [dba.dk](https://www.dba.dk) and drill into a specific city/town in the location filter sidebar — the code appears in the page URL as `location=1.xxxxxx.xxxxxx`. Paste that code into `subLocation` (optionally alongside the matching `location` region code) to scrape listings from that exact town.
+`category`, `location`, `vehicleType`, `carMake`, `boatType` and the other finite-value filters are dropdowns in the actor input. The less common sub-category, product-category, city and exact make/model codes are free-text fields because DBA has thousands of them.
 
-### Finding car make/model codes
+## Example inputs
 
-Browse [dba.dk/mobility/search/car](https://www.dba.dk/mobility/search/car) and pick a make (and optionally a model) from the sidebar filter — the code appears in the page URL as `variant=0.xxx` (make only) or `variant=1.xxx.xxxx` (make + model). Paste that code into `carVariant` to scrape that exact make/model.
-
-### Example: search a map area
+Smallest daily run (also the default prefill):
 
 ```json
-{
-  "mode": "search",
-  "boundingBox": "12.4,55.6,12.7,55.8",
-  "maxItems": 100
-}
+{ "mode": "search", "searchQuery": "cykel", "maxItems": 3 }
 ```
 
-Get bounding-box coordinates from a tool like [bboxfinder.com](http://bboxfinder.com) (in `minLon,minLat,maxLon,maxLat` order) — useful for scraping every listing within a neighborhood, city, or custom map area regardless of DBA.dk's fixed region list.
-
-### Example: search with filters
-
-```json
-{
-  "mode": "search",
-  "searchQuery": "sofa",
-  "location": "0.200001",
-  "priceMin": 500,
-  "priceMax": 5000,
-  "condition": "3",
-  "shippingType": "1",
-  "sortBy": "PRICE_ASC",
-  "maxItems": 100
-}
-```
-
-### Example: browse a category
+Browse a category with a price range:
 
 ```json
 {
   "mode": "browseCategory",
-  "category": "0.69",
-  "dealerSegment": "1",
-  "maxItems": 50
+  "category": "0.78",
+  "priceMin": 500,
+  "priceMax": 5000,
+  "sortBy": "PRICE_ASC",
+  "maxItems": 25
 }
 ```
 
-### Example: fetch specific listings
-
-```json
-{
-  "mode": "itemDetail",
-  "itemIds": [
-    "20578076",
-    "https://www.dba.dk/recommerce/forsale/item/23807924"
-  ]
-}
-```
-
-### Example: search cars
+Electric cars with at least 500 km WLTP range and an 80 kWh battery:
 
 ```json
 {
   "mode": "carSearch",
-  "searchQuery": "Golf",
-  "fuelType": "2",
-  "transmissionType": "2",
-  "yearMin": 2015,
-  "yearMax": 2022,
-  "mileageMax": 150000,
-  "priceMax": 250000,
-  "maxItems": 100
+  "vehicleType": "car",
+  "drivingRangeMin": 500,
+  "batteryCapacityMin": 80,
+  "maxItems": 20
 }
 ```
 
-### Example: browse cars by filter only (no keyword)
-
-```json
-{
-  "mode": "carSearch",
-  "yearMin": 2018,
-  "fuelType": "3",
-  "transmissionType": "2",
-  "maxItems": 100
-}
-```
-
-### Example: search boats
+Sailboats between 20 and 40 feet:
 
 ```json
 {
   "mode": "carSearch",
   "vehicleType": "boat",
-  "searchQuery": "motorbåd",
-  "priceMax": 200000,
+  "boatType": "2188",
+  "lengthMin": 20,
+  "lengthMax": 40,
+  "maxItems": 20
+}
+```
+
+Paste URLs from the browser:
+
+```json
+{
+  "mode": "urls",
+  "urls": [
+    "https://www.dba.dk/recommerce/forsale/search?q=sofa",
+    "https://www.dba.dk/recommerce/forsale/item/15408411",
+    "https://www.dba.dk/shop/bike4sport"
+  ],
   "maxItems": 100
 }
 ```
 
-### Example: browse a dealer's shop
+## Example output
+
+A vehicle record (trimmed):
 
 ```json
 {
-  "mode": "sellerListings",
-  "shopSlug": "bike4sport",
-  "maxItems": 200
+  "itemId": "27407878",
+  "title": "Tesla Model 3",
+  "listingUrl": "https://www.dba.dk/mobility/item/27407878",
+  "priceAmount": 199900,
+  "priceCurrency": "DKK",
+  "make": "Tesla",
+  "carModel": "Model 3",
+  "year": 2022,
+  "mileage": 110000,
+  "mileageUnit": "km",
+  "fuel": "El",
+  "transmission": "Automatisk",
+  "bodyType": "Sedan",
+  "engineEffectHp": 498,
+  "batteryCapacityKwh": 82,
+  "drivingRangeKm": 602,
+  "maxTrailerWeightKg": 1000,
+  "wheelDrive": "Firehjulstræk",
+  "registrationNumber": "DZ29417",
+  "chassisNumber": "LRW3E7EK6PC694152",
+  "firstRegistrationDate": "2022-12-13",
+  "sellerType": "Dealer",
+  "imageUrl": "https://images.dbastatic.dk/dynamic/1600w/item/27407878/…",
+  "recordType": "carListing",
+  "scrapedAt": "2026-12-06T18:00:00+00:00"
 }
 ```
 
-## Categories
+## Coverage and limits
 
-`0.90` Car/boat/motorcycle equipment · `0.77` Animals & equipment · `0.93` Electronics & appliances · `0.91` Business · `0.68` Parents & children · `0.67` Garden & renovation · `0.76` Art & antiques · `0.71` Fashion & beauty · `0.78` Furniture & interior · `0.69` Sport & outdoor · `0.86` Entertainment & hobby
-
-## Use cases
-
-- **Price monitoring & market research** — track asking prices for a product category (e.g. bicycles, furniture, electronics) across Denmark to spot pricing trends or undervalued listings
-- **Car shopping & valuation** — filter DBA's vehicle marketplace by make, model year, mileage, fuel type and price to build a shortlist or benchmark a trade-in price
-- **Dealer/reseller intelligence** — pull every active listing from a competitor's shop with `sellerListings` to monitor their inventory and pricing
-- **Lead generation for local businesses** — find private sellers or dealers listing specific items (e.g. musical instruments, tools, appliances) in a given region
-- **Real-estate-adjacent & relocation research** — use the map `boundingBox` filter to see what's for sale in a specific neighborhood or city
-- **Marketplace aggregation** — feed structured DBA.dk listings (price, images, condition, location) into a price-comparison or classifieds-aggregator site
+- **Search ceiling.** DBA.dk returns at most 50 result pages per query (roughly 2,600 listings). For larger sets, split the request by category, price band or region and run several inputs. The actor stops at the site's own `paging.last` and reports the ceiling honestly instead of looping.
+- **Search snapshots.** Search results expose listing-level fields (price, location, seller type, flags, images, timestamps). Some fields — full description, condition label, equipment/spec table — exist only on detail pages. Use `mode=itemDetail` for those.
+- **Detail depth.** General-marketplace detail pages provide the full description, category path, condition and category-specific attributes. Vehicle detail pages provide the full Danish spec table (year, mileage, power, battery, range, trailer weight, plate/VIN, boat/machinery specs) and the full ad copy.
+- **Dealer shops.** Shop pages return 20 listings per page with the dealer profile; the actor follows the shop's own paging until `maxItems` or the last page.
+- **Private-seller contact details.** DBA does not publish private sellers' names, phone numbers or emails on public pages, so they are not fabricated or omitted silently — those fields only appear for dealers when DBA exposes them.
+- **Language.** Titles, descriptions and spec labels are in Danish, exactly as DBA.dk publishes them. Prices are in DKK.
+- **No proxies or credentials.** The actor reads the same public server-rendered pages a browser does, directly from Apify's infrastructure. There is no proxy input and no login requirement.
 
 ## FAQ
 
-**Is this affiliated with DBA.dk?**
-No. This is an independent third-party actor that reads DBA.dk's own publicly accessible pages; it is not affiliated with, endorsed by, or sponsored by DBA.dk.
+**Do I need a DBA.dk account or cookies?** No. Every mode reads public pages and embedded JSON that DBA serves to anonymous visitors.
 
-**Do I need a DBA.dk account or API key?**
-No. This actor uses DBA.dk's publicly accessible pages — no login, cookies, or API key needed.
+**Can I scrape more than ~2,600 results for one query?** DBA caps a single result set at 50 pages. Split the query by category, price range or region (`category`, `priceMin`/`priceMax`, `location`) and run each slice.
 
-**What currency are prices in?**
-Danish kroner (DKK).
+**Why is a field missing from one record?** Records are omit-empty. DBA does not publish that field for that listing (for example, a private seller has no shop name, or an old boat has no disclosed top speed).
 
-**Can I filter by both keyword and category at the same time?**
-Yes — in `search` mode, set both `searchQuery` and `category` to combine a keyword search with a category filter.
+**What is `recordType`?** It labels the row: `listing` for marketplace and shop records, or a vehicle-specific value such as `carListing`, `motorcycleListing`, `boatListing`, `tractorListing`.
 
-**Why do some listings lack a `sellerName`?**
-Private sellers on DBA.dk don't have a public shop name; only dealer/professional listings expose one. The `sellerType` field always indicates whether a listing is `Private` or `Dealer`.
+**Can I use the output commercially?** The actor only reads publicly visible listing data. You are responsible for complying with DBA.dk's terms and applicable law when storing or redistributing it.
 
-**How do I get the full description and exact address of a listing?**
-Use `mode=itemDetail` with the listing's ID or URL — the search/browse modes only return summary fields.
+## Data source
 
-**Can I filter to a specific brand?**
-Yes — set `brandQuery` to a brand name (e.g. `Giant`, `Ikea`). Matching is a case-insensitive substring check against each listing's extracted `brand` field.
-
-**Can I search a narrower sub-category than the 11 top-level categories?**
-Yes — use `subCategory` and/or `productCategory` with a code copied from a dba.dk category URL. See "Finding sub-category / product-category codes" above.
-
-**Are the GPS coordinates exact?**
-`latitude`/`longitude` reflect the location DBA.dk associates with the listing (typically the seller's town/postal area), not necessarily an exact street address. `mode=itemDetail` also returns a `postalCode` alongside its coordinates.
-
-**How do I scrape all listings from a specific dealer?**
-Use `mode=sellerListings` with that dealer's `shopSlug` (found in their shop URL, e.g. `bike4sport` from `dba.dk/shop/bike4sport`, or copy that URL directly into `shopSlug`). You'll get every active listing in their shop. If you already have one of their listing IDs, run `mode=itemDetail` first — dealer records include a `shopSlug` field you can feed straight into `mode=sellerListings`.
-
-**What do `buyNowAvailable`, `shippingAvailable` and `freeShipping` mean?**
-`buyNowAvailable` is `true` when a listing supports DBA.dk's instant "Buy now" checkout instead of only messaging the seller. `shippingAvailable` is `true` when the seller has opted into DBA.dk's "Fiks færdig" shipping-and-payment handling. `freeShipping` is `true` when the seller covers the shipping cost — this is the same signal the `shippingType` input filter uses.
-
-**Does this actor scrape cars too?**
-Yes — use `mode=carSearch` to scrape DBA.dk's dedicated vehicle marketplace (`dba.dk/mobility`), which carries much richer per-listing data than a general item listing: make, model, model year, mileage, fuel type, transmission, registration number, chassis number (VIN) and more. It's a separate mode because DBA runs vehicles as a distinct set of verticals from the general marketplace, with their own filter set.
-
-**Can it scrape motorcycles, boats, caravans, motorhomes, ATVs or scooters too?**
-Yes — set `vehicleType` to `motorcycle`, `boat`, `caravan`, `motorhome`, `atv` or `scooter` alongside `mode=carSearch` to search that vertical instead of cars. Boats return boat-specific specs (`motorPowerHp`, `maxSpeedKnots`, `lengthFt`, `boatClass`, etc.) and motorcycles/ATVs/scooters include `engineVolumeCc`; the other filters (price, location, sort, etc.) work the same way across all vehicle types.
-
-**Why does `carDealerSegment` exist separately from `dealerSegment`?**
-DBA.dk's car marketplace uses a different internal value mapping for "private seller" vs. "dealer" than the general marketplace does, so the two filters can't share the same option values — use `dealerSegment` for `search`/`browseCategory` and `carDealerSegment` for `carSearch`.
-
-**Can I filter cars by colour, horsepower, equipment or warranty?**
-Yes — `mode=carSearch` supports `exteriorColour`, `engineEffectMin`/`engineEffectMax` (horsepower range), `carEquipment` (e.g. Apple CarPlay, tow bar, cruise control), `warrantyInsurance` (only cars sold with a warranty), `carCondition` (only cars with a documented service history), `wheelSets` (number of included wheel sets) and `trailerWeightMin`/`trailerWeightMax` (allowed towing weight in kg). These are DBA.dk's dedicated vehicle-marketplace filters and only apply to `carSearch`.
+Public DBA.dk pages: `dba.dk/recommerce/forsale/*` (general marketplace), `dba.dk/mobility/*` (vehicles and machinery), and `dba.dk/shop/*` (dealer storefronts). This actor is unofficial and is not affiliated with DBA.dk or Vend Marketplaces.

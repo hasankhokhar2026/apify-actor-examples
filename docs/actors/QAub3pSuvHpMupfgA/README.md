@@ -4,130 +4,264 @@
 
 # Kick.com Channel, VOD & Clip Data Extractor
 
-Kick is a live-streaming platform covering gaming, IRL, music, and more. This actor pulls a channel's profile and live status, its past broadcasts and clips, its gift leaderboard and emote set, or the site's category/subcategory taxonomy — all from Kick's own public endpoints, no login needed.
+Kick is a live-streaming platform for gaming, IRL, music, gambling, creative and alternative
+content. This actor collects public Kick data without a login, cookie, API key or proxy setup:
+channel profiles and current live status, past broadcasts, clips, live-stream discovery, keyword
+search, gift and subscription leaderboards, channel emotes, and the category/subcategory map.
 
-## What this actor does
+Use it for streamer research, live monitoring, VOD and clip archiving, audience and gifter
+analysis, creator lead lists, or a fresh snapshot of what the platform is watching right now.
 
-- Fetches one channel's full profile: bio, socials, follower count, live status, and stream details if currently live
-- Lists a channel's past broadcasts (VODs) or its clips, or browses Kick's global trending clips across all channels
-- Lists a channel's top gifters, broken down by all-time, weekly, and monthly gift counts
-- Lists a channel's own custom emote set, or browses Kick's 6 top-level categories and their subcategories
-- Omits any field Kick doesn't return for that record rather than sending it empty
+## What you can collect
 
-## Output per record
+- **Channel profiles** — bio, socials, follower count, verification, subscriber badges, linked
+  buttons, chat gating, recent categories and full live-stream details when the channel is live.
+- **Bulk channels** — pass one channel or a list; every channel-scoped mode accepts both.
+- **VODs / past broadcasts** — title, views, peak viewers, duration, start/end time, expiry,
+  category, caption languages, a working watch link and a thumbnail.
+- **Clips** — a channel's clips or the site-wide clip feed, newest or most viewed, for the last
+  day/week/month or all time, optionally narrowed to a top-level category.
+- **Live streams** — featured streams by language with viewers, category, tags, thumbnail and
+  channel identity.
+- **Search** — channels, categories and live streams matching a keyword.
+- **Taxonomy** — the six top-level categories, the full subcategory list, or subcategories ranked
+  by current viewers.
+- **Leaderboards** — a channel's top gifters or gift subscribers, all-time, weekly and monthly.
+- **Emotes** — the channel-specific emote set (not the shared global/emoji sets).
 
-Every record carries a `recordType` and a `scrapedAt` UTC timestamp. Every record type except video also carries a `kickUrl`; video records instead carry `videoUrl` (see below).
-
-**Channel** (`recordType: "channel"`, mode=channel)
-- `slug`, `channelId`, `username`, `bio`, `profilePicUrl`
-- `isBanned`, `verified`, `isAffiliate`, `vodEnabled`, `subscriptionEnabled`, `followersCount`
-- `socials` — whichever of Instagram, Twitter/X, YouTube, Discord, TikTok, or Facebook the channel has linked
-- `bannerUrl`, `offlineBannerUrl`
-- `chatroom` — chat mode and slow/followers/subscribers/emotes toggles
-- `recentCategories` — up to 10 categories the channel has recently streamed in
-- `isLive`, and when actually live: `streamTitle`, `viewerCount`, `startTime`, `streamThumbnailUrl`, `liveCategories`, `isMature`
-
-**Video / VOD** (`recordType: "video"`, mode=videos)
-- `videoId`, `channelSlug`, `title`, `language`
-- `isMature`, `isLive`, `durationSeconds`, `views`, `viewerCount`
-- `createdAt`, `startTime`, `tags`, `categories`
-- `thumbnailUrl`, `streamUrl`, `videoStatus`, `videoUrl`
-
-**Clip** (`recordType: "clip"`, mode=clips)
-- `clipId`, `title`, `isMature`, `privacy`, `durationSeconds`, `views`, `likes`, `createdAt`
-- `clipUrl`, `thumbnailUrl`
-- `channelSlug`, `channelUsername`, `channelProfilePicUrl`
-- `creatorUsername`, `creatorSlug`
-- `category`, `parentCategory`
-
-**Subcategory** (`recordType: "subcategory"`, mode=subcategories)
-- `subcategoryId`, `name`, `slug`, `tags`, `description`
-- `isMature`, `isPromoted`, `viewers`, `bannerUrl`, `parentCategory`
-
-**Leaderboard entry** (`recordType: "leaderboardEntry"`, mode=leaderboard)
-- `channelSlug`, `period` — `allTime`, `week`, or `month`
-- `rank`, `username`, `userId`, `quantity`
-
-**Category** (`recordType: "category"`, mode=categories)
-- `categoryId`, `name`, `slug`, `icon`
-
-**Emote** (`recordType: "emote"`, mode=emotes)
-- `emoteId`, `name`, `channelSlug`, `subscribersOnly`, `emoteUrl`
+Every record carries `recordType` and a UTC `scrapedAt` timestamp. Empty fields are omitted, not
+filled with nulls or placeholders.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `categories` | `channel`, `videos`, `clips`, `subcategories`, `leaderboard`, `categories`, or `emotes` |
-| `channelSlug` | string | – | Kick channel username; required for `channel`, `videos`, `leaderboard`, and `emotes`; optional for `clips` (channel-scoped vs. global trending) |
-| `clipSort` | string | `date` | `date` or `view`; sorts global trending clips, ignored when `channelSlug` is set |
-| `clipPeriod` | string | `all` | `day`, `week`, `month`, or `all`; time window for global trending clips, ignored when `channelSlug` is set |
-| `clipCategory` | string | – | Restrict global trending clips to one top-level category: `games`, `irl`, `music`, `gambling`, `creative`, or `alternative`; ignored when `channelSlug` is set |
-| `subcategoryCategory` | string | – | Restrict the subcategory browse to one top-level category (mode=subcategories) |
-| `maxItems` | integer | `20` | Maximum number of records to return (1-2000); ignored by `channel` mode, which always returns exactly one record |
+| `mode` | string | `categories` | What to collect: `channel`, `videos`, `clips`, `subcategories`, `leaderboard`, `categories`, `emotes`, `search`, or `liveStreams`. |
+| `channelSlug` | string | — | One Kick channel name or URL (e.g. `xqc` or `https://kick.com/xqc`). Used by channel-scoped modes. |
+| `channelSlugs` | array | — | Several channels for bulk runs. Merged with `channelSlug`; duplicates are removed. |
+| `searchQuery` | string | — | Keyword for `search` mode. Any non-empty text works. |
+| `searchType` | string | `all` | `all`, `channels`, `categories`, or `livestreams`. |
+| `streamLanguage` | string | `en` | Language of the featured live streams (66 Kick-supported codes). |
+| `clipSort` | string | `date` | `date` (newest) or `view` (most viewed). Applies to channel and global clips. |
+| `clipPeriod` | string | `all` | `day`, `week`, `month`, or `all`. Applies to channel and global clips. |
+| `clipCategory` | string | — | Global clips only: `games`, `irl`, `music`, `gambling`, `creative`, or `alternative`. |
+| `subcategoryCategory` | string | — | Restrict subcategories to one top-level category. |
+| `subcategorySort` | string | `all` | `all` for the paginated list, `top` for the most-watched subcategories. |
+| `leaderboardType` | string | `gifts` | `gifts` or `subscriptions`. |
+| `maxItems` | integer | `20` | Hard cap across all emitted records (1–2000). |
 
-### Example: a channel's profile and live status
+### Examples
 
-```json
-{
-    "mode": "channel",
-    "channelSlug": "xqc"
-}
-```
-
-### Example: a channel's past broadcasts
-
-```json
-{
-    "mode": "videos",
-    "channelSlug": "adinross",
-    "maxItems": 30
-}
-```
-
-### Example: global trending clips in one category
+A single channel profile:
 
 ```json
 {
-    "mode": "clips",
-    "clipCategory": "music",
-    "clipSort": "view",
-    "clipPeriod": "week",
-    "maxItems": 50
+  "mode": "channel",
+  "channelSlug": "xqc"
 }
 ```
 
-### Example: a channel's top gifters
+Several channels in one run:
 
 ```json
 {
-    "mode": "leaderboard",
-    "channelSlug": "trainwreckstv"
+  "mode": "channel",
+  "channelSlugs": ["xqc", "adinross", "trainwreckstv"],
+  "maxItems": 10
 }
 ```
+
+A channel's newest VODs with views and watch links:
+
+```json
+{
+  "mode": "videos",
+  "channelSlug": "xqc",
+  "maxItems": 10
+}
+```
+
+A channel's most viewed clips from the past week:
+
+```json
+{
+  "mode": "clips",
+  "channelSlug": "xqc",
+  "clipSort": "view",
+  "clipPeriod": "week",
+  "maxItems": 30
+}
+```
+
+Global clips from the past day:
+
+```json
+{
+  "mode": "clips",
+  "clipSort": "date",
+  "clipPeriod": "day",
+  "maxItems": 50
+}
+```
+
+Featured live streams in Spanish:
+
+```json
+{
+  "mode": "liveStreams",
+  "streamLanguage": "es",
+  "maxItems": 20
+}
+```
+
+Search for channels, categories and live streams:
+
+```json
+{
+  "mode": "search",
+  "searchQuery": "minecraft",
+  "searchType": "all"
+}
+```
+
+Most-watched subcategories:
+
+```json
+{
+  "mode": "subcategories",
+  "subcategorySort": "top",
+  "maxItems": 13
+}
+```
+
+Gift and subscription leaderboards:
+
+```json
+{
+  "mode": "leaderboard",
+  "channelSlug": "xqc",
+  "leaderboardType": "gifts"
+}
+```
+
+## Output per record
+
+**Channel** (`recordType: "channel"`)
+`slug`, `channelId`, `userId`, `username`, `bio`, `profilePicUrl`, `emails` (from the public bio),
+`socials`, `isBanned`, `verified`, `isAffiliate`, `vodEnabled`, `subscriptionEnabled`, `isMuted`,
+`canHost`, `followersCount`, `bannerUrl`, `offlineBannerUrl`, `subscriberBadges` (`months`,
+`imageUrl`), `followerBadges`, `chatroom` (`id`, `chatMode`, `slowMode`, `followersMode`,
+`subscribersMode`, `emotesMode`, `messageInterval`, `followingMinDuration`), `recentCategories`,
+`links` (`title`, `url`, `description`, `imageUrl`, `order`), `kickUrl`, plus live-only
+`isLive`, `streamTitle`, `streamId`, `viewerCount`, `streamLanguage`, `startTime`,
+`streamThumbnailUrl`, `liveCategories`, `isMature`.
+
+**Video / VOD** (`recordType: "video"`)
+`vodId`, `videoId`, `videoUuid`, `channelId`, `channelSlug`, `channelUsername`, `title`,
+`language`, `isMature`, `isLive`, `durationSeconds`, `views`, `viewerCount` (peak viewers),
+`createdAt`, `startTime`, `endTime`, `expiresAt`, `captionLanguageCodes`, `tags`, `category`,
+`categories`, `thumbnailUrl`, `thumbnailUrlOriginal`, `videoStatus`, `streamUrl`, `videoUrl`.
+
+**Clip** (`recordType: "clip"`)
+`clipId`, `livestreamId`, `categoryId`, `title`, `isMature`, `privacy`, `durationSeconds`,
+`views`, `likes`, `createdAt`, `clipUrl`, `thumbnailUrl`, `channelId`, `channelSlug`,
+`channelUsername`, `channelProfilePicUrl`, `creatorId`, `creatorUsername`, `creatorSlug`,
+`category`, `parentCategory`, `kickUrl`.
+
+**Subcategory** (`recordType: "subcategory"`)
+`subcategoryId`, `name`, `slug`, `tags`, `description`, `isMature`, `isFallback`, `viewers`,
+`bannerUrl`, `parentCategory`, `kickUrl`.
+
+**Category** (`recordType: "category"`)
+`categoryId`, `name`, `slug`, `icon`, `kickUrl`.
+
+**Leaderboard entry** (`recordType: "leaderboardEntry"`)
+`channelSlug`, `leaderboardType`, `period` (`allTime`, `week`, `month`), `rank`, `username`,
+`userId`, `quantity`, `kickUrl`.
+
+**Emote** (`recordType: "emote"`)
+`emoteId`, `name`, `channelSlug`, `subscribersOnly`, `emoteUrl`, `kickUrl`.
+
+**Search result** (`recordType: "searchChannel" | "searchCategory" | "searchLivestream"`)
+Channels: `slug`, `username`, `isLive`, `verified`, `profilePicUrl`, `searchQuery`, `kickUrl`.
+Categories: `name`, `slug`, `isMature`, `thumbnailUrl`, `searchQuery`, `kickUrl`.
+Live streams: `channelSlug`, `title`, `isMature`, `language`, `thumbnailUrl`, `searchQuery`,
+`kickUrl`.
+
+**Live stream** (`recordType: "livestream"`)
+`streamId`, `title`, `viewerCount`, `language`, `isMature`, `showViewCount`, `startTime`, `tags`,
+`captionLanguageCodes`, `thumbnailUrl`, `chatroomId`, `channelId`, `channelSlug`,
+`channelUsername`, `channelProfilePicUrl`, `channelVerified`, `category`, `kickUrl`.
 
 ## Use cases
 
-- **Channel monitoring** — check a streamer's live status, viewer count, and follower growth over time
-- **VOD and clip archiving** — collect a channel's past broadcasts or clips for a content library
-- **Trending content discovery** — browse global clips by category and time window to find what's popular right now
-- **Community analysis** — pull a channel's top-gifter leaderboard to see who drives its support economy
-- **Taxonomy mapping** — list every category and subcategory to understand how Kick organizes its content
+- **Streamer monitoring** — schedule the actor and track live status, viewers and follower growth.
+- **VOD and clip archiving** — keep titles, engagement, categories and working watch links.
+- **Trend discovery** — browse featured live streams and the most viewed clips by period.
+- **Creator research** — bulk channel profiles with socials, bio emails and subscriber badges.
+- **Community analysis** — top gifters and gift subscribers over time.
+- **Taxonomy mapping** — top-level categories, subcategories and the most-watched tags.
+
+## Limitations and honest notes
+
+- Kick keeps a **recent window of VODs** and returns the retained list in one response (18–26
+  items in samples). There is no pagination, so older broadcasts are gone from Kick itself.
+- VOD thumbnails are **signed**. The actor copies each one into the run's key-value store and
+  emits the public copy as `thumbnailUrl`, keeping `thumbnailUrlOriginal` for traceability. If the
+  copy fails, both are omitted rather than emitting an expiring link.
+- The global clip feed returns 20 clips per page and **repeats clips across cursors**; the actor
+  de-duplicates by clip id. The category filter runs on the global feed because Kick ignores the
+  category parameter, so a rare category can legitimately return zero from the global feed and
+  the scan can take a minute or more (with automatic retry if Kick rate-limits it). Use a
+  channel's clips when you need that channel's full category history.
+- Search-channel profile pictures come from Kick's search index, which can serve a stale image;
+  unreachable image URLs are checked and omitted instead of emitted broken.
+- The subcategory endpoint advertises about 18,000 entries but **stops after 20 pages** (198
+  unique subcategories in a full run); the actor stops cleanly at that ceiling. The `top` view
+  returns the 13 most-watched subcategories.
+- Search returns **three results per type** (channels, categories, live streams). There is no
+  pagination.
+- `liveStreams` returns Kick's **featured list** (14 streams in samples), not every stream on the
+  site. A language code is required; an unsupported code falls back to English.
+- Leaderboards show the **top 10 per period**.
+- **No playback / HLS URLs** are emitted: Kick signs them for a limited time and they expire.
+  Clip playback links (`clipUrl`) are included because they resolve publicly.
+- No transcripts, chat history, media downloads or change tracking. Monitoring is available by
+  scheduling this actor in Apify and comparing snapshots.
+- Streamer-provided links in `links` can be region- or bot-restricted by their own hosts; they are
+  returned exactly as the streamer published them.
+- Counts and live status are a point-in-time snapshot and change continuously.
 
 ## FAQ
 
-**Why does `channel` mode always return exactly one record?** It fetches a single channel's profile — `maxItems` doesn't apply since there's only ever one profile per `channelSlug`.
+**Does this need a Kick account, cookies or a proxy?** No. It reads public data. No credential or
+proxy field is required.
 
-**Does `clipSort`, `clipPeriod`, or `clipCategory` work when `channelSlug` is set?** No — those three only affect global trending clips. A channel's own clips are always returned newest-first with no period or category restriction, since there's nothing to browse across.
+**Can I pass several channels?** Yes — use `channelSlugs` in any channel-scoped mode. The single
+`channelSlug` remains for backward compatibility and both are merged.
 
-**Why would `clips` mode with a category or period filter take a while?** Those filters are applied to the global clip feed after fetching it, since the feed itself doesn't support server-side category/period filtering reliably; a rare category combined with a narrow time window can mean paging through more clips before enough matches are found.
+**Why does a channel sometimes have no `followersCount`?** It is emitted whenever Kick returns a
+valid count. The count is parsed from Kick's live value, including numeric strings.
 
-**Why is `liveCategories` sometimes missing from a channel record even though `isLive` is `true`?** It's only included when the live session itself reports category tags; some live sessions don't carry any.
+**Why is `videoId` sometimes missing?** `vodId` is the stable current VOD identifier and the one
+used in `videoUrl`. `videoId` is the older numeric id from Kick's legacy listing and is included
+when that listing still carries the same broadcast.
 
-**What's the difference between `recentCategories` on a channel record and `category` on a clip record?** `recentCategories` lists categories the channel has streamed in recently; a clip's `category` is the specific category that particular clip was recorded in.
+**Why does `views` differ from `viewerCount`?** `views` is the total view counter; `viewerCount`
+is the peak number of concurrent viewers during the broadcast.
 
-**Why are `socials` sometimes empty or missing entirely?** The field is only included when the channel has actually linked at least one social profile on Kick; channels with none omit it.
+**Why is a clip category empty?** Kick ignores a category filter on the global clip feed. The
+actor checks each global clip's own category, which means only categories present in that feed can
+match. A channel's clips are unaffected by this limit.
 
-**Does `emotes` mode return Kick's global emoji/emote sets too?** No — only the channel-specific set tied to `channelSlug`; Kick's shared global and emoji sets are the same for every channel and are left out so the output only reflects what's unique to that channel.
+**Why do I get fewer VODs than expected?** Kick retains only a recent window and does not paginate
+the list. The actor returns everything Kick currently exposes.
 
-**Is this affiliated with Kick?** No. This actor reads Kick's publicly accessible data and is not affiliated with, endorsed by, or sponsored by Kick.com.
+**Why are only channel-specific emotes returned?** Global and emoji sets are identical for every
+channel; the channel set is the part that varies and is useful per channel.
+
+**Can I monitor new streams or changed stats?** Schedule the actor and compare datasets. The actor
+itself is a stateless snapshot and does not store change history.
+
+**Is this affiliated with Kick?** No. It reads publicly accessible data and is not affiliated
+with, endorsed by, or sponsored by Kick.com.

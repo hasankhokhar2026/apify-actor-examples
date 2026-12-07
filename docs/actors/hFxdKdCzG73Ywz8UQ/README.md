@@ -4,107 +4,209 @@
 
 # FindLaw Attorney Search by Practice Area & City
 
-Search attorney and law firm profiles on [FindLaw's lawyer directory](https://lawyers.findlaw.com) — name, phone number, address, ratings, review count, profile URL, website, and profile image. Browse by practice area, US state, and city.
+Find attorneys and law firms in FindLaw's public directory and turn the results into a clean dataset. Search by legal issue and location, look people up by last name or firm name, or feed in FindLaw listing and profile URLs. Every record includes contact details, address, rating, practice areas and a link to the source profile, with optional profile enrichment for credentials, education, fees, languages and office locations.
 
-## What this actor does
+This actor reads only public pages on lawyers.findlaw.com. It needs no login, cookie, API key or proxy setup.
 
-- Browses lawyers by practice area and US state
-- Narrows results to a specific city
-- Returns ratings and review counts from verified FindLaw profiles
-- Automatically paginates through listing pages to collect up to 500 profiles per run
-- Leaves out any field a profile doesn't have, rather than returning it empty
+## What it does
+
+- Searches the attorney directory by legal issue and location (city, ZIP or state)
+- Looks up attorneys by last name and firms by firm name through FindLaw's name-search data
+- Accepts FindLaw listing URLs and individual attorney or firm profile URLs
+- Separates attorneys from law firms and can return only one type
+- Applies FindLaw's own filters for rating, language, distance, free consultation, virtual appointments, payment plans, credit cards and Super Lawyers
+- Follows result pages until `maxItems` is reached or the source runs out
+- Opens each profile when `includeProfileDetails` is on, adding overview text, practice areas, bar admissions, education, awards, affiliations, fee information and all published offices
+- Leaves out fields a profile does not publish instead of returning empty placeholders
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | select | `searchLawyers` | What to fetch (`searchLawyers`, `searchByPracticeArea`, `searchByLocation`) |
-| `practiceArea` | select | `personal-injury` | Legal practice area (Personal Injury, Criminal Law, Family Law, etc.) |
-| `state` | select | `california` | US state to search in |
-| `city` | string | `los-angeles` | Optional city name (lowercase, hyphenated — e.g. `los-angeles`) |
-| `maxItems` | integer | `20` | Maximum number of profiles to return (1–500) |
+| `searchMode` | select | `search` | `search`, `searchByName` or `byUrl` |
+| `legalIssue` | select | `Personal Injury` | Practice area used in `search` mode |
+| `customLegalIssue` | string | — | Own legal issue when `legalIssue` is `Other Legal Issue` |
+| `location` | string | `Los Angeles, CA` | City and state (`Austin, TX`) or ZIP code (`78701`) |
+| `lastName` | string | — | Attorney last name for `searchByName` |
+| `firmName` | string | — | Firm name for `searchByName` |
+| `startUrls` | string[] | — | FindLaw listing or profile URLs for `byUrl` |
+| `resultType` | select | `all` | `all`, `attorneys` or `lawFirms` |
+| `maxItems` | integer | `20` | Records to save, 1–1000 |
+| `maxPages` | integer | `19` | Result pages per query, 1–19 |
+| `includeProfileDetails` | boolean | `true` | Open each profile for richer fields |
+| `minRating` | select | Any rating | 1–5 stars and up |
+| `language` | select | Any language | Language spoken by the office |
+| `distance` | select | Any distance | Within 10, 30 or 60 miles |
+| `offersFreeConsultation` | boolean | `false` | Only free-consultation profiles |
+| `offersVirtualConsultation` | boolean | `false` | Only virtual-appointment profiles |
+| `acceptsPaymentPlans` | boolean | `false` | Only profiles accepting payment plans |
+| `acceptsCreditCards` | boolean | `false` | Only profiles accepting credit cards |
+| `superLawyersOnly` | boolean | `false` | Only Super Lawyers rated profiles |
 
 ### Modes
 
-| Mode | Description |
+| Mode | What it queries |
 |---|---|
-| `searchLawyers` | Search by practice area + state (+ optional city) |
-| `searchByPracticeArea` | Fetch the practice area's national listing page, then narrow to the selected `state` (same state filter as the other modes) |
-| `searchByLocation` | Browse lawyers in a specific state/city |
+| `search` | FindLaw's directory search for the chosen legal issue and location, with all server-side filters |
+| `searchByName` | FindLaw's name lookup by attorney last name and firm name |
+| `byUrl` | Any FindLaw listing page or attorney/firm profile URL you paste |
 
-### Practice Areas
-
-Personal Injury, Criminal Law, Family Law, Estate Planning, Business Law, Immigration, Bankruptcy, Employment Law, Real Estate, Civil Rights, Divorce, DUI/DWI, Motor Vehicle Accidents, Custody & Visitation, Social Security Disability
-
-## Output
-
-Each item in the dataset represents one attorney or law firm profile:
-
-| Field | Type | Description |
-|---|---|---|
-| `name` | string | Attorney or firm name |
-| `profileUrl` | string | FindLaw profile page URL |
-| `sourceUrl` | string | Same as profileUrl |
-| `lawyerId` | string | FindLaw internal profile ID |
-| `websiteUrl` | string | Attorney's own website |
-| `phone` | string | Contact phone number |
-| `city` | string | City |
-| `state` | string | State abbreviation (e.g. `CA`) |
-| `country` | string | Country code (e.g. `US`) |
-| `rating` | number | Aggregate rating (1–5) |
-| `reviewCount` | integer | Number of reviews |
-| `imageUrl` | string | Profile photo URL |
-| `priceRange` | string | Price range indicator (`$`, `$$`, `$$$`) |
-| `recordType` | string | Always `"lawyer"` |
-| `scrapedAt` | string | ISO 8601 timestamp |
-
-## Example Output
+### Search examples
 
 ```json
 {
-  "name": "Jane Smith",
-  "profileUrl": "https://lawyers.findlaw.com/profile/view/jane-smith-pi-abc12345",
-  "lawyerId": "jane-smith-pi-abc12345",
-  "websiteUrl": "https://www.janesmithlaw.com",
-  "phone": "+1-310-555-0100",
-  "city": "Los Angeles",
-  "state": "CA",
-  "country": "US",
-  "rating": 4.8,
-  "reviewCount": 17,
-  "imageUrl": "https://lawyers.findlaw.com/img/jane-smith.jpg",
-  "priceRange": "$$",
-  "recordType": "lawyer",
-  "scrapedAt": "2024-01-15T10:30:00+00:00"
+  "searchMode": "search",
+  "legalIssue": "Car Accidents",
+  "location": "Miami, FL",
+  "minRating": "4",
+  "language": "Spanish",
+  "offersVirtualConsultation": true,
+  "maxItems": 100,
+  "includeProfileDetails": true
 }
 ```
 
-## Use cases
+```json
+{
+  "searchMode": "searchByName",
+  "lastName": "Smith",
+  "maxItems": 200
+}
+```
 
-- **Legal lead generation** — build a contact list of attorneys by practice area and city
-- **Referral networks** — find specialists in a practice area to refer clients to
-- **Market research** — compare attorney density, ratings, and pricing indicators across cities
-- **Competitive analysis** — benchmark a law firm's online reputation against local peers
+```json
+{
+  "searchMode": "byUrl",
+  "startUrls": [
+    "https://lawyers.findlaw.com/personal-injury-plaintiff/california/los-angeles/",
+    "https://lawyers.findlaw.com/california/newport-beach/jake-cohen-NDk2NDM5OV8x/"
+  ],
+  "includeProfileDetails": true
+}
+```
+
+## Output
+
+| Field | Type | Description |
+|---|---|---|
+| `recordType` | string | `lawyer` or `lawFirm` |
+| `name` | string | Attorney or firm name |
+| `firstName` | string | Attorney first name |
+| `middleName` | string | Attorney middle name |
+| `lastName` | string | Attorney last name |
+| `jobTitle` | string | Title shown on the profile |
+| `firmName` | string | Firm an attorney works for |
+| `firmProfileUrl` | string | Firm profile URL |
+| `profileUrl` | string | Attorney or firm profile URL |
+| `sourceUrl` | string | Canonical source URL |
+| `lawyerId` | string | Profile slug from the FindLaw URL |
+| `findlawId` | string | FindLaw numeric profile id |
+| `phone` | string | Phone number |
+| `streetAddress` | string | Street address |
+| `city` | string | City |
+| `state` | string | State |
+| `postalCode` | string | ZIP code |
+| `country` | string | Country |
+| `latitude` | number | Latitude when FindLaw publishes coordinates |
+| `longitude` | number | Longitude when FindLaw publishes coordinates |
+| `websiteUrl` | string | Main website |
+| `websites` | string[] | Every outbound link on the profile |
+| `imageUrl` | string | Profile image URL |
+| `rating` | number | Average rating |
+| `reviewCount` | integer | Number of reviews |
+| `practiceAreas` | string[] | Practice areas listed on the profile |
+| `languages` | string[] | Languages spoken |
+| `priceRange` | string | Fee or price note |
+| `currenciesAccepted` | string | Accepted currency |
+| `paymentMethods` | string[] | Accepted payment methods |
+| `offersFreeConsultation` | boolean | Free consultation offered |
+| `offersVirtualConsultation` | boolean | Virtual appointments offered |
+| `acceptsCreditCards` | boolean | Credit cards accepted |
+| `yearsExperience` | integer | Years of experience when published |
+| `barAdmissions` | string[] | States where the attorney is admitted |
+| `education` | string[] | Schools listed on the profile |
+| `affiliations` | string[] | Professional memberships |
+| `awards` | string[] | Awards and honors |
+| `currentPosition` | string | Current employment position |
+| `overview` | string | Profile overview text |
+| `offices` | object[] | Firm offices with `name`, address fields, `phone` and `profileUrl` |
+| `staff` | object[] | Firm staff with `name`, `title` and `profileUrl` |
+| `isPremiumProfile` | boolean | Premium listing flag from name search |
+| `superLawyersCount` | integer | Super Lawyers selections from name search |
+| `dateModified` | string | Last profile update from FindLaw |
+| `scrapedAt` | string | UTC timestamp when the record was saved |
+
+## Example record
+
+```json
+{
+  "recordType": "lawyer",
+  "name": "Jake Cohen",
+  "firstName": "Jake",
+  "lastName": "Cohen",
+  "jobTitle": "Attorney",
+  "firmName": "Bisnar Chase",
+  "firmProfileUrl": "https://lawyers.findlaw.com/california/newport-beach/bisnar-chase-MTkwODczMV8x/",
+  "profileUrl": "https://lawyers.findlaw.com/california/newport-beach/jake-cohen-NDk2NDM5OV8x/",
+  "sourceUrl": "https://lawyers.findlaw.com/california/newport-beach/jake-cohen-NDk2NDM5OV8x/",
+  "lawyerId": "jake-cohen-NDk2NDM5OV8x",
+  "findlawId": "4964399_1",
+  "phone": "+1-877-233-8495",
+  "streetAddress": "1301 Dove St. STE 120",
+  "city": "Newport Beach",
+  "state": "CA",
+  "postalCode": "92660",
+  "country": "US",
+  "websiteUrl": "https://www.bestattorney.com/",
+  "imageUrl": "https://lawyers.findlaw.com/static/c/images/env_prod/type_profile/ogimage_1/firmwld_1908731/attywld_4964399/pid_1/jake_cohen.jpg",
+  "rating": 5.0,
+  "reviewCount": 4,
+  "practiceAreas": ["Personal Injury", "Catastrophic Consumer and Injury Cases"],
+  "barAdmissions": ["California", "Nevada"],
+  "education": ["Thomas Jefferson School of Law", "University of California"],
+  "affiliations": ["Consumer Attorneys of California (CAOC)", "American Bar Association (ABA)"],
+  "awards": ["Super Lawyers, 2026", "Top 40 Under 40 Trial Attorneys"],
+  "yearsExperience": 12,
+  "offersFreeConsultation": true,
+  "overview": "Jake Cohen is a California personal injury lawyer and trial attorney at Bisnar Chase.",
+  "dateModified": "2026-07-27T09:53:45.596+00:00",
+  "scrapedAt": "2026-12-06T18:30:00+00:00"
+}
+```
+
+## Coverage and limits
+
+FindLaw returns 40 directory records per page: 20 law firms and 20 attorneys. Pages stop after page 19, so one legal issue plus location pair exposes at most 760 records. To go deeper, run the actor for more legal issues, ZIP codes or cities.
+
+Directory search needs a city or ZIP. A state name on its own lands on FindLaw's browse page, which lists legal issues rather than lawyer cards, so a state-only run can return zero records. Use a city or ZIP for results.
+
+Coordinates are published for many firms, while individual attorney profiles often omit them. Name-search mode supplies coordinates for individuals when FindLaw has them.
+
+Name-search records come from FindLaw's name index. When `includeProfileDetails` is on, the actor also opens each profile and replaces the index address with the fuller profile address.
+
+Email and fax are not included: FindLaw's contact pages use a form and do not publish a public email address. Full review text is also not included; the dataset carries the rating and review count.
+
+Profile enrichment costs one extra request per record. Turn `includeProfileDetails` off for fast, large listing-only runs. A failed profile fetch keeps the listing record rather than dropping it.
 
 ## FAQ
 
-**How many profiles can I scrape?**
-Up to 500 per run. FindLaw shows about 25 profiles per listing page, so the scraper paginates automatically.
+**Do I need a FindLaw account or proxy?**
+No. The actor reads public directory pages directly and requires no credentials or proxy configuration. It automatically handles FindLaw's bot protection with the cheapest working public fetch path.
 
-**Does this require a login or API key?**
-No. FindLaw's directory is publicly accessible and this scraper requires no credentials.
+**Will my old saved task still work?**
+Yes. Old `mode`, `practiceArea`, `state` and `city` keys are mapped in code even though the input form now uses `searchMode`, `legalIssue` and `location`.
 
-**Can I filter by city?**
-Yes — set `city` to the lowercase hyphenated city name (e.g. `san-francisco`, `new-york`).
+**What location formats work?**
+City and state (`Austin, TX`) and ZIP codes (`78701`) return lawyer listings. Use a city or ZIP rather than a bare state name.
 
-**What states are supported?**
-All 50 US states. Use the state dropdown in the input form.
+**Why are some fields missing?**
+FindLaw only publishes some fields on some profiles. Ratings, awards, languages, coordinates and fee details are omitted when the source does not show them.
 
-**Why might I get fewer results than expected?**
-FindLaw may not have listings for every practice area in every city. Try searching at the state level if city results are sparse.
+**How do I get more than 760 records for one search?**
+Split the query: use several legal issues, nearby ZIP codes or separate cities. Each query has its own result cap.
 
-**Are ratings always available?**
-Ratings are only shown for attorneys who have received reviews on FindLaw. If no rating is present, the `rating` and `reviewCount` fields are omitted.
+**Does it return individual reviews?**
+It returns the rating and review count. Full review text is not part of the dataset.
 
 **Is this affiliated with FindLaw?**
-No. This is an independent tool that reads FindLaw's own publicly published directory pages; it isn't operated by, or affiliated with, FindLaw.
+No. This is an independent tool that reads FindLaw's publicly available directory pages.
