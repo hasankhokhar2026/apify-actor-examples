@@ -1,0 +1,64 @@
+{
+  "description": "Scrape NHL teams, players, and game results from TheSportsDB free API.",
+  "properties": {
+    "maxItems": {
+      "default": 20,
+      "description": "Maximum records to return.",
+      "maximum": 200,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "teams",
+      "description": "What data to fetch.",
+      "editor": "select",
+      "enum": [
+        "teams",
+        "players",
+        "games"
+      ],
+      "enumTitles": [
+        "NHL Teams",
+        "Player Search",
+        "Season Games"
+      ],
+      "prefill": "teams",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "Connor McDavid",
+      "description": "Player name for players mode.",
+      "editor": "textfield",
+      "prefill": "Connor McDavid",
+      "title": "Search query",
+      "type": "string"
+    },
+    "season": {
+      "default": "2024-2025",
+      "description": "NHL season year range.",
+      "editor": "select",
+      "enum": [
+        "2022-2023",
+        "2023-2024",
+        "2024-2025"
+      ],
+      "enumTitles": [
+        "2022-2023",
+        "2023-2024",
+        "2024-2025"
+      ],
+      "prefill": "2024-2025",
+      "title": "Season",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "NHL Stats Scraper Input",
+  "type": "object"
+}

@@ -1,0 +1,217 @@
+{
+  "description": "Search Eventim events, browse by city/category, or fetch event series by URL.",
+  "properties": {
+    "category": {
+      "description": "Category filter / browse axis (16 categories).",
+      "editor": "select",
+      "enum": [
+        "konzerte",
+        "musicals",
+        "theater",
+        "comedies",
+        "sport",
+        "festivals",
+        "family-shows",
+        "schlager-volksmusik",
+        "pop-rock",
+        "hip-hop",
+        "klassik",
+        "oper",
+        "jazz",
+        "fussball",
+        "eishockey",
+        "handball"
+      ],
+      "enumTitles": [
+        "Konzerte",
+        "Musicals",
+        "Theater",
+        "Comedies",
+        "Sport",
+        "Festivals",
+        "Family Shows",
+        "Schlager & Volksmusik",
+        "Pop / Rock",
+        "Hip-Hop",
+        "Klassik",
+        "Oper",
+        "Jazz",
+        "Fussball",
+        "Eishockey",
+        "Handball"
+      ],
+      "prefill": "konzerte",
+      "title": "Category",
+      "type": "string"
+    },
+    "city": {
+      "description": "City to browse (mode=browseByCity), also usable as a scope for search.",
+      "editor": "select",
+      "enum": [
+        "berlin",
+        "munich",
+        "hamburg",
+        "cologne",
+        "frankfurt",
+        "stuttgart",
+        "dusseldorf",
+        "dortmund",
+        "essen",
+        "leipzig",
+        "bremen",
+        "dresden",
+        "hanover",
+        "nuremberg",
+        "duisburg",
+        "bochum",
+        "bielefeld",
+        "bonn",
+        "munster",
+        "mannheim",
+        "karlsruhe",
+        "augsburg",
+        "freiburg",
+        "heidelberg",
+        "frankfurt-oder",
+        "vienna",
+        "salzburg",
+        "basel",
+        "zurich"
+      ],
+      "enumTitles": [
+        "Berlin",
+        "Munich",
+        "Hamburg",
+        "Cologne",
+        "Frankfurt",
+        "Stuttgart",
+        "Dusseldorf",
+        "Dortmund",
+        "Essen",
+        "Leipzig",
+        "Bremen",
+        "Dresden",
+        "Hanover",
+        "Nuremberg",
+        "Duisburg",
+        "Bochum",
+        "Bielefeld",
+        "Bonn",
+        "Munster",
+        "Mannheim",
+        "Karlsruhe",
+        "Augsburg",
+        "Freiburg",
+        "Heidelberg",
+        "Frankfurt (Oder)",
+        "Vienna",
+        "Salzburg",
+        "Basel",
+        "Zurich"
+      ],
+      "prefill": "berlin",
+      "title": "City",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "browseByCity",
+        "browseByCategory",
+        "byUrl"
+      ],
+      "enumTitles": [
+        "Search events",
+        "Browse events by city",
+        "Browse events by category",
+        "Fetch events by URL"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "proxyConfiguration": {
+      "description": "Optional Apify proxy. The actor fetches directly first; only on HTTP 403/429 does it retry through the proxy.",
+      "editor": "proxy",
+      "prefill": {
+        "useApifyProxy": false
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "searchQuery": {
+      "default": "musical",
+      "description": "Free-text query (mode=search), e.g. `helene fischer`, `musical`, `rolle roland kaiser`.",
+      "editor": "textfield",
+      "prefill": "musical",
+      "title": "Search query",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "recommendation",
+      "description": "Result ordering.",
+      "editor": "select",
+      "enum": [
+        "recommendation",
+        "date",
+        "rating",
+        "name",
+        "price-asc"
+      ],
+      "enumTitles": [
+        "Recommendation",
+        "Date",
+        "Rating",
+        "Name (A-Z)",
+        "Price (low to high)"
+      ],
+      "prefill": "recommendation",
+      "title": "Sort by",
+      "type": "string"
+    },
+    "startUrls": {
+      "default": [],
+      "description": "Eventim event/eventseries URLs, e.g. `https://www.eventim.de/event/open-air-event-21394361/`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Event URLs (mode=byUrl)",
+      "type": "array"
+    },
+    "status": {
+      "default": "any",
+      "description": "Only emit records with this availability status.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "available",
+        "sold-out"
+      ],
+      "enumTitles": [
+        "Any",
+        "Available",
+        "Sold out"
+      ],
+      "prefill": "any",
+      "title": "Availability status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Eventim Scraper Input",
+  "type": "object"
+}

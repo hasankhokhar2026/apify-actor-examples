@@ -1,0 +1,196 @@
+{
+  "description": "Browse Guitar Center's product catalog by department, or fetch specific products by their page URL.",
+  "properties": {
+    "brand": {
+      "description": "Filter to an exact brand name (e.g. `Fender`, `Ibanez`, `Yamaha`). Case-insensitive exact match.",
+      "editor": "textfield",
+      "title": "Brand",
+      "type": "string"
+    },
+    "category": {
+      "default": "Guitars",
+      "description": "Department or special section to browse.",
+      "editor": "select",
+      "enum": [
+        "Guitars",
+        "Amps & Effects",
+        "Keyboards & MIDI",
+        "Drums & Percussion",
+        "DJ Equipment",
+        "Bass",
+        "Recording Gear",
+        "Live Sound",
+        "Accessories",
+        "Microphones & Wireless",
+        "Music Software",
+        "Lighting & Stage Effects",
+        "Band & Orchestra",
+        "New Arrivals",
+        "All Deals",
+        "Used Gear",
+        "Daily Pick"
+      ],
+      "enumTitles": [
+        "Guitars",
+        "Amps & Effects",
+        "Keyboards & MIDI",
+        "Drums & Percussion",
+        "DJ Equipment",
+        "Bass",
+        "Recording Gear",
+        "Live Sound",
+        "Accessories",
+        "Microphones & Wireless",
+        "Music Software",
+        "Lighting & Stage Effects",
+        "Band & Orchestra",
+        "New Arrivals",
+        "All Deals",
+        "Used Gear",
+        "Daily Pick"
+      ],
+      "prefill": "Guitars",
+      "title": "Category (mode=browse)",
+      "type": "string"
+    },
+    "condition": {
+      "default": "",
+      "description": "Filter to New or Used items.",
+      "editor": "select",
+      "enum": [
+        "",
+        "New",
+        "Used"
+      ],
+      "enumTitles": [
+        "(any condition)",
+        "New",
+        "Used"
+      ],
+      "prefill": "",
+      "title": "Condition",
+      "type": "string"
+    },
+    "conditionGrade": {
+      "default": "",
+      "description": "Filter Used items to a specific grade.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Excellent",
+        "Great",
+        "Good",
+        "Fair",
+        "Poor"
+      ],
+      "enumTitles": [
+        "(any grade)",
+        "Excellent",
+        "Great",
+        "Good",
+        "Fair",
+        "Poor"
+      ],
+      "prefill": "",
+      "title": "Used condition grade",
+      "type": "string"
+    },
+    "fetchFullDetails": {
+      "default": false,
+      "description": "For mode=browse: fetch each product's detail page for description, features, specifications, breadcrumb categories, and full-size images. Uses 1 extra request per product; disable for a faster, lighter run. Always on for mode=byUrl.",
+      "prefill": false,
+      "title": "Fetch full details",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Drop products priced above this.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Max price (USD)",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Drop products priced below this.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Min price (USD)",
+      "type": "integer"
+    },
+    "minRating": {
+      "description": "Drop products with an average review rating below this (Guitar Center rates out of 10).",
+      "maximum": 10,
+      "minimum": 0,
+      "title": "Min rating (0-10)",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "browse",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "browse",
+        "search",
+        "byUrl"
+      ],
+      "enumTitles": [
+        "Browse a department/category",
+        "Keyword search",
+        "Lookup by product page URL"
+      ],
+      "prefill": "browse",
+      "title": "Mode",
+      "type": "string"
+    },
+    "productUrls": {
+      "default": [],
+      "description": "Exact Guitar Center product page URLs, e.g. `https://www.guitarcenter.com/Ibanez/GRX70QA-Electric-Guitar-Transparent-Blue-Burst-1313248770709.gc`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product URLs (mode=byUrl)",
+      "type": "array"
+    },
+    "searchQuery": {
+      "description": "Free-text keyword search, e.g. `Fender Player`, `reverb pedal`, `Ludwig snare`. Guitar Center's search endpoint returns a single results page (up to ~24-45 best matches depending on match quality) — it does not support paging through the full result set.",
+      "editor": "textfield",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "Sort order applied to the fetched batch of results (the site does not support server-side sorting via URL, so this re-orders what was collected in this run).",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "priceAsc",
+        "priceDesc",
+        "ratingDesc",
+        "nameAsc"
+      ],
+      "enumTitles": [
+        "Relevance (site default order)",
+        "Price (low to high)",
+        "Price (high to low)",
+        "Rating (highest first)",
+        "Name (A-Z)"
+      ],
+      "prefill": "relevance",
+      "title": "Sort by",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Guitar Center Scraper Input",
+  "type": "object"
+}

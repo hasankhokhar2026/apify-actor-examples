@@ -1,0 +1,252 @@
+{
+  "description": "Search FlixBus journeys by route and date, look up cities/stations, or fetch popular routes.",
+  "properties": {
+    "arriveBy": {
+      "description": "Only emit journeys arriving at or before this local time, `HH:MM`.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Arrive by (mode=search)",
+      "type": "string"
+    },
+    "country": {
+      "default": "us",
+      "description": "Country used for city resolution and popular-route homepages (mode=popularRoutes).",
+      "editor": "select",
+      "enum": [
+        "us",
+        "gb",
+        "de",
+        "fr",
+        "es",
+        "it",
+        "nl",
+        "pl",
+        "at",
+        "ch",
+        "cz",
+        "hu",
+        "ro",
+        "se",
+        "dk",
+        "pt",
+        "hr",
+        "bg",
+        "sk"
+      ],
+      "enumTitles": [
+        "United States",
+        "United Kingdom",
+        "Germany",
+        "France",
+        "Spain",
+        "Italy",
+        "Netherlands",
+        "Poland",
+        "Austria",
+        "Switzerland",
+        "Czech Republic",
+        "Hungary",
+        "Romania",
+        "Sweden",
+        "Denmark",
+        "Portugal",
+        "Croatia",
+        "Bulgaria",
+        "Slovakia"
+      ],
+      "prefill": "us",
+      "title": "Country",
+      "type": "string"
+    },
+    "currency": {
+      "default": "EUR",
+      "description": "ISO 4217 currency code for prices.",
+      "editor": "select",
+      "enum": [
+        "EUR",
+        "USD",
+        "GBP",
+        "CHF",
+        "CZK",
+        "PLN",
+        "HUF",
+        "RON",
+        "BGN",
+        "DKK",
+        "SEK",
+        "NOK",
+        "RSD",
+        "HRK"
+      ],
+      "enumTitles": [
+        "EUR – Euro",
+        "USD – US Dollar",
+        "GBP – British Pound",
+        "CHF – Swiss Franc",
+        "CZK – Czech Koruna",
+        "PLN – Polish Zloty",
+        "HUF – Hungarian Forint",
+        "RON – Romanian Leu",
+        "BGN – Bulgarian Lev",
+        "DKK – Danish Krone",
+        "SEK – Swedish Krona",
+        "NOK – Norwegian Krone",
+        "RSD – Serbian Dinar",
+        "HRK – Croatian Kuna"
+      ],
+      "prefill": "EUR",
+      "title": "Currency",
+      "type": "string"
+    },
+    "departAfter": {
+      "description": "Only emit journeys departing at or after this local time, `HH:MM`.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Depart after (mode=search)",
+      "type": "string"
+    },
+    "destinationQuery": {
+      "default": "Hamburg",
+      "description": "Arrival city name, e.g. `Hamburg`, `Boston`, `Amsterdam`.",
+      "editor": "textfield",
+      "prefill": "Hamburg",
+      "title": "Destination city (mode=search)",
+      "type": "string"
+    },
+    "language": {
+      "default": "en",
+      "description": "Language code for autocomplete labels (ISO 639-1, e.g. `en`, `de`, `fr`).",
+      "editor": "select",
+      "enum": [
+        "en",
+        "de",
+        "fr",
+        "es",
+        "it",
+        "pl",
+        "nl",
+        "pt",
+        "cs",
+        "hu",
+        "ro",
+        "sv",
+        "da",
+        "hr",
+        "bg",
+        "sk"
+      ],
+      "enumTitles": [
+        "English",
+        "German",
+        "French",
+        "Spanish",
+        "Italian",
+        "Polish",
+        "Dutch",
+        "Portuguese",
+        "Czech",
+        "Hungarian",
+        "Romanian",
+        "Swedish",
+        "Danish",
+        "Croatian",
+        "Bulgarian",
+        "Slovak"
+      ],
+      "prefill": "en",
+      "title": "Locale language",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 10,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Only emit journeys whose total price is at or below this amount.",
+      "maximum": 100000,
+      "minimum": 1,
+      "title": "Max price (mode=search)",
+      "type": "number"
+    },
+    "maxTransfers": {
+      "description": "Only emit journeys with at most this many transfers (0 = direct only).",
+      "maximum": 10,
+      "minimum": 0,
+      "title": "Max transfers (mode=search)",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "stationLookup",
+        "popularRoutes"
+      ],
+      "enumTitles": [
+        "Search bus & train journeys",
+        "Look up stations by name",
+        "Fetch popular routes for a country"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "originQuery": {
+      "default": "Berlin",
+      "description": "Departure city name, e.g. `Berlin`, `New York`, `Paris`. Resolved to a FlixBus city automatically.",
+      "editor": "textfield",
+      "prefill": "Berlin",
+      "title": "Origin city (mode=search)",
+      "type": "string"
+    },
+    "passengers": {
+      "default": 1,
+      "description": "Number of adult passengers (1–4).",
+      "maximum": 4,
+      "minimum": 1,
+      "prefill": 1,
+      "title": "Passengers",
+      "type": "integer"
+    },
+    "serviceType": {
+      "description": "Only emit journeys operated with this transport mode.",
+      "editor": "select",
+      "enum": [
+        "bus",
+        "train"
+      ],
+      "enumTitles": [
+        "Bus",
+        "Train"
+      ],
+      "title": "Service type (mode=search)",
+      "type": "string"
+    },
+    "stationQuery": {
+      "description": "Station name or partial name, e.g. `Berlin central`, `Port Authority`.",
+      "editor": "textfield",
+      "title": "Station query (mode=stationLookup)",
+      "type": "string"
+    },
+    "travelDate": {
+      "description": "Departure date in `YYYY-MM-DD` (e.g. `2026-08-20`). Defaults to tomorrow when empty.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Travel date (mode=search)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "FlixBus Scraper Input",
+  "type": "object"
+}
