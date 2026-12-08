@@ -4,123 +4,174 @@
 
 # OECD Dataset Catalog & Indicator Time Series Tool
 
-The OECD publishes thousands of economic and social datasets covering GDP, employment, trade, inequality, housing and more across its member and partner countries. This actor lists what's available in that catalog, then pulls the actual time-series values for whichever dataset, countries and years you need.
+Read the OECD's public statistics without learning SDMX. This actor searches the full OECD dataset catalog, pulls indicator observations for any country and period, and explains the dimensions and codes behind a dataset. It uses the OECD Data API at `sdmx.oecd.org`, so no account, key, cookie or proxy is needed.
 
-## What this actor does
+## What it does
 
-- Lists a curated set of major OECD dataflows — national accounts, labour, trade, inequality, wealth, housing and climate — with name, description, category and available frequencies, so you can find a dataset code to query.
-- Fetches time-series observations for a specific dataset, filterable by country and year range.
-- Also accepts any other valid OECD SDMX dataflow ID directly, beyond the curated list.
-- Resolves country codes to full country names and indicator codes to their descriptions wherever the dataset provides them.
-- Supports querying several countries in the same run.
-- Omits any field a dataset or observation doesn't provide, so a record never carries an empty value.
+- **Search 1,525 OECD-owned datasets** by keyword, OECD directorate or popularity, with an optional switch for the 30 external mirrors in the catalog. Every result includes the dataset id, full API reference, description, theme, version and a Data Explorer link.
+- **Pull observations from any OECD dataset**, not a fixed shortlist. Filter by country or area, frequency, indicator/measure code and period. Multiple datasets can be read in one run.
+- **Return labelled rows.** Every dimension and attribute is emitted as a code plus its human-readable label, alongside the numeric value, unit, multiplier, decimals, observation status and a reusable series key.
+- **Explain a dataset.** Structure mode lists every dimension and, optionally, every code in its codelist, so you can build a precise query without visiting the OECD website.
+- **Accept the references you already have.** Paste a short dataflow id, the full `agency,dataflow,version` reference, an OECD Data Explorer share link or an SDMX REST data URL.
+- **Omit empty fields.** A field appears only when OECD supplies it for that observation. Rows with no value are skipped rather than filled with `null` or a sentinel.
 
 ## Output per record
 
-### Dataset record (`mode=searchDatasets`)
+### Observation (`mode=getIndicator`)
 
 | Field | Description |
 |---|---|
-| `datasetCode` | Unique dataset/dataflow identifier, used as `datasetCode` input for `getIndicator`. |
-| `agencyId` | OECD agency responsible for the dataset. |
-| `name` | Full dataset name. |
-| `description` | What the dataset covers. |
-| `category` | Thematic category. |
-| `frequency` | Available frequencies (e.g. A, Q, M). |
-| `version` | Dataset version. |
-| `sourceUrl` | Link to the dataset in the OECD Data Explorer. |
-| `recordType` | Always `dataset`. |
-| `scrapedAt` | ISO 8601 timestamp of when the record was collected. |
+| `datasetCode`, `datasetId` | Short dataflow id and full `agency,dataflow,version` reference. |
+| `datasetName`, `agencyId`, `version`, `structureId` | Dataset identity and the data structure behind it. |
+| `countryCode`, `countryName` | Reference area code and label, when the dataset has a geographic dimension. |
+| `frequency`, `frequencyName` | Frequency code and label, for example `M` and `Monthly`. |
+| `indicatorCode`, `indicatorName` | The dataset's measure, transaction or activity code and label. |
+| `measureCode`, `measureName` | The `MEASURE` dimension when the dataset publishes one. |
+| `unitCode`, `unit` | Unit code and label, for example `PA` and `Percent per annum`. |
+| `period`, `value` | Time period and numeric observation value. |
+| `basePeriod`, `obsStatusCode`, `obsStatus` | Base period and observation status when OECD publishes them. |
+| `unitMultiplier`, `unitMultiplierLabel`, `decimals`, `decimalsLabel` | Scale and precision attributes when present. |
+| `dimensions` | Every dimension code for the series, keyed by dimension id. |
+| `dimensionLabels` | The same dimensions with readable labels. |
+| `attributes` | Every observation attribute code that has a value. |
+| `attributeLabels` | The same attributes with readable labels. |
+| `seriesKey` | Dot-separated dimension key, reusable in `filterKey`. |
+| `sourceUrl` | Data Explorer link to this series. |
+| `recordType`, `scrapedAt` | Always `indicator` and an ISO 8601 UTC timestamp. |
 
-### Indicator observation (`mode=getIndicator`)
+### Dataset catalog entry (`mode=searchDatasets`)
 
 | Field | Description |
 |---|---|
-| `datasetCode`, `agencyId` | Dataset the observation belongs to. |
-| `countryCode`, `countryName` | ISO-3 country code and resolved country name. |
-| `indicatorCode`, `indicatorName` | Indicator/measure code and its description, when the dataset provides one. |
-| `period` | Time period, e.g. `2022` or `2022-Q3`. |
-| `value` | Numeric observation value. |
-| `frequency` | `A` (annual), `Q` (quarterly), or `M` (monthly). |
-| `sourceUrl` | Link to this series in the OECD Data Explorer. |
-| `recordType` | Always `indicator`. |
-| `scrapedAt` | ISO 8601 timestamp of when the record was collected. |
+| `datasetCode`, `datasetId` | Short id and full API reference to pass to `datasetCode`. |
+| `name`, `description` | Dataset name and plain-text description with the source HTML removed. |
+| `agencyId`, `category`, `version` | Owning agency (OECD directorate or external mirror), derived theme and dataflow version. |
+| `frequency` | Default frequencies parsed from the dataflow metadata, when present. |
+| `structureId` | Data structure id and version. |
+| `searchWeight` | OECD's own search-weight annotation, when present. |
+| `sourceUrl`, `recordType`, `scrapedAt` | Data Explorer link, always `dataset`, and collection timestamp. |
+
+### Structure record (`mode=getDatasetInfo`)
+
+| Field | Description |
+|---|---|
+| `datasetCode`, `datasetId`, `datasetName`, `agencyId`, `version` | Dataset identity. |
+| `dimensionId`, `dimensionName`, `position` | Dimension id, human label and position in the SDMX key. |
+| `isTimeDimension` | `true` on the synthetic `TIME_PERIOD` record. |
+| `codelistId`, `codelistAgency`, `codelistVersion` | Codelist identity when the dimension is coded. |
+| `codes`, `codeCount` | Every code with its label, plus the count, when `includeCodes` is on. |
+| `sourceUrl`, `recordType`, `scrapedAt` | Data Explorer link, always `datasetDimension`, and collection timestamp. |
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | String (select) | `searchDatasets` | `searchDatasets` (list datasets) or `getIndicator` (fetch observations). |
-| `datasetCode` | String | – | Dataset code to query, found via `searchDatasets` (`getIndicator` mode). |
-| `countries` | Array of strings | – | ISO-3 country codes to filter by; leave empty for all countries. |
-| `startYear` | Integer | `2020` | First year of the period to fetch, inclusive (1990–2030). |
-| `endYear` | Integer | `2022` | Last year of the period to fetch, inclusive (1990–2030). |
-| `maxItems` | Integer | `100` | Maximum number of records to return (1–1000). |
+| `mode` | select | `getIndicator` | `getIndicator`, `searchDatasets` or `getDatasetInfo`. |
+| `searchQuery` | string | – | Keywords for search mode. Every word must match the dataset id, name, description or agency. |
+| `agency` | select | `all` | Limit search to one OECD directorate. |
+| `includeDescription` | boolean | `true` | Include cleaned descriptions in search results. |
+| `includeExternalDatasets` | boolean | `false` | Also list the 30 external/non-OECD mirrors in the catalog (for example the ESTAT air-emissions mirror). |
+| `searchSort` | select | `relevance` | `relevance`, `name`, `agency` or `popularity`. |
+| `datasetCode` | string | `OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL,1.0` | Dataset id, full reference, Data Explorer link or SDMX data URL. |
+| `datasets` | array | `[]` | Read several datasets in one run. Overrides `datasetCode`. |
+| `country` | select | – | One reference area from OECD's codelist, including aggregates such as `OECD`, `EU`, `G7` and `EA`. |
+| `countries` | array | `[]` | Extra ISO-3 or OECD area codes. Combined with `country`. |
+| `frequency` | select | – | Keep one of the 34 SDMX frequencies. Empty keeps every frequency. |
+| `indicatorCodes` | array | `[]` | Measure, transaction or activity codes to keep. |
+| `filterKey` | string | – | Advanced dot-separated SDMX key. Overrides country, frequency and indicator filters. |
+| `startPeriod` | string | – | First period: `2020`, `2020-Q1`, `2020-06` or `2020-06-01`. |
+| `endPeriod` | string | – | Last period, in the same forms. |
+| `lastNObservations` | integer | `0` | Keep only the latest N periods of every series. |
+| `maxItems` | integer | `100` | Maximum records. `0` means no cap, with a 1,000,000-row safety limit. |
+| `sortBy` | select | `periodDesc` | `periodDesc`, `periodAsc`, `country` or `series`. |
+| `includeCodes` | boolean | `true` | Include every codelist code in structure mode. |
 
-### Example: browse available datasets
+### Example: US consumer prices
 
 ```json
 {
-  "mode": "searchDatasets",
-  "maxItems": 20
+  "mode": "getIndicator",
+  "datasetCode": "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL,1.0",
+  "country": "USA",
+  "frequency": "M",
+  "indicatorCodes": ["CPI"],
+  "startPeriod": "2024-01",
+  "endPeriod": "2024-12",
+  "maxItems": 100
 }
 ```
 
-### Example: US quarterly GDP growth
+### Example: quarterly GDP growth for three countries
 
 ```json
 {
   "mode": "getIndicator",
   "datasetCode": "DSD_NAMAIN1@DF_QNA_EXPENDITURE_GROWTH_OECD",
-  "countries": ["USA"],
-  "startYear": 2020,
-  "endYear": 2022,
-  "maxItems": 100
+  "countries": ["USA", "DEU", "JPN"],
+  "startPeriod": "2022-Q1",
+  "endPeriod": "2022-Q4"
 }
 ```
 
-### Example: income inequality across several countries
+### Example: find datasets about house prices
 
 ```json
 {
-  "mode": "getIndicator",
-  "datasetCode": "DSD_WISE_IDD@DF_IDD",
-  "countries": ["USA", "FRA", "SWE"],
-  "startYear": 2015,
-  "endYear": 2022
+  "mode": "searchDatasets",
+  "searchQuery": "house prices",
+  "maxItems": 25
 }
 ```
 
-## Use cases
+### Example: list the dimensions of the CPI dataset
 
-- **Macro research** — pull GDP, trade or labour statistics across countries and years for analysis.
-- **Policy comparison** — compare inequality or housing indicators between member countries.
-- **Economic dashboards** — feed a time series into a chart or report that tracks a specific indicator over time.
-- **Dataset discovery** — browse `searchDatasets` to find which OECD series cover a topic you need.
-- **Cross-country benchmarking** — query the same indicator across several ISO-3 codes in one run.
+```json
+{
+  "mode": "getDatasetInfo",
+  "datasetCode": "DF_PRICES_ALL",
+  "includeCodes": false
+}
+```
+
+## How to use it
+
+1. Run `mode=searchDatasets` with a keyword if you do not know the dataset id.
+2. Copy `datasetCode` from a result into `datasetCode` and choose a mode of `getIndicator`.
+3. Add `country`, `frequency`, `indicatorCodes` or a period range to narrow the rows.
+4. Set `maxItems` to the number of rows you need, then export the dataset as JSON, CSV or Excel.
+
+The smallest daily run uses the full CPI reference, one country, monthly frequency and a single latest observation.
+
+## Limits and data notes
+
+- The catalog lists **1,525 dataflows owned by OECD agencies** by default. The upstream catalog also returns 30 entries that are external references or non-OECD mirrors (27 external references and 3 non-OECD/IAEG-SDGs entries). Turn on `includeExternalDatasets` to list them; their data is served by the same endpoint (the ESTAT air-emissions mirror was verified), but OECD does not own or maintain them.
+- OECD asks clients to stay within roughly **60 data downloads per hour**. This actor reads one dataset per query, paces requests and retries HTTP 429 and 5xx responses with backoff. Very large requests can still be throttled.
+- OECD blocks `lastNObservations` on the 12 largest dataflows (20M+ observations) and the dedicated TiVA/CRS spaces. The actor stops with a clear status message instead of returning unrelated periods; remove `lastNObservations` and narrow with `startPeriod`, `endPeriod` or `filterKey` for those datasets.
+- A dimension code list can be large. `getDatasetInfo` with `includeCodes` on includes every code, which can produce a large record for dimensions such as `UNIT_MEASURE`.
+- Observations with no numeric value (a gap in a series) are skipped, so every emitted row carries a real `value`.
+- `sortBy` values other than `periodDesc` buffer up to 200,000 rows. Beyond that, the run emits the remaining rows in OECD order and says so in the status message.
+- OECD publishes data on its own release calendar. Some series are revised or announced with a lag; the actor always reads the live API.
+- This actor is independent and is not affiliated with, endorsed by or sponsored by the OECD. OECD data remains subject to the OECD's terms of use.
 
 ## FAQ
 
-**Do I need an account or key?**
-No, both modes read publicly available OECD data with no registration.
+**Do I need an API key or cookie?**
+No. The OECD Data API is public and the actor never asks for credentials or a proxy.
 
-**How do I find the right `datasetCode`?**
-Run `mode: searchDatasets` first; each returned record includes the `datasetCode` to copy into a `getIndicator` run.
+**Can I paste an OECD Data Explorer link?**
+Yes. Put the full `https://data-explorer.oecd.org/vis?...` link in `datasetCode` or `datasets`. The actor reads `df[id]`, `df[ag]`, `df[vs]`, `dq` and the date range when present.
 
-**What are ISO-3 country codes?**
-Three-letter codes like `USA`, `GBR`, `AUS`, `DEU`, `FRA`, `JPN`, `CAN`, `ITA`, `KOR`, `MEX`.
+**Can I read more than one dataset per run?**
+Yes. Add each id or link to `datasets`. Rows are deduplicated by dataset, series and period, and `maxItems` applies to the whole run.
 
-**Why does `getIndicator` sometimes return nothing?**
-Some datasets have specific country or dimension requirements that don't match every query; check the dataset's `description` from `searchDatasets` first, since a handful of datasets cover only a subset of countries.
+**What if I do not know the indicator code?**
+Run `mode=getDatasetInfo` on the dataset with `includeCodes` on. The `MEASURE`, `TRANSACTION` or `ACTIVITY` record lists the codes and labels; copy them into `indicatorCodes`.
 
-**What do the frequency codes mean?**
-`A` is annual, `Q` is quarterly, and `M` is monthly.
+**Why is a code list empty?**
+Some OECD codelists are published as partial placeholders at a specific version. The actor follows the codelist's latest version when the requested version has no codes. If OECD returns no codes anywhere, the dimension is still emitted without a `codes` field.
 
-**How recent is the data?**
-Typically 6–18 months behind the current date, depending on the dataset and how quickly member countries report.
+**What does a failed run return?**
+No fake rows. The run log and status message explain the failure; the dataset stays empty when OECD has no matching observations.
 
-**Why do some observations have no `indicatorName`?**
-A few datasets don't label their indicator dimension with a readable description; the code is still returned under `indicatorCode`.
-
-**Is this affiliated with the OECD?**
-No. This actor is an independent tool that reads the OECD's public data and is not affiliated with, endorsed by, or sponsored by the OECD. Data remains subject to the OECD's own terms and conditions.
+**Is the output stable?**
+Field names are stable and camelCase. New fields may be added beside existing ones. Existing field names are not renamed or removed.

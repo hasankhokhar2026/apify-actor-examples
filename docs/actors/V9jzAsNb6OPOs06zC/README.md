@@ -4,15 +4,16 @@
 
 # GDELT Global News Search, Tone & Volume Tracker
 
-GDELT continuously monitors print, broadcast and web news from nearly every country and language on Earth, translating and indexing coverage close to real time. This actor queries that index for a topic and returns either the matching articles, a breakdown of how positive or negative the coverage is, or how much attention the topic is getting over time.
+GDELT watches print, broadcast and web news in more than 65 languages and updates its index every 15 minutes. This actor turns that firehose into a usable dataset: pull the articles matching a topic, see how positive or negative the coverage is, or chart how much attention the topic receives over time. Every query runs against GDELT's free DOC 2.0 API — no account, API key, cookie or proxy is needed.
 
 ## What this actor does
 
-- Searches worldwide news for a keyword or phrase, with support for GDELT's own query operators (exact phrases, boolean OR, exclusion, domain/theme filters).
-- Groups matching coverage into sentiment bins so you can see how negative or positive the reporting on a topic is.
-- Tracks coverage volume over a chosen time window, as a percentage of all news GDELT is monitoring.
-- Narrows any of the above by source country or source language.
-- Sorts article search results by relevance, date or tone, and omits fields a record doesn't have (e.g. a social image the publisher didn't set).
+- **Eight ways to read the news:** article search, a tone histogram, and six coverage timelines (volume, raw volume, volume with top articles, average tone, volume by language, volume by source country).
+- **Batch queries:** send one search or up to 20 in a single run; they are requested a few seconds apart to respect GDELT's rate limit, and articles are deduplicated by URL.
+- **More than 250 articles:** article search automatically splits a large request into 250-record time windows, so asking for 1,000 or 5,000 articles works.
+- **Precise time control:** use a relative window (last hour to last three months) or an absolute start/end date in UTC.
+- **Server-side filters:** publisher domain, GDELT theme, source country, source language, tone band, sort order and timeline smoothing.
+- **Clean records:** empty fields are omitted at every depth, never written as `null` or `""`.
 
 ## Output per mode
 
@@ -20,130 +21,198 @@ GDELT continuously monitors print, broadcast and web news from nearly every coun
 
 | Field | Description |
 |---|---|
-| `url`, `sourceUrl` | Canonical article URL (duplicated under both keys). |
-| `title` | Article headline. |
-| `domain` | Publisher's domain. |
+| `url` | Canonical article URL on the publisher's site. |
+| `title` | Headline in its original language. |
+| `domain` | Publisher hostname, e.g. `reuters.com`. |
 | `language` | Language the article was originally published in. |
 | `sourceCountry` | Country of the publishing outlet. |
-| `seenDate` | Timestamp GDELT first indexed the article. |
-| `socialImage` | Article's social-share preview image, when the publisher set one. |
-| `urlMobile` | Mobile/AMP version of the article URL, when one exists. |
+| `seenDate` | When GDELT first indexed the article, ISO 8601 UTC. |
+| `socialImage` | Social-preview image URL, when the publisher provides one. |
+| `urlMobile` | Mobile or AMP edition of the article, when one exists. |
+| `query` | The search that produced this row. |
+| `sourceUrl` | Same as `url` (kept for integrations that expect a source link). |
 | `recordType` | Always `article`. |
-| `scrapedAt` | ISO timestamp of when the record was collected. |
+| `scrapedAt` | When this record was collected, ISO 8601 UTC. |
 
-### Tone distribution (`mode=toneChart`)
+### Tone histogram (`mode=toneChart`)
 
 | Field | Description |
 |---|---|
-| `toneBin` | Sentiment bin, from very negative to very positive. |
-| `count` | Number of articles that fell into this bin. |
-| `topArticleTitle` | Headline of a representative article from the bin. |
-| `topArticleUrl` | URL of that representative article. |
-| `sourceUrl` | Query URL that produced this bin. |
+| `toneBin` | Tone bin, from very negative to very positive. |
+| `count` | Articles that fell into this bin. |
+| `sharePercent` | This bin's share of all articles in the histogram. |
+| `topArticles` | Up to ten representative articles: `{title, url}`. |
+| `topArticleTitle`, `topArticleUrl` | The first representative article, flattened for simple integrations. |
+| `query`, `sourceUrl` | The search and request URL behind this bin. |
 | `recordType` | Always `toneBin`. |
-| `scrapedAt` | ISO timestamp of when the record was collected. |
+| `scrapedAt` | When this record was collected, ISO 8601 UTC. |
 
-### Volume timeline (`mode=timelineVol`)
+### Coverage timelines (`timelineVol`, `timelineVolRaw`, `timelineVolInfo`, `timelineTone`, `timelineLang`, `timelineSourceCountry`)
 
 | Field | Description |
 |---|---|
-| `date` | Timestamp for this data point. |
-| `value` | Coverage volume at that point, as a percentage of all monitored news. |
-| `series` | Name of the timeline series (e.g. "Volume Intensity"). |
-| `sourceUrl` | Query URL that produced this point. |
+| `date` | Time step, ISO 8601 UTC. |
+| `value` | Volume percentage, raw article count, or average tone, depending on the mode. |
+| `series` | Series name (e.g. `Volume Intensity`, `Article Count`, `Average Tone`, `Spanish Volume Intensity`). |
+| `norm` | Total monitored articles in the time step; raw-volume mode only. |
+| `sharePercent` | `value` divided by `norm`, as a percentage; raw-volume mode only. |
+| `topArticles` | Up to ten most relevant articles for the time step; volume-with-top-articles mode only. |
+| `query`, `sourceUrl` | The search and request URL behind this point. |
 | `recordType` | Always `timelinePoint`. |
-| `scrapedAt` | ISO timestamp of when the record was collected. |
+| `scrapedAt` | When this record was collected, ISO 8601 UTC. |
 
 ### Error record
 
-If `query` is left empty, or GDELT rejects the query (bad syntax, too short/long), the run saves one record describing the problem instead of failing silently:
+If a query cannot be run (empty input, impossible date range, inverted tone bounds, or GDELT rejecting the syntax), the dataset gets one explanatory record instead of a silent failure.
 
 | Field | Description |
 |---|---|
+| `error` | `invalid_input` or `gdelt_error`. |
+| `message` | Plain-language explanation. |
+| `input`, `query` | The value and search that caused the problem, when available. |
+| `sourceUrl` | The GDELT endpoint. |
 | `recordType` | Always `error`. |
-| `error` | Error category, e.g. `invalid_input` or `gdelt_error`. |
-| `message` | Human-readable explanation. |
-| `input` | The query value that caused the error, when available. |
-| `sourceUrl` | The GDELT request URL, when the error came from GDELT itself. |
-| `scrapedAt` | ISO timestamp of when the record was collected. |
+| `scrapedAt` | When this record was collected, ISO 8601 UTC. |
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | String (select) | `docSearch` | `docSearch`, `toneChart`, or `timelineVol`. |
-| `query` | String | – | Search keywords/phrase, required for every mode. Supports quoted `"exact phrase"`, boolean `(a OR b)`, exclusion `-word`, `domain:cnn.com`, `theme:TERROR`, `near20:"trump putin"`. |
-| `sourceCountry` | String (select) | – (all countries) | Restrict to outlets based in this country, using GDELT's FIPS 10-4 two-letter codes. |
-| `language` | String (select) | – (all languages) | Restrict to articles originally published in this language. |
-| `timespan` | String (select) | `1w` | How far back to search: `1h`, `6h`, `1d`, `3d`, `1w`, `1m`, or `3m`. |
-| `maxItems` | Integer | `75` | Maximum records to return (1–250). For `docSearch` this caps articles; for the other two modes it caps how many bins/points come back. |
-| `sort` | String (select) | `relevance` | Result order for `docSearch`: `relevance`, `datedesc`, `dateasc`, `tonedesc`, or `toneasc`. Ignored by the other modes. |
+| `mode` | string (select) | `docSearch` | `docSearch`, `toneChart`, `timelineVol`, `timelineVolRaw`, `timelineVolInfo`, `timelineTone`, `timelineLang` or `timelineSourceCountry`. |
+| `query` | string | – | Words or a phrase to search for. One GDELT request per query. |
+| `queries` | array of strings | – | Additional searches, sent as separate requests and deduplicated by article URL (20 queries per run at most). |
+| `sourceCountry` | string (select) | – (all countries) | Restrict to outlets in one country. Uses GDELT's FIPS 10-4 codes: Germany `GM`, China `CH`, United Kingdom `UK`. |
+| `language` | string (select) | – (all languages) | Restrict to articles originally published in this language. Uses GDELT language names, not ISO codes. |
+| `domain` | string | – | Restrict to one publisher, e.g. `reuters.com` or `bbc.co.uk`. A pasted article URL is reduced to its hostname. |
+| `theme` | string | – | Restrict to a GDELT GKG theme, e.g. `ENV_CLIMATECHANGE` or `EPU_ECONOMY`. A trailing underscore matches a theme family (`ENV_`). |
+| `toneMin` | number | – | Keep articles with tone above this value (about -100 to +100). |
+| `toneMax` | number | – | Keep articles with tone below this value. Set both bounds for a tone band. |
+| `timespan` | string (select) | `1w` | Relative window: `1h`, `6h`, `1d`, `3d`, `1w`, `1m` or `3m`. Ignored when an absolute date is set. |
+| `startDateTime` | string | – | Absolute UTC start, `YYYYMMDDHHMMSS` or ISO 8601. Overrides `timespan` when set. |
+| `endDateTime` | string | – | Absolute UTC end. Same formats as `startDateTime`. Leave empty to search up to now. |
+| `maxItems` | integer | `500` | Maximum records to save (1–10,000). Article search requests 250-record time slices when you ask for more. |
+| `sort` | string (select) | `relevance` | Article order: `relevance`, `datedesc`, `dateasc`, `tonedesc` or `toneasc`. Ignored by chart and timeline modes. |
+| `timelineSmoothing` | integer | `0` | Moving-average window for timelines, in time steps (0–30). `0` leaves the series unsmoothed. |
 
-### Example: search recent coverage
+The query syntax is GDELT's own. Quoted phrases (`"supply chain"`), boolean groups (`(tesla OR rivian)`), exclusions (`-sports`), `domain:`, `theme:`, `sourcecountry:`, `sourcelang:`, `near20:"trump putin"` and `tone<-2` all pass through as written.
+
+### Example: recent coverage from one country
 
 ```json
 {
   "mode": "docSearch",
-  "query": "climate change",
+  "query": "\"interest rates\"",
   "sourceCountry": "US",
-  "timespan": "1w",
+  "timespan": "3d",
   "sort": "datedesc",
   "maxItems": 100
 }
 ```
 
-### Example: check sentiment on a topic
+### Example: several topics in one run
+
+```json
+{
+  "mode": "docSearch",
+  "query": "semiconductor supply chain",
+  "queries": ["rare earth mining", "\"chip export controls\""],
+  "domain": "reuters.com",
+  "timespan": "1w",
+  "maxItems": 300
+}
+```
+
+### Example: is coverage of a topic getting more negative?
 
 ```json
 {
   "mode": "toneChart",
-  "query": "\"interest rates\"",
+  "query": "\"electric vehicles\"",
   "timespan": "1m",
-  "maxItems": 50
+  "toneMin": -100,
+  "toneMax": 100
 }
 ```
 
-### Example: track coverage volume
+### Example: how much attention is a story getting?
 
 ```json
 {
-  "mode": "timelineVol",
+  "mode": "timelineVolRaw",
   "query": "theme:TERROR",
   "language": "french",
-  "timespan": "3m"
+  "timespan": "3m",
+  "timelineSmoothing": 3
+}
+```
+
+### Example: absolute date window across languages
+
+```json
+{
+  "mode": "timelineLang",
+  "query": "climate change",
+  "startDateTime": "2026-11-01T00:00:00Z",
+  "endDateTime": "2026-11-15T00:00:00Z"
 }
 ```
 
 ## Use cases
 
-- **Media monitoring** — follow how a brand, person or event is being covered worldwide.
-- **Sentiment tracking** — see whether coverage of a topic is trending more positive or negative.
-- **Story-attention tracking** — watch whether a story is gaining or losing coverage volume over time.
-- **Cross-market comparison** — compare how the same query is covered in different countries or languages.
-- **Research and journalism** — pull a raw list of matching articles for further analysis.
+- **Media monitoring** — follow how a brand, person or event is covered across countries and languages.
+- **Sentiment analysis** — measure whether coverage of a policy, product or campaign is trending more negative or more positive.
+- **Story attention tracking** — watch a story's share of the news cycle rise and fall.
+- **Cross-market research** — compare coverage volume by language or source country.
+- **Journalism and academia** — build a clean article corpus for further NLP work, with source metadata already attached.
 
 ## FAQ
 
-**Do I need an account or API key?**
-No. Every mode queries GDELT's open, free index with no login, key, cookies or proxy.
+**Do I need an API key or an account?**
+No. GDELT's DOC 2.0 API is public and free, and every mode works without credentials, cookies or proxy setup.
 
-**Why does `sourceCountry` use codes like `GM` for Germany or `UK` for the United Kingdom?**
-GDELT uses the FIPS 10-4 country code standard, which differs from ISO codes for a number of countries. The dropdown lists the correct code for each country so you don't need to look it up.
+**How current is the data?**
+GDELT updates its index every 15 minutes. The `seenDate` field is when GDELT first indexed an article, not necessarily the exact publication minute.
 
 **How far back can I search?**
-Up to 3 months (`timespan=3m`). GDELT's near-real-time index doesn't reach further back than that.
+Deeper than GDELT's own summary suggests: a 2017-01-01 window returned articles in testing. Very old windows can return fewer results, and some GDELT views cover only recent coverage, so use an absolute start/end date when you need a specific historical period.
 
-**Why is `docSearch` capped at 250 results?**
-That's the limit GDELT itself enforces for a single query; narrow the query or timespan to get a more targeted 250.
+**Why did I get fewer than `maxItems` articles?**
+GDELT returns at most 250 articles per request, and the query may simply have fewer matches in the window. When you ask for more than 250, the actor splits the window into slices and deduplicates the results; if the source runs out, the run stops honestly.
 
-**What do `toneChart` and `timelineVol` aggregate, exactly?**
-Both summarize every article matching your query within the chosen timespan — one into sentiment bins, the other into a volume-over-time series — rather than listing individual articles.
+**Why is there no tone field on each article?**
+The article-list endpoint does not return a per-article tone. Tone is available as a histogram (`toneChart`) and as an average over time (`timelineTone`). The actor does not invent a score.
 
-**Can I combine `sourceCountry` and `language`?**
-Yes, set both together to narrow results to a specific country's coverage in a specific language.
+**Which mode should I use for a raw list of articles?**
+`docSearch`. Use `toneChart` when you want the distribution of sentiment, and one of the timeline modes when you want a trend rather than rows.
 
-**What happens if my query matches nothing?**
-The run finishes with zero records and a status message explaining why, instead of failing.
+**What do `timelineVol` and `timelineVolRaw` measure?**
+`timelineVol` is the query's share of all coverage GDELT monitored in each time step. `timelineVolRaw` is the actual article count, plus `norm` (all monitored articles) so you can compute your own ratios.
+
+**Why are some time steps missing from `timelineLang` or `timelineSourceCountry`?**
+Those modes have one series per language or country. Time steps with zero matching coverage are omitted so the dataset stays readable; a missing step means zero volume.
+
+**Can I combine a country and a language filter?**
+Yes. They are appended to the query as `sourcecountry:` and `sourcelang:` operators.
+
+**Why does the country list use codes like `GM` and `UK`?**
+GDELT uses the FIPS 10-4 standard, which differs from ISO codes for several countries. The dropdown shows the correct code for each name.
+
+**What happens if a query matches nothing?**
+The run finishes with zero records and a status message. Invalid input or a syntax rejected by GDELT produces one typed `error` record so the run is self-explanatory.
+
+**What if GDELT rate-limits a request?**
+GDELT allows about one request every five seconds. The actor paces requests, retries with backoff and falls back to GDELT's plain-HTTP edge. If a request still fails, the run keeps whatever it already collected, adds a typed `error` record for the failed request, and the status message reports how many requests failed.
+
+**Are image and word-cloud views included?**
+No. GDELT's image, gallery and word-cloud views are HTML-only; their JSON output is empty. This actor focuses on the modes that return structured data reliably.
 
 **Is this affiliated with the GDELT Project?**
-No. This actor is an independent tool that queries GDELT's public index and is not affiliated with or endorsed by the GDELT Project.
+No. This is an independent tool that queries GDELT's public DOC 2.0 API. GDELT is not involved in and does not endorse this actor.
+
+## Limitations
+
+- GDELT's archive depth varies by view: article search has returned data from 2017 in testing, while some timeline views may cover only recent coverage. Very old windows can return fewer results.
+- The article endpoint returns metadata, not article body text or author bylines.
+- Per-article tone is not exposed by the DOC 2.0 article-list endpoint; use the tone histogram or average-tone timeline.
+- One run accepts up to 20 queries and saves up to 10,000 records.
+- Image, gallery and word-cloud views are HTML-only and are not part of the structured dataset.

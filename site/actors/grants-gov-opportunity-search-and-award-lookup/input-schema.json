@@ -1,103 +1,301 @@
 {
-  "description": "Search federal grant opportunities from Grants.gov or fetch a specific grant by ID.",
+  "description": "Search federal funding opportunities on Grants.gov, enrich them with award ranges, eligibility, contacts and attachments, or look up specific opportunities by ID, number or URL. No account or API key needed.",
   "properties": {
-    "agency": {
-      "description": "Filter by agency name or code, e.g. 'NASA', 'NIH', 'HHS', 'USDA'.",
-      "editor": "textfield",
-      "title": "Agency (text filter)",
-      "type": "string"
+    "agencies": {
+      "default": [],
+      "description": "Top-level federal agencies. Selecting a department automatically includes all of its sub-agencies.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "AC",
+          "USDA",
+          "DOC",
+          "DOD",
+          "ED",
+          "DOE",
+          "PAMS",
+          "HHS",
+          "DHS",
+          "HUD",
+          "USDOJ",
+          "DOL",
+          "DOS",
+          "DOI",
+          "USDOT",
+          "DOT",
+          "VA",
+          "EPA",
+          "MCC",
+          "NASA",
+          "NEA",
+          "NEH",
+          "NSF"
+        ],
+        "enumTitles": [
+          "AmeriCorps",
+          "Department of Agriculture",
+          "Department of Commerce",
+          "Department of Defense",
+          "Department of Education",
+          "Department of Energy",
+          "Department of Energy - Office of Science",
+          "Department of Health and Human Services",
+          "Department of Homeland Security",
+          "Department of Housing and Urban Development",
+          "Department of Justice",
+          "Department of Labor",
+          "Department of State",
+          "Department of the Interior",
+          "Department of the Treasury",
+          "Department of Transportation",
+          "Department of Veterans Affairs",
+          "Environmental Protection Agency",
+          "Millennium Challenge Corporation",
+          "National Aeronautics and Space Administration",
+          "National Endowment for the Arts",
+          "National Endowment for the Humanities",
+          "U.S. National Science Foundation"
+        ],
+        "type": "string"
+      },
+      "maxItems": 23,
+      "prefill": [],
+      "title": "Agencies",
+      "type": "array",
+      "uniqueItems": true
     },
-    "category": {
+    "agencyCodes": {
+      "default": [],
+      "description": "Optional exact codes for a sub-agency, for example HHS-NIH11, USDA-NIFA or DOC-EDA. Use this when the top-level agency list is too broad.",
+      "editor": "stringList",
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9*-]*$",
+        "type": "string"
+      },
+      "maxItems": 50,
+      "prefill": [],
+      "title": "Exact agency or sub-agency codes",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "cfdaNumbers": {
+      "default": [],
+      "description": "One or more Assistance Listing numbers, for example 47.041 or 93.044. Each number is searched separately and results are de-duplicated.",
+      "editor": "stringList",
+      "items": {
+        "pattern": "^\\d{2}\\.\\d{3}$",
+        "type": "string"
+      },
+      "maxItems": 50,
+      "prefill": [],
+      "title": "Assistance Listing (CFDA) numbers",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "dateRange": {
       "default": "",
-      "description": "Filter by opportunity category. Leave blank to search all categories.",
+      "description": "Only include opportunities posted within this many days.",
       "editor": "select",
       "enum": [
         "",
-        "RA",
-        "HE",
-        "AG",
-        "AR",
-        "BC",
-        "CP",
-        "DPR",
-        "ED",
-        "ELT",
-        "EN",
-        "ENV",
-        "FN",
-        "HL",
-        "HR",
-        "HO",
-        "HU",
-        "IS",
-        "ISS",
-        "LJL",
-        "MH",
-        "MS",
-        "NR",
-        "OZ",
-        "RD",
-        "RC",
-        "RS",
-        "ST",
-        "T",
-        "TO"
+        "7",
+        "14",
+        "21",
+        "28",
+        "35",
+        "42",
+        "49",
+        "56"
       ],
       "enumTitles": [
-        "All categories",
-        "Recovery Act",
-        "Higher Education",
-        "Agriculture",
-        "Arts",
-        "Business and Commerce",
-        "Community Development",
-        "Disaster Prevention and Relief",
-        "Education",
-        "Employment, Labor and Training",
-        "Energy",
-        "Environment",
-        "Food and Nutrition",
-        "Health",
-        "Housing",
-        "Humanities",
-        "Information and Statistics",
-        "Income Security and Social Services",
-        "Law, Justice and Legal Services",
-        "Mental Health",
-        "Natural Resources",
-        "Opportunity Zone Benefits",
-        "Regional Development",
-        "Science and Technology",
-        "Regional Development and Construction",
-        "Science and Technology and other Research and Development",
-        "Transportation",
-        "Other (see text field for explanation)",
-        "Other"
+        "Any time",
+        "Last week",
+        "Last 2 weeks",
+        "Last 3 weeks",
+        "Last 4 weeks",
+        "Last 5 weeks",
+        "Last 6 weeks",
+        "Last 7 weeks",
+        "Last 8 weeks"
       ],
       "prefill": "",
-      "title": "Category",
+      "title": "Posted within",
       "type": "string"
+    },
+    "eligibilities": {
+      "default": [],
+      "description": "Applicant types the opportunity is open to. Select one or more.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "00",
+          "01",
+          "02",
+          "04",
+          "05",
+          "06",
+          "07",
+          "08",
+          "11",
+          "12",
+          "13",
+          "20",
+          "21",
+          "22",
+          "23",
+          "25",
+          "99"
+        ],
+        "enumTitles": [
+          "State governments",
+          "County governments",
+          "City or township governments",
+          "Special district governments",
+          "Independent school districts",
+          "Public and State controlled institutions of higher education",
+          "Native American tribal governments (Federally recognized)",
+          "Public housing authorities/Indian housing authorities",
+          "Native American tribal organizations (other than Federally recognized tribal governments)",
+          "Nonprofits having a 501(c)(3) status with the IRS, other than institutions of higher education",
+          "Nonprofits that do not have a 501(c)(3) status with the IRS, other than institutions of higher education",
+          "Private institutions of higher education",
+          "Individuals",
+          "For profit organizations other than small businesses",
+          "Small businesses",
+          "Others (see the opportunity's eligibility text)",
+          "Unrestricted (open to any eligible entity type)"
+        ],
+        "type": "string"
+      },
+      "maxItems": 17,
+      "prefill": [],
+      "title": "Applicant eligibility",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "fundingCategories": {
+      "default": [],
+      "description": "Funding activity categories, for example Health, Education or Environment. Select one or more.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "AG",
+          "AR",
+          "BC",
+          "CD",
+          "CP",
+          "DPR",
+          "ED",
+          "ELT",
+          "EN",
+          "ENV",
+          "FN",
+          "HL",
+          "HO",
+          "HU",
+          "IS",
+          "IIJ",
+          "ISS",
+          "LJL",
+          "NR",
+          "OZ",
+          "O",
+          "RT",
+          "RD",
+          "ST",
+          "T"
+        ],
+        "enumTitles": [
+          "Agriculture",
+          "Arts",
+          "Business and Commerce",
+          "Community Development",
+          "Consumer Protection",
+          "Disaster Prevention and Relief",
+          "Education",
+          "Employment, Labor and Training",
+          "Energy",
+          "Environment",
+          "Food and Nutrition",
+          "Health",
+          "Housing",
+          "Humanities",
+          "Information and Statistics",
+          "Infrastructure Investment and Jobs Act (IIJA)",
+          "Income Security and Social Services",
+          "Law, Justice and Legal Services",
+          "Natural Resources",
+          "Opportunity Zone Benefits",
+          "Other (see the opportunity's explanation text)",
+          "Recreation and Tourism",
+          "Regional Development",
+          "Science and Technology and other Research and Development",
+          "Transportation"
+        ],
+        "type": "string"
+      },
+      "maxItems": 25,
+      "prefill": [],
+      "title": "Funding categories",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "fundingInstruments": {
+      "default": [],
+      "description": "Type of funding instrument. Select one or more.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "CA",
+          "G",
+          "O",
+          "PC"
+        ],
+        "enumTitles": [
+          "Cooperative Agreement",
+          "Grant",
+          "Other",
+          "Procurement Contract"
+        ],
+        "type": "string"
+      },
+      "maxItems": 4,
+      "prefill": [],
+      "title": "Funding instruments",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "includeDetails": {
+      "default": true,
+      "description": "Add the award range, cost sharing, eligibility text, contacts, attachments and other fields from each opportunity's detail page. Turn off for a faster, lighter search-only run.",
+      "prefill": false,
+      "sectionCaption": "Results",
+      "sectionDescription": "How many opportunities to collect and how much detail to add.",
+      "title": "Include full details (mode=searchGrants)",
+      "type": "boolean"
     },
     "keyword": {
       "default": "education",
-      "description": "Free-text keyword to search for grant opportunities.",
+      "description": "Words to search for in opportunity titles and descriptions. Supports AND / OR and quoted phrases, for example: rural AND health.",
       "editor": "textfield",
       "prefill": "education",
+      "sectionCaption": "Search filters",
+      "sectionDescription": "All filters are combined. Leave a filter empty to ignore it.",
       "title": "Keyword (mode=searchGrants)",
       "type": "string"
     },
     "maxItems": {
-      "default": 50,
-      "description": "Maximum number of grant opportunities to return.",
-      "maximum": 1000,
+      "default": 100,
+      "description": "Maximum number of opportunities to save.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 20,
-      "title": "Max items",
+      "prefill": 3,
+      "title": "Maximum opportunities",
       "type": "integer"
     },
     "mode": {
       "default": "searchGrants",
-      "description": "searchGrants: search opportunities by keyword/filters; getGrantDetails: fetch a specific grant by opportunity ID.",
+      "description": "Search opportunities with filters, or fetch full details for specific opportunities.",
       "editor": "select",
       "enum": [
         "searchGrants",
@@ -105,45 +303,86 @@
       ],
       "enumTitles": [
         "Search grants (keyword + filters)",
-        "Get grant details by opportunity ID"
+        "Get grant details by ID, number or URL"
       ],
       "prefill": "searchGrants",
       "title": "Mode",
       "type": "string"
     },
-    "oppStatus": {
-      "default": "posted",
-      "description": "Filter by opportunity status. Defaults to posted.",
+    "oppStatuses": {
+      "default": [
+        "posted"
+      ],
+      "description": "One or more lifecycle statuses. Leave empty to use Grants.gov's default (posted + forecasted).",
       "editor": "select",
-      "enum": [
-        "posted",
-        "forecasted",
-        "closed",
-        "archived"
+      "items": {
+        "enum": [
+          "posted",
+          "forecasted",
+          "closed",
+          "archived"
+        ],
+        "enumTitles": [
+          "Posted (accepting applications)",
+          "Forecasted (upcoming)",
+          "Closed (deadline passed)",
+          "Archived"
+        ],
+        "type": "string"
+      },
+      "prefill": [
+        "posted"
       ],
-      "enumTitles": [
-        "Posted (accepting applications)",
-        "Forecasted (upcoming)",
-        "Closed (deadline passed)",
-        "Archived"
-      ],
-      "prefill": "posted",
       "title": "Opportunity status",
-      "type": "string"
+      "type": "array",
+      "uniqueItems": true
     },
     "opportunityIds": {
       "default": [],
-      "description": "List of Grants.gov opportunity numbers (e.g. 'PD-24-1340') or numeric IDs to fetch details for. Opportunity numbers are preferred as they support exact lookup.",
+      "description": "Opportunities to fetch directly. Accepts numeric IDs (350230), opportunity numbers (PD-24-1340) and Grants.gov detail URLs. Duplicate entries are ignored.",
       "editor": "stringList",
+      "maxItems": 1000,
       "prefill": [],
-      "title": "Opportunity Numbers or IDs (mode=getGrantDetails)",
+      "sectionCaption": "Lookup by ID (mode=getGrantDetails)",
+      "sectionDescription": "Paste opportunity numbers, Grants.gov numeric IDs or opportunity URLs.",
+      "title": "Opportunity IDs, numbers or URLs",
       "type": "array"
+    },
+    "opportunityNumber": {
+      "description": "Exact Grants.gov opportunity number, for example PD-24-1340. Use the details mode to look up several numbers at once.",
+      "editor": "textfield",
+      "title": "Opportunity number (mode=searchGrants)",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "Order in which search results are returned.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "openDate|desc",
+        "openDate|asc",
+        "closeDate|asc",
+        "closeDate|desc",
+        "agency|asc"
+      ],
+      "enumTitles": [
+        "Relevance (API default)",
+        "Newest first",
+        "Oldest first",
+        "Closing soonest first",
+        "Closing latest first",
+        "Agency name (A-Z)"
+      ],
+      "prefill": "openDate|desc",
+      "title": "Sort results by",
+      "type": "string"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Gov Grants Federal Scraper Input",
+  "title": "Grants.gov Opportunity Search & Award Lookup Input",
   "type": "object"
 }

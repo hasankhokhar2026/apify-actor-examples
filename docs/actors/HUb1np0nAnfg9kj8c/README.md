@@ -4,112 +4,193 @@
 
 # Grants.gov Opportunity Search & Award Lookup Tool
 
-Grants.gov is the US government's central listing of federal funding opportunities from agencies such as NIH, NSF, DOE and USDA. This actor searches that listing by keyword, category, agency or status, or looks up specific opportunities directly by their opportunity number or ID.
+Grants.gov is the US federal government's official listing of grant and cooperative-agreement funding opportunities. This actor searches it by keyword, agency, applicant eligibility, funding category, funding instrument, status and posting window, then enriches every match with the details that decide whether an application is worth the effort: award range, cost sharing, applicant types, program contact, deadlines, attachments and the full synopsis. You can also paste opportunity IDs, opportunity numbers or Grants.gov URLs to pull those opportunities directly.
+
+It reads the public Grants.gov JSON services (`search2` and `fetchOpportunity`) with no account, API key, cookie or proxy configuration.
 
 ## What this actor does
 
-- Searches grant opportunities by free-text keyword, narrowed by category, agency name/code and status (posted, forecasted, closed, archived).
-- Looks up one or more specific opportunities directly by opportunity number or numeric ID.
-- Returns funding details — award ceiling and floor, total estimated program funding, expected number of awards — when the listing publishes them.
-- Includes Assistance Listings (CFDA) numbers, eligibility text and the full synopsis for each opportunity.
-- Omits any field a listing doesn't provide, so a record never contains a blank or placeholder value.
+- **Two modes:** `searchGrants` for discovery, `getGrantDetails` for exact lookups by numeric ID, opportunity number or URL.
+- **Every public search filter:** keyword (with AND / OR and quoted phrases), opportunity number, Assistance Listing (CFDA) numbers, multiple statuses, top-level agencies plus exact sub-agency codes, applicant eligibility, funding categories, funding instruments, posting window and sort order.
+- **Full opportunity detail:** award ceiling and floor, estimated program funding, expected awards, cost sharing, eligibility narrative, applicant types, program contact, forecast dates and the complete synopsis.
+- **Attachments:** direct links for individual files and full announcement ZIP folders, plus external document links.
+- **Clean output:** ISO dates, numeric award amounts, de-duplicated IDs, camelCase fields and empty fields omitted rather than set to `null`.
+- **No credentials:** public federal data only.
 
 ## Output per opportunity
 
-| Field | Description |
-|---|---|
-| `opportunityId` | Grants.gov's internal opportunity ID. |
-| `opportunityNumber` | Official grant/opportunity number (e.g. `PD-24-1340`). |
-| `opportunityTitle` | Title of the funding opportunity. |
-| `agencyCode`, `agencyName` | Issuing agency code and full name. |
-| `opportunityCategory`, `opportunityCategoryLabel` | Category code and its label (e.g. `HL` / Health). |
-| `fundingInstrumentType` | Type of funding instrument (e.g. grant, cooperative agreement). |
-| `opportunityStatus` | `posted`, `forecasted`, `closed`, or `archived`. |
-| `postDate` | Date the opportunity was posted. |
-| `applicationDeadline` | Application close date. |
-| `lastUpdatedDate` | Date the listing was last modified. |
-| `awardCeiling`, `awardFloor` | Maximum and minimum award amount, in USD. |
-| `estimatedTotalProgramFunding` | Total estimated funding for the program, in USD. |
-| `expectedNumberOfAwards` | Expected number of awards to be made. |
-| `cfdaNumbers` | Assistance Listings (CFDA) numbers tied to the opportunity. |
-| `description` | Grant synopsis. |
-| `eligibleApplicants` | Description of who may apply. |
-| `moreInfoUrl` | Link to the opportunity's page on Grants.gov. |
-| `scrapedAt` | ISO 8601 timestamp of when the record was collected. |
+- `opportunityId` — Grants.gov numeric ID.
+- `opportunityNumber` — official opportunity number (e.g. `PD-24-1340`).
+- `opportunityTitle` — opportunity title.
+- `agencyCode`, `agencyName` — issuing agency or sub-agency.
+- `topAgencyCode`, `topAgencyName` — parent department.
+- `opportunityStatus` — `posted`, `forecasted`, `closed` or `archived`.
+- `docType` — `synopsis` or `forecast`.
+- `opportunityCategory`, `opportunityCategoryLabel` — first funding activity category code and label.
+- `opportunityType`, `opportunityTypeLabel` — opportunity type such as Discretionary or Mandatory.
+- `fundingInstrumentType` — first funding instrument (Grant, Cooperative Agreement, …).
+- `fundingInstruments[]` — every funding instrument as `{code, label}`.
+- `fundingActivityCategories[]` — every funding activity category as `{code, label}`.
+- `postDate` — posting date (`YYYY-MM-DD`).
+- `applicationDeadline` — application response or closing date (`YYYY-MM-DD`).
+- `lastUpdatedDate` — last update date.
+- `archiveDate` — archive date when published.
+- `originalDueDate`, `originalDueDateDescription` — original deadline and any note.
+- `responseDateDescription` — extra note about the response date.
+- `awardCeiling`, `awardFloor` — maximum and minimum award in USD.
+- `estimatedTotalProgramFunding` — total estimated program funding in USD.
+- `expectedNumberOfAwards` — expected number of awards.
+- `costSharing` — whether matching funds are required (`true` / `false`).
+- `cfdaNumbers[]` — Assistance Listing (CFDA) numbers.
+- `assistanceListings[]` — `{cfdaNumber, programTitle}` pairs.
+- `description` — full synopsis or forecast description as plain text.
+- `eligibleApplicants` — the agency's eligibility narrative.
+- `applicantTypes[]` — decoded applicant types (State governments, Nonprofits, …).
+- `agencyContactName`, `agencyContactEmail`, `agencyContactPhone`, `agencyContactDescription` — program contact.
+- `fundingDescriptionUrl`, `fundingDescriptionUrlTitle` — additional funding-description link.
+- `assistanceListingUrl` — Assistance Listing link when published.
+- `documentUrls[]` — external documents as `{description, url}`.
+- `attachments[]` — files as `{fileName, description, mimeType, fileSizeBytes, downloadUrl, folderName, folderType}`.
+- `attachmentFolders[]` — full-announcement ZIPs as `{folderName, folderType, fileCount, fileSizeBytes, downloadUrl}`.
+- `applicationPackages[]` — application package metadata `{packageId, competitionId, competitionTitle, openingDate, closingDate, electronicRequired, gracePeriodDays}`.
+- `estimatedSynopsisPostingDate`, `estimatedApplicationResponseDate`, `estimatedAwardDate`, `estimatedProjectStartDate` — forecast dates.
+- `fiscalYear` — forecast fiscal year.
+- `relatedOpportunities[]` — related opportunities as `{opportunityId, opportunityNumber, opportunityTitle}`.
+- `moreInfoUrl`, `sourceUrl` — canonical Grants.gov opportunity page.
+- `detailFetchFailed` — present and `true` only when the detail page could not be read for that row.
+- `recordType: "opportunity"`, `scrapedAt` — record metadata.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | String (select) | `searchGrants` | `searchGrants` (keyword/filters) or `getGrantDetails` (lookup by ID). |
-| `keyword` | String | `education` | Free-text keyword to search opportunities (`searchGrants` mode). |
-| `category` | String (select) | – (all categories) | One of 25+ category codes, e.g. `HL` (Health), `ED` (Education), `EN` (Energy). |
-| `agency` | String | – | Filter by agency name or code, e.g. `NASA`, `NIH`, `HHS`, `USDA`. |
-| `oppStatus` | String (select) | `posted` | `posted`, `forecasted`, `closed`, or `archived`. |
-| `opportunityIds` | Array of strings | `[]` | Opportunity numbers or numeric IDs to fetch directly (`getGrantDetails` mode). |
-| `maxItems` | Integer | `50` | Maximum number of opportunities to return (1–1000). |
+| `mode` | string | `searchGrants` | `searchGrants` or `getGrantDetails`. |
+| `keyword` | string | `education` | Words to search in titles and descriptions. Supports `AND`, `OR` and quoted phrases. |
+| `opportunityNumber` | string | – | Exact opportunity number in search mode (e.g. `PD-24-1340`). |
+| `cfdaNumbers` | array | empty | Assistance Listing (CFDA) numbers such as `47.041`; each is searched separately. |
+| `oppStatuses` | array | `["posted"]` | Any of `posted`, `forecasted`, `closed`, `archived`. Empty uses Grants.gov's posted + forecasted default. |
+| `agencies` | array | empty | Top-level agencies. Selecting a department includes all its sub-agencies. |
+| `agencyCodes` | array | empty | Exact sub-agency codes such as `HHS-NIH11` or `USDA-NIFA`. |
+| `eligibilities` | array | empty | Applicant-type codes, e.g. `12` (501(c)(3) nonprofits), `20` (private higher education), `23` (small businesses). |
+| `fundingCategories` | array | empty | Funding activity categories such as `HL` (Health), `ED` (Education), `ENV` (Environment). |
+| `fundingInstruments` | array | empty | `CA` (Cooperative Agreement), `G` (Grant), `O` (Other), `PC` (Procurement Contract). |
+| `dateRange` | string | `Any time` | Posted within the last `7`, `14`, `21`, `28`, `35`, `42`, `49` or `56` days. |
+| `sortBy` | string | `relevance` | Sort order: relevance, newest, oldest, closing soonest or latest, or agency A-Z. |
+| `includeDetails` | boolean | `true` | Add award range, eligibility, contacts, attachments and synopsis to search results. |
+| `maxItems` | integer | `100` | Maximum opportunities to save (1–10,000). |
+| `opportunityIds` | array | empty | IDs, opportunity numbers or Grants.gov URLs for `getGrantDetails`. |
 
-### Example: search education grants
+Sort values: `relevance`, `openDate|desc`, `openDate|asc`, `closeDate|asc`, `closeDate|desc`, `agency|asc`.
+
+### Example: new health grants open to nonprofits
 
 ```json
 {
   "mode": "searchGrants",
-  "keyword": "education",
-  "oppStatus": "posted",
+  "keyword": "community health",
+  "oppStatuses": ["posted"],
+  "eligibilities": ["12"],
+  "fundingCategories": ["HL"],
+  "dateRange": "28",
+  "sortBy": "openDate|desc",
+  "includeDetails": true,
   "maxItems": 50
 }
 ```
 
-### Example: health-research grants in a category
+### Example: forecasted education funding from one department
 
 ```json
 {
   "mode": "searchGrants",
-  "keyword": "clinical research",
-  "category": "HL",
+  "keyword": "STEM",
+  "oppStatuses": ["forecasted"],
+  "agencies": ["ED", "NSF"],
+  "fundingInstruments": ["G", "CA"],
+  "maxItems": 25
+}
+```
+
+### Example: closing soon across several Assistance Listings
+
+```json
+{
+  "mode": "searchGrants",
+  "cfdaNumbers": ["47.041", "93.044", "84.010"],
+  "oppStatuses": ["posted"],
+  "sortBy": "closeDate|asc",
   "maxItems": 100
 }
 ```
 
-### Example: look up specific opportunities
+### Example: look up opportunities by number and URL
 
 ```json
 {
   "mode": "getGrantDetails",
-  "opportunityIds": ["12345678", "87654321"]
+  "opportunityIds": [
+    "PD-24-1340",
+    "350230",
+    "https://www.grants.gov/search-results-detail/356893"
+  ]
 }
 ```
 
 ## Use cases
 
-- **Grant seeking** — monitor new postings in a field or agency relevant to your organization.
-- **Nonprofit development research** — build a shortlist of open opportunities by category and deadline.
-- **Funding landscape analysis** — compare award ceilings and program funding across agencies.
-- **Consultant pipeline building** — track forecasted opportunities before they open for applications.
-- **Compliance tracking** — pull eligibility text and deadlines for opportunities you're already pursuing.
+- **Grant writers and nonprofits** — build a weekly shortlist of open opportunities your organization is eligible for.
+- **Universities and research offices** — track forecasted and posted research funding by agency, category and Assistance Listing.
+- **Local and state government staff** — find programs open to governments and compare award ranges before committing staff time.
+- **Consultants and funding analysts** — compare award ceilings, program funding and cost-sharing requirements across agencies.
+- **Newsletter and alert publishers** — collect clean, normalized opportunity rows for a grants newsletter or funding dashboard.
 
 ## FAQ
 
-**Do I need an account or key to use this?**
-No, Grants.gov's listings are publicly accessible with no registration.
+### Do I need a Grants.gov account or API key?
 
-**How many opportunities can I retrieve per run?**
-Up to 1,000, set by `maxItems`.
+No. Grants.gov's search and detail services are public. The actor needs no registration, cookie or proxy.
 
-**What's the difference between `posted` and `forecasted`?**
-`posted` opportunities are currently accepting applications; `forecasted` ones are expected to open in the future but aren't accepting applications yet.
+### Why are award amounts missing from some rows?
 
-**What is a CFDA number?**
-A Catalog of Federal Domestic Assistance identifier for a federal assistance program — now officially called an Assistance Listings number. The actor returns it under `cfdaNumbers`.
+Grants.gov publishes award ranges only when the agency supplies them. Award ceilings and floors are present for most opportunities but not all; the actor omits the field rather than guessing. Cost sharing, applicant types and the eligibility narrative are published much more consistently.
 
-**Can I filter by more than one agency at once?**
-Not in a single run; `agency` takes one name or code at a time. Run it again per agency, or search broadly by keyword and filter the results afterward.
+### Why does a forecasted opportunity have no deadline?
 
-**Why do some records have no `awardCeiling` or `cfdaNumbers`?**
-Not every listing publishes funding amounts or Assistance Listings numbers; the actor leaves those fields out rather than returning an empty value.
+A forecast is an early notice that funding is expected. Grants.gov usually has no application deadline yet, so the actor leaves `applicationDeadline` out and, when published, supplies the forecast dates instead.
 
-**How current is the data?**
-Agencies update Grants.gov listings on their own schedule, typically daily; rerun the search periodically to catch new or changed opportunities.
+### Can I filter by a whole department like HHS or USDA?
 
-**Is this affiliated with Grants.gov or the US government?**
-No. This actor is an independent tool that reads Grants.gov's public listings and is not affiliated with, endorsed by, or sponsored by Grants.gov or any federal agency.
+Yes. The top-level agency filter automatically includes that department's sub-agencies. If you need one office only, use `agencyCodes` with the exact code, such as `HHS-NIH11`.
+
+### Can I search more than one Assistance Listing number at once?
+
+Yes. Each CFDA number is searched separately and the combined results are de-duplicated.
+
+### Are the attachment links downloadable?
+
+Yes. `attachments[].downloadUrl` and `attachmentFolders[].downloadUrl` point to the same public files Grants.gov offers on the opportunity page. External document links are returned separately in `documentUrls`.
+
+### How current is the data?
+
+The actor reads Grants.gov live on every run, so results match the public listing at run time. Agencies update their opportunities on their own schedules.
+
+### What happens when a detail page cannot be read?
+
+The search-level row is still saved and marked `detailFetchFailed: true`, so a single unavailable detail page never discards the rest of the run.
+
+### Is this affiliated with Grants.gov?
+
+No. This is an independent tool that reads Grants.gov's public data. It is not affiliated with, endorsed by or sponsored by Grants.gov or any federal agency.
+
+## Limitations
+
+- Award ranges, total funding and expected awards are published only for part of the Grants.gov catalogue. The actor omits them when the source does not provide them.
+- Forecasted opportunities usually have no application deadline yet; the actor returns the forecast dates instead.
+- Some external agency pages linked from an opportunity may block automated requests. The canonical Grants.gov opportunity URL is always included.
+- A single run is capped at 10,000 opportunities. The archived catalogue is larger; split by status, agency, category or posting window for full coverage.
+- Grants.gov covers US federal opportunities only. State, local, foundation and corporate grants are not included.
+- Related-opportunity data is rarely published by Grants.gov and is omitted when absent.
+
+## Data source and attribution
+
+This product uses the Grants.gov API but is not endorsed or certified by the U.S. Department of Health and Human Services. Grants.gov is operated by the U.S. Department of Health and Human Services. Federal grant opportunity data is public information; always confirm deadlines and application requirements on the official opportunity page before applying.

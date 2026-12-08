@@ -4,119 +4,192 @@
 
 # US NPI Registry Provider & Organization Finder
 
-NPPES is the federal registry that assigns every US healthcare provider and organization its National Provider Identifier (NPI). This actor searches that registry by name, specialty or location, looks up specific NPIs directly, or searches for organizations like hospitals and clinics.
+Every US healthcare provider and healthcare organization that bills Medicare or Medicaid carries a 10-digit National Provider Identifier. The NPPES registry publishes those identifiers together with the names, specialties, licenses, addresses, phone numbers, authorized officials and other details that providers file with CMS. This actor searches that registry and returns clean, flat records you can load into a spreadsheet, CRM, credentialing queue or data warehouse.
 
-## What this actor does
+## What you get
 
-- Searches individual providers (physicians, nurses, dentists, etc.) by name, specialty/taxonomy, state, city or ZIP.
-- Searches organizations (hospitals, clinics, labs) by name and location.
-- Looks up one or more specific providers directly by their 10-digit NPI number.
-- Returns license, taxonomy and practice-location details for each match.
-- Omits any field the registry didn't publish for that record — no record carries an empty value.
+- **Four ways to search**: individual providers, organizations, organizations by their authorized official, and direct NPI lookup.
+- **Real registry data**, read from the official public API at run time. No login, API key, cookie or proxy is needed.
+- **Complete record mapping**: identity, credentials, every taxonomy with its license and state, practice and mailing addresses, additional practice locations, other names, other identifiers and HIE endpoints.
+- **Honest pagination**: the registry caps one search at 1,200 records. This actor detects that cap and can split a broad search by state or territory and ZIP prefix to collect more, deduplicating by NPI.
+- **Omit-empty output**: a field the registry did not publish for a provider is left out rather than returned as an empty value.
 
-## Output per record
+## Data source
 
-| Field | Description |
-|---|---|
-| `npi` | 10-digit National Provider Identifier. |
-| `providerType` | `Individual` or `Organization`. |
-| `fullName` | Provider's full name, or the organization's name. |
-| `firstName`, `middleName`, `lastName` | Individual provider's name parts. |
-| `organizationName` | Organization's registered name (organization records only). |
-| `credential` | Professional credential, e.g. `MD` (individual providers only). |
-| `gender` | `Male` or `Female` (individual providers only). |
-| `authorizedOfficial`, `authorizedOfficialTitle` | Organization's listed authorized official and their title (organization records only). |
-| `primaryTaxonomy`, `taxonomyCode` | Primary specialty description and its taxonomy code. |
-| `allSpecialties` | Every specialty/taxonomy listed, when more than one applies. |
-| `licenseNumber`, `licenseState` | License number and issuing state, when tied to the primary taxonomy. |
-| `address1`, `address2`, `city`, `state`, `postalCode`, `countryCode` | Practice address. |
-| `telephone`, `fax` | Contact numbers. |
-| `otherIdentifiers` | Other identifiers on file (e.g. Medicare/Medicaid legacy numbers), when present. |
-| `status` | Enumeration status (e.g. `A` for active). |
-| `enumerationDate` | Date the NPI was first issued. |
-| `lastUpdated` | Date the record was last updated in the registry. |
-| `sourceUrl` | Link to the provider's page in the NPI registry. |
-| `recordType` | Always `provider`. |
-| `scrapedAt` | ISO 8601 timestamp of when the record was collected. |
+This actor reads the public NPPES Read API v2.1 at `npiregistry.cms.hhs.gov`. The registry is maintained by the US Centers for Medicare & Medicaid Services (CMS) and updates daily. This actor is an independent tool; it is not affiliated with, endorsed by or sponsored by CMS, NPPES or the US Department of Health and Human Services.
+
+NPPES does not publish provider email addresses. Records contain the phone numbers, fax numbers, postal addresses and HIE endpoints that providers registered. Any product that sells "NPI emails" is adding data from another source.
+
+## Search modes
+
+| Mode | What it searches | Typical use |
+|---|---|---|
+| `searchProviders` | Individual providers by name, specialty, location or any combination. | Build a physician, nurse, therapist or dentist list for a region. |
+| `searchOrganizations` | Organizations by registered name (including DBA and former names), specialty or location. | Find hospitals, clinics, pharmacies, labs and group practices. |
+| `searchByAuthorizedOfficial` | Organizations by the name of the person who filed as their authorized official. | Reach the owner, president or administrator behind a business. |
+| `byNpiNumbers` | Exact lookups for a list of NPIs or provider-view URLs. | Verify or enrich a known provider list. |
 
 ## Input
 
-| Field | Type | Default | Description |
+| Input | Type | Default | Description |
 |---|---|---|---|
-| `mode` | String (select) | `searchProviders` | `searchProviders`, `byNpiNumbers`, or `searchOrganizations`. |
-| `firstName` | String | – | Provider first name, partial match (`searchProviders` mode). |
-| `lastName` | String | – | Provider last name, partial match (`searchProviders` mode). |
-| `organizationName` | String | – | Organization name, partial match (`searchOrganizations` mode). |
-| `taxonomyDescription` | String | – | Specialty/taxonomy description, e.g. Family Medicine, Dentistry. |
-| `state` | String (select) | – (any state) | Two-letter US state/territory code. |
-| `city` | String | – | City name filter. |
-| `postalCode` | String | – | 5-digit ZIP code filter. |
-| `gender` | String (select) | – (any) | `M` or `F` (individual providers only). |
-| `npiNumbers` | Array of strings | `[]` | 10-digit NPI numbers to look up directly (`byNpiNumbers` mode). |
-| `maxItems` | Integer | `50` | Maximum number of records to return (1–1200). |
+| `mode` | Select | `searchProviders` | Which search to run. |
+| `firstName` | String | none | Provider first name for `searchProviders`, or authorized official first name for `searchByAuthorizedOfficial`. A trailing `*` wildcard works after at least two characters. |
+| `lastName` | String | none | Provider last name for `searchProviders`, or authorized official last name for `searchByAuthorizedOfficial`. A trailing `*` wildcard works after at least two characters. |
+| `useFirstNameAlias` | Boolean | `true` | When on, similar registered first names (Robert, Rob, Bob, Bobby) also match. Turn off for an exact match. |
+| `organizationName` | String | none | Registered organization name, including legal, doing-business-as, former and other names. A trailing `*` wildcard works. |
+| `specialty` | Select | Any specialty | A common healthcare specialty. Choosing one fills the registry's taxonomy filter. |
+| `taxonomyDescription` | String | none | Custom specialty or taxonomy text. Overrides `specialty`; accepts partial text and a trailing `*` wildcard, for example `Cardio*`. |
+| `addressPurpose` | Select | Any address | Which registered address the city, state, ZIP and country filters should match: practice location, mailing, primary practice or secondary practice. |
+| `state` | Select | Any state or territory | Two-letter state, territory or military postal code. A state alone is not a valid registry search; add a name, specialty, city or ZIP. |
+| `city` | String | none | City for the selected address purpose. Partial match; a trailing `*` wildcard works after at least two characters. |
+| `postalCode` | String | none | Five-digit ZIP, ZIP+4, or a prefix with a trailing `*`, such as `900*` for all 900xx ZIPs. At least two digits are required before the wildcard. |
+| `countryCode` | Select | Any country | Country for the selected address purpose. The United States still needs another search criterion; a non-US country can be used alone. |
+| `gender` | Select | Any gender | Client-side filter for individual providers. Records that do not publish a gender are kept, so use `searchProviders` when you need individuals only. |
+| `npiNumbers` | String list | `[]` | NPIs to look up, up to 200 per run. Accepts 10-digit numbers and provider-view URLs. Duplicates are removed and check digits are validated before any request. |
+| `maxItems` | Integer | `50` | Stop after this many records. Range 1–10,000. A single registry search still returns at most 1,200. |
+| `exhaustiveSearch` | Boolean | `false` | Split a broad search by state or territory, then by ZIP prefix when a slice still reaches 1,200, and deduplicate by NPI. Slower, but far more complete. |
 
-### Example: find cardiologists in a state
+### Example: cardiologists in New York
 
 ```json
 {
   "mode": "searchProviders",
-  "taxonomyDescription": "Cardiology",
+  "specialty": "Cardiology",
   "state": "NY",
   "maxItems": 100
 }
 ```
 
-### Example: look up specific NPIs
-
-```json
-{
-  "mode": "byNpiNumbers",
-  "npiNumbers": ["1234567890", "9876543210"]
-}
-```
-
-### Example: find hospitals in a city
+### Example: hospitals and clinics in Texas
 
 ```json
 {
   "mode": "searchOrganizations",
   "organizationName": "Memorial",
-  "city": "Houston",
   "state": "TX",
+  "city": "Houston",
   "maxItems": 50
 }
 ```
 
+### Example: organizations run by a named official
+
+```json
+{
+  "mode": "searchByAuthorizedOfficial",
+  "firstName": "Maria",
+  "lastName": "Garcia",
+  "state": "FL",
+  "maxItems": 100
+}
+```
+
+### Example: verify a batch of NPIs
+
+```json
+{
+  "mode": "byNpiNumbers",
+  "npiNumbers": ["1104130236", "1245319599", "https://npiregistry.cms.hhs.gov/provider-view/1700442894"],
+  "maxItems": 10
+}
+```
+
+### Example: more than 1,200 family doctors nationwide
+
+```json
+{
+  "mode": "searchProviders",
+  "specialty": "Family Medicine",
+  "exhaustiveSearch": true,
+  "maxItems": 5000
+}
+```
+
+## Output per record
+
+Each record is a flat JSON object. Array fields are included only when the registry has entries for them.
+
+| Field | Description |
+|---|---|
+| `npi` | 10-digit National Provider Identifier. |
+| `enumerationType` | Registry type: `NPI-1` for individuals, `NPI-2` for organizations. |
+| `providerType` | `Individual` or `Organization`. |
+| `fullName` | Provider name parts joined, or the organization name. |
+| `firstName`, `middleName`, `lastName`, `namePrefix`, `nameSuffix` | Individual name parts when published. |
+| `credential` | Professional credential, for example `MD`, `RN, NNP` or `DDS`. |
+| `gender` | `Male` or `Female` when the registry publishes it for an individual. |
+| `soleProprietor` | Boolean sole-proprietor flag for individuals. |
+| `organizationName` | Registered organization name. |
+| `organizationalSubpart` | Boolean subpart flag for organizations. |
+| `parentOrganizationName` | Parent legal business name when the registry publishes one. |
+| `authorizedOfficial` | Full name of the organization's authorized official. |
+| `authorizedOfficialFirstName`, `authorizedOfficialMiddleName`, `authorizedOfficialLastName` | Authorized official name parts. |
+| `authorizedOfficialCredential` | Authorized official credential. |
+| `authorizedOfficialTitle` | Authorized official title or position. |
+| `authorizedOfficialPhone` | Authorized official telephone number. |
+| `contactName`, `contactTitle`, `contactPhone` | Ready-to-use contact: the individual provider, or the organization's authorized official with title and direct phone. |
+| `status`, `statusDescription` | Registry status code and a readable label such as `Active` or `Deactivated`. |
+| `enumerationDate` | Date the NPI was issued. |
+| `certificationDate` | Date the record was last certified. |
+| `lastUpdated` | Date the registry record was last updated. |
+| `primaryTaxonomy`, `taxonomyCode`, `taxonomyGroup` | Primary specialty description, code and group. |
+| `licenseNumber`, `licenseState` | License number and issuing state for the primary taxonomy. |
+| `allSpecialties` | Every specialty description when more than one is listed. |
+| `taxonomies` | Array of every taxonomy with `code`, `description`, `primary`, `license`, `state` and `taxonomyGroup`. |
+| `address1`, `address2`, `city`, `state`, `postalCode`, `countryCode`, `countryName` | Primary practice address. |
+| `telephone`, `fax` | Primary practice phone and fax. |
+| `mailingAddress1`, `mailingAddress2`, `mailingCity`, `mailingState`, `mailingPostalCode`, `mailingCountryCode`, `mailingCountryName`, `mailingPhone`, `mailingFax` | Mailing address and contact numbers. |
+| `additionalPracticeLocations` | Array of secondary practice locations with address, country, phone and fax. |
+| `otherNames` | Array of former, doing-business-as and other names with `type`, `fullName` and available name parts. |
+| `otherIdentifiers` | Array of other identifiers with `identifier`, `type`, `state` and `issuer`. |
+| `endpoints` | Array of HIE or Direct endpoints with `endpoint`, `endpointType`, `endpointTypeDescription`, `endpointDescription`, `use`, `useDescription`, `contentType`, `contentTypeDescription`, `affiliation`, `affiliationName` and address fields. |
+| `sourceUrl` | Link to the provider's page in the NPI registry. |
+| `recordType` | Always `provider`. |
+| `scrapedAt` | ISO 8601 timestamp of when the record was collected. |
+
+## Limits and honest notes
+
+- **1,200 records per registry search.** The NPPES API returns at most 200 results per request and lets a caller skip at most 1,000 records, so one search tops out at 1,200. The actor detects the repeated last page instead of silently returning duplicates. Turn on `exhaustiveSearch` to split a broad search by state or territory and, when a slice is still capped, by ZIP prefix.
+- **Dense slices can still cap.** A single ZIP code, city or very common name can contain more than 1,200 matches. For example, ZIP 10001 alone has more than 6,500 individual NPIs. When that happens the run status names the capped slice. The API has no way to partition a dense 5-digit ZIP completely, so use CMS's downloadable data dissemination file for a guaranteed complete extract, or narrow the search by city.
+- **Bulk lookup is limited to 200 NPIs per run.** There is no batch endpoint; each NPI is a separate registry request. Split larger lists into several runs.
+- **Some fields are conditional.** `otherIdentifiers`, `endpoints`, `additionalPracticeLocations` and `otherNames` appear only when the provider filed them. They are never fabricated.
+- **No contact-email field.** NPPES does not collect provider marketing email addresses. `endpoints` may contain secure HIE or Direct messaging addresses that look like email; they are real registry data and may require authentication.
+- **Specialty text is a contains match.** A broad term can include related professions, for example `Cardiology` also matches `Pharmacist, Cardiology`. Use the custom taxonomy field when you need an exact description.
+- **State and country rules.** The registry rejects a search that contains only a state or only `NPI-1`/`NPI-2`. A non-US `countryCode` can stand alone; `US` needs another criterion. A non-US country cannot be split by state, so a country with more than 1,200 matches caps; split it by city or use the CMS file.
+- **Registry matching is address-wide.** Unless `addressPurpose` is set, a city, state or ZIP filter can match any address on file, including a mailing address or an extra practice location. A provider can also have more than one location address, so the primary `city`/`state` in the output can differ from the filter; every extra location appears in `additionalPracticeLocations`.
+- **Daily registry updates.** The API reflects the registry as of the run date. Inactive or very new records may not appear yet.
+
 ## Use cases
 
-- **Provider directory building** — compile local physician or specialist lists by region.
-- **Specialty network mapping** — find every provider of a given specialty in a state or city.
-- **Credential verification** — confirm an NPI, license number and issuing state for a known provider.
-- **Lead generation** — build outreach lists filtered by specialty, city or ZIP.
-- **Organization research** — locate hospitals, clinics or labs by name and location.
+- **Provider directories**: collect every clinician of a specialty in a state, metro or ZIP cluster.
+- **Credentialing and verification**: confirm an NPI, its primary taxonomy, license number and issuing state.
+- **Healthcare sales and recruiting**: build outreach lists with practice phones and, for organizations, the authorized official's name, title and direct phone.
+- **Network analysis**: measure specialty mix and multi-state license footprints across a market.
+- **Data enrichment**: join NPI-keyed records into an existing CRM, EHR or analytics warehouse.
 
 ## FAQ
 
-**Is this data free to use?**
-Yes, the NPI registry is a public federal database and the data in it is public record.
+**Do I need an API key or an account?**
+No. The registry is a public federal API. This actor needs no key, login, cookie or proxy configuration.
 
-**How large is the registry?**
-It covers active NPIs for providers and organizations across all 50 states plus US territories.
+**How fresh is the data?**
+The actor reads the live registry on every run. CMS refreshes the registry daily.
 
-**Can I search by specialty alone, without a name?**
-Yes, `taxonomyDescription` works on its own or combined with name, state, city or ZIP.
+**Why is a field missing on one record but present on another?**
+NPPES only stores what each provider submits. A missing fax, credential, license or authorized official means the registry has no value for that provider. The actor omits the field instead of inventing a placeholder.
 
-**What is an NPI?**
-A National Provider Identifier is the unique 10-digit number CMS assigns to healthcare providers and organizations, required for Medicare/Medicaid billing.
+**How do I get more than 1,200 results?**
+Set `exhaustiveSearch` to `true`. The actor splits broad searches into state or territory slices and further into ZIP prefixes when a slice is still full. For a complete national extract of every NPI, use CMS's monthly data dissemination file.
 
-**Does this cover hospitals and clinics, not just individual providers?**
-Yes, switch to `mode: searchOrganizations` to search organizations instead of individuals.
+**Can I search by an organization's owner or officer?**
+Yes. Use `searchByAuthorizedOfficial` with the official's first and last name. The registry records that person for organizations, not for individual providers.
 
-**Why do some records have no `licenseNumber` or `fax`?**
-Not every provider's registry entry includes those details; the actor leaves the field out rather than returning an empty value.
+**Does this return reviews, ratings or Medicare billing data?**
+No. It returns NPPES registry data only. Reviews, quality scores and claims data come from other sources.
 
-**How current is the registry?**
-It reflects whatever CMS currently has on file, which providers and organizations can update themselves at any time.
+**Can I paste a list of NPI numbers?**
+Yes. `npiNumbers` accepts 10-digit numbers and provider-view URLs. The actor removes duplicates and flags numbers that fail the NPI check digit before making requests.
 
-**Is this affiliated with CMS or the NPPES registry?**
-No. This actor is an independent tool that reads the public registry and is not affiliated with, endorsed by, or sponsored by CMS or NPPES.
+**Is the output safe to load into a spreadsheet?**
+Yes. Every record is one flat row with stable camelCase field names, and empty values are omitted rather than written as blanks or sentinel text.
