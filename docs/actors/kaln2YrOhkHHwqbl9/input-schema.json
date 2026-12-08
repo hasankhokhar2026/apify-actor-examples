@@ -1,0 +1,123 @@
+{
+  "description": "Search HUD foreclosed homes on HUDHomeStore.gov by state, city, ZIP, or address. Filter by price, bedrooms, bathrooms, and property type.",
+  "properties": {
+    "bathroomsMin": {
+      "description": "Only include listings with at least this many bathrooms.",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Minimum bathrooms",
+      "type": "number"
+    },
+    "bedroomsMax": {
+      "description": "Only include listings with at most this many bedrooms.",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Maximum bedrooms",
+      "type": "integer"
+    },
+    "bedroomsMin": {
+      "description": "Only include listings with at least this many bedrooms.",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Minimum bedrooms",
+      "type": "integer"
+    },
+    "fhaFinancing": {
+      "default": "",
+      "description": "Filter by FHA financing type.",
+      "editor": "select",
+      "enum": [
+        "",
+        "IN (Insured)",
+        "IE (Insured Escrow)",
+        "UI (Uninsured)"
+      ],
+      "enumTitles": [
+        "All",
+        "Insured (IN)",
+        "Insured Escrow (IE)",
+        "Uninsured (UI)"
+      ],
+      "prefill": "",
+      "title": "FHA Financing",
+      "type": "string"
+    },
+    "location": {
+      "default": "TX",
+      "description": "State abbreviation (e.g. TX), city + state (e.g. Houston, TX), ZIP code (e.g. 77406), or street address. Required.",
+      "editor": "textfield",
+      "prefill": "TX",
+      "title": "Location (State, City, ZIP, or Address)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 100,
+      "description": "Maximum number of listings to return.",
+      "maximum": 5000,
+      "minimum": 1,
+      "prefill": 100,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "priceMax": {
+      "description": "Only include listings at or below this price.",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Maximum price ($)",
+      "type": "integer"
+    },
+    "priceMin": {
+      "description": "Only include listings at or above this price.",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Minimum price ($)",
+      "type": "integer"
+    },
+    "propertyStatus": {
+      "default": "",
+      "description": "Filter by listing status.",
+      "editor": "select",
+      "enum": [
+        "",
+        "New Listing",
+        "Price Reduced",
+        "Vacant Lot Commission"
+      ],
+      "enumTitles": [
+        "All statuses",
+        "New Listing",
+        "Price Reduced",
+        "Vacant Lot Commission"
+      ],
+      "prefill": "",
+      "title": "Listing status",
+      "type": "string"
+    },
+    "propertyType": {
+      "default": "",
+      "description": "Filter to a specific property type.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Single Family Home",
+        "Condo",
+        "Manufactured Home"
+      ],
+      "enumTitles": [
+        "All types",
+        "Single Family Home",
+        "Condo",
+        "Manufactured Home"
+      ],
+      "prefill": "",
+      "title": "Property type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "location"
+  ],
+  "schemaVersion": 1,
+  "title": "HUD Homes Scraper Input",
+  "type": "object"
+}

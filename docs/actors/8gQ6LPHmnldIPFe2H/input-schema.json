@@ -1,0 +1,52 @@
+{
+  "properties": {
+    "maxItems": {
+      "default": 3,
+      "description": "Maximum number of property listings to return.",
+      "editor": "number",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 3,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "apifyProxyCountry": "IT",
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ],
+        "useApifyProxy": true
+      },
+      "description": "Apify RESIDENTIAL IT proxy is REQUIRED — Immobiliare.it is protected by DataDome which blocks datacenter and non-IT IPs. Do not change these settings.",
+      "editor": "proxy",
+      "prefill": {
+        "apifyProxyCountry": "IT",
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ],
+        "useApifyProxy": true
+      },
+      "title": "Proxy Configuration",
+      "type": "object"
+    },
+    "searchUrls": {
+      "default": [
+        "https://www.immobiliare.it/vendita-case/milano/"
+      ],
+      "description": "Immobiliare.it search / listing URLs (e.g. https://www.immobiliare.it/vendita-case/milano/). The actor will crawl each listing page and extract individual property records.",
+      "editor": "stringList",
+      "prefill": [
+        "https://www.immobiliare.it/vendita-case/milano/"
+      ],
+      "title": "Search URLs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "searchUrls"
+  ],
+  "schemaVersion": 1,
+  "title": "Immobiliare.it Listing Scraper Input",
+  "type": "object"
+}
