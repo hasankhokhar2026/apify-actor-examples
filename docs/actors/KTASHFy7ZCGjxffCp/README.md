@@ -4,156 +4,130 @@
 
 # 11880.com Business Ratings & Contact Finder
 
-Scrape **11880.com** — one of Germany's leading business directories (run by 11880 Solutions AG, formerly klicktel). Search any business category in any German city, town, or postal code and get names, addresses, phone numbers, ratings, opening status, categories, and more. Optionally follow through to each business's full profile page for the website URL, fax number, precise GPS coordinates, complete weekly opening hours, services, social links, and customer reviews. No login, no cookies, no API key required.
+Pulls structured German business records from **11880.com**, one of the country's largest telephone and trade directories (operated by 11880 Solutions AG, formerly klicktel/telegate). The actor talks to 11880.com's public mobile directory API, which serves the same listings as the website. Every run is cookieless: no account, no login, no browser cookies, and no proxy setup are required.
 
-## What this actor does
+Use it to build B2B lead lists, compare local competitors, audit directory data, or collect contact and rating data for a trade in a city or around a GPS point. The output is one flat JSON record per business, with empty fields omitted.
 
-- **Two modes:** `search` (category + city) and `detail` (direct business profile URLs)
-- **46 curated categories** to pick from, or type any custom category
-- **Filter by** "open now", minimum star rating (1-5), "has at least one rating", or "exclude premium/sponsored listings"
-- **Full German character support** — ä, ö, ü, ß in city/category names are automatically transliterated to the ASCII form 11880.com's URLs expect (e.g. "ü" → "ue"), so you can type them naturally
-- **Rich business profiles** — website, fax, GPS coordinates, structured weekly opening hours, services, social media links, and individual customer reviews
-- **Empty fields are omitted** — you only ever see fields that were actually found for a business
+## Modes
 
-## Output per business
+- **`search`** — search by trade/category or business name in a German city, district, or postal code. Add `fetchDetails` to pull each profile's reviews and closing-time data.
+- **`detail`** — fetch full profiles from 11880.com profile URLs, numeric entry IDs, or full business IDs.
+- **`reversePhone`** — reverse-look-up businesses by phone number.
 
-- `name` — business name
-- `category` — the business's primary listed category (mode=search)
-- `services[]` — listed services/offerings ("Leistungen"), when profile fetched
-- `rating`, `reviewCount` — average star rating (1-5) and number of reviews
-- `street`, `zipCode`, `city`, `state`, `district`
-- `latitude`, `longitude` — precise GPS coordinates (when profile fetched)
-- `isOpenNow`, `openingHoursStatusText` — live open/closed status from the search listing
-- `openingHours[]` — full structured weekly hours (`{day, opens, closes}` per day; when profile fetched)
-- `openingHoursInfo` — free-text scheduling note (e.g. "Termine nach Vereinbarung"), when profile fetched
-- `phone`, `fax`, `email`, `website`, `imageUrl`, `logoUrl`
-- `images[]` — photo gallery (when profile fetched)
-- `socialLinks[]` — the business's own social media profiles (`{platform, url}`, when profile fetched)
-- `reviews[]` — individual customer reviews (`{author, date, rating, text}`, when profile fetched)
-- `priceRange` — price indicator (e.g. "€€"), when published
-- `isPremium`, `premiumTier`, `isOwnerConfirmed` — listing badges (mode=search)
-- `businessId` — 11880.com's internal business identifier
-- `searchCategory`, `searchCity` — the category/city you searched for (mode=search)
-- `sourceUrl` — canonical 11880.com profile URL for the business
-- `recordType: "business"`, `scrapedAt`
+Search also supports a **GPS radius**: set `latitude`, `longitude`, and `radiusKm` instead of `city`.
+
+## What you get per business
+
+- `name`, `entryId`, `businessId`, `companyId`
+- `category` (primary trade), `categories[]` (all listed trades), `businessType`, `services[]` (service topics)
+- `street`, `streetName`, `houseNumber`, `zipCode`, `city`, `district`, `state`, `countryCode`
+- `latitude`, `longitude`, `distanceMeters` (GPS searches)
+- `phone`, `phoneE164`, `mobile`, `mobileE164`, `fax`, `faxE164`
+- `email`, `website`, `socialLinks[]` (`{platform, url}`)
+- `rating`, `reviewCount`, `ratingText`, `ratingSources[]` (11880.com, Google, Yelp, Facebook, …), `favoritesCount`
+- `weightedRating`, `weightedReviewCount`, `weightedRatingText` (11880.com's weighted score when published)
+- `reviews[]` (`{author, date, rating, text, source, sourceUrl}`; latest review in search results, up to `maxReviews` with `fetchDetails`/detail mode)
+- `openingHours[]` (`{day, opens, closes}`), `openingHoursInfo`, `isOpenNow`, `openingHoursStatusText`, `closesInMinutes`
+- `priceRange` (e.g. `€€`), when the business publishes a price band
+- `logoUrl`, `imageUrl`, `images[]`, `websiteScreenshotUrl`
+- `description`, `slogan`
+- `isPremium`, `premiumTier` (`P3`/`P4`/`P5`), `isOwnerConfirmed`, `isVerified`, `claimedBy`, `claimedAt`
+- `employeeCount`, `foundedYear`, `vatId`, `commercialRegistry`, `chamberOfCrafts`, `companyType`, `masterCraftsmanTitle`, `responseTime`, `serviceAreaCities`, `serviceAreaRadius`, `localSeoScore`, `contacts[]`
+- `isRateable`, `hasJobs`, `hasTopEmployerBadge`, `isFoundNationwide`
+- `searchCategory`, `searchCity` (`search` mode), `recordType`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` (category + city) or `detail` (fetch by URL) |
-| `category` | string (select) | `Friseur` | Pick a common category, or `custom` to use `customCategory` (mode=search) |
-| `customCategory` | string | – | Any free-text category, overrides `category` (mode=search) |
-| `city` | string | `Berlin` | City, town, or postal code to search in (mode=search) |
-| `openNowOnly` | boolean | `false` | Only return businesses currently open |
-| `ratedOnly` | boolean | `false` | Only return businesses that have at least one rating (ignored when `minRating` is set) |
-| `minRating` | string (select) | – (no minimum) | Only return businesses rated at least `1`-`5` stars |
-| `excludePremiumListings` | boolean | `false` | Skip paid/sponsored ("SILBER"/"GOLD") listings; organic results only |
-| `fetchDetails` | boolean | `false` | Also visit each business's profile page for richer data (slower) |
-| `businessUrls` | array | – | 11880.com profile URLs to fetch directly (mode=detail) |
-| `maxItems` | int | `50` | Hard cap on returned records (1-1000) |
+| `mode` | string (select) | `search` | `search`, `detail`, or `reversePhone` |
+| `category` | string (select) | `Friseur` | Trade/category for `search`; choose `custom` to type any trade or business name |
+| `customCategory` | string | — | Free-text trade, category, or business name; overrides `category` |
+| `city` | string | `Berlin` | City, district, or postal code for `search` |
+| `latitude` | number | — | Latitude for a GPS radius search |
+| `longitude` | number | — | Longitude for a GPS radius search |
+| `radiusKm` | number | `5` | Radius in km for GPS searches (0.1-100) |
+| `openNowOnly` | boolean | `false` | Keep only businesses currently open |
+| `minRating` | string (select) | `""` | Minimum 11880.com star rating: `1`-`5`, or no minimum |
+| `ratedOnly` | boolean | `false` | Keep only businesses with at least one rating from any linked source |
+| `excludePremiumListings` | boolean | `false` | Drop P3/P4/P5 premium placements |
+| `fetchDetails` | boolean | `false` | Also fetch each search result's full profile and latest reviews |
+| `maxReviews` | integer | `10` | Maximum reviews per business for `fetchDetails`/detail mode (1-500) |
+| `maxItems` | integer | `50` | Maximum business records to return (1-1000) |
+| `businessUrls` | array | `[]` | 11880.com profile URLs for `detail` |
+| `businessIds` | array | `[]` | Numeric entry IDs or full business IDs for `detail` |
+| `phoneNumber` | string | — | Phone number for `reversePhone` |
 
-### Example: search hairdressers in Berlin
+Examples:
 
 ```json
-{
-  "mode": "search",
-  "category": "Friseur",
-  "city": "Berlin",
-  "maxItems": 50
-}
+{ "mode": "search", "category": "Friseur", "city": "Berlin", "maxItems": 25 }
 ```
 
-### Example: rated restaurants in Munich, with full profiles
-
 ```json
-{
-  "mode": "search",
-  "customCategory": "Restaurant",
-  "city": "München",
-  "fetchDetails": true,
-  "ratedOnly": true,
-  "maxItems": 30
-}
+{ "mode": "search", "customCategory": "Farkas & Manthei", "city": "Berlin" }
 ```
 
-### Example: lawyers open right now in Cologne
-
 ```json
-{
-  "mode": "search",
-  "category": "Rechtsanwalt",
-  "city": "Köln",
-  "openNowOnly": true,
-  "maxItems": 100
-}
+{ "mode": "search", "category": "Restaurant", "latitude": 52.52, "longitude": 13.405, "radiusKm": 3, "openNowOnly": true, "maxItems": 40 }
 ```
 
-### Example: 4+ star electricians in Hamburg, with full profiles (website, fax, hours, reviews)
-
 ```json
-{
-  "mode": "search",
-  "category": "Elektriker",
-  "city": "Hamburg",
-  "minRating": "4",
-  "fetchDetails": true,
-  "maxItems": 40
-}
+{ "mode": "detail", "businessUrls": [{ "url": "https://www.11880.com/branchenbuch/berlin/110631771B53153259/farkas-manthei-gbr.html" }] }
 ```
 
-### Example: fetch specific business profiles
+```json
+{ "mode": "detail", "businessIds": ["53153259"] }
+```
 
 ```json
-{
-  "mode": "detail",
-  "businessUrls": [
-    { "url": "https://www.11880.com/branchenbuch/berlin/110631771B53153259/farkas-manthei-gbr.html" }
-  ]
-}
+{ "mode": "reversePhone", "phoneNumber": "+49 30 23635237" }
 ```
 
 ## Use cases
 
-- **Local lead generation** — build a prospect list of businesses by trade and city for B2B outreach
-- **Market research** — measure business density and average ratings for a category across German cities
-- **Directory aggregation** — feed structured German business data into your own local-search product
-- **Competitor mapping** — see who else operates in a category and area, with ratings and contact info
-- **Reputation monitoring** — pull individual customer reviews per business (with `fetchDetails: true`)
+- **B2B lead generation** — collect businesses by trade and city with phone, mobile, email, and website.
+- **Local market research** — compare business density, ratings, and premium adoption across German cities.
+- **Competitor mapping** — see which businesses occupy a category in a radius and how they are rated.
+- **Reputation monitoring** — pull the latest reviews and multi-source rating summaries.
+- **Data enrichment** — match an existing CRM list by phone number or 11880.com profile URL.
+
+## Data source and reliability
+
+The actor uses 11880.com's public mobile directory API. It does not scrape the website HTML and does not need cookies. Requests use the API's documented challenge-response handshake, with retries on rate limits and server errors. A tiny daily-test prefill (Friseur in Berlin, 3 items) keeps the schedule cheap.
 
 ## Limitations
 
-- **Sort order** is controlled client-side by 11880.com's JavaScript UI (Standard / Bewertung / Entfernung) and is not exposed via a stable URL parameter; results are returned in the site's own default relevance order.
-- Some fields (`website`, `fax`, full `openingHours`, `services`, `socialLinks`, `images`, `reviews`) are only available on the business's full profile page — enable `fetchDetails` in search mode, or use `detail` mode directly, to populate them.
+- `openingHoursStatusText` is a German open/closed label derived from the source's own live status (`additional.secondsUntilClosing` / weekly hours), kept for backward compatibility with earlier versions of this actor. Use `isOpenNow` for a boolean.
+- The API returns up to 50 businesses per page. The actor follows the API cursor until `maxItems` or the source's own result count is exhausted.
+- `maxItems` is capped at 1,000 per run by design. For larger sets, split the query by category, city, district, or GPS area.
+- When client-side filters are active (`minRating`, `ratedOnly`, `excludePremiumListings`), the actor walks the source cursor until `maxItems` is filled or the source is exhausted. A very selective filter on a broad query can therefore scan many listings, but it no longer stops at an arbitrary raw cap.
+- `sourceUrl` is the canonical profile page. 11880.com serves it to normal browsers but returns a Cloudflare challenge (HTTP 403) to scripted clients, including headless browsers. Media CDN URLs are separate and return `200 image/webp` to clean clients.
+- 11880.com ignores a sort parameter on the mobile search endpoint, so results arrive in the site's own rolling/relevance order. Sorting can be applied to the exported dataset.
+- `maxReviews` controls how many latest reviews are fetched per business (default 10, max 500). The API returns 25 reviews per page, so higher values cost extra requests.
+- Some fields are published only for businesses that filled them in (fax, mobile, email, website, opening hours, photos, company details). They are omitted rather than filled with placeholders.
+- Premium tiers `P3`, `P4`, and `P5` are 11880.com's internal placement codes; the actor reports the raw code in `premiumTier`.
+- The mobile API is the same endpoint used by 11880.com's own app. If the operator changes or retires it, the actor will fail visibly instead of returning fabricated data.
 
 ## FAQ
 
-**What data source does this actor use?**
-It reads the publicly available search and business-profile pages on 11880.com, a leading German business directory (11880 Solutions AG). No account or API key is needed.
+**Do I need an 11880.com account or API key?**
+No. The actor reads the publicly accessible mobile directory API without credentials.
 
-**Is this affiliated with 11880.com?**
-No. This is an independent, third-party actor that reads publicly accessible pages.
+**Why do some records lack a rating or a website?**
+11880.com only shows what the business or its review partners published. Fields with no data are omitted, never set to `null` or a placeholder.
 
-**Why do some businesses have no rating, phone, or website?**
-11880.com only shows a rating once a business has received at least one review, and only shows contact details a business itself provided. Fields with no data are simply omitted from the record rather than shown as empty or null.
+**What is the difference between `rating` and `weightedRating`?**
+`rating` is the business's 11880.com aggregate score. `weightedRating` is 11880.com's weighted “WKD” score when it publishes one. `ratingSources` lists the per-source scores (Google, Yelp, Facebook, etc.).
 
-**Can I search by postal code instead of a city name?**
-Yes — the `city` field accepts German postal codes as well as city/town names.
+**How do I get more than 50 results?**
+Raise `maxItems`; the actor follows the API cursor across pages. The source may have fewer results than requested for a narrow trade/city combination.
 
-**What happens if I type a city or category with umlauts?**
-The actor transliterates umlauts to their standard German ASCII form before building the search URL (ü→ue, ö→oe, ä→ae, ß→ss), matching how 11880.com's own URLs are built, so "München" and "Muenchen" both resolve correctly.
+**Can I search around a point instead of a city?**
+Yes. Set `latitude`, `longitude`, and optionally `radiusKm`; `city` is ignored in that mode.
 
-**How accurate are the GPS coordinates?**
-`latitude`/`longitude` come directly from the business's own 11880.com profile page (only available with `fetchDetails: true` in search mode, or always in `detail` mode).
+**Can I look up a business by phone number?**
+Yes, use `mode: "reversePhone"` with `phoneNumber`. Both local German (`030 …`) and international (`+49 …`) formats are accepted.
 
-**Why is `fetchDetails` off by default?**
-Fetching each business's full profile page requires one extra request per result, which is slower. Turn it on when you need the website, fax number, coordinates, full weekly opening hours, services, social links, or reviews.
-
-**How does `minRating` differ from `ratedOnly`?**
-`ratedOnly` returns any business with at least one review (any star rating). `minRating` excludes businesses rated *below* the chosen number of stars, but — like `ratedOnly` — does not by itself exclude businesses with no rating at all (an absent field is treated as "not disqualified" rather than "fails the check"). Combine `minRating` with `ratedOnly: true` to get only businesses rated at or above your threshold with no unrated results mixed in.
-
-**Why does `openNowOnly` sometimes return businesses with no visible open/closed status?**
-11880.com only shows a live open/closed badge for categories where it makes sense (e.g. hairdressers, restaurants). Professional-services categories like lawyers or notaries often don't display one at all — since there's no status to check, those listings aren't excluded by `openNowOnly` (same "absent field passes through" convention used by `minRating`).
-
-**What are `isPremium`/`premiumTier`?**
-11880.com sells premium/sponsored listing placements (shown at the top of search results, badged "SILBER"/"GOLD"/etc.). These fields let you distinguish paid placements from organic listings.
+**Are the image URLs permanent?**
+They point at 11880.com's public CDN and are stable for published listings. As with any directory, a business can remove its logo or photos later.

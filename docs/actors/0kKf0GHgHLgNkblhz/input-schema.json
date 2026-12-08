@@ -1,29 +1,255 @@
 {
+  "description": "Find Lennar new homes, communities and floor plans by market, by URL, or across all US markets.",
   "properties": {
     "communityUrls": {
-      "description": "Full Lennar community/MPC page URLs to scrape (used when mode=byCommunityUrl). E.g. https://www.lennar.com/new-homes/texas/austin-central-texas/hutto/cotton-brook",
+      "default": [],
+      "description": "Lennar links to scrape (mode=byCommunityUrl). Community, plan, home, state or metro pages, e.g. https://www.lennar.com/new-homes/texas/austin-central-texas/georgetown/lively-ranch",
       "editor": "stringList",
       "items": {
         "type": "string"
       },
       "prefill": [
-        "https://www.lennar.com/new-homes/texas/austin-central-texas/hutto/cotton-brook"
+        "https://www.lennar.com/new-homes/texas/austin-central-texas/georgetown/lively-ranch"
       ],
-      "title": "Community URLs",
+      "title": "Lennar URLs",
+      "type": "array"
+    },
+    "features": {
+      "default": [],
+      "description": "Community/plan features to require, applied server-side to market and all-markets searches (ignored for pasted community/plan links). Values: SSTORY, 3GAR, COMMUNITY_CENTER, PICNIC_AREA, PLAYGROUND, SWIMMING_POOL, TRAIL, BASKETBALL_COURT, CLUBHOUSE, PARK, SPLASH_PARK, POND, FITNESS_CENTER, PICKLEBALL_COURT, SPORT_COURT, BBQ_AREA, SOCCER_FIELD, DOG_PARK.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Features",
       "type": "array"
     },
     "isHotwOnly": {
       "default": false,
-      "description": "Only return homes flagged as 'Hot of the Week' by Lennar.",
+      "description": "Only return homes Lennar flags as Hot of the Week.",
       "prefill": false,
+      "sectionCaption": "Output & detail",
       "title": "Hot of the Week Only",
       "type": "boolean"
     },
-    "marketCodes": {
-      "default": [
-        "AUS"
+    "market": {
+      "default": "AUS",
+      "description": "Single Lennar market (mode=byMarket). Used when Market Codes is empty.",
+      "editor": "select",
+      "enum": [
+        "ADM",
+        "ALC",
+        "ATL",
+        "AUS",
+        "AVL",
+        "BCS",
+        "BER",
+        "BOI",
+        "BRM",
+        "CCA",
+        "CHA",
+        "CHI",
+        "CHO",
+        "CHR",
+        "CHT",
+        "CLM",
+        "CMD",
+        "CNJ",
+        "COR",
+        "COS",
+        "CPC",
+        "DAL",
+        "DEN",
+        "DER",
+        "DSM",
+        "EAS",
+        "ENC",
+        "FTL",
+        "FTM",
+        "FTS",
+        "GRJ",
+        "GRN",
+        "HHB",
+        "HOU",
+        "HUN",
+        "INL",
+        "INP",
+        "INW",
+        "JAX",
+        "JFC",
+        "JON",
+        "KCK",
+        "LIT",
+        "LSA",
+        "LUB",
+        "LVE",
+        "MAD",
+        "MDC",
+        "MIA",
+        "MID",
+        "MIN",
+        "MYB",
+        "NAS",
+        "NCC",
+        "NWA",
+        "NWI",
+        "NYS",
+        "OCA",
+        "OKL",
+        "OLP",
+        "OMA",
+        "ORA",
+        "ORL",
+        "PAN",
+        "PEN",
+        "PHI",
+        "PHO",
+        "PLM",
+        "POT",
+        "RAL",
+        "RCT",
+        "REN",
+        "RVA",
+        "SAC",
+        "SAN",
+        "SAR",
+        "SAV",
+        "SDO",
+        "SEA",
+        "SFM",
+        "SFR",
+        "SLC",
+        "SMD",
+        "SPA",
+        "STG",
+        "STW",
+        "SUX",
+        "TAM",
+        "TEP",
+        "THC",
+        "TRC",
+        "TRE",
+        "TUC",
+        "TUL",
+        "TUS",
+        "VAN",
+        "VDC",
+        "WIL",
+        "WLM",
+        "WMV",
+        "WSN"
       ],
-      "description": "One or more Lennar market codes to scrape (used when mode=byMarket). Each code maps to a metro area.",
+      "enumTitles": [
+        "Adams County, PA (ADM)",
+        "Mobile / Baldwin, AL (ALC)",
+        "Atlanta, GA (ATL)",
+        "Austin / Central Texas, TX (AUS)",
+        "Asheville, NC (AVL)",
+        "Bryan - College Station, TX (BCS)",
+        "Berkeley County, WV (BER)",
+        "Boise, ID (BOI)",
+        "Birmingham, AL (BRM)",
+        "Fresno / Bakersfield, CA (CCA)",
+        "Charlotte, SC (CHA)",
+        "Chicago, IL (CHI)",
+        "Charlottesville Area, VA (CHO)",
+        "Charleston, SC (CHR)",
+        "Chattanooga, TN (CHT)",
+        "Columbia, SC (CLM)",
+        "Central Maryland, MD (CMD)",
+        "New Jersey, NJ (CNJ)",
+        "Central Oregon, OR (COR)",
+        "Colorado Springs, CO (COS)",
+        "Corpus Christi, TX (CPC)",
+        "Dallas / Ft. Worth, TX (DAL)",
+        "Denver, CO (DEN)",
+        "Palm Springs / Coachella, CA (DER)",
+        "Des Moines, IA (DSM)",
+        "Eastern Shore, MD (EAS)",
+        "Eastern North Carolina, NC (ENC)",
+        "Ft. Lauderdale, FL (FTL)",
+        "Naples / Ft. Myers, FL (FTM)",
+        "Fort Smith, AR (FTS)",
+        "Grand Junction, CO (GRJ)",
+        "Greenville, SC (GRN)",
+        "Hilton Head / Bluffton, SC (HHB)",
+        "Houston, TX (HOU)",
+        "Huntsville, AL (HUN)",
+        "Inland Empire, CA (INL)",
+        "Indianapolis, IN (INP)",
+        "Inland Northwest, ID (INW)",
+        "Jacksonville / St. Augustine, FL (JAX)",
+        "Jefferson County, WV (JFC)",
+        "Jonesboro, AR (JON)",
+        "Kansas City, MO (KCK)",
+        "Little Rock, AR (LIT)",
+        "Los Angeles / Ventura County, CA (LSA)",
+        "Lubbock, TX (LUB)",
+        "Las Vegas, NV (LVE)",
+        "Madison, WI (MAD)",
+        "MD / D.C. Metro, MD (MDC)",
+        "Miami, FL (MIA)",
+        "Middle Georgia, GA (MID)",
+        "Minneapolis / St. Paul, MN (MIN)",
+        "Myrtle Beach, SC (MYB)",
+        "Nashville, TN (NAS)",
+        "New Castle / Kent County, DE (NCC)",
+        "Northwest Arkansas, AR (NWA)",
+        "Northwest Indiana, IN (NWI)",
+        "New York, NY (NYS)",
+        "Ocala, FL (OCA)",
+        "Oklahoma City, OK (OKL)",
+        "Olympic Peninsula, WA (OLP)",
+        "Omaha, NE (OMA)",
+        "Orange County, CA (ORA)",
+        "Orlando, FL (ORL)",
+        "Panama City, FL (PAN)",
+        "Pensacola, FL (PEN)",
+        "Greater Philadelphia Area, PA (PHI)",
+        "Phoenix, AZ (PHO)",
+        "Palm Beach, FL (PLM)",
+        "Portland, OR (POT)",
+        "Raleigh, NC (RAL)",
+        "Rochester, MN (RCT)",
+        "Reno, NV (REN)",
+        "Richmond Area, VA (RVA)",
+        "Sacramento, CA (SAC)",
+        "San Antonio, TX (SAN)",
+        "Sarasota / Manatee, FL (SAR)",
+        "Savannah, GA (SAV)",
+        "San Diego, CA (SDO)",
+        "Seattle, WA (SEA)",
+        "San Francisco Metro Area, CA (SFM)",
+        "San Francisco / Bay Area, CA (SFR)",
+        "Salt Lake City, UT (SLC)",
+        "Southern Maryland, MD (SMD)",
+        "Space Coast / Melbourne, FL (SPA)",
+        "St. George, UT (STG)",
+        "Stillwater, OK (STW)",
+        "Sussex County, DE (SUX)",
+        "Tampa / Manatee, FL (TAM)",
+        "Temple, TX (TEP)",
+        "Texas Hill Country, TX (THC)",
+        "Tri-Cities, WA (TRC)",
+        "Treasure Coast, FL (TRE)",
+        "Tucson, AZ (TUC)",
+        "Tulsa, OK (TUL)",
+        "Tuscaloosa, AL (TUS)",
+        "Vancouver, WA (VAN)",
+        "VA / D.C. Metro, VA (VDC)",
+        "Williamsburg, VA (WIL)",
+        "Wilmington, NC (WLM)",
+        "Willamette Valley, OR (WMV)",
+        "Winston-Salem, NC (WSN)"
+      ],
+      "prefill": "AUS",
+      "title": "Market",
+      "type": "string"
+    },
+    "marketCodes": {
+      "default": [],
+      "description": "One or more Lennar market codes (mode=byMarket), e.g. AUS, DAL, MIA. When set, takes precedence over Market.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -35,7 +261,7 @@
       "type": "array"
     },
     "maxBaths": {
-      "description": "Maximum number of bathrooms (full baths only).",
+      "description": "Maximum number of full bathrooms.",
       "maximum": 10,
       "minimum": 1,
       "title": "Max Bathrooms",
@@ -50,11 +276,11 @@
     },
     "maxItems": {
       "default": 50,
-      "description": "Maximum number of home records to return.",
-      "maximum": 10000,
+      "description": "Stop after this many records across the whole run.",
+      "maximum": 50000,
       "minimum": 1,
-      "prefill": 50,
-      "title": "Max Items",
+      "prefill": 2,
+      "title": "Max Records",
       "type": "integer"
     },
     "maxPrice": {
@@ -72,7 +298,7 @@
       "type": "integer"
     },
     "minBaths": {
-      "description": "Minimum number of bathrooms (full baths only).",
+      "description": "Minimum number of full bathrooms.",
       "maximum": 10,
       "minimum": 1,
       "title": "Min Bathrooms",
@@ -89,6 +315,7 @@
       "description": "Minimum asking price in dollars.",
       "maximum": 10000000,
       "minimum": 0,
+      "sectionCaption": "Filters",
       "title": "Min Price ($)",
       "type": "integer"
     },
@@ -101,7 +328,7 @@
     },
     "mode": {
       "default": "byMarket",
-      "description": "Choose how to find homes: by market code(s), by direct community URL(s), or scrape all markets.",
+      "description": "How to find inventory: by market, by pasting Lennar URLs, or across every US market.",
       "editor": "select",
       "enum": [
         "byMarket",
@@ -109,50 +336,128 @@
         "allMarkets"
       ],
       "enumTitles": [
-        "By Market — scrape one or more Lennar markets (e.g. AUS, CHI, MIA)",
-        "By Community URL — scrape specific community pages",
-        "All Markets — scrape every Lennar market (~95 markets)"
+        "By market - one or more metro markets",
+        "By URL - paste Lennar community, plan, state or metro links",
+        "All markets - every US market Lennar sells in"
       ],
       "prefill": "byMarket",
+      "sectionCaption": "What to scrape",
       "title": "Mode",
       "type": "string"
     },
     "offerAvailableOnly": {
       "default": false,
-      "description": "Only return homes that currently have an active offer/incentive.",
+      "description": "Only return homes with an active offer/incentive.",
       "prefill": false,
       "title": "With Active Offer Only",
       "type": "boolean"
     },
-    "statuses": {
-      "default": [],
-      "description": "Only return homes with these statuses. Leave empty to include all statuses.",
+    "recordType": {
+      "default": "homesites",
+      "description": "Choose homesites, communities (including master-planned communities), floor plans, or all three.",
       "editor": "select",
+      "enum": [
+        "homesites",
+        "communities",
+        "floorPlans",
+        "all"
+      ],
+      "enumTitles": [
+        "Homesites - one row per home",
+        "Communities - one row per community and MPC",
+        "Floor plans - one row per plan",
+        "All three record types"
+      ],
+      "prefill": "homesites",
+      "title": "What to return",
+      "type": "string"
+    },
+    "rehostImages": {
+      "default": true,
+      "description": "Copy listing images into the run's key-value store so every image URL works from a clean client. Adds requests and storage.",
+      "prefill": false,
+      "title": "Rehost Images",
+      "type": "boolean"
+    },
+    "schoolDistricts": {
+      "default": [],
+      "description": "Only homes/communities in these school districts. Use the district names Lennar lists for the selected market. Applies to market and all-markets searches.",
+      "editor": "stringList",
       "items": {
-        "enum": [
-          "MOVE_IN_READY",
-          "UNDER_CONSTRUCTION",
-          "AVAILABLE",
-          "SOLD",
-          "PENDING",
-          "COMING_SOON"
-        ],
-        "enumTitles": [
-          "Move-In Ready",
-          "Under Construction",
-          "Available",
-          "Sold",
-          "Pending",
-          "Coming Soon"
-        ],
         "type": "string"
       },
       "prefill": [],
-      "title": "Filter by Status",
+      "title": "School Districts",
+      "type": "array"
+    },
+    "schoolRating": {
+      "description": "Only homes/communities whose assigned schools meet this rating (A is highest). Applies to market and all-markets searches.",
+      "editor": "select",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "enumTitles": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "title": "Minimum School Rating",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "FEATURED",
+      "description": "Result ordering used by Lennar's search (market/all-markets searches; ignored for pasted community/plan links).",
+      "editor": "select",
+      "enum": [
+        "FEATURED",
+        "NEWEST",
+        "PRICE_ASCENDING",
+        "PRICE_DESCENDING",
+        "SQUARE_FEET_ASCENDING",
+        "SQUARE_FEET_DESCENDING"
+      ],
+      "enumTitles": [
+        "Featured",
+        "Newest",
+        "Price: low to high",
+        "Price: high to low",
+        "Square feet: low to high",
+        "Square feet: high to low"
+      ],
+      "title": "Sort By",
+      "type": "string"
+    },
+    "statuses": {
+      "default": [],
+      "description": "Only return records with these statuses. Lennar's public search exposes move-in-ready and under-construction homesites; other values are accepted but may return no homes.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Statuses",
+      "type": "array"
+    },
+    "tours": {
+      "default": [],
+      "description": "Only plans/homes offering these tours, applied server-side to market and all-markets searches (ignored for pasted community/plan links). Values: inPersonTour, virtualTour, selfGuidedTour.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Tours Available",
       "type": "array"
     }
   },
+  "required": [
+    "mode"
+  ],
   "schemaVersion": 1,
-  "title": "Lennar Home Scraper Input",
+  "title": "Lennar New-Home Finder Input",
   "type": "object"
 }

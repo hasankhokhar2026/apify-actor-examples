@@ -1,9 +1,20 @@
 {
-  "description": "Search 11880.com (German business directory) listings by category and city, or fetch full business profiles by direct URL.",
+  "description": "Search Germany's 11880.com business directory by trade and city (or GPS radius), fetch full business profiles by URL/ID, or look up a business by phone number.",
   "properties": {
+    "businessIds": {
+      "default": [],
+      "description": "Numeric 11880 entry IDs or full business IDs, e.g. '53153259' or '110631771B53153259' (mode=detail). Use the 'entryId' or 'businessId' field from search results.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "11880 entry IDs (mode=detail)",
+      "type": "array"
+    },
     "businessUrls": {
       "default": [],
-      "description": "Direct 11880.com business profile URLs to fetch, e.g. https://www.11880.com/branchenbuch/<city>/<id>/<slug>.html. Use the 'sourceUrl' field from search results.",
+      "description": "Direct 11880.com business profile URLs, e.g. https://www.11880.com/branchenbuch/berlin/110631771B53153259/farkas-manthei-gbr.html. Use the 'sourceUrl' field from search results (mode=detail).",
       "editor": "requestListSources",
       "items": {
         "properties": {
@@ -16,12 +27,13 @@
         "type": "object"
       },
       "prefill": [],
+      "sectionCaption": "Business profiles by URL/ID",
       "title": "Business profile URLs (mode=detail)",
       "type": "array"
     },
     "category": {
       "default": "Friseur",
-      "description": "Business category to search for. Pick a common category from the list, or choose 'Custom category' and type your own in the field below (mode=search).",
+      "description": "Business trade/category to search for, e.g. 'Friseur', 'Restaurant', 'Rechtsanwalt'. Pick a common one from the list, or choose 'Custom category' and type any trade or business name below (mode=search).",
       "editor": "select",
       "enum": [
         "custom",
@@ -73,7 +85,7 @@
         "Apotheker"
       ],
       "enumTitles": [
-        "Custom category (type below)",
+        "Custom category or business name (type below)",
         "Friseur (Hairdresser)",
         "Restaurant",
         "Rechtsanwalt (Lawyer)",
@@ -122,49 +134,75 @@
         "Apotheker (Pharmacist)"
       ],
       "prefill": "Friseur",
-      "title": "Category",
+      "sectionCaption": "Search settings",
+      "title": "Trade or category",
       "type": "string"
     },
     "city": {
       "default": "Berlin",
-      "description": "German city, town, or postal code to search in, e.g. 'Berlin', 'München', 'Köln', 'Hamburg' (mode=search). Umlauts are handled automatically.",
+      "description": "German city, district, or postal code to search in, e.g. 'Berlin', 'München', 'Köln', '10115', or 'Berlin Charlottenburg' (mode=search). Ignored when latitude/longitude are set.",
       "editor": "textfield",
       "prefill": "Berlin",
-      "title": "City / location",
+      "title": "City, district, or postal code",
       "type": "string"
     },
     "customCategory": {
-      "description": "Free-text category not in the curated list above, e.g. 'Fensterreinigung' or 'Yoga-Studio' (mode=search). Takes priority over 'Category' when set.",
+      "description": "Any trade, category, or business name not in the list above, e.g. 'Fensterreinigung', 'Yoga-Studio', or 'Farkas & Manthei'. Takes priority over 'Trade or category' when set (mode=search).",
       "editor": "textfield",
-      "title": "Custom category (overrides selection above)",
+      "title": "Custom trade, category, or business name",
       "type": "string"
     },
     "excludePremiumListings": {
       "default": false,
-      "description": "Skip businesses that paid for a premium/sponsored placement (badged 'SILBER', 'GOLD', etc. at the top of search results), returning only organic listings (mode=search).",
+      "description": "Skip businesses with a paid premium placement (P3/P4/P5). Returns only organic listings (mode=search).",
       "prefill": false,
       "title": "Exclude premium/sponsored listings",
       "type": "boolean"
     },
     "fetchDetails": {
       "default": false,
-      "description": "For each search result, also visit its business profile page to collect the website URL, fax number, precise coordinates, full weekly opening hours, services, social links, and reviews. Slower (mode=search).",
+      "description": "For each search result, also fetch the full business profile and the latest reviews (up to 'Reviews per business'). Slower; the search results already include address, phone, website, hours, ratings, and media (mode=search).",
       "prefill": false,
-      "title": "Fetch full business profiles",
+      "title": "Fetch full profiles and reviews",
       "type": "boolean"
+    },
+    "latitude": {
+      "description": "Latitude for a radius search, e.g. 52.52. Set both latitude and longitude to search around a point instead of a city (mode=search).",
+      "editor": "number",
+      "maximum": 90,
+      "minimum": -90,
+      "title": "Latitude (optional GPS search)",
+      "type": "number"
+    },
+    "longitude": {
+      "description": "Longitude for a radius search, e.g. 13.405. Set both latitude and longitude to search around a point instead of a city (mode=search).",
+      "editor": "number",
+      "maximum": 180,
+      "minimum": -180,
+      "title": "Longitude (optional GPS search)",
+      "type": "number"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on the number of business records to return.",
+      "description": "Hard cap on the number of business records to return (1-1000).",
       "maximum": 1000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
       "title": "Max items",
+      "type": "integer"
+    },
+    "maxReviews": {
+      "default": 10,
+      "description": "Maximum customer reviews to fetch per business when full profiles are fetched or in 'detail' mode (1-500). The default keeps runs fast; higher values cost extra API requests (mode=search with fetchDetails, or mode=detail).",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 10,
+      "title": "Reviews per business",
       "type": "integer"
     },
     "minRating": {
       "default": "",
-      "description": "Excludes businesses rated below this many stars, e.g. '4' excludes anything under 4.0 (mode=search). Businesses with no rating at all are not excluded by this filter alone -- also enable 'Only businesses with ratings' to exclude those too.",
+      "description": "Exclude businesses rated below this many stars, e.g. '4' excludes anything under 4.0 (mode=search). Businesses with no 11880.com rating are not excluded by this filter alone.",
       "editor": "select",
       "enum": [
         "",
@@ -188,30 +226,49 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch: search a category + city, or fetch full business profiles from direct URLs.",
+      "description": "What to fetch: search businesses by trade/category and location, fetch full profiles from direct URLs/IDs, or reverse-lookup a phone number.",
       "editor": "select",
       "enum": [
         "search",
-        "detail"
+        "detail",
+        "reversePhone"
       ],
       "enumTitles": [
-        "Search by category & city",
-        "Fetch business profiles by URL"
+        "Search by trade/category & location",
+        "Fetch business profiles by URL or ID",
+        "Reverse phone lookup"
       ],
       "prefill": "search",
+      "sectionCaption": "Mode",
       "title": "Mode",
       "type": "string"
     },
     "openNowOnly": {
       "default": false,
-      "description": "Only return businesses that are currently open (mode=search). Businesses whose listing doesn't show a live open/closed status (common for professional-services categories like lawyers or notaries) are not excluded by this filter, since 11880.com doesn't publish a status to check.",
+      "description": "Only return businesses that 11880.com reports as currently open (mode=search). Listings without a published open/closed status may not be returned by the source.",
       "prefill": false,
       "title": "Open now only",
       "type": "boolean"
     },
+    "phoneNumber": {
+      "description": "Phone number to reverse-look-up, e.g. '+49 30 23635237' or '030 23635237' (mode=reversePhone).",
+      "editor": "textfield",
+      "sectionCaption": "Reverse phone lookup",
+      "title": "Phone number (mode=reversePhone)",
+      "type": "string"
+    },
+    "radiusKm": {
+      "default": 5,
+      "description": "Radius around the latitude/longitude point, in kilometres (0.1-100). Only used when both latitude and longitude are set (mode=search).",
+      "editor": "number",
+      "maximum": 100,
+      "minimum": 0.1,
+      "title": "Radius in km (GPS search)",
+      "type": "number"
+    },
     "ratedOnly": {
       "default": false,
-      "description": "Only return businesses that have at least one customer rating (mode=search). Ignored when 'Minimum rating' below is set.",
+      "description": "Only return businesses that have at least one rating from 11880.com, Google, Yelp, Facebook, or another linked review source (mode=search).",
       "prefill": false,
       "title": "Only businesses with ratings",
       "type": "boolean"

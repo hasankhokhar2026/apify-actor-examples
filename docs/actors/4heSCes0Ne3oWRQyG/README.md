@@ -4,102 +4,186 @@
 
 # Gametime Event & Ticket Price Monitor
 
-Gametime is a last-minute ticket marketplace covering concerts, sports, and theater across the US and Canada. This actor pulls its event listings — browse a whole city's calendar, drill into one category, or search a specific performer, team, or venue — with live from-price data for each event.
+Gametime is a US/Canada ticket marketplace for concerts, sports, comedy, and theater. This actor reads its public event and ticket-listing API and turns it into structured records for price tracking, market research, or an event calendar — no account, cookie, or API key needed.
 
-## What this actor does
+Each run can collect whole categories, one metro's calendar, a team or artist's schedule, a pasted event link, or an exact ID list. Turn on ticket listings to add section, row, seats, deal badge, delivery method, and the full all-in price breakdown for every event.
 
-- Browses events by top-level category (concerts, sports, or theater)
-- Searches by performer, team, or venue name instead of browsing
-- Browses a specific US/Canada metro area's full event calendar
-- Filters any of the above to a date range
-- Omits any field Gametime didn't supply for an event rather than sending it empty
+## Modes
 
-## Output per event
+| `mode` | What it collects |
+|---|---|
+| `byCategory` | A broad group (`category`) or one exact `subcategory`: concerts, comedy, theater, NFL, NBA, MLB, NHL, soccer, UFC, and 34 more |
+| `search` | One or more names from `searchQueries`; resolves to the best performer/team, then a venue, then event-title matches (`searchType`) |
+| `byCity` | Every upcoming event in one `city` metro, optionally narrowed by `subcategory` |
+| `byUrl` | Anything you can copy from gametime.co: event, performer, venue, city, category+city, or search URLs; `gtix.co` short links are resolved |
+| `byIds` | Exact `eventIds`, `performerIds`, or `venueIds` when you already have them |
 
-- `eventId` — Gametime's internal event identifier
-- `name` — event title
-- `localDateTime` — start date/time in the venue's local timezone
-- `eventDate` — start date (`YYYY-MM-DD`)
-- `utcDateTime` — start date/time in UTC
-- `dateTbd`, `timeTbd` — `true` when the date or time hasn't been confirmed yet
-- `category` — Gametime's specific sub-category, e.g. `nfl`, `music`, `pga`
-- `categoryGroup` — `Concerts`, `Sports`, or `Theater`
-- `performers` — every performer, team, or artist billed on the event
-- `performerImageUrl` — hero image of the primary performer
-- `genres` — genre tags for the primary performer, concerts only
-- `venueName`, `venueAddress`, `venuePostalCode`, `venueCity`, `venueState`, `venueCountry`
-- `venueLatitude`, `venueLongitude`
-- `venueImageUrl`, `venueUrl`
-- `minPrice`, `maxPrice` — current lowest and highest listed ticket price for the event
-- `flashDealPrice` — a limited-time discounted price, only when Gametime is running one
-- `eventUrl` — the event's Gametime ticket page
-- `scrapedAt` — ISO 8601 timestamp of when the record was collected
-
-## Input
+## Inputs
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `byCategory` | `byCategory`, `search`, or `byCity` |
-| `searchQuery` | string | `New York Yankees` | Performer, team, or venue name (mode=search) |
-| `city` | string | `newyork` | A US/Canada metro area recognized by Gametime (mode=byCity) |
-| `category` | string | `concerts` | `concerts`, `sports`, or `theater` (mode=byCategory) |
-| `dateFrom` | string | – | Only include events on or after this date (`YYYY-MM-DD`); applies to every mode |
-| `dateTo` | string | – | Only include events on or before this date (`YYYY-MM-DD`); applies to every mode |
-| `maxItems` | integer | `50` | Maximum number of events to return (1-1000) |
-| `proxyConfiguration` | object | Apify proxy on | Optional; Gametime's public listing endpoint works without one |
+| `mode` | select | `byCategory` | Which source path to use |
+| `category` | select | `concerts` | Broad group for `byCategory` |
+| `subcategory` | select | — | One exact category; overrides `category` |
+| `searchQueries` | list | — | Names to resolve in `search` mode |
+| `searchType` | select | `auto` | `auto`, `performer`, `venue`, or `events` |
+| `city` | select | `newyork` | Metro for `byCity` |
+| `startUrls` | list | — | Gametime URLs for `byUrl` |
+| `eventIds` | list | — | Exact event IDs for `byIds` |
+| `performerIds` | list | — | Performer IDs or slugs for `byIds` |
+| `venueIds` | list | — | Venue IDs or slugs for `byIds` |
+| `dateFrom` | text | — | Earliest event date (`YYYY-MM-DD`) |
+| `dateTo` | text | — | Latest event date (`YYYY-MM-DD`) |
+| `minPrice` | integer | — | Get-in floor, or listing floor when listings are on (USD) |
+| `maxPrice` | integer | — | Get-in ceiling, or listing ceiling when listings are on (USD) |
+| `includeListings` | boolean | `false` | Add live ticket listings and stats |
+| `listingQuantity` | integer | `2` | Ticket group size sent to Gametime (1–10) |
+| `fetchAllQuantities` | boolean | `false` | Merge other available group sizes too |
+| `maxListingsPerEvent` | integer | `20` | Kept listings per event, cheapest first |
+| `sections` | list | — | Section or section-group names to keep |
+| `deliveryType` | select | — | `mobile`, `electronic`, `direct`, `hard`, or `instant` |
+| `maxItems` | integer | `50` | Event cap (1–1000) |
+| `proxyConfiguration` | proxy | — | Optional; the public API works without a proxy |
 
-### Example: browse concerts in a date window
+### Search resolution
+
+`searchType=auto` checks the search response in this order: a performer or team with upcoming events, then a venue, then event-title matches. Set `performer`, `venue`, or `events` to force one interpretation — useful when a name is ambiguous (for example, a venue that shares a name with a band).
+
+### Ticket quantity groups
+
+Gametime prices listings in purchasable groups. `listingQuantity=2` asks for pairs; `3` asks for three together, and so on. Different group sizes can expose different inventory. Set `fetchAllQuantities=true` to merge every available group up to six requests per event.
+
+## Examples
+
+### Concerts next month
 
 ```json
 {
     "mode": "byCategory",
     "category": "concerts",
-    "dateFrom": "2026-06-01",
-    "dateTo": "2026-08-31",
-    "maxItems": 50
+    "dateFrom": "2027-01-01",
+    "dateTo": "2027-01-31",
+    "maxItems": 100
 }
 ```
 
-### Example: search for a team's upcoming games
-
-```json
-{
-    "mode": "search",
-    "searchQuery": "New York Yankees",
-    "maxItems": 30
-}
-```
-
-### Example: browse a city's full calendar
+### NBA games in Los Angeles with listings
 
 ```json
 {
     "mode": "byCity",
     "city": "losangeles",
+    "subcategory": "nba",
+    "includeListings": true,
+    "maxListingsPerEvent": 30,
+    "maxItems": 20
+}
+```
+
+### One artist's full schedule
+
+```json
+{
+    "mode": "search",
+    "searchQueries": ["Taylor Swift", "Bad Bunny"],
+    "searchType": "performer",
     "maxItems": 100
 }
 ```
 
-## Use cases
+### A pasted event link with every cheap pair
 
-- **Price monitoring** — track `minPrice`/`maxPrice` for a team or artist's upcoming dates to catch drops
-- **Local event calendars** — pull a metro area's full lineup across concerts, sports, and theater for a given month
-- **Resale market research** — compare flash-deal pricing against regular listed prices across venues
-- **Tour and season tracking** — search a specific performer or team and re-run periodically as new dates are added
-- **Venue coverage audits** — browse by category or city to see which venues and performers Gametime currently lists
+```json
+{
+    "mode": "byUrl",
+    "startUrls": ["https://gametime.co/concert/underoath-tickets/12-8-2026-brooklyn-ny-brooklyn-paramount-theatre/events/6a2868c25e1eef516a58736b"],
+    "listingQuantity": 2,
+    "maxListingsPerEvent": 50,
+    "maxPrice": 250
+}
+```
+
+### Exact ID lookup
+
+```json
+{
+    "mode": "byIds",
+    "eventIds": ["6a2868c25e1eef516a58736b"],
+    "performerIds": ["mlbnyy"],
+    "includeListings": true
+}
+```
+
+## Output
+
+One row per event. Fields are omitted when Gametime does not publish them — no nulls, blank strings, or placeholder values.
+
+### Event and venue
+
+`eventId`, `name`, `localDateTime`, `eventDate`, `utcDateTime`, `dateTbd`, `timeTbd`, `category`, `categoryTitle`, `categoryGroup`, `eventUrl`, `salesCutOff`, `updatedAt`, `recordType`, `scrapedAt`
+
+`venueName`, `venueId`, `venueSlug`, `venueAddress`, `venuePostalCode`, `venueCity`, `venueState`, `venueCountry`, `venueTimezone`, `venueMetro`, `venueLatitude`, `venueLongitude`, `venueImageUrl`, `venueUrl`, `venueReviewsUrl`
+
+### Performers
+
+`performers` is the billing list. `performerDetails` carries the full objects: `performerId`, `name`, `slug`, `shortName`, `mediumName`, `abbrev`, `category`, `categoryGroup`, `displayType`, `emoji`, `primary`, `heroImageUrl`, `seoUrl`, `seoParkingUrl`, `genres`, `primaryGenre`, `eventCount`. The legacy `performerImageUrl` and `genres` fields are still present.
+
+### Prices and deals
+
+`minPrice`, `maxPrice`, `flashDealPrice`, `zoneDealPrice`, `clubAccessPrice`, `hasExclusives`, `bannerHeadline`, `bannerSubtitle`, `bannerEmoji`
+
+Gametime publishes a lowest price for roughly three quarters of events, but a maximum price only occasionally. A missing `maxPrice` means the source did not provide one, not that tickets are free.
+
+### Ticket listings (when `includeListings` is on, or for a pasted event URL)
+
+`listings[]`:
+
+`listingId`, `section`, `row`, `sectionGroup`, `seats[]`, `seatCount`, `availableQuantities[]`, `deal`, `dealTitle`, `deliveryType`, `transferType`, `ticketType`, `inHandDate`, `disclosures[]`, `faceValue`, `priceBeforeFees`, `serviceFees`, `allInPrice`, `salesTax`, `feePercent`, `savingsAmount`, `savingsPercent`, `listingUrl`
+
+`listingStats`:
+
+`availableOfferCount`, `listingCount`, `truncated`, `cheapestAllInPrice`, `medianAllInPrice`, `highestAllInPrice`, `cheapestSection`, `fromFaceValue`, `fromPriceBeforeFees`, `fromServiceFees`, `fromFeePercent`, `availableListingQuantities`
+
+All prices are US dollars. `allInPrice` is what a buyer pays per ticket, fees included; `serviceFees` is `allInPrice - priceBeforeFees`.
+
+## How filters interact
+
+- `dateFrom`/`dateTo` compare the venue-local event date. Future-only dates are jumped to directly instead of scanning the whole feed.
+- With listings off, `minPrice`/`maxPrice` filter on each event's lowest published price. Events with no published price pass through.
+- With listings on, the same two fields filter individual listings by `allInPrice`; events stay in the dataset with whatever listings survive.
+- `sections` matches the section name or section group, case-insensitively. `deliveryType` matches one method.
+- `subcategory` is applied to every mode except when a pasted category+city URL already names its own category.
+
+## Limits and notes
+
+- Gametime only lists upcoming events. A `dateTo` in the past returns zero records.
+- Metro browsing covers Gametime's 78 curated US/Canada metros; smaller towns are not individually addressable. Events near a metro can still appear under it.
+- An exact `subcategory` is available for 43 categories. Genre tags are attached to performers but cannot be used as a server-side filter.
+- Search-title results come from Gametime's search index and are finite; performer and venue schedule lookups paginate the full event feed.
+- `maxPrice` is published rarely, so it is often absent.
+- Performer logos and header images are hotlink-protected by Gametime's CDN; this actor emits the hero image instead, and falls back to a Gametime-hosted venue image when a venue image URL is dead.
+- Ticket listings are split into purchasable quantity groups; one run prices one group by default.
+- No seat-map graphics, checkout, order, or primary-market inventory data are exposed.
 
 ## FAQ
 
-**What's the difference between the three modes?** `byCategory` lists everything under one of Gametime's three top-level categories; `byCity` lists everything happening in a chosen metro area regardless of category; `search` instead matches a specific performer, team, or venue name you already know.
+**Do I need a Gametime account or cookies?**
+No. The actor uses Gametime's public JSON API. No login, cookie, token, or proxy is required.
 
-**Does the date filter apply to every mode?** Yes — `dateFrom` and `dateTo` narrow results the same way whether you're browsing by category, by city, or searching by name.
+**Why do some events have no listings even with the toggle on?**
+Gametime only returns listings when it currently has inventory for that event and quantity group. Sold-out, not-yet-on-sale, or differently grouped inventory can return none.
 
-**Why are `minPrice` or `maxPrice` sometimes missing?** Gametime only shows a price when it currently has inventory for that event; sold-out or not-yet-on-sale events can have no price data, so the fields are left out rather than shown as zero.
+**Why is `maxPrice` often missing?**
+Gametime rarely publishes a ceiling. The cheapest price is the field it maintains for most events.
 
-**What is `flashDealPrice`?** It's a limited-time discounted price Gametime occasionally runs on specific events. It only appears on records where such a deal is currently active.
+**Can I monitor several teams at once?**
+Yes. Put each name in `searchQueries`, or paste each performer URL into `startUrls`. Results are deduplicated by event ID.
 
-**Why would `dateTbd` or `timeTbd` be `true`?** Some events (often sports playoff games or newly announced tours) are listed before an exact date or start time is confirmed; those flags tell you the `localDateTime` may still change.
+**Can I get a whole city's theater and comedy?**
+Use `mode=byCity` with `city` and `subcategory=theater` or `subcategory=comedy`. Leave `subcategory` empty for every category in that metro.
 
-**Can I get events outside the US and Canada?** No — Gametime's `byCity` list only covers US and Canadian metro areas; `search` and `byCategory` are limited to the same regional inventory.
+**Are prices in cents or dollars?**
+Dollars, with two decimals. Gametime's raw API uses cents; the actor converts them.
 
-**Is this affiliated with Gametime?** No. This actor reads Gametime's publicly accessible event listings and is not affiliated with, endorsed by, or sponsored by Gametime.
+**Is this affiliated with Gametime?**
+No. This is an independent tool that reads publicly available event and price data. It is not endorsed by or affiliated with Gametime.

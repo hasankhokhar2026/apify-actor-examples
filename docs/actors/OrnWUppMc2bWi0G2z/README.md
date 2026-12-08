@@ -4,147 +4,185 @@
 
 # Gelbe Seiten Trade & City Business Lookup
 
-Gelbe Seiten is the directory most German consumers still check first for a local plumber, dentist or lawyer. This actor queries it the same way a visitor would — by trade (Branche) and city — and can also follow through to a business's own profile page for the details the search results card doesn't show.
+Gelbe Seiten is the directory most German buyers still open first when they need a local plumber, dentist, lawyer or restaurant. This actor turns its public search into a clean dataset: one row per business, enriched from the company's own profile page when you want contact, hours, ratings, reviews and coordinates.
 
 ## What this actor does
 
-- Searches any of 40+ curated trade categories, or a free-text one you type yourself, in a German city, town or postal code.
-- Sorts matches by relevance, rating or distance, and can widen the search radius up to 50 km beyond the city.
-- Filters by minimum star rating, "open now" status, or by including related categories alongside an exact match.
-- Optionally visits each matching business's profile page for opening hours, GPS coordinates, email, payment methods and recent reviews.
-- Accepts a list of profile URLs directly, skipping the search step entirely.
-- Omits any field that wasn't found for a business — a record never contains an empty placeholder.
-
-## Output per business
-
-| Field | Description |
-|---|---|
-| `businessId`, `businessRealId` | Gelbe Seiten's internal listing identifiers. |
-| `name` | Business name. |
-| `category` | Primary category shown on the listing. |
-| `categories` | Every category the business is registered under (profile fetch only). |
-| `businessTypes` | schema.org business classification from the profile page (profile fetch only). |
-| `description` | Business's own description text, when listed. |
-| `rating`, `reviewCount` | Average star rating and number of reviews. |
-| `reviews` | Recent reviews, each with the `author`, `date`, `rating` and `text` that were present (profile fetch only). |
-| `street`, `zipCode`, `city`, `district`, `country` | Address components. |
-| `latitude`, `longitude` | GPS coordinates (profile fetch only). |
-| `distanceKm` | Distance from the search center, when a radius search returned it. |
-| `isOpenNow`, `nextOpeningInfo` | Live open/closed status from the search listing. |
-| `openingHours` | Full weekly schedule by German weekday name (profile fetch only). |
-| `phone`, `email`, `website` | Contact details. |
-| `isPremiumListing` | Whether the business paid for Gelbe Seiten's "Digitalpaket" placement package. Always present. |
-| `paymentMethods` | Accepted payment types (profile fetch only). |
-| `logoUrl` | Business logo, from the search listing. |
-| `imageUrl` | A business photo (profile fetch only, when one exists). |
-| `dateModified` | When the listing was last updated on Gelbe Seiten. |
-| `searchCategory`, `searchCity` | The category and city you searched (search mode only). |
-| `sourceUrl` | Canonical profile URL for the business. |
-| `recordType` | Always `business`. |
-| `scrapedAt` | ISO 8601 timestamp of when the record was collected. |
+- Searches one or many German trades, keywords or company names across one or many cities, districts or postal codes — or across all of Germany.
+- Sorts by relevance, rating or distance, with an optional radius around each location and an "open now" filter.
+- Optionally visits every matching profile for opening hours, GPS coordinates, email, fax, social profiles, services, full review texts, photos and payment methods.
+- Supports lead-gen filters: keep only businesses that publish an email, a phone number or a website.
+- Accepts profile URLs or listing ids directly, skipping the search step.
+- Deduplicates by Gelbe Seiten listing id and omits any field the source did not publish — records never contain empty placeholders.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | String (select) | `search` | `search` (category + city) or `detail` (fetch by URL). |
-| `category` | String (select) | `Klempner` | One of 40+ curated trade categories, or `custom` to use `customCategory` (search mode). |
-| `customCategory` | String | – | Free-text trade category not in the curated list; overrides `category` when set (search mode). |
-| `city` | String | `Berlin` | German city, town or postal code to search (search mode). |
-| `sortBy` | String (select) | `relevanz` | `relevanz` (relevance), `bewertung` (rating) or `entfernung` (distance). |
-| `radiusKm` | Integer | `0` | Widens the search beyond the city's own default radius, 0–50 km (search mode). |
-| `openNowOnly` | Boolean | `false` | Only return businesses currently open. |
-| `includeRelatedCategories` | Boolean | `false` | Broaden results to closely related categories, not just an exact match. |
-| `minRating` | Integer | – | Keep only businesses rated at least this many stars (1–5); unrated businesses are always kept. |
-| `fetchDetails` | Boolean | `false` | Also visit each result's profile page for richer data (slower). |
-| `businessUrls` | Array | `[]` | Gelbe Seiten profile URLs to fetch directly (detail mode). |
-| `maxItems` | Integer | `50` | Maximum number of business records to return (1–1000). |
+| `mode` | String (select) | `search` | `search` (term + location) or `detail` (fetch profiles by URL/id). |
+| `searchTerms` | Array of strings | `[]` | Trades, keywords or company names, e.g. `Klempner`, `Zahnarzt`, `Restaurant`, a full company name. Each term runs in every location (search mode). |
+| `locations` | Array of strings | `[]` | Cities, districts or postal codes, e.g. `Berlin`, `München`, `Köln-Ehrenfeld`, `10115`. Leave empty (or use `bundesweit` / `Deutschland`) for all of Germany (search mode). |
+| `businessUrls` | Array | `[]` | Full profile URLs to fetch directly (detail mode). |
+| `businessIds` | Array of strings | `[]` | Listing ids or `/gsbiz/` paths to fetch directly (detail mode). |
+| `sortBy` | String (select) | `relevanz` | `relevanz` (relevance), `bewertung` (rating) or `entfernung` (distance). Distance sorting needs a location. |
+| `radiusKm` | Integer | `0` | Search radius around each location, 0–50 km; 0 uses the site's own default area. Ignored without a location. |
+| `openNowOnly` | Boolean | `false` | Only businesses open at the time of the run. |
+| `includeRelatedCategories` | Boolean | `false` | Also include closely related categories, not just an exact match. |
+| `minRating` | Integer | – | Keep only businesses rated at least this many stars (1–5); unrated businesses are kept. |
+| `requireEmail` | Boolean | `false` | Drop businesses without a published email. Enables profile enrichment automatically (slower). |
+| `requirePhone` | Boolean | `false` | Drop businesses without a phone number. Enables profile enrichment automatically (slower). |
+| `requireWebsite` | Boolean | `false` | Drop businesses without a published website. Enables profile enrichment automatically (slower). |
+| `fetchDetails` | Boolean | `false` | Visit every matching profile for hours, coordinates, email, fax, socials, services, reviews, photos and payment methods. |
+| `maxReviews` | Integer | `50` | Reviews fetched per business when profiles are enriched, 0–500; 0 = all up to the 500 cap. |
+| `startIndex` | Integer | `1` | Skip to this 1-based result position in each term × location list, e.g. `51` to resume after the first 50. |
+| `maxItems` | Integer | `50` | Hard cap on business records across all search combinations (1–30,000). |
 
-### Example: plumbers in Berlin
+## Output per business
+
+| Field | Description |
+|---|---|
+| `businessId`, `businessRealId` | Gelbe Seiten listing identifiers (from the search card / profile URL). |
+| `name` | Business name. |
+| `category` | Primary category shown on the listing. |
+| `categories` | Every category the business is registered under (profile fetch only). |
+| `businessTypes` | schema.org business classification from the profile page (profile fetch only). |
+| `keywords` | Service/topic keywords published in the profile's structured data (profile fetch only). |
+| `description` | Business's own description text, when listed. |
+| `rating`, `reviewCount` | Average rating and number of ratings; the profile aggregate is authoritative when details are fetched. |
+| `reviewSources` | Per-source rating and count, e.g. golocal (profile fetch only). |
+| `reviews` | Full visible review list with `author`, `date`, `rating`, `text`, `source`, `sourceUrl`, `reviewId` and owner `replies` when published (profile fetch only; capped by `maxReviews`). |
+| `street`, `zipCode`, `city`, `district`, `country` | Address components. |
+| `latitude`, `longitude` | GPS coordinates (profile fetch only). |
+| `distanceKm` | Distance from the search center, when the listing shows one. |
+| `isOpenNow`, `openStatusText`, `nextOpeningInfo`, `currentHoursInfo` | Open/closed status line with its parsed opening or closing hint. |
+| `openingHours` | Weekly schedule by German weekday name, including Feiertage when published (profile fetch only). |
+| `openingHoursNote` | Extra note such as "Termin nach Vereinbarung" (profile fetch only). |
+| `phone`, `phones`, `phoneE164` | Primary phone, all listed phones, and the primary number in +49 E.164 form. |
+| `email`, `emails` | Published email address(es); read from the profile, or from the listing when it exposes one. |
+| `fax` | Fax number when published (profile fetch only). |
+| `website` | External company website. Cross-sell/social links are rejected. |
+| `socialProfiles` | Published social profiles as `{platform, url}` objects (profile fetch only). |
+| `services` | Service tags listed on the profile, e.g. Parkplätze (profile fetch only). |
+| `companyInfo` | Additional company facts such as service languages (profile fetch only). |
+| `menuUrl` | Restaurant menu link when published (profile fetch only). |
+| `paymentMethods` | Accepted payment types (profile fetch only). |
+| `logoUrl`, `imageUrl`, `imageUrls` | Logo and profile photo URLs. |
+| `googleMapsUrl` | Google Maps search link built from the listed address. |
+| `isPremiumListing` | Whether the business paid for Gelbe Seiten's "Digitalpaket" placement package. |
+| `dateModified` | When the listing was last updated on Gelbe Seiten (profile fetch only). |
+| `searchCategory`, `searchCity` | The search term and location that produced the row (search mode only). |
+| `sourceUrl` | Canonical Gelbe Seiten profile URL. |
+| `recordType` | Always `business`. |
+| `scrapedAt` | ISO 8601 timestamp of when the record was collected. |
+
+## Examples
+
+### Plumbers in Berlin (small run)
 
 ```json
 {
   "mode": "search",
-  "category": "Klempner",
-  "city": "Berlin",
-  "maxItems": 50
+  "searchTerms": ["Klempner"],
+  "locations": ["Berlin"],
+  "maxItems": 3
 }
 ```
 
-### Example: top-rated restaurants in Munich with full profiles
+### Multi-city lead list with emails and full profiles
 
 ```json
 {
   "mode": "search",
-  "customCategory": "Restaurant",
-  "city": "München",
-  "sortBy": "bewertung",
+  "searchTerms": ["Zahnarzt", "Kieferorthopäde"],
+  "locations": ["Berlin", "Hamburg", "München"],
   "fetchDetails": true,
-  "minRating": 4,
-  "maxItems": 30
+  "requireEmail": true,
+  "maxItems": 300
 }
 ```
 
-### Example: lawyers open now within 20 km of Cologne
+### All tax advisors in Germany, highest rated first
 
 ```json
 {
   "mode": "search",
-  "category": "Rechtsanwalt",
-  "city": "Köln",
+  "searchTerms": ["Steuerberater"],
+  "locations": [],
+  "sortBy": "bewertung",
+  "maxItems": 500
+}
+```
+
+### Lawyers open now within 20 km of Cologne
+
+```json
+{
+  "mode": "search",
+  "searchTerms": ["Rechtsanwalt"],
+  "locations": ["Köln"],
   "radiusKm": 20,
   "openNowOnly": true,
   "maxItems": 100
 }
 ```
 
-### Example: fetch specific profiles directly
+### Fetch specific profiles directly
 
 ```json
 {
   "mode": "detail",
   "businessUrls": [
     { "url": "https://www.gelbeseiten.de/gsbiz/1aea7ffa-a033-49f1-a642-45a8132ae29c" }
+  ],
+  "businessIds": [
+    "8eb99003-6c74-4365-8178-9a421213e1c0"
   ]
 }
 ```
 
-## Use cases
+## How it works
 
-- **Local lead generation** — build a prospect list for a trade and city for B2B outreach.
-- **Market density checks** — count businesses and compare average ratings for a category across cities.
-- **Competitor mapping** — see who else serves an area and trade, along with their ratings and contact details.
-- **Directory enrichment** — attach addresses, hours and coordinates to a list of businesses you already track.
-- **Site-selection research** — gauge how saturated a service category is in a given neighborhood or radius.
+The actor POSTs the same load-more request the Gelbe Seiten result list sends, in batches of ten listings, and parses each result card. City, district and postal-code searches work, and leaving the location empty searches all of Germany. For profile enrichment it reads the public profile page's structured data and contact block, and pages through the site's own review endpoint in batches of ten. Requests go out directly first; if a datacenter IP is refused, the actor automatically retries through Apify Proxy. No proxy configuration, login or API key is needed.
+
+It only requests paths the site's robots.txt allows for this workflow (`/ajaxsuche` and `/gsbiz/`); it never fetches the disallowed `/suche` pages.
+
+## Limits
+
+- **Reviews:** the profile page renders ten reviews, but the actor also reads the site's full review list in pages of ten, up to `maxReviews` (default 50, safety cap 500). Owner replies are included when the source publishes them. `reviewsTruncated: true` marks a record where the cap stopped before the source total; `reviewCount` still reports the full total.
+- **Emails:** most emails exist only on the business's own profile page. Search-card runs therefore omit them; enable `fetchDetails` or `requireEmail` to read them. A business that publishes no email is omitted by `requireEmail`, not filled with a placeholder.
+- **Result depth:** result lists run deep (tens of thousands for nationwide searches). The actor caps a run at `maxItems` (30,000, the site's practical depth; beyond that the site starts repeating). With `requireEmail`/`requirePhone`/`requireWebsite`, it inspects at most 20 candidates per delivered record and then stops with a status message, so very rare combinations should be split by city or district.
+- **Ordering drift:** the site's result pages can overlap by a card or two and can reorder between runs. The actor deduplicates by listing id; `startIndex` is an approximate resume offset.
+- **Distance sorting:** requires a real location. Without one the actor falls back to relevance and says so in the log.
+- **Conditional fields:** fields such as `fax`, `services`, `socialProfiles` or `menuUrl` only appear when that business publishes them. Missing means the source has no value, not that the actor failed.
 
 ## FAQ
 
 **Where does this data come from?**
-The publicly viewable search-results and business-profile pages on gelbeseiten.de. No account or key is needed.
+Publicly visible Gelbe Seiten search results and business profile pages. No account, cookie or key is used.
 
-**Why do some businesses have no rating or no website?**
-Gelbe Seiten only shows a rating once a business has at least one review, and only shows a website when the business listed one — the actor leaves that field out rather than sending an empty value.
+**Can I search several cities or trades at once?**
+Yes. Every entry in `searchTerms` is searched in every entry in `locations`, and the dataset merges all matches without duplicates.
 
-**What's the difference between `category` and `categories`?**
-`category` is the single label shown on the search-results card; `categories` (profile fetch only) lists every category the business is registered under on its own profile page.
+**Can I scrape all of Germany?**
+Yes. Leave `locations` empty, or set it to `bundesweit` or `Deutschland`. Nationwide searches can return tens of thousands of matches; use `maxItems`, a city list or `startIndex` to keep runs manageable.
 
-**Can I search with a postal code instead of a city name?**
-Yes, `city` accepts German postal codes as well as place names.
+**Can I find a business by its name?**
+Yes. Put the company name into `searchTerms`, optionally with a city in `locations`.
 
-**Does `radiusKm` replace the city filter, or add to it?**
-It adds to it. A result set already includes businesses in the city's own surrounding area by default; `radiusKm` widens that further.
+**Why is `email` missing on a quick search run?**
+The result cards usually do not include the email. Turn on `fetchDetails` (or `requireEmail`) to read the profile page, where the address is published for most listings.
 
-**Why do results sometimes include nearby towns I didn't search for?**
-Gelbe Seiten's own city search isn't strictly bounded to the city limits, even with `radiusKm` at `0` — that's the live site's behavior. Each result carries its own `city` and `distanceKm` so you can filter to an exact boundary yourself.
+**What is the difference between the search-card rating and the profile rating?**
+The profile aggregates ratings from its review sources; the card shows a single number. When details are fetched, the profile value is used. `reviewSources` shows how the aggregate is composed.
 
-**Why is `fetchDetails` off by default?**
-It requires one extra page load per result. Turn it on when you need opening hours, GPS coordinates, email, payment methods, description, photo or reviews.
+**How many reviews can I get?**
+By default up to 50 per business; set `maxReviews` up to 500 (0 = all up to 500). The site's full review list is paginated by ten, and owner replies are included when published.
 
-**What does `isPremiumListing` tell me?**
-Whether the business paid Gelbe Seiten for its "Digitalpaket" placement package — a real signal from both the search results and profile pages, useful for seeing how much of a category has paid for extra visibility.
+**Do my old saved inputs still work?**
+Yes. Saved tasks that use `category`, `customCategory` and `city` are mapped to `searchTerms` and `locations` automatically, so no edit is required.
 
-**Are the `reviews` the complete review text?**
-They're exactly what the business's profile page shows. Gelbe Seiten itself truncates some longer reviews with a trailing "…"; the actor does not fetch a separate "read more" page to expand them.
+**Why do results sometimes include nearby towns I did not search for?**
+Gelbe Seiten's own city search is not strictly bounded to city limits, even with `radiusKm` at 0. Every row keeps its own `city` and `distanceKm` so you can filter to an exact boundary.
 
 **Is this affiliated with Gelbe Seiten?**
-No. This is an independent tool and is not affiliated with, endorsed by, or sponsored by Gelbe Seiten.
+No. This is an independent tool and is not affiliated with, endorsed by, or sponsored by Gelbe Seiten. You are responsible for using the data lawfully, including GDPR and German competition rules on cold outreach.

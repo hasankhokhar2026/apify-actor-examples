@@ -4,128 +4,185 @@
 
 # Lennar New-Home Inventory & Floor Plan Finder
 
-Lennar builds new homes across dozens of US metro markets, and publishes live pricing and availability for each homesite on its own site. This actor pulls that inventory — by metro market, by a specific community page, or across every market Lennar sells in — with floor plan, pricing and community detail attached to each home.
+Lennar publishes live new-construction inventory across 32 US states and more than 100 metro markets. This actor reads that inventory directly from Lennar's own search service and returns three kinds of records from one run: homesites with firm prices, communities and master-planned communities, and floor plans with specs and media. Search by market, paste Lennar links, or sweep every market at once; no account, API key, or proxy setup is needed.
 
 ## What this actor does
 
-- Scrapes homesite listings for one or more Lennar markets by their 3-letter market code, or across all ~95 markets at once.
-- Scrapes a specific community (MPC) page directly when you already have its URL.
-- Filters by status, price range, bed/bath count, square footage, "Hot of the Week" flag, and active-offer availability.
-- Attaches floor plan details (name, starting price, hero image) and master-planned-community details (name, coordinates, bed/bath/sqft/price ranges) to every home.
-- Omits any field Lennar didn't publish for that home or community — a record never carries an empty value.
+- **Three record types:** homesites (one row per home), communities (including master-planned communities), and floor plans.
+- **Three ways to search:** a 101-market dropdown, multi-market codes, any Lennar `/new-homes/...` link (community, plan, home, state, or metro), or every US market in one run.
+- **Real filters:** price, square footage, status, community features, tour availability, school rating, and school district.
+- **Lender-grade detail:** price cuts, a monthly-payment breakdown where Lennar publishes one, HOA/development/tax fees, amenities, coordinates, plan and community images, virtual tours.
+- **Clean records:** every field is omitted when Lennar does not publish it, so a record never carries an empty value.
 
-## Output per home
+## Output: per homesite (recordType `homesite`)
 
-| Field | Description |
-|---|---|
-| `homesiteId` | Lennar's internal homesite identifier. |
-| `lotId`, `lotNumber` | Lot identifier and lot/unit number. |
-| `address`, `city`, `stateCode`, `zipCode` | Home's location. |
-| `marketCode`, `marketName` | Lennar market the home is in (e.g. `AUS` = Austin / Central Texas). |
-| `price` | Current asking price, USD. |
-| `wasPrice` | Prior price, when the current price reflects a reduction. |
-| `beds`, `baths`, `halfBaths` | Bedroom and bathroom counts. |
-| `sqft` | Living area, square feet. |
-| `lotSize` | Lot size, when published. |
-| `status` | Availability status (e.g. `MOVE_IN_READY`, `UNDER_CONSTRUCTION`). |
-| `isHotw` | `true` when Lennar flags the home as "Hot of the Week". |
-| `offerAvailable` | Whether an active incentive/offer applies to the home. |
-| `offerEndDate` | Expiration date of the active offer, when one is running. |
-| `url` | Direct link to the homesite on Lennar.com. |
-| `elevationImageUrl` | Exterior photo of this specific homesite. |
-| `planId`, `planName`, `planUrl` | Floor plan identity and page link. |
-| `planStartingPrice` | Starting price for the floor plan itself. |
-| `planHeroImageUrl` | Floor plan's hero/interior image. |
-| `communityNumber`, `communityAddress`, `communityZipCode` | Sub-community details. |
-| `communityTypes` | Property types sold in the community (e.g. Single Family, Townhome). |
-| `mpcId`, `mpcName`, `mpcUrl` | Master-planned community identity and page link. |
-| `mpcLatitude`, `mpcLongitude` | Community's GPS coordinates. |
-| `mpcBedRange`, `mpcBathRange`, `mpcSqftRange`, `mpcPriceRange` | Community-wide ranges across all its homes. |
-| `mpcOverview` | Community description text, when published. |
-| `scrapedAt` | ISO 8601 timestamp of when the record was collected. |
+- `homesiteId`, `lotId`, `lotNumber`, `address`, `url`
+- `price`, `wasPrice`, `priceDropAmount`, `priceDropPercent`, `formattedPrice`, `badge`
+- `beds`, `baths`, `halfBaths`, `sqft`, `lotSize`, `status`
+- `isHotw`, `offerAvailable`, `offerEndDate`, `checkoutType`, `soldDate`
+- `latitude`, `longitude`, `googlePlaceId`
+- `elevationImageUrl`, `elevationImageAlt`, `elevationImageTitle`, `elevationImageDescription`
+- `planId`, `planName`, `planUrl`, `planNumber`, `planStatus`, `planBeds`, `planBaths`, `planHalfBaths`, `planSqft`
+- `planStartingPrice`, `planCustomPrice`, `planAvailableHomesitesCount`, `planIsNextGen`, `planBadge`
+- `planHeroImageUrl`, `planElevationImages` (title/description/URL list), `planFloorPlanImageUrl`, `planVirtualTourUrl`, `planVideoTourUrl`
+- `communityId`, `communityNumber`, `communityName`, `communityUrl`, `communityAddress`, `communityZipCode`, `communityTypes`, `communityStatus`
+- `communityPriceRange`, `communityBedRange`, `communityBathRange`, `communitySqftRange`, `communityBasePrice`, `communityCustomPrice`
+- `communityHoaFee`, `communityMonthlyHoaFee`, `communityDevelopmentFee`, `communityMonthlySpecialAssessmentFee`, `communityTaxRate`
+- `communityLatitude`, `communityLongitude`, `communityHeroImageUrl`, `communityAmenities` (name/description list)
+- `mpcId`, `mpcMpcid`, `mpcName`, `mpcUrl`, `mpcStatus`, `mpcOverview`, `mpcCustomPrice`, `mpcSearchPrice`, `mpcPriceRange`
+- `mpcBedRange`, `mpcBathRange`, `mpcSqftRange`, `mpcLatitude`, `mpcLongitude`, `mpcHeroImageUrl`, `mpcAmenities`
+- `city`, `zipCode`, `marketCode`, `marketName`, `stateCode`, `stateName`
+- `estimatedMonthlyPayment` (principal & interest, property tax, insurance, HOA, and related components), `estimatedMonthlyTotal`
+- `recordType: "homesite"`, `sourceUrl`, `scrapedAt`
+
+## Output: per community (recordType `community`)
+
+Community rows and master-planned-community rows share one schema; `resultKind` tells them apart.
+
+- `communityId`, `communityNumber`, `communityName`, `communityUrl`, `communityStatus`, `communityBadge`
+- `resultKind` — `community` or `mpc`
+- `communityAddress`, `communityZipCode`, `communityTypes`, `communityOverview`
+- `communityPriceRange`, `communityCustomPrice`, `communitySearchPrice`, `communityBedRange`, `communityBathRange`, `communitySqftRange`, `communityBasePrice`
+- `communityHoaFee`, `communityMonthlyHoaFee`, `communityDevelopmentFee`, `communityMonthlySpecialAssessmentFee`, `communityTaxRate`
+- `communityLatitude`, `communityLongitude`, `communityHeroImageUrl`, `communityAmenities`
+- `communityHomesitesCount`, `communityGooglePlaceId`, `communityDivisionNumber`, `mpcCommunityCount`
+- `mpcId`, `mpcMpcid`, `mpcName`, `mpcUrl`
+- `city`, `stateCode`, `stateName`, `marketCode`, `marketName`
+- `recordType: "community"`, `sourceUrl`, `scrapedAt`
+
+## Output: per floor plan (recordType `plan`)
+
+- `planId`, `planName`, `planUrl`, `planNumber`, `planStatus`, `badge`, `highlightedAttribute`
+- `beds`, `baths`, `halfBaths`, `sqft`, `startingPrice`, `customPrice`, `availableHomesitesCount`, `isNextGen`
+- `heroImageUrl`, `elevationImages` (title/description/URL list), `floorPlanImageUrl`, `virtualTourUrl`, `videoTourUrl`
+- `communityId`, `communityNumber`, `communityName`, `communityUrl`, `communityAddress`, `communityZipCode`, `communityTypes`
+- `communityPriceRange`, `communityBedRange`, `communityBathRange`, `communitySqftRange`, `communityBasePrice`, `communityCustomPrice`
+- `communityHoaFee`, `communityMonthlyHoaFee`, `communityDevelopmentFee`, `communityMonthlySpecialAssessmentFee`, `communityTaxRate`
+- `communityLatitude`, `communityLongitude`, `communityHeroImageUrl`, `communityAmenities`
+- `mpcId`, `mpcMpcid`, `mpcName`, `mpcUrl`, `mpcOverview`, `mpcBedRange`, `mpcBathRange`, `mpcSqftRange`, `mpcLatitude`, `mpcLongitude`, `mpcHeroImageUrl`, `mpcAmenities`
+- `city`, `zipCode`, `marketCode`, `marketName`, `stateCode`, `stateName`
+- `recordType: "plan"`, `sourceUrl`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | String (select) | `byMarket` | `byMarket`, `byCommunityUrl`, or `allMarkets`. |
-| `marketCodes` | Array of strings | `["AUS"]` | Lennar market codes to scrape (`byMarket` mode). |
-| `communityUrls` | Array of strings | – | Community/MPC page URLs to scrape directly (`byCommunityUrl` mode). |
-| `maxItems` | Integer | `50` | Maximum number of home records to return (1–10,000). |
-| `statuses` | Array of strings | `[]` | Limit to these statuses: `MOVE_IN_READY`, `UNDER_CONSTRUCTION`, `AVAILABLE`, `SOLD`, `PENDING`, `COMING_SOON`. Empty means all statuses. |
-| `minPrice`, `maxPrice` | Integer | – | Asking price range, USD. |
-| `minBeds`, `maxBeds` | Integer | – | Bedroom count range. |
-| `minBaths`, `maxBaths` | Integer | – | Full bathroom count range. |
-| `minSqft`, `maxSqft` | Integer | – | Living area range, square feet. |
-| `isHotwOnly` | Boolean | `false` | Only return homes flagged "Hot of the Week". |
-| `offerAvailableOnly` | Boolean | `false` | Only return homes with an active offer/incentive. |
+| `mode` | string | `byMarket` | `byMarket`, `byCommunityUrl`, or `allMarkets`. |
+| `market` | string (select) | `AUS` | Single market from the 101-market dropdown (`byMarket`). |
+| `marketCodes` | array | – | One or more market codes; when set, takes precedence over `market`. |
+| `communityUrls` | array | – | Lennar links for `byCommunityUrl` (community, plan, home, state, or metro). |
+| `recordType` | string | `homesites` | `homesites`, `communities`, `floorPlans`, or `all`. |
+| `sortBy` | string | `FEATURED` | `FEATURED`, `NEWEST`, `PRICE_ASCENDING`, `PRICE_DESCENDING`, `SQUARE_FEET_ASCENDING`, `SQUARE_FEET_DESCENDING`. Market/all-markets searches; pasted community/plan links ignore it. |
+| `maxItems` | integer | `50` | Stop after this many records (1–50,000). |
+| `minPrice`, `maxPrice` | integer | – | Asking price range in USD. |
+| `minBeds`, `maxBeds` | integer | – | Bedroom range. |
+| `minBaths`, `maxBaths` | integer | – | Full-bathroom range. |
+| `minSqft`, `maxSqft` | integer | – | Living-area range in square feet. |
+| `statuses` | array | – | `MOVE_IN_READY`, `UNDER_CONSTRUCTION`, `COMING_SOON`, `FUTURE_RELEASE`, `SOLD`, `ACTIVE`. |
+| `features` | array | – | Community/plan feature codes, e.g. `SSTORY`, `SWIMMING_POOL`, `DOG_PARK`. Market/all-markets searches. |
+| `tours` | array | – | `inPersonTour`, `virtualTour`, `selfGuidedTour`. Market/all-markets searches. |
+| `schoolRating` | string (select) | – | Minimum school rating `A`–`D`. Market/all-markets searches. |
+| `schoolDistricts` | array | – | School district names as Lennar lists them for the market. Market/all-markets searches. |
+| `isHotwOnly` | boolean | `false` | Only homes flagged Hot of the Week. |
+| `offerAvailableOnly` | boolean | `false` | Only homes with an active offer. |
+| `rehostImages` | boolean | `true` | Copy images into the run's key-value store so every image URL works from a clean client. Turn it off for faster, cheaper runs if you do not consume image URLs. |
 
-### Example: move-in-ready homes under a price cap
+### Example: move-in-ready homes in Austin under $400k
 
 ```json
 {
   "mode": "byMarket",
-  "marketCodes": ["AUS", "DAL"],
-  "maxItems": 100,
+  "marketCodes": ["AUS"],
+  "recordType": "homesites",
   "statuses": ["MOVE_IN_READY"],
-  "maxPrice": 400000
+  "maxPrice": 400000,
+  "sortBy": "PRICE_ASCENDING",
+  "maxItems": 100
 }
 ```
 
-### Example: a specific community
+### Example: a specific community and its floor plans
 
 ```json
 {
   "mode": "byCommunityUrl",
-  "communityUrls": ["https://www.lennar.com/new-homes/texas/austin-central-texas/hutto/cotton-brook"]
+  "communityUrls": ["https://www.lennar.com/new-homes/texas/austin-central-texas/georgetown/lively-ranch"],
+  "recordType": "floorPlans",
+  "maxItems": 50
 }
 ```
 
-### Example: nationwide "Hot of the Week" sweep
+### Example: every community in two metros
+
+```json
+{
+  "mode": "byMarket",
+  "marketCodes": ["DAL", "HOU"],
+  "recordType": "communities",
+  "maxItems": 200
+}
+```
+
+### Example: nationwide single-story homes with a pool
 
 ```json
 {
   "mode": "allMarkets",
-  "isHotwOnly": true,
+  "recordType": "homesites",
+  "features": ["SSTORY", "SWIMMING_POOL"],
+  "sortBy": "NEWEST",
   "maxItems": 500
 }
 ```
 
 ## Use cases
 
-- **Market research** — track Lennar's inventory and pricing trends across metro markets.
-- **Investment analysis** — monitor new-construction activity in markets you're watching.
-- **Competitive intelligence** — compare pricing, floor plans and availability across communities.
-- **Lead generation** — surface move-in-ready homes with active offers for buyer outreach.
-- **Price-drop tracking** — compare `price` against `wasPrice` to catch reductions.
+- **Homebuilder market research** — track inventory, starting prices and price cuts across metros and communities.
+- **Real estate investing** — monitor new-construction supply and move-in-ready availability in target submarkets.
+- **Mortgage and lending tools** — feed payment breakdowns, HOA fees and tax rates into affordability models.
+- **Broker and buyer lead generation** — surface available homes with active offers and hot-of-the-week flags.
+- **Data journalism** — publish maps of new-home activity using community and homesite coordinates.
+- **Competitive intelligence** — compare floor plans, square footage tiers and community amenities across builders' markets.
 
 ## FAQ
 
-**How fresh is the data?**
-Each run reads Lennar's current listings live, which Lennar itself updates throughout the day.
+**Where does the data come from?**
+Lennar's public new-home search on lennar.com. The actor reads the same inventory shoppers see; it does not use an account or a paid data feed.
 
 **Do I need an account, API key, or proxy?**
-No, every mode reads publicly available listing data.
+No. Every mode reads public listing data and the actor handles the site's connection checks itself.
 
-**How many homes can one run return?**
-Lennar carries thousands of active homesites; an `allMarkets` run with a high `maxItems` can return several thousand records, depending on current inventory.
+**How fresh is the inventory?**
+Each run reads the current live state. Lennar updates prices, availability and offers throughout the day.
 
-**What markets does this cover?**
-Around 95 Lennar markets across 30+ US states — use `marketCodes` for specific ones or `allMarkets` for all of them.
+**What is the difference between a community and a master-planned community?**
+A master-planned community (MPC) is the larger development; it contains one or more collections/communities. Both appear as `recordType: "community"` rows, with `resultKind` set to `mpc` or `community`.
 
-**Why does a community sometimes return zero homes?**
-Some communities only sell at the floor-plan level with no lots assigned yet, or every homesite is already sold or pending; the actor skips these cleanly rather than erroring.
+**Can I scrape a Lennar link I found myself?**
+Yes. Paste community, plan, home, state or metro links in `communityUrls`. Promo/offer pages are skipped.
 
-**Can I scrape a community I found myself on Lennar.com?**
-Yes, switch to `mode: byCommunityUrl` and paste the community's page URL.
+**How do I get more than the card list shows for one community?**
+Use `byCommunityUrl` with that community's link and `recordType: "all"`; the actor reads the community's complete plan and homesite detail rather than the search cards.
 
-**Does this include sold or historical pricing?**
-Only current listings are returned — active, under-construction, move-in-ready, pending, sold or coming-soon as currently shown, not a historical price record.
+**What does `recordType: "all"` return?**
+It fills one dataset with community rows first, then homesite rows, then floor-plan rows, and `maxItems` caps the combined total. Raise `maxItems` if you need all three groups in one run.
+
+**Why are sold or coming-soon homes missing?**
+Lennar's public listing searches expose move-in-ready and under-construction homes. Sold, active-pipeline and some coming-soon homes are not returned by those searches, so the actor cannot include them.
+
+**Why do some fields appear only on some records?**
+Lennar publishes different detail per community and plan. Fields the source does not publish are omitted rather than filled with placeholders.
+
+**Do image links work in other tools?**
+Lennar's image CDN is browser-protected, so the actor copies listing images into the run's key-value store by default and emits anonymously readable URLs; the upstream links stay in `<field>Original` fields. Turn `rehostImages` off for faster runs if you do not consume images.
 
 **Is this affiliated with Lennar?**
-No. This actor is an independent tool and is not affiliated with, endorsed by, or sponsored by Lennar Corporation.
+No. This is an independent tool and is not affiliated with, endorsed by, or sponsored by Lennar Corporation.
 
 ## Limitations
 
-- Floor-plan-only listings without an assigned homesite/lot are not included, since they have no specific address or price.
-- Account-gated features such as personalized mortgage estimates or saved favorites are not available since they require a Lennar login.
+- Public searches return move-in-ready and under-construction homesites only; sold, active-pipeline and some coming-soon homes are not exposed.
+- In market mode, floor-plan results follow Lennar's own plan search (not every plan in every community). URL mode returns the complete plan list for the pasted community.
+- Lennar's image CDN blocks non-browser clients; the actor rehosts images by default (`rehostImages`) and keeps the upstream links in `<field>Original` fields. Rehosting is capped at 200 images per run; later records keep Lennar's original image URLs.
+- Lennar's search exposes no home-type or Hot-of-the-Week filter; `isHotwOnly` is applied to the returned homes rather than sent to the site.
+- School filters accept the district names Lennar publishes for the selected market; district lists differ by market.

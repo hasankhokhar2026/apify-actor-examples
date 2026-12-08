@@ -1,9 +1,9 @@
 {
-  "description": "Browse live event listings on Gametime by performer/team/venue name, by metro area, or by category. Filter by date range and cap the number of results.",
+  "description": "Collect Gametime events by category, metro, search name, pasted URL, or exact ID, with optional live ticket listings and price filters.",
   "properties": {
     "category": {
       "default": "concerts",
-      "description": "Gametime's top-level event category.",
+      "description": "Broad group used when no specific category is selected. `concerts` = all music events; `sports` = every sport; `theater` = theater, comedy, and talks.",
       "editor": "select",
       "enum": [
         "concerts",
@@ -16,12 +16,12 @@
         "Theater"
       ],
       "prefill": "concerts",
-      "title": "Category (mode=byCategory)",
+      "title": "Category group (mode=byCategory)",
       "type": "string"
     },
     "city": {
       "default": "newyork",
-      "description": "US/Canada metro area recognized by Gametime.",
+      "description": "A Gametime metro area. Required by mode=byCity; combine with a specific category to browse one city's concerts, NBA games, comedy, and more.",
       "editor": "select",
       "enum": [
         "albuquerque",
@@ -184,7 +184,7 @@
         "Winnipeg"
       ],
       "prefill": "newyork",
-      "title": "Metro area / city (mode=byCity)",
+      "title": "Metro area (mode=byCity)",
       "type": "string"
     },
     "dateFrom": {
@@ -199,58 +199,288 @@
       "title": "Date to",
       "type": "string"
     },
+    "deliveryType": {
+      "default": "",
+      "description": "Keep only listings with this delivery method. Leave empty for every method.",
+      "editor": "select",
+      "enum": [
+        "",
+        "mobile",
+        "electronic",
+        "direct",
+        "hard",
+        "instant"
+      ],
+      "enumTitles": [
+        "Any delivery type",
+        "Mobile",
+        "Electronic",
+        "Direct",
+        "Hard ticket",
+        "Instant"
+      ],
+      "prefill": "",
+      "title": "Delivery type filter",
+      "type": "string"
+    },
+    "eventIds": {
+      "default": [],
+      "description": "24-character Gametime event IDs (or event URLs).",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Event IDs (mode=byIds)",
+      "type": "array"
+    },
+    "fetchAllQuantities": {
+      "default": false,
+      "description": "Also fetch the other available quantity groups (up to six) and merge listings by ID. More complete, but several requests per event.",
+      "prefill": false,
+      "title": "Fetch all quantity groups",
+      "type": "boolean"
+    },
+    "includeListings": {
+      "default": false,
+      "description": "Fetch each event's live ticket market: section, row, seats, deal badge, delivery type, and full price breakdown. One extra request per event (more with all quantities).",
+      "prefill": false,
+      "title": "Include ticket listings",
+      "type": "boolean"
+    },
+    "listingQuantity": {
+      "default": 2,
+      "description": "The group size to price (1-10). Gametime returns the listing lot for that quantity, so different values can expose different tickets.",
+      "maximum": 10,
+      "minimum": 1,
+      "prefill": 2,
+      "title": "Ticket quantity group",
+      "type": "integer"
+    },
     "maxItems": {
       "default": 50,
       "description": "Hard cap on emitted event records.",
       "maximum": 1000,
       "minimum": 1,
+      "prefill": 3,
+      "title": "Max events",
+      "type": "integer"
+    },
+    "maxListingsPerEvent": {
+      "default": 20,
+      "description": "Keep at most this many ticket listings per event, cheapest first.",
+      "maximum": 500,
+      "minimum": 1,
       "prefill": 20,
-      "title": "Max items",
+      "title": "Max listings per event",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "With listings off, drops events whose lowest price is above this amount. With listings on, keeps only ticket listings at or below it. Events with no published price pass through.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Maximum price (USD)",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "With listings off, drops events whose lowest price is below this amount. With listings on, keeps only ticket listings at or above it.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Minimum price (USD)",
       "type": "integer"
     },
     "mode": {
       "default": "byCategory",
-      "description": "What to browse.",
+      "description": "How to choose what to collect.",
       "editor": "select",
       "enum": [
         "byCategory",
         "search",
-        "byCity"
+        "byCity",
+        "byUrl",
+        "byIds"
       ],
       "enumTitles": [
-        "Browse by category (concerts / sports / theater)",
+        "Browse by category",
         "Search by performer, team, or venue name",
-        "Browse by metro area / city"
+        "Browse a metro area",
+        "Paste Gametime URLs",
+        "Look up exact Gametime IDs"
       ],
       "prefill": "byCategory",
       "title": "Mode",
       "type": "string"
     },
+    "performerIds": {
+      "default": [],
+      "description": "Gametime performer IDs (24-character hex) or performer slugs such as `mlbnyy`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Performer IDs or slugs (mode=byIds)",
+      "type": "array"
+    },
     "proxyConfiguration": {
-      "default": {
-        "useApifyProxy": true
-      },
-      "description": "Optional. Gametime's public mobile API works reliably without any proxy. An Apify AUTO (datacenter) proxy can be enabled for extra IP diversity, but it is not required.",
+      "description": "Optional. Gametime's public JSON API works without any proxy. Enable an Apify datacenter proxy only if you want extra IP diversity.",
       "editor": "proxy",
-      "prefill": {
-        "useApifyProxy": true
-      },
       "title": "Proxy configuration",
       "type": "object"
     },
-    "searchQuery": {
-      "default": "New York Yankees",
-      "description": "Name of an artist, sports team, or venue, e.g. `Taylor Swift`, `New York Yankees`, `Madison Square Garden`.",
-      "editor": "textfield",
-      "prefill": "New York Yankees",
-      "title": "Performer, team, or venue name (mode=search)",
+    "searchQueries": {
+      "default": [],
+      "description": "One or more performers, teams, shows, or venues, e.g. `Taylor Swift`, `New York Yankees`, `Madison Square Garden`. Each name resolves independently.",
+      "editor": "stringList",
+      "prefill": [
+        "New York Yankees"
+      ],
+      "title": "Search names (mode=search)",
+      "type": "array"
+    },
+    "searchType": {
+      "default": "auto",
+      "description": "What a search name should match. `auto` prefers the best performer/team, then a venue, then event titles.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "performer",
+        "venue",
+        "events"
+      ],
+      "enumTitles": [
+        "Auto (performer/team, then venue, then events)",
+        "Performer or team only",
+        "Venue only",
+        "Event title matches only"
+      ],
+      "prefill": "auto",
+      "title": "Search resolves to (mode=search)",
       "type": "string"
+    },
+    "sections": {
+      "default": [],
+      "description": "Keep listings whose section or section group matches one of these names (case-insensitive), e.g. `Floor`, `Lower`, `118`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Section names filter",
+      "type": "array"
+    },
+    "startUrls": {
+      "default": [],
+      "description": "Event, performer, venue, city, category+city, or search URLs from gametime.co (gtix.co short links are resolved). Event URLs always fetch that event's ticket listings.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Gametime URLs (mode=byUrl)",
+      "type": "array"
+    },
+    "subcategory": {
+      "default": "",
+      "description": "Optional exact category for any browse/search/URL/ID mode. Overrides the category group when set. Leave empty to use the group or include every category.",
+      "editor": "select",
+      "enum": [
+        "",
+        "music",
+        "comedy",
+        "theater",
+        "talk",
+        "other",
+        "nfl",
+        "nba",
+        "nbagl",
+        "wnba",
+        "mlb",
+        "milb",
+        "cbb",
+        "wcbb",
+        "cfb",
+        "nhl",
+        "ahl",
+        "echl",
+        "whl",
+        "pwhl",
+        "cho",
+        "nll",
+        "mls",
+        "nwsl",
+        "usl",
+        "soccer",
+        "pga",
+        "ppa",
+        "pbr",
+        "nascar",
+        "f1",
+        "auto",
+        "ufc",
+        "boxing",
+        "wres",
+        "atp",
+        "lax",
+        "rugby",
+        "horses",
+        "gymnastics",
+        "mils",
+        "vball",
+        "ice",
+        "cfl"
+      ],
+      "enumTitles": [
+        "All categories",
+        "Concerts",
+        "Comedy",
+        "Theater",
+        "Talks & Podcasts",
+        "Other Events",
+        "NFL Football",
+        "NBA Basketball",
+        "NBA G League",
+        "WNBA Basketball",
+        "MLB Baseball",
+        "Minor League Baseball",
+        "Men's College Basketball",
+        "Women's College Basketball",
+        "College Football",
+        "NHL Hockey",
+        "AHL Hockey",
+        "ECHL Hockey",
+        "WHL Hockey",
+        "PWHL Hockey",
+        "College Hockey",
+        "NLL Lacrosse",
+        "MLS Soccer",
+        "NWSL Soccer",
+        "USL Soccer",
+        "Soccer",
+        "PGA Golf",
+        "PPA Pickleball",
+        "Rodeo & Bull Riding",
+        "NASCAR",
+        "Formula 1",
+        "Monster Trucks & Motorsports",
+        "UFC / MMA",
+        "Boxing",
+        "Wrestling",
+        "Tennis",
+        "Lacrosse",
+        "Rugby",
+        "Horse Racing",
+        "Gymnastics",
+        "Indoor Soccer (MASL)",
+        "Volleyball",
+        "Curling & Ice Events",
+        "CFL Football"
+      ],
+      "prefill": "",
+      "title": "Specific category",
+      "type": "string"
+    },
+    "venueIds": {
+      "default": [],
+      "description": "Gametime venue IDs (24-character hex) or venue slugs such as `madison_square_garden`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Venue IDs or slugs (mode=byIds)",
+      "type": "array"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Gametime Scraper Input",
+  "title": "Gametime Event & Ticket Price Monitor Input",
   "type": "object"
 }
