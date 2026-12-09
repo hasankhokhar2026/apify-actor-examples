@@ -1,94 +1,231 @@
 {
-  "description": "Scrape property listings from OnTheMarket.com — UK's third largest property portal.",
+  "description": "Collect OnTheMarket sales, rentals and new-build homes by UK place, price, bedrooms, type and status, or enrich OnTheMarket search and listing URLs into structured property records.",
   "properties": {
-    "isNewBuild": {
+    "addedWithin": {
+      "default": "any",
+      "description": "Only listings first added within this window.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "24-hours",
+        "3-days",
+        "7-days"
+      ],
+      "enumTitles": [
+        "Any time",
+        "Last 24 hours",
+        "Last 3 days",
+        "Last 7 days"
+      ],
+      "prefill": "any",
+      "title": "Added to site",
+      "type": "string"
+    },
+    "furnishing": {
+      "default": "any",
+      "description": "Rental furnishing filter (to-rent mode).",
+      "editor": "select",
+      "enum": [
+        "any",
+        "furnished",
+        "part-furnished",
+        "unfurnished"
+      ],
+      "enumTitles": [
+        "Any furnishing",
+        "Furnished",
+        "Part furnished",
+        "Unfurnished"
+      ],
+      "prefill": "any",
+      "title": "Furnishing",
+      "type": "string"
+    },
+    "hasAccessibleFeatures": {
       "default": false,
-      "description": "Filter to show only new build properties.",
+      "description": "Only return homes OnTheMarket tags with accessible features.",
       "editor": "checkbox",
       "prefill": false,
-      "title": "New Build Only",
+      "title": "Accessible features only",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": true,
+      "description": "Fetch each listing's detail page for description, EPC, floor area, broadband, nearby stations/schools, agent contacts and letting terms. Turn off for the fastest, cheapest list-level records.",
+      "editor": "checkbox",
+      "prefill": false,
+      "sectionCaption": "Output",
+      "title": "Add full listing detail",
+      "type": "boolean"
+    },
+    "includeHouseShares": {
+      "default": false,
+      "description": "Add shared-house listings to a rental search (to-rent mode).",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Include house shares",
+      "type": "boolean"
+    },
+    "includeLetAgreed": {
+      "default": false,
+      "description": "Add let-agreed stock to a rental search (to-rent mode).",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Include let-agreed homes",
+      "type": "boolean"
+    },
+    "includeUnderOffer": {
+      "default": false,
+      "description": "Add under-offer stock to a for-sale search (sale modes).",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Include under-offer homes",
+      "type": "boolean"
+    },
+    "isAuction": {
+      "default": false,
+      "description": "Only return properties advertised as auction sales.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Auction listings only",
+      "type": "boolean"
+    },
+    "isGreenerChoice": {
+      "default": false,
+      "description": "Only return homes OnTheMarket tags as a greener choice.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Greener choice only",
+      "type": "boolean"
+    },
+    "isNewBuild": {
+      "default": false,
+      "description": "Only return new-build homes (sale modes).",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "New builds only",
       "type": "boolean"
     },
     "isRetirement": {
       "default": false,
-      "description": "Filter to show only retirement properties.",
+      "description": "Only return retirement homes.",
       "editor": "checkbox",
       "prefill": false,
-      "title": "Retirement Properties Only",
+      "title": "Retirement properties only",
       "type": "boolean"
     },
-    "location": {
-      "description": "City, area, postcode or region to search (e.g. London, Manchester, SW1A 1AA, Greater London).",
+    "isSharedOwnership": {
+      "default": false,
+      "description": "Only return shared-ownership homes (sale modes).",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Shared ownership only",
+      "type": "boolean"
+    },
+    "keywords": {
+      "description": "Free-text keywords that must appear in the listing, separated by commas (e.g. garden, parking).",
       "editor": "textfield",
-      "prefill": "Manchester",
-      "title": "Location",
+      "title": "Keywords",
       "type": "string"
     },
+    "letLength": {
+      "default": "any",
+      "description": "Rental term filter (to-rent mode).",
+      "editor": "select",
+      "enum": [
+        "any",
+        "long-term",
+        "short-term"
+      ],
+      "enumTitles": [
+        "Any let length",
+        "Long term",
+        "Short term"
+      ],
+      "prefill": "any",
+      "title": "Let length",
+      "type": "string"
+    },
+    "locations": {
+      "description": "UK towns, cities, regions, postcode districts or full postcodes to search, e.g. Manchester, Greater London, SW1A 1AA, EH1. Used by the three location modes.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "Manchester"
+      ],
+      "title": "Locations",
+      "type": "array"
+    },
     "maxBedrooms": {
-      "description": "Maximum number of bedrooms.",
+      "description": "Largest number of bedrooms to include.",
       "editor": "number",
       "maximum": 20,
       "minimum": 0,
-      "title": "Maximum Bedrooms",
+      "title": "Maximum bedrooms",
       "type": "integer"
     },
     "maxItems": {
       "default": 50,
-      "description": "Maximum number of listings to return.",
+      "description": "Stop after this many listings across all locations and URLs.",
       "editor": "number",
       "maximum": 5000,
       "minimum": 1,
-      "prefill": 50,
-      "title": "Max Items",
+      "prefill": 3,
+      "title": "Maximum listings",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Maximum asking price in GBP.",
+      "description": "Highest asking price or monthly rent in GBP.",
       "editor": "number",
       "maximum": 100000000,
       "minimum": 0,
-      "title": "Maximum Price (£)",
+      "title": "Maximum price (£)",
       "type": "integer"
     },
     "minBedrooms": {
-      "description": "Minimum number of bedrooms.",
+      "description": "Smallest number of bedrooms to include.",
       "editor": "number",
       "maximum": 20,
       "minimum": 0,
-      "title": "Minimum Bedrooms",
+      "title": "Minimum bedrooms",
       "type": "integer"
     },
     "minPrice": {
-      "description": "Minimum asking price in GBP.",
+      "description": "Lowest asking price or monthly rent in GBP.",
       "editor": "number",
       "maximum": 100000000,
       "minimum": 0,
-      "title": "Minimum Price (£)",
+      "title": "Minimum price (£)",
       "type": "integer"
     },
     "mode": {
       "default": "searchForSale",
-      "description": "Search mode — for sale, to rent, new homes, or enrich specific listing URLs.",
+      "description": "What to collect: for-sale, to-rent or new-build listings by location, or process OnTheMarket URLs you already have. byListingUrls is the legacy name for URL-only mode and still works.",
       "editor": "select",
       "enum": [
         "searchForSale",
         "searchForRent",
         "searchNewHomes",
+        "byUrls",
         "byListingUrls"
       ],
       "enumTitles": [
-        "For Sale",
-        "For Rent",
-        "New Homes",
-        "By Listing URLs"
+        "For sale from a location",
+        "To rent from a location",
+        "New-build homes from a location",
+        "From OnTheMarket URLs",
+        "From listing URLs only (legacy)"
       ],
       "prefill": "searchForSale",
+      "sectionCaption": "What to scrape",
       "title": "Mode",
       "type": "string"
     },
     "propertyType": {
       "default": "property",
-      "description": "Type of property to filter results by.",
+      "description": "Restrict results to one property type. Leave on All residential types for the widest search.",
       "editor": "select",
       "enum": [
         "property",
@@ -99,52 +236,121 @@
         "terraced",
         "bungalows",
         "land",
-        "commercial-property"
+        "farms-land",
+        "park-home",
+        "mobile-home",
+        "garages",
+        "studio",
+        "commercial-property",
+        "office",
+        "retail",
+        "warehouse"
       ],
       "enumTitles": [
-        "All Types",
+        "All residential types",
         "Houses",
-        "Flats / Apartments",
-        "Detached",
-        "Semi-Detached",
-        "Terraced",
+        "Flats and apartments",
+        "Detached houses",
+        "Semi-detached houses",
+        "Terraced houses",
         "Bungalows",
         "Land",
-        "Commercial"
+        "Farms and land",
+        "Park homes",
+        "Mobile homes",
+        "Garages",
+        "Studios",
+        "Commercial property",
+        "Offices",
+        "Retail units",
+        "Warehouses"
       ],
       "prefill": "property",
-      "title": "Property Type",
+      "sectionCaption": "Search filters",
+      "title": "Property type",
       "type": "string"
+    },
+    "radius": {
+      "default": "0",
+      "description": "Expand a postcode or town search by a radius. Place only keeps OnTheMarket's default area.",
+      "editor": "select",
+      "enum": [
+        "0",
+        "0.25",
+        "0.5",
+        "1",
+        "3",
+        "5",
+        "10",
+        "15",
+        "20",
+        "30",
+        "40"
+      ],
+      "enumTitles": [
+        "Place only",
+        "Within 1/4 mile",
+        "Within 1/2 mile",
+        "Within 1 mile",
+        "Within 3 miles",
+        "Within 5 miles",
+        "Within 10 miles",
+        "Within 15 miles",
+        "Within 20 miles",
+        "Within 30 miles",
+        "Within 40 miles"
+      ],
+      "prefill": "0",
+      "title": "Search radius (miles)",
+      "type": "string"
+    },
+    "recentlyReduced": {
+      "default": false,
+      "description": "Only return listings whose price was recently reduced.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Recently reduced only",
+      "type": "boolean"
     },
     "sortBy": {
       "default": "recently-added",
-      "description": "How to sort search results.",
+      "description": "Order the source returns listings in. Recently added is OnTheMarket's update-date order.",
       "editor": "select",
       "enum": [
         "recently-added",
+        "recommended",
         "price-asc",
         "price-desc"
       ],
       "enumTitles": [
-        "Recently Added",
-        "Lowest Price",
-        "Highest Price"
+        "Recently added",
+        "Recommended",
+        "Lowest price first",
+        "Highest price first"
       ],
       "prefill": "recently-added",
-      "title": "Sort By",
+      "title": "Sort order",
       "type": "string"
     },
     "startUrls": {
-      "description": "List of OnTheMarket listing URLs to enrich (for byListingUrls mode). E.g. https://www.onthemarket.com/details/12345678/",
+      "description": "OnTheMarket search, agent, development or listing URLs. Search URLs paginate; /details/<id>/ URLs are fetched in full. These run alongside a location search when one is set.",
       "editor": "stringList",
       "items": {
         "type": "string"
       },
-      "title": "Start URLs",
+      "title": "OnTheMarket URLs",
       "type": "array"
+    },
+    "studentOnly": {
+      "default": false,
+      "description": "Only return student properties (to-rent mode).",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Student accommodation only",
+      "type": "boolean"
     }
   },
   "schemaVersion": 1,
-  "title": "OnTheMarket Property Listings Scraper",
+  "title": "OnTheMarket UK Property Search",
   "type": "object"
 }

@@ -3,7 +3,11 @@
   "fields": {
     "properties": {
       "allNotes": {
-        "description": "All notes combined",
+        "description": "All notes, deduplicated",
+        "type": "array"
+      },
+      "awards": {
+        "description": "Awards mentioned in the description",
         "type": "array"
       },
       "baseNotes": {
@@ -14,24 +18,48 @@
         "description": "Brand / designer",
         "type": "string"
       },
+      "cons": {
+        "description": "Community cons with vote counts",
+        "type": "array"
+      },
+      "description": {
+        "description": "Fragrantica description text",
+        "type": "string"
+      },
+      "fragranceFamily": {
+        "description": "Olfactory family from the description",
+        "type": "string"
+      },
       "fullName": {
-        "description": "Full title (Name + Brand)",
+        "description": "Full page title",
         "type": "string"
       },
       "gender": {
         "description": "for women / for men / for women and men",
         "type": "string"
       },
+      "genderCategory": {
+        "description": "female / male / unisex",
+        "type": "string"
+      },
+      "genderVotes": {
+        "description": "Community gender votes and total",
+        "type": "object"
+      },
       "id": {
         "description": "Fragrantica perfume ID",
         "type": "integer"
       },
       "imageUrl": {
-        "description": "Cover image URL",
+        "description": "Bottle image URL",
         "type": "string"
       },
+      "longevity": {
+        "description": "Longevity poll: votes 1-5, average and total",
+        "type": "object"
+      },
       "mainAccords": {
-        "description": "Main accord names (e.g., woody, citrus, floral)",
+        "description": "Main accord labels",
         "type": "array"
       },
       "middleNotes": {
@@ -39,23 +67,63 @@
         "type": "array"
       },
       "name": {
-        "description": "Perfume name (without brand)",
+        "description": "Perfume name without brand or gender suffix",
         "type": "string"
       },
+      "ownership": {
+        "description": "Have / had / want votes and total",
+        "type": "object"
+      },
       "perfumers": {
-        "description": "Perfumer / nose names",
+        "description": "Perfumers credited with the fragrance",
         "type": "array"
       },
+      "priceValue": {
+        "description": "Price-value poll: votes 1-5, average and total",
+        "type": "object"
+      },
+      "pros": {
+        "description": "Community pros with vote counts",
+        "type": "array"
+      },
+      "ratingBreakdown": {
+        "description": "Votes per rating bucket (love/like/ok/dislike/hate)",
+        "type": "object"
+      },
       "ratingCount": {
-        "description": "Number of ratings",
+        "description": "Number of community votes",
         "type": "integer"
       },
       "ratingValue": {
-        "description": "Average rating (1-5)",
+        "description": "Community rating (1-5)",
         "type": "number"
+      },
+      "recordType": {
+        "description": "Always perfume",
+        "type": "string"
+      },
+      "reviewCount": {
+        "description": "Number of written reviews as displayed by Fragrantica (large counts are rounded by the site)",
+        "type": "integer"
       },
       "scrapedAt": {
         "description": "ISO 8601 scrape timestamp",
+        "type": "string"
+      },
+      "seasons": {
+        "description": "When-to-wear votes: winter, spring, summer, autumn, day, night",
+        "type": "object"
+      },
+      "sillage": {
+        "description": "Sillage poll: votes 1-4, average and total",
+        "type": "object"
+      },
+      "similarPerfumes": {
+        "description": "Similar perfumes with yes/no votes",
+        "type": "array"
+      },
+      "sourceUrl": {
+        "description": "URL the record was scraped from",
         "type": "string"
       },
       "topNotes": {
@@ -63,8 +131,12 @@
         "type": "array"
       },
       "url": {
-        "description": "Fragrantica perfume URL",
+        "description": "Canonical Fragrantica perfume URL",
         "type": "string"
+      },
+      "voterCount": {
+        "description": "Distinct community voters",
+        "type": "integer"
       },
       "year": {
         "description": "Launch year",
@@ -87,7 +159,11 @@
             "format": "text",
             "label": "Brand"
           },
-          "gender": {
+          "fragranceFamily": {
+            "format": "text",
+            "label": "Family"
+          },
+          "genderCategory": {
             "format": "text",
             "label": "Gender"
           },
@@ -98,6 +174,10 @@
           "imageUrl": {
             "format": "link",
             "label": "Image"
+          },
+          "longevity": {
+            "format": "object",
+            "label": "Longevity"
           },
           "mainAccords": {
             "format": "array",
@@ -111,13 +191,25 @@
             "format": "text",
             "label": "Name"
           },
+          "ownership": {
+            "format": "object",
+            "label": "Wardrobe"
+          },
           "perfumers": {
             "format": "array",
             "label": "Perfumers"
           },
+          "priceValue": {
+            "format": "object",
+            "label": "Price value"
+          },
+          "ratingBreakdown": {
+            "format": "object",
+            "label": "Rating votes"
+          },
           "ratingCount": {
             "format": "number",
-            "label": "# Ratings"
+            "label": "Votes"
           },
           "ratingValue": {
             "format": "number",
@@ -125,7 +217,19 @@
           },
           "scrapedAt": {
             "format": "text",
-            "label": "Scraped At"
+            "label": "Scraped at"
+          },
+          "seasons": {
+            "format": "object",
+            "label": "Seasons"
+          },
+          "sillage": {
+            "format": "object",
+            "label": "Sillage"
+          },
+          "similarPerfumes": {
+            "format": "array",
+            "label": "Similar"
           },
           "topNotes": {
             "format": "array",
@@ -148,7 +252,8 @@
           "name",
           "brand",
           "year",
-          "gender",
+          "genderCategory",
+          "fragranceFamily",
           "perfumers",
           "topNotes",
           "middleNotes",
@@ -156,6 +261,13 @@
           "mainAccords",
           "ratingValue",
           "ratingCount",
+          "ratingBreakdown",
+          "longevity",
+          "sillage",
+          "priceValue",
+          "seasons",
+          "ownership",
+          "similarPerfumes",
           "imageUrl",
           "url",
           "scrapedAt"
@@ -170,7 +282,7 @@
             "format": "text",
             "label": "Brand"
           },
-          "gender": {
+          "genderCategory": {
             "format": "text",
             "label": "Gender"
           },
@@ -180,11 +292,15 @@
           },
           "ratingCount": {
             "format": "number",
-            "label": "# Ratings"
+            "label": "Votes"
           },
           "ratingValue": {
             "format": "number",
             "label": "Rating"
+          },
+          "reviewCount": {
+            "format": "number",
+            "label": "Reviews"
           },
           "url": {
             "format": "link",
@@ -202,9 +318,10 @@
           "name",
           "brand",
           "year",
-          "gender",
+          "genderCategory",
           "ratingValue",
           "ratingCount",
+          "reviewCount",
           "url"
         ]
       }

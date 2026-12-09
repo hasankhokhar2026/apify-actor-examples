@@ -4,47 +4,41 @@
 
 # Fragrantica Perfume Notes & Ratings Extractor
 
-Fragrantica is the reference catalogue fragrance enthusiasts use to look up a perfume's composition and community reception. This actor turns a Fragrantica perfume page — or every perfume listed on a brand's designer page — into structured records with the note pyramid, main accords and aggregate rating.
+Fragrantica is a community fragrance encyclopedia: every perfume has a note pyramid, accords, perfumer credits, rating statistics and poll results for how long it lasts, how far it projects, what it is worth and when people wear it. This actor turns those public pages into one clean record per perfume.
 
-## What this actor does
+It works from direct perfume links, numeric perfume IDs, a keyword query with filters, or a whole designer/brand page. All inputs can be mixed in a single run.
 
-- Scrapes individual perfume pages you supply as direct URLs.
-- Expands a designer/brand page into every perfume listed for that brand and scrapes each one.
-- Splits the fragrance composition into top, middle and base notes, plus a combined note list.
-- Extracts main accords, perfumer (nose) credits, launch year, gender classification and the average rating with its vote count.
-- Returns all 17 fields for every perfume using empty strings, `0`, or empty arrays in place of nulls when Fragrantica doesn't publish a value for that perfume — no field is ever missing from a record.
+## What you get
 
-## Output per perfume
+Each record contains:
 
-| Field | Description |
-|---|---|
-| `id` | Fragrantica's numeric perfume ID. |
-| `url` | The perfume page URL that was scraped. |
-| `name` | Perfume name, with the brand and gender suffix stripped out. |
-| `brand` | Brand / designer name. |
-| `fullName` | The page's full title (name, brand and gender combined). |
-| `gender` | `for women`, `for men`, or `for women and men`. |
-| `year` | Launch year. |
-| `perfumers` | Perfumer(s) / "nose" credited with the fragrance. |
-| `topNotes` | Opening notes. |
-| `middleNotes` | Heart/middle notes. |
-| `baseNotes` | Base/drydown notes. |
-| `allNotes` | All notes combined, deduplicated. |
-| `mainAccords` | Main accord labels (e.g. woody, citrus, floral). |
-| `ratingValue` | Average community rating on a 1–5 scale. |
-| `ratingCount` | Number of votes behind the rating. |
-| `imageUrl` | Bottle/packaging image. |
-| `scrapedAt` | ISO 8601 timestamp of when the record was collected. |
+- **Identity** — Fragrantica ID, canonical URL, name, brand, full title, launch year, gender label and a normalized `female` / `male` / `unisex` category.
+- **Composition** — top, middle and base notes, a deduplicated `allNotes` list, main accord labels and the olfactory family.
+- **People** — every credited perfumer.
+- **Community rating** — average score, vote count, written-review count (as Fragrantica displays it; large counts are rounded, e.g. 2.4K), and the full love/like/ok/dislike/hate breakdown.
+- **Performance polls** — longevity (1–5), sillage (1–4) and price value (1–5) with the vote distribution, average and total.
+- **Wear data** — winter, spring, summer, autumn, day and night votes; gender votes; and have/had/want wardrobe counts.
+- **Discovery** — similar perfumes with yes/no votes, plus the community pros and cons with support and opposition counts.
+- **Provenance** — `sourceUrl`, `recordType` and an ISO `scrapedAt` timestamp. Empty values are omitted rather than sent as nulls.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `perfumeUrls` | Array of strings | – | Direct Fragrantica perfume page URLs to scrape. |
-| `designerUrls` | Array of strings | – | Designer/brand page URLs; every perfume listed on each page is scraped. |
-| `maxItems` | Integer | `20` | Maximum number of perfumes to return across both inputs (1–500). |
+| `perfumeUrls` | String list | - | Direct perfume links. A designer link pasted here is treated as a brand page. Any Fragrantica locale is read through the English page. |
+| `perfumeIds` | String list | - | Numeric IDs, e.g. `611`. Resolved through Fragrantica's public search index. |
+| `designerUrls` | String list | - | Brand pages such as `https://www.fragrantica.com/designers/Chanel.html`. Only that house's own perfumes are expanded. |
+| `searchQueries` | String list | - | Keywords searched across names, brands and collections. |
+| `searchDesigners` | String list | - | Exact brand names to keep, e.g. `Dior`. |
+| `searchFamily` | Dropdown | - | One olfactory family, e.g. `Oriental Floral` or `Woody Aromatic`. |
+| `searchGender` | Dropdown | `any` | `any`, `female`, `male` or `unisex`. |
+| `searchNotes` | String list | - | Keep perfumes that list at least one of these notes, e.g. `vanilla`, `oud`. |
+| `searchPerfumers` | String list | - | Keep perfumes credited to at least one of these perfumers. |
+| `yearFrom` / `yearTo` | Integer | - | Launch-year range. |
+| `minRating` / `maxRating` | Number | - | Community-rating range (0–5). |
+| `maxItems` | Integer | `20` | Maximum records to save (1–1000). |
 
-### Example: specific perfumes
+### Example — one perfume by link
 
 ```json
 {
@@ -55,58 +49,95 @@ Fragrantica is the reference catalogue fragrance enthusiasts use to look up a pe
 }
 ```
 
-### Example: a brand's whole catalogue
+### Example — several IDs
 
 ```json
 {
-  "designerUrls": [
-    "https://www.fragrantica.com/designers/Tom-Ford.html"
-  ],
+  "perfumeIds": ["611", "31861", "75805"],
+  "maxItems": 3
+}
+```
+
+### Example — search with filters
+
+```json
+{
+  "searchQueries": ["oud"],
+  "searchDesigners": ["Lattafa Perfumes"],
+  "searchGender": "unisex",
+  "yearFrom": 2020,
+  "minRating": 4,
+  "maxItems": 10
+}
+```
+
+### Example — a brand's catalogue
+
+```json
+{
+  "designerUrls": ["https://www.fragrantica.com/designers/Chanel.html"],
   "maxItems": 50
 }
 ```
 
-### Example: mixing both inputs
+### Example — mix everything
 
 ```json
 {
   "perfumeUrls": [
     "https://www.fragrantica.com/perfume/Dior/Sauvage-31861.html"
   ],
-  "designerUrls": [
-    "https://www.fragrantica.com/designers/Chanel.html"
-  ],
-  "maxItems": 100
+  "perfumeIds": ["611"],
+  "searchQueries": ["sauvage"],
+  "searchGender": "male",
+  "maxItems": 20
 }
 ```
 
-## Use cases
+## How the vote scales work
 
-- **Note and accord research** — build a dataset of fragrances sharing a specific accord or note.
-- **Brand catalogue snapshots** — expand a designer page to capture every perfume a house has released.
-- **Rating comparison** — compare average ratings and vote counts across competing perfumes.
-- **Perfumer tracking** — follow which noses are credited across a brand's lineup.
-- **Catalog enrichment** — attach composition and rating data to an existing product list by URL.
+| Field | Scale |
+|---|---|
+| `ratingBreakdown` | 5 = love, 4 = like, 3 = ok, 2 = dislike, 1 = hate |
+| `longevity.votes` | 1 = very weak, 5 = very long lasting |
+| `sillage.votes` | 1 = intimate, 4 = enormous |
+| `priceValue.votes` | 1 = way overpriced, 5 = great value |
+
+`average` and `totalVotes` are included beside each distribution.
 
 ## FAQ
 
-**Does this work with non-English Fragrantica URLs (e.g. fragrantica.es, .de)?**
-Yes, any Fragrantica locale URL is accepted; the actor reads the data under the equivalent English page so notes and accords stay consistent.
-
-**What happens if a perfume URL no longer exists?**
-Fragrantica serves a "not found" page without an error status for removed IDs; the actor detects this and skips it instead of returning an empty record.
-
-**How many perfumes does a designer page expand to?**
-As many as that brand's page lists, up to whatever `maxItems` you set — large brands can have over a hundred.
-
-**Why are `perfumers` or `year` sometimes an empty array or `0`?**
-Fragrantica doesn't list a perfumer or launch year for every fragrance; the actor fills those spots with an empty value rather than omitting the field.
-
-**Can I combine `perfumeUrls` and `designerUrls` in one run?**
-Yes, direct URLs are scraped first, then designer pages are expanded, until `maxItems` is reached.
-
 **Do I need a Fragrantica account?**
-No, every field comes from publicly viewable pages.
+No. Every field comes from public pages and needs no login, cookie or API key of your own.
+
+**Do non-English URLs work?**
+Yes. Locale hosts (`fragrantica.es`, `.de`, `.fr`, …) are redirected to the same perfume on the English host, so notes and accords are read from one consistent structure.
+
+**What happens to deleted perfumes?**
+Fragrantica can serve a placeholder page with HTTP 200 for a removed ID. The actor detects that there is no real product data and skips it instead of saving an empty record.
+
+**Why are some fields missing on some records?**
+Less-popular perfumes may not have poll votes, accords, a listed perfumer or a launch year. Absent values are omitted from that record, not faked.
+
+**How do I get more than 1,000 records?**
+Run several queries or brand pages with different filters. Each run is capped by `maxItems` to keep output predictable.
+
+**Can I filter by main accord (citrus, woody, …)?**
+The search filters cover olfactory family, notes, brand, gender, year, perfumer and rating. Main-accord filtering currently runs on the returned records only when you use the note filter.
+
+**Are review texts included?**
+No. The actor captures review counts and the aggregated community signals. Full written reviews are not part of this release.
+
+**Why no price or shop links?**
+Prices and retailer availability vary by country and change constantly; the actor focuses on the fragrance profile and community data that Fragrantica itself curates.
 
 **Is this affiliated with Fragrantica?**
-No. This actor is an independent tool and is not affiliated with, endorsed by, or sponsored by Fragrantica.
+No. This is an independent tool. Fragrantica and its trademarks belong to their owners.
+
+## Data source and limits
+
+- Source: `https://www.fragrantica.com` (English canonical pages).
+- Requests use a browser TLS fingerprint, no cookies and no paid proxy group. If a request is blocked, the actor retries through Apify's AUTO datacenter proxy (never a residential/paid group).
+- Fragrantica page URLs are protected by anti-bot checks: a plain `curl`/HEAD from a non-browser client can see `403` even though the record URL is correct. Bottle and similar-perfume image URLs are public and return `image/jpeg`.
+- The site's public search index is used for keyword search and ID lookups.
+- If Fragrantica blocks the runner's IP, the run reports that it was unreachable instead of producing partial or fabricated data. Re-run later or from another environment.

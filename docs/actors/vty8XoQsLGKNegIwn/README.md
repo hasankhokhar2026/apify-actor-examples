@@ -4,100 +4,213 @@
 
 # Wegmans Grocery Catalog & Category Price Extractor
 
-Wegmans is a major US grocery chain with a full online storefront covering dairy, meat, produce, seafood, frozen and bakery departments. This actor pulls live product listings from that storefront by keyword search, by department category, or from Wegmans' curated featured collections.
+Pull live Wegmans product data for a specific store: shelf price, Shoppers Club price, unit price, delivery price, aisle and shelf location, availability, brand, size, UPC, rating, review count, description, ingredients, allergens and full nutrition. Search by keyword, browse any department or category, price a fixed basket, or crawl one of Wegmans' curated collections.
 
-## What this actor does
+Wegmans prices and aisle locations differ by store, so every row states the store it belongs to. The actor reads the same public product data a signed-out shopper sees at wegmans.com. No account, cookie, API key or proxy setup is needed.
 
-- Searches the full Wegmans catalog by free-text keyword
-- Browses a single department category grid (32 curated categories across Dairy, Meat, Produce, Frozen, Seafood and Bakery)
-- Browses one of Wegmans' evergreen featured/discovery collections
-- Filters results by price range and minimum star rating
-- Empty fields are omitted from records
+## What it does
 
-## Output per product
-
-- `productId` — Wegmans numeric product identifier
-- `name` — product name
-- `size` — package size/weight, e.g. `1 gallon`
-- `price` — shelf price in USD
-- `pricePerUnit` — price per standard unit, e.g. `$2.99/gallon`
-- `category` — department category
-- `rating` — average customer star rating
-- `reviewCount` — number of customer reviews
-- `badge` — merchandising badge shown on the tile, e.g. `New Item`, `Hot Zone`
-- `dietaryTags` — wellness/dietary tags shown on the tile, e.g. `Gluten-Free`, `Organic`, `Vegan`, `Family Pack`
-- `imageUrl` — product image URL
-- `productUrl` — direct link to the product page
-- `sourceUrl` — the search/category/collection URL the product was found on
-- `recordType` — always `product`
-- `scrapedAt` — timestamp of extraction
+- **Search the catalogue** by keyword with price, rating, dietary-tag and sale filters.
+- **Browse a category** from 133 live Wegmans departments/categories (the 32 category names the previous version supported still work).
+- **Price a basket** from product URLs, numeric product IDs or UPCs.
+- **Crawl a curated collection**: Seasonal Entertaining, Gold Pan Meals, Living Gluten Free, Active & Sport Nutrition.
+- **Run a whole-store slice** by partitioning Wegmans' category tree, past the 1,000-hit single-query cap.
+- **Choose one or several stores** by number or by ZIP/city/state lookup; prices, aisle, shelf and availability follow the store.
+- **See real Shoppers Club offers**: loyalty price, savings, sale end date and digital-coupon IDs.
+- **Filter to digital-coupon products** and optionally **track price changes** between runs.
+- **Sort** by relevance, best seller, price low-to-high or price high-to-low.
+- One flat, omit-empty row per product. Empty fields are left out rather than written as `null`.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search`, `byCategory` or `deals` |
-| `searchQuery` | string | `milk` | Free-text product keyword (mode=search) |
-| `category` | string | `milk` | Department category to browse (mode=byCategory) |
-| `dealsCollection` | string | `seasonal_entertaining` | Featured collection to browse (mode=deals) |
-| `minPrice` | number | – | Drop products cheaper than this (USD) |
-| `maxPrice` | number | – | Drop products pricier than this (USD) |
-| `minRating` | number | – | Drop products with a lower average star rating (0–5) |
-| `maxItems` | integer | `30` | Hard cap on emitted records (1–150) |
+| `mode` | string | `search` | `search`, `byCategory`, `byProducts`, `deals` or `wholeStore`. |
+| `searchQuery` | string | `milk` | Keyword for `search`. |
+| `category` | string | `milk` | Category for `byCategory`; 133 live values are listed in the dropdown. |
+| `dealsCollection` | string | `seasonal_entertaining` | Curated collection for `deals`. |
+| `productIds` | array | - | Product URLs, numeric IDs or UPCs for `byProducts`, one per line. |
+| `storeNumber` | integer | `59` | Wegmans store number (59 = Burlington MA, 24 = Perinton NY, 156 = Astor Place NYC). |
+| `storeNumbers` | array | - | Optional list of store numbers; overrides the single-store fields and applies `maxItems` per store. |
+| `storeLocation` | string | - | ZIP, city or state abbreviation; overrides `storeNumber` when it matches. |
+| `minPrice` | number | - | Drop products cheaper than this USD shelf price. |
+| `maxPrice` | number | - | Drop products more expensive than this USD shelf price. |
+| `minRating` | number | - | Drop products below this average star rating (0-5). |
+| `dietaryTag` | string | None (any) | Exact Wegmans tag such as `Gluten Free`, `Organic`, `Vegan`, `Kosher`. |
+| `onSaleOnly` | boolean | `false` | Keep only products with a current Shoppers Club price. |
+| `digitalCouponOnly` | boolean | `false` | Keep only products with at least one digital-coupon offer. |
+| `inStockOnly` | boolean | `true` | Skip unavailable products in `search`, `byCategory` and `wholeStore`. |
+| `trackPrices` | boolean | `false` | Compare prices with the previous run and emit `previousPrice`, `priceChange`, `priceChangePercent`, `priceStatus` and `firstSeenAt`. |
+| `sortBy` | string | `relevance` | `relevance`, `best_seller`, `price_low` or `price_high`. |
+| `maxItems` | integer | `30` | Hard cap on rows (1-150000); with `storeNumbers`, the cap applies per store. |
 
-### Example: keyword search with price filter
+### Example: keyword search with price and sale filters
 
 ```json
 {
   "mode": "search",
   "searchQuery": "chicken breast",
+  "storeNumber": 59,
   "minPrice": 2,
   "maxPrice": 15,
-  "maxItems": 30
-}
-```
-
-### Example: browse a category
-
-```json
-{
-  "mode": "byCategory",
-  "category": "fresh_fish",
   "minRating": 4,
+  "onSaleOnly": true,
+  "sortBy": "price_low",
   "maxItems": 50
 }
 ```
 
-### Example: browse a featured collection
+### Example: browse the dairy aisle at a store found by ZIP
+
+```json
+{
+  "mode": "byCategory",
+  "category": "dairy",
+  "storeLocation": "01803",
+  "inStockOnly": true,
+  "maxItems": 100
+}
+```
+
+### Example: price a fixed basket by URL, product ID and UPC
+
+```json
+{
+  "mode": "byProducts",
+  "productIds": [
+    "https://www.wegmans.com/shop/product/12238-Milk-2-Reduced-Fat",
+    "94427",
+    "00077890944271"
+  ],
+  "storeNumber": 24
+}
+```
+
+### Example: crawl the Living Gluten Free collection
 
 ```json
 {
   "mode": "deals",
   "dealsCollection": "gluten_free",
-  "maxItems": 20
+  "storeNumber": 156,
+  "maxItems": 40
 }
 ```
 
-## Use cases
+### Example: price a basket at two stores and track changes
 
-- **Grocery price tracking** — monitor prices and unit prices across staple categories over time
-- **Dietary-filtered shopping lists** — pull products tagged `Gluten-Free`, `Organic` or `Vegan` for meal planning
-- **Catalog and assortment research** — see what's stocked in a given department
-- **Competitive grocery analysis** — compare Wegmans pricing against other regional chains
-- **Review-driven curation** — surface only highly rated products with `minRating`
+```json
+{
+  "mode": "byProducts",
+  "productIds": ["12238", "94427", "00077890944271"],
+  "storeNumbers": ["59", "24"],
+  "trackPrices": true,
+  "maxItems": 5
+}
+```
+
+### Example: whole-store slice beyond one query
+
+```json
+{
+  "mode": "wholeStore",
+  "storeNumber": 59,
+  "dietaryTag": "Gluten Free",
+  "maxItems": 2500
+}
+```
+
+## Output fields
+
+Every row describes one product at one store.
+
+**Identity and price**
+
+- `productId` - Wegmans product number
+- `name` - product name
+- `brand` - brand shown by Wegmans
+- `size` - package size, e.g. `1 gallon` or `16 ounce`
+- `price` - shelf price for the selected store, USD
+- `currency` - `USD`
+- `pricePerUnit` - Wegmans unit-price label, e.g. `$2.59/gallon`
+- `deliveryPrice` and `deliveryPricePerUnit` - delivery-channel price
+- `onSale` - whether a Shoppers Club/loyalty offer applies
+- `loyaltyPrice` and `loyaltyPricePerUnit` - Shoppers Club price
+- `loyaltySavings` - savings amount
+- `saleEndsAt` - offer expiry timestamp
+- `discountType` - offer type, e.g. `loyalty`
+- `hasDigitalCoupon` and `digitalCouponIds` - digital coupons attached to the product
+
+**Classification and reviews**
+
+- `category` - department name, e.g. `Dairy`
+- `categoryPath` - full path, e.g. `Dairy > Milk, Juice and Refrigerated Beverage > Milk`
+- `categoryNames` and `categoryKeys` - the same path split into arrays
+- `rating` - average star rating
+- `reviewCount` - number of reviews
+- `badge`, `newItem`, `hotZone` - merchandising flags
+- `dietaryTags` - Wegmans filter tags (Gluten Free, Organic, Vegan, Kosher, Family Pack, ...)
+- `wellnessTags` and `popularTags` - narrower wellness/popularity tag sets
+- `upc` - UPC/EAN code (plus `upcs` when a product has several)
+
+**Detail**
+
+- `shortDescription` and `description`
+- `ingredients`
+- `allergens`
+- `instructions`
+- `nutrition` - serving size, servings per container and per-nutrient amount/unit/daily-value
+- `imageUrl` (plus `imageUrls` when several images exist)
+- `productUrl` - canonical Wegmans product page
+- `lastUpdated` - when Wegmans last updated the record
+
+**Store and availability**
+
+- `storeNumber`, `storeName`, `storeCity`, `storeState`, `storeZip`
+- `aisle`, `aisleSide`, `section`, `shelf` - store-specific location
+- `available`, `soldAtStore`, `soldByWeight`, `alcohol`, `ebtEligible`, `hsaFsaEligible`, `minimumAge`
+- `fulfillmentTypes` - `instore`, `pickup`, `delivery`
+- `sourceUrl` - search/category/collection page used for the run
+- `recordType` - always `product`
+- `scrapedAt` - UTC extraction timestamp
+- `rank` - position in the result list or in your basket input
+- `previousPrice`, `priceChange`, `priceChangePercent`, `priceStatus` and `firstSeenAt` - present when `trackPrices` is on
+
+## How prices, sales and stores work
+
+- **Store-specific data.** `storeNumber` (or the store found from `storeLocation`) controls shelf price, delivery price, aisle, shelf, section and availability. The store used is written on every row.
+- **Shoppers Club offers are real.** When a product has a current loyalty offer, `onSale` is `true`, `loyaltyPrice` and `loyaltySavings` are filled, and `saleEndsAt` carries the expiry. Multi-buy offers may have a savings amount without a single-unit `loyaltyPrice`.
+- **`price` is the regular in-store shelf price.** `deliveryPrice` is the delivery-channel price and is often higher.
+- **Unit prices come from Wegmans.** They are passed through as Wegmans writes them, so the unit (gallon, lb., fl. oz., each) is part of the string.
+
+## Limits
+
+- The public search API returns at most **1,000 hits per query** (a source-side pagination cap). `search` and `byCategory` therefore stop at 1,000 rows; `wholeStore` partitions the category tree and can reach up to 150,000 rows.
+- A single search keyword is limited to **512 bytes** by the source. Longer keywords stop cleanly with a status message instead of failing the run.
+- `wholeStore` walks 133 category slices and deduplicates by product ID; a large run makes many small source requests and can take minutes.
+- Multi-store runs repeat the query for each store, so `maxItems` applies per store. Each row still names its store.
+- Wegmans does not publish warehouse stock quantities, so the actor reports availability, not a unit count.
+- Prices, tags, aisle numbers and offers change; each row carries `lastUpdated` and `scrapedAt`.
+- Price tracking compares against the actor's previous run; it does not reconstruct a price history the source does not expose.
+- This actor reads catalogue data only. It does not add items to a cart, clip coupons or place orders.
+- Wegmans stores are US-only (NY, PA, NJ, MA, CT, MD, VA, DE, DC, NC).
 
 ## FAQ
 
-**Is this affiliated with Wegmans?** No. This is an independent catalog extraction tool and is not affiliated with or endorsed by Wegmans Food Markets.
+**Do I need a Wegmans account?** No. The actor uses the public product catalogue, with no login, cookies or API key.
 
-**Do I need an account to search products?** No. Search, category and collection pages are all publicly browsable without login.
+**How do I find my store number?** Enter a ZIP, city or state in `storeLocation` and run once; every row shows `storeNumber`, `storeName`, `storeCity` and `storeState`. Reuse that number next time. Store 59 is Burlington, MA, 24 is Perinton, NY and 156 is Astor Place, NYC.
 
-**What are `dietaryTags`?** Wegmans marks some products with small wellness icons on the product tile — Gluten-Free, Organic, Vegan, Lactose Free and Family Pack are the most common. The field is omitted for products with no such tags.
+**Why did I get fewer rows than `maxItems`?** Either the store does not carry that many products for the query, the filters removed them, or the query reached the 1,000-hit source cap. Check the run status message for the exact reason.
 
-**Does this include sale or clearance pricing?** Wegmans does not publish discount or "was/now" pricing on its public storefront, so `price` always reflects the real, publicly visible shelf price. The `deals` mode surfaces Wegmans' curated featured/discovery collections rather than discount data, since Wegmans doesn't publish one publicly.
+**Why is a product missing from my basket run?** Products that the selected store does not sell are reported in the status message and skipped. Products it carries but has temporarily run out of are still returned with `available: false` in basket/collection modes.
 
-**Which categories are available?** 32 categories spanning Dairy, Meat, Produce, Frozen, Seafood and Bakery — see the `category` input for the full list.
+**Are sale and clearance prices included?** Yes for Shoppers Club offers: `onSale`, `loyaltyPrice`, `loyaltySavings` and `saleEndsAt` are populated from the same loyalty data the storefront shows. Wegmans does not publish a separate public "was/now" clearance feed.
 
-**Why does `category` sometimes show a different value than I selected?** When Wegmans' own tile data includes a more specific category label, that is used instead of the requested filter; otherwise the requested category is used as a fallback.
+**Are the image and product URLs permanent?** Images are the exact CDN URLs Wegmans serves publicly, and product URLs are canonical wegmans.com pages. Both were checked without cookies or a Referer header.
 
-**How many products can one run return?** Up to `maxItems`, capped at 150 per run.
+**Is this affiliated with Wegmans?** No. This is an independent catalogue extraction tool, not affiliated with or endorsed by Wegmans Food Markets.
+
+## Data source
+
+Wegmans' public storefront powers its product search with a public read-only search index. The actor queries that index directly for search, category, basket and collection runs, then reads the public store directory for store names and the public collection pages for curated product lists. No browser, proxy or user credential is involved.

@@ -4,122 +4,128 @@
 
 # OnTheMarket UK Sale, Rental & New-Build Finder
 
-OnTheMarket lists UK property for sale, to rent and new-build homes direct from estate agents and developers. This actor searches it by location and filters, or enriches a list of listing URLs you already have, into structured property records.
+OnTheMarket is one of the UK's largest property portals, carrying estate-agent and developer listings for sale, to rent and new-build homes. This actor turns those listing pages into structured, one-row-per-property records for market research, comparable analysis, lead lists and monitoring.
 
-## What this actor does
+It reads the public Next.js data embedded in every search and detail page. No account, cookie, API key or proxy configuration is needed.
 
-- Searches for-sale, to-rent, or new-homes listings by UK location (city, town, postcode or region).
-- Filters by property type, price range, bedroom count, new-build status and retirement-property status.
-- Sorts results by recency or price.
-- Enriches a specific set of listing URLs directly instead of searching.
-- Omits any field a listing doesn't show — a record never carries an empty value.
+## What it collects
 
-## Output per listing
+- For-sale, to-rent and new-build listings for any UK town, city, region, postcode district or full postcode.
+- Price and bedroom filters, property types from flats to farms, radius, added-to-site windows, and status flags (retirement, auction, shared ownership, accessible, greener choice, recently reduced, under offer, student, let agreed, house shares, furnishing and let length).
+- Multiple locations in one run, plus any mix of OnTheMarket search, agent, development and `/details/<id>/` URLs.
+- Full listing detail: description, key features, floor area, tenure and lease length, council tax band, service charge and ground rent, EPC rating and graph, photos, floorplans, virtual/video tours, brochures, broadband, mobile signal, area statistics, nearby stations and schools, letting terms and agent contacts.
 
-| Field | Description |
+## Output
+
+Each dataset item is one property. Fields are only included when OnTheMarket publishes them — a record never carries a null or empty value.
+
+| Group | Fields |
 |---|---|
-| `listingId` | OnTheMarket's listing ID. |
-| `title` | Listing headline, e.g. "3 bedroom flat for sale". |
-| `url` | Full listing URL. |
-| `imageUrl`, `images` | Main image and all listing image URLs. |
-| `address`, `postcode`, `area`, `town`, `county` | Location detail. |
-| `price` | Asking price, as a number in GBP. |
-| `priceDisplay` | Formatted price as shown on the page (e.g. "£450,000", "£1,500 pcm"). |
-| `propertyType` | Property type (e.g. Flat, Detached house). |
-| `bedrooms`, `bathrooms`, `receptionRooms` | Room counts. |
-| `size` | Floor area, when the listing publishes one. |
-| `description` | Full property description, with HTML stripped. |
-| `features` | Key features list. |
-| `floorplanUrl` | Floorplan image, when available. |
-| `epcRating` | EPC energy rating (A–G), when shown. |
-| `agency`, `agentName`, `agentPhone`, `agentUrl` | Listing agent/developer details. |
-| `latitude`, `longitude` | GPS coordinates. |
-| `isNewBuild`, `isRetirement` | Whether the property is a new build or a retirement property. |
-| `tenure` | Freehold, leasehold, or share of freehold. |
-| `recordType` | Always `onTheMarketListing`. |
-| `scrapedAt` | ISO 8601 timestamp of when the record was collected. |
+| Identity | `listingId`, `url`, `title`, `recordType`, `scrapedAt`, `sourceUrl`, `sourceMode` |
+| Address | `address`, `postcode`, `area`, `town`, `county`, `street`, `latitude`, `longitude` |
+| Price | `price`, `priceDisplay`, `shortPrice`, `priceQualifier`, `priceCurrency`, `priceFrequency`, `transactionType` |
+| Property | `propertyType`, `propertySubType`, `bedrooms`, `bathrooms`, `receptionRooms`, `floorAreaSqFt`, `floorAreaSqM`, `floorAreaText`, `size` |
+| Material information | `tenure`, `leaseYearsRemaining`, `councilTaxBand`, `serviceCharge`, `annualServiceCharge`, `groundRent`, `annualGroundRent`, `materialInformation`, `utilities` |
+| Content | `description`, `summary`, `features` |
+| Energy | `epcRating`, `epcDate`, `epcImageUrl` |
+| Media | `imageUrl`, `images`, `imageCount`, `floorplanUrl`, `floorplans`, `virtualTourUrl`, `videoTourUrl`, `hasMatterport`, `hasVideo`, `documents`, `brochureUrl` |
+| Local area | `broadbandType`, `broadbandMaxDownloadMbps`, `broadbandMaxUploadMbps`, `broadbandChecked`, `mobileSignal`, `areaStats`, `nearestStations`, `nearestSchools` |
+| Letting | `lettingDetails`, `availableFrom`, `deposit`, `minimumTenancy`, `minimumTenancyMonths`, `furnishing`, `tenancyType`, `isStudentProperty`, `lettingFeesLabel`, `lettingFeesDescription` |
+| Agent | `agentId`, `agency`, `agentName`, `agentPhone`, `agentUrl`, `agentContactUrl`, `agentWebsite`, `agentAddress`, `agentPostcode`, `agentLogoUrl`, `agentCompanyName`, `agentGroupName` |
+| Labels and flags | `propertyLabels`, `primaryLabel`, `sticker`, `activityLabel`, `daysSinceAdded`, `recentlyAdded`, `spotlight`, `premium`, `isNewBuild`, `isRetirement`, `isAuction`, `isSharedOwnership`, `hasAccessibleFeatures`, `isGreenerChoice`, `recentlyReduced`, `isChainFree`, `isCashBuyersOnly`, `hasStudy`, `developmentProperty`, `nearbyDevelopments`, `totalViews` |
+
+With full detail enabled, `postcode` is the complete postcode taken from the listing page's own data (for example `M43 7NB`). List-only records use the outward code (for example `M43`), because search cards do not publish the full code. `price` is an integer in GBP; `priceDisplay` keeps the portal's exact wording.
 
 ## Input
 
-| Field | Type | Default | Description |
+| Setting | Type | Default | What it does |
 |---|---|---|---|
-| `mode` | String (select) | `searchForSale` | `searchForSale`, `searchForRent`, `searchNewHomes`, or `byListingUrls`. |
-| `location` | String | – | City, area, town, or postcode to search (search modes). |
-| `propertyType` | String (select) | `property` (all types) | `property`, `houses`, `flats-apartments`, `detached`, `semi-detached`, `terraced`, `bungalows`, `land`, or `commercial-property`. |
-| `sortBy` | String (select) | `recently-added` | `recently-added`, `price-asc`, or `price-desc`. |
-| `minPrice`, `maxPrice` | Integer | – | Asking price range in GBP. |
-| `minBedrooms`, `maxBedrooms` | Integer | – | Bedroom count range. |
-| `isRetirement` | Boolean | `false` | Only return retirement properties. |
-| `isNewBuild` | Boolean | `false` | Only return new-build properties. |
-| `startUrls` | Array of strings | – | OnTheMarket listing URLs to enrich directly (`byListingUrls` mode). |
-| `maxItems` | Integer | `50` | Maximum number of listings to return (1–5000). |
+| `mode` | Select | `searchForSale` | `searchForSale`, `searchForRent`, `searchNewHomes` or `byUrls` (`byListingUrls` is the legacy URL-only alias). |
+| `locations` | String list | – (prefill `["Manchester"]`) | Places to search: town, city, region, postcode district or full postcode. |
+| `startUrls` | String list | – | Search, agent, development or `/details/<id>/` URLs; runs alongside a location search when one is set. |
+| `propertyType` | Select | `property` | All residential types, houses, flats/apartments, detached, semi-detached, terraced, bungalows, land, farms/land, park homes, mobile homes, garages, studios, commercial, offices, retail or warehouses. |
+| `sortBy` | Select | `recently-added` | Recently added, recommended, lowest price or highest price. |
+| `minPrice` | Integer | – | Lowest asking price or monthly rent in GBP. |
+| `maxPrice` | Integer | – | Highest asking price or monthly rent in GBP. |
+| `minBedrooms` | Integer | – | Smallest bedroom count. |
+| `maxBedrooms` | Integer | – | Largest bedroom count. |
+| `radius` | Select | `0` | Place only, or expand the search by 1/4 to 40 miles. |
+| `addedWithin` | Select | `any` | Any time, last 24 hours, last 3 days or last 7 days. |
+| `isRetirement` | Checkbox | `false` | Retirement homes only. |
+| `isNewBuild` | Checkbox | `false` | New-build homes only. |
+| `isAuction` | Checkbox | `false` | Auction listings only. |
+| `isSharedOwnership` | Checkbox | `false` | Shared-ownership homes only. |
+| `hasAccessibleFeatures` | Checkbox | `false` | Homes tagged with accessible features. |
+| `isGreenerChoice` | Checkbox | `false` | Homes tagged as a greener choice. |
+| `recentlyReduced` | Checkbox | `false` | Recently reduced listings. |
+| `includeUnderOffer` | Checkbox | `false` | Add under-offer stock to a sale search. |
+| `furnishing` | Select | `any` | Any, furnished, part furnished or unfurnished (rentals). |
+| `letLength` | Select | `any` | Any, long-term or short-term let (rentals). |
+| `studentOnly` | Checkbox | `false` | Student accommodation only (rentals). |
+| `includeLetAgreed` | Checkbox | `false` | Add let-agreed stock (rentals). |
+| `includeHouseShares` | Checkbox | `false` | Add shared-house listings (rentals). |
+| `keywords` | Text | – | Comma-separated words that must appear in the listing. |
+| `includeDetails` | Checkbox | `true` | Fetch each listing page for full detail; turn off for fast list-level rows. |
+| `maxItems` | Integer | `50` | Stop after this many listings across all locations and URLs. |
 
-### Example: flats under a price cap
+### Example: flats for sale under a price cap
 
 ```json
 {
   "mode": "searchForSale",
-  "location": "Manchester",
+  "locations": ["Manchester"],
   "propertyType": "flats-apartments",
   "maxPrice": 300000,
-  "maxItems": 50
-}
-```
-
-### Example: rentals with minimum bedrooms
-
-```json
-{
-  "mode": "searchForRent",
-  "location": "Edinburgh",
-  "minBedrooms": 2,
   "sortBy": "price-asc",
   "maxItems": 100
 }
 ```
 
-### Example: enrich specific listings
+### Example: rentals with a garden, furnished
 
 ```json
 {
-  "mode": "byListingUrls",
-  "startUrls": [
-    "https://www.onthemarket.com/details/19010044/",
-    "https://www.onthemarket.com/details/18402564/"
-  ]
+  "mode": "searchForRent",
+  "locations": ["Edinburgh"],
+  "minBedrooms": 2,
+  "furnishing": "furnished",
+  "keywords": "garden",
+  "maxItems": 50
 }
 ```
 
-## Use cases
+### Example: enrich a list of URLs
 
-- **Buyer search** — pull listings matching a location, price and bedroom combination in one run.
-- **Rental market tracking** — monitor to-let listings in an area over time.
-- **New-build monitoring** — track newly listed developments in a region.
-- **Agent/developer research** — see which agencies or developers are active in a location.
-- **Listing enrichment** — expand a saved list of property URLs into full structured records.
+```json
+{
+  "mode": "byUrls",
+  "startUrls": [
+    "https://www.onthemarket.com/for-sale/property/bristol/?min-bedrooms=3",
+    "https://www.onthemarket.com/agents/branch/example-agent-bristol/properties/?search-type=for-sale",
+    "https://www.onthemarket.com/details/19010044/"
+  ],
+  "maxItems": 500
+}
+```
+
+## How pagination works
+
+OnTheMarket returns 30 listings per page and exposes at most 34 pages (about 1,020 results) for a single search. The actor follows every page up to your `maxItems` and stops when the source run out of pages. To collect more than the per-search ceiling, split the work by property type, price band or postcode district — or paste narrower search URLs through `startUrls`.
 
 ## FAQ
 
-**What locations can I search?**
-Any UK city, town, area, postcode, or region recognized by OnTheMarket, e.g. "London", "SW1A 1AA", "Greater London".
+**Do I need a login, cookie or proxy?** No. Every mode reads public listing pages over plain HTTP.
 
-**How many listings can I get per run?**
-Up to 5,000 via `maxItems`, though a single search is limited by how many pages OnTheMarket itself returns for that location and filter combination — narrow your filters or location if you need more coverage.
+**Why is `postcode` sometimes a short code?** List-only records read the outward code from the search card (for example `SW2` or `M43`). With `includeDetails` on, the actor reads the full postcode from the listing page's own data; it falls back to the outward code only if the page does not carry one.
 
-**Do I need a proxy or login?**
-No, every mode reads publicly available listing data.
+**Why do some fields disappear on some records?** The actor omits a field when the listing does not publish it: not every seller supplies an EPC, floor area, floorplan or broadband data. Turn on `includeDetails` to get the detail-only fields.
 
-**How fresh is the data?**
-Each run reads listings live from OnTheMarket at the time it runs.
+**Can I search several places at once?** Yes — add each place to `locations`, or pass several search URLs in `startUrls`.
 
-**What's `byListingUrls` for?**
-Pass specific listing URLs (format `https://www.onthemarket.com/details/{id}/`) to fetch full detail for properties you already identified elsewhere.
+**Can I get only new listings?** Set `addedWithin` to `24-hours`, `3-days` or `7-days`, or schedule the actor and use `recently-added` sorting.
 
-**Are both sale and rental prices supported?**
-Yes, `searchForSale` returns asking prices and `searchForRent` returns rental prices (monthly or weekly, as the listing displays them).
+**What is the difference between `searchNewHomes` and `isNewBuild`?** `searchNewHomes` searches OnTheMarket's dedicated new-homes channel; `isNewBuild` filters a normal sale or rental search to new-build homes.
 
-**Why do some listings have no `epcRating` or `size`?**
-Not every listing publishes an EPC rating or floor area; the actor leaves the field out rather than returning an empty value.
+**Are sold prices or price history included?** No. OnTheMarket's public listing JSON does not expose previous asking prices or sold-price records on these pages.
 
-**Is this affiliated with OnTheMarket?**
-No. This actor is an independent tool and is not affiliated with, endorsed by, or sponsored by OnTheMarket.
+**Is this affiliated with OnTheMarket?** No. This actor is an independent data tool and is not endorsed by or affiliated with OnTheMarket.
