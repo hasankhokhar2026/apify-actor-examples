@@ -1,0 +1,144 @@
+{
+  "description": "Scrape Mixcloud — search mixes by keyword, browse by user/artist, discover by genre, or fetch popular content.",
+  "properties": {
+    "country": {
+      "description": "Filter users by country name (e.g. 'United Kingdom', 'United States').",
+      "editor": "textfield",
+      "title": "Country filter (mode=search users)",
+      "type": "string"
+    },
+    "genre": {
+      "default": "jazz",
+      "description": "Genre or tag to discover mixes for. Use the Mixcloud genre slug (e.g. 'jazz', 'techno', 'hip-hop', 'house', 'drum-and-bass').",
+      "editor": "select",
+      "enum": [
+        "jazz",
+        "techno",
+        "house",
+        "hip-hop",
+        "drum-bass",
+        "ambient",
+        "deep-house",
+        "funk",
+        "soul",
+        "reggae",
+        "classical",
+        "pop",
+        "rock",
+        "trance",
+        "rap",
+        "electronica",
+        "world",
+        "indie"
+      ],
+      "enumTitles": [
+        "Jazz",
+        "Techno",
+        "House",
+        "Hip-Hop",
+        "Drum & Bass",
+        "Ambient",
+        "Deep House",
+        "Funk",
+        "Soul",
+        "Reggae",
+        "Classical",
+        "Pop",
+        "Rock",
+        "Trance",
+        "Rap",
+        "Electronica",
+        "World",
+        "Indie"
+      ],
+      "prefill": "jazz",
+      "title": "Genre/Tag (mode=discover)",
+      "type": "string"
+    },
+    "genreFilter": {
+      "description": "Filter output records to only include mixes tagged with this genre keyword.",
+      "editor": "textfield",
+      "title": "Genre filter (output filter)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum records to return.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "minListenerCount": {
+      "description": "Only include mixes with at least this many unique listeners.",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Min listener count",
+      "type": "integer"
+    },
+    "minPlayCount": {
+      "description": "Only include mixes with at least this many plays.",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Min play count",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to scrape from Mixcloud.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byUser",
+        "popular",
+        "discover"
+      ],
+      "enumTitles": [
+        "Search (find mixes or users by keyword)",
+        "By User (all mixes from a specific DJ/artist)",
+        "Popular (trending mixes across Mixcloud)",
+        "Discover (mixes by genre/tag)"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "jazz",
+      "description": "Keyword to search for (e.g. 'techno', 'jazz radio', 'NTS Radio').",
+      "editor": "textfield",
+      "prefill": "jazz",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    },
+    "searchType": {
+      "default": "cloudcast",
+      "description": "What to search for: cloudcasts (mixes), users (DJs/artists), or tags (genres).",
+      "editor": "select",
+      "enum": [
+        "cloudcast",
+        "user"
+      ],
+      "enumTitles": [
+        "Cloudcasts (mixes and shows)",
+        "Users (DJs and artists)"
+      ],
+      "prefill": "cloudcast",
+      "title": "Search result type (mode=search)",
+      "type": "string"
+    },
+    "username": {
+      "description": "Mixcloud username/slug (e.g. 'NTSRadio', 'boilerroom', 'LeFabShop'). Find in the profile URL: mixcloud.com/{username}/",
+      "editor": "textfield",
+      "title": "Username (mode=byUser)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Mixcloud Scraper Input",
+  "type": "object"
+}

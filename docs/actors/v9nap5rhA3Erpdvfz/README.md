@@ -4,113 +4,227 @@
 
 # Zameen.com Pakistan Property Price & Area Scraper
 
-Zameen.com is Pakistan's largest property portal, listing apartments, houses, plots, and commercial space for sale and rent across the country's major cities. This actor searches that catalog by city, purpose, and category, or fetches a specific set of listings by ID or URL, returning price, size, rooms, amenities, and location for each result.
+Zameen.com is Pakistan's largest property portal, with hundreds of thousands of active listings across the country. This actor reads that public inventory and turns it into structured records: asking price in PKR, area in square feet, square metres, marla and kanal, bedrooms and bathrooms, the full location hierarchy, map coordinates, agency and agent contacts, amenities, photos and verification status.
+
+Use it to search one city and property type with precise filters, to look up a known set of listings by ID or URL, or to list the agencies operating in a city. No login, API key, cookie or proxy configuration is required.
 
 ## What this actor does
 
-- **Search for sale or for rent** across 10 major Pakistani cities (Lahore, Karachi, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar, Quetta, Sialkot, Gujranwala)
-- **Category filter** — apartments, houses, plots, or commercial, or any category combined
-- **Bedroom and price filters** — minimum bedrooms and a price range in Pakistani Rupees
-- **Direct lookup** — fetch specific listings by their Zameen.com property ID or URL
-- **Location detail** — city, area, and neighborhood, parsed from the listing's own location hierarchy
-- Fields a listing doesn't publish (e.g. no amenities list, no verification badge) are left out of the record rather than sent as empty values
+- **Three modes:** `search`, `propertyDetails` and `agencies`
+- **Search filters:** purpose, city or locality, property type, price, bedrooms, bathrooms, area, furnishing, verification, listing tier, photo count, video, posting age and agency
+- **Full location detail** — country, province, city, society/phase and block, with slugs and coordinates
+- **Area in four units** — sq ft, sq m, marla and kanal, plus price per sq ft and price per marla
+- **Contact data** — agency name, agency ID and tier, agent name, phone and WhatsApp
+- **Optional detail pass** — full description, complete photo gallery and numeric amenity values
+- **Deep pagination** — up to 10,000 listings per run, deduplicated by Zameen listing ID
+- Empty fields are omitted rather than sent as `null`
 
-## Output per property
+## Output per property listing
 
-- `propertyId`, `referenceNumber`
-- `title`
+- `propertyId` — Zameen listing ID
+- `objectID` — Zameen internal object ID
+- `referenceNumber` — listing reference shown on the detail page
+- `title`, `titleUrdu`
 - `purpose` — `for-sale` or `for-rent`
-- `propertyType` — the listing's specific category (e.g. Apartment, House, Plot, Office)
-- `price` — in Pakistani Rupees (PKR)
+- `propertyType` — the listing's category, e.g. `Flats`, `Houses`, `Residential Plots`, `Offices`
+- `categorySlug`, `parentCategory`, `categoryPath[]`
+- `price` — asking price in PKR; monthly rent for rentals
+- `priceCurrency` — `PKR`
+- `rentFrequency` — when the source states it
 - `bedrooms`, `bathrooms`
-- `areaSqFt` — listed size in square feet
-- `city`, `area`, `neighborhood`
-- `imageUrl` — cover photo
-- `photoCount` — number of photos on the listing
-- `amenities[]` — e.g. parking, lawn, security
-- `furnishing` — furnishing status, when stated
-- `completionStatus` — e.g. ready, under construction
-- `isVerified` — whether Zameen.com has verified the listing
-- `propertyUrl`
-- `listedAt` — when the listing was created
-- `scrapedAt`
+- `areaSqm`, `areaSqFt`, `areaMarla`, `areaKanal`
+- `pricePerSqFt`, `pricePerMarla`
+- `country`, `province`, `city`, `area`, `neighborhood`
+- `countrySlug`, `provinceSlug`, `citySlug`, `areaSlug`, `neighborhoodSlug`
+- `locationPath` — the source's location hierarchy as one string
+- `latitude`, `longitude`, `hasExactLocation`
+- `imageUrl` — cover photo on Zameen's image CDN
+- `photoUrls[]` — all photos when the detail pass is enabled
+- `photoCount`, `videoCount`, `hasVideo`, `videoUrls[]`, `panoramaCount`
+- `amenities[]`, `amenityDetails{}`, `yearBuilt`, `parkingSpaces`
+- `furnishing`, `completionStatus`, `occupancyStatus`, `ownershipStatus`
+- `isVerified`, `verificationStatus`, `verifiedAt`
+- `agencyName`, `agencyId`, `agencySlug`, `agencyTier`, `agencyLogoUrl`
+- `contactName`, `phoneNumber`, `whatsappNumber`
+- `listingTier`, `listingTierScore`
+- `keywords[]`, `remainingInstallments`, `hasPropertyTour`, `isStudio`, `isDeveloper`
+- `listedAt`, `updatedAt`, `reactivatedAt`
+- `summary` — the listing's short description from Zameen's index
+- `description` — full listing text when the detail pass is enabled
+- `propertyUrl`, `sourceUrl`
+- `recordType: "property"`, `scrapedAt`
+
+## Output per agency (mode = `agencies`)
+
+- `agencyId`, `agencyName`, `agencyNameUrdu`
+- `agencyTier`, `agencyTierScore`
+- `city`, `citySlug`, `country`, `province`
+- `agencySlug`, `agencyProfilePath`
+- `latitude`, `longitude`
+- `agencyLogoUrl`
+- `phoneNumber`, `whatsappNumber`
+- `agentsCount`, `totalListingsCount`, `saleListingsCount`, `rentListingsCount`
+- `listedAt`, `sourceUrl`
+- `recordType: "agency"`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `searchBuy` | `searchBuy` / `searchRent` / `searchByCity` / `propertyDetails` — `searchByCity` searches the same for-sale listings as `searchBuy`, just framed around the `city` field |
-| `city` | string | `Lahore` | One of 10 curated Pakistani cities |
-| `category` | string | `apartments` | `any` / `apartments` / `houses` / `plots` / `commercial` |
-| `bedrooms` | integer | – | Minimum number of bedrooms (1–10) |
-| `minPrice` | integer | – | Minimum price filter in PKR |
-| `maxPrice` | integer | – | Maximum price filter in PKR |
-| `propertyIds` | array | `[]` | Zameen.com property IDs or URLs (mode=`propertyDetails`) |
-| `maxItems` | integer | `20` | Maximum number of listings to return (1–500) |
+| `mode` | string | `search` | `search` / `propertyDetails` / `agencies`; legacy `searchBuy`, `searchRent` and `searchByCity` are accepted |
+| `searchUrl` | string | - | Zameen search URL to reuse its city, type, purpose and query filters (mode=search) |
+| `keyword` | string | - | Only keep listings whose title contains this text, in English or Urdu (mode=search) |
+| `purpose` | string | `for-sale` | `for-sale` or `for-rent` (mode=search) |
+| `city` | string | `Lahore` | Pakistani city to search (mode=search, agencies) |
+| `locationSlug` | string | - | Society/phase/block slug copied from a Zameen URL, e.g. `/Lahore_DHA_Defence-9` (mode=search) |
+| `category` | string | `any` | Property type; `any`, a category such as `Flats_Apartments`, or a legacy name such as `apartments` (mode=search) |
+| `minPrice` | integer | - | Minimum price in PKR (monthly rent for rentals) |
+| `maxPrice` | integer | - | Maximum price in PKR (monthly rent for rentals) |
+| `minBedrooms` | integer | - | Minimum bedrooms |
+| `maxBedrooms` | integer | - | Maximum bedrooms |
+| `minBathrooms` | integer | - | Minimum bathrooms |
+| `maxBathrooms` | integer | - | Maximum bathrooms |
+| `minAreaSqft` | integer | - | Minimum area in square feet |
+| `maxAreaSqft` | integer | - | Maximum area in square feet |
+| `furnished` | string | `any` | `any`, `furnished` or `unfurnished` |
+| `verifiedOnly` | boolean | `false` | Keep only Zameen-verified listings |
+| `listingTier` | string | `any` | `any`, `premium`, `hot`, `superhot` or `free` |
+| `minPhotos` | integer | `0` | Minimum photo count; 0 disables the filter |
+| `hasVideo` | boolean | `false` | Keep only listings with a video |
+| `agencyId` | string | - | Keep only listings from this Zameen agency ID |
+| `postedWithinDays` | integer | - | Keep listings created in the last N days |
+| `sort` | string | `newest` | `newest`, `price-asc`, `price-desc`, `area-asc` or `area-desc` |
+| `maxItems` | integer | `50` | Hard cap per run, 1–10000 |
+| `includeDetails` | boolean | `false` | Fetch listing pages for full description, gallery and amenity values (first 100 rows in search mode) |
+| `propertyIds` | array | `[]` | Zameen listing IDs or property URLs (mode=propertyDetails) |
+| `agencyTier` | string | `any` | `any`, `premium`, `featured`, `titanium`, `titanium plus` or `free` (mode=agencies) |
+| `minAgencyListings` | integer | `0` | Minimum active listings for an agency (mode=agencies) |
+| `agencySort` | string | `listings-desc` | `listings-desc` or `newest` (mode=agencies) |
 
-### Example: apartments for sale in Lahore
+### Example: flats for sale in Lahore with filters
 
 ```json
 {
-  "mode": "searchBuy",
+  "mode": "search",
+  "purpose": "for-sale",
   "city": "Lahore",
-  "category": "apartments",
-  "bedrooms": 2,
-  "maxItems": 30
+  "category": "Flats_Apartments",
+  "minPrice": 10000000,
+  "maxPrice": 30000000,
+  "minBedrooms": 2,
+  "maxBedrooms": 4,
+  "verifiedOnly": true,
+  "furnished": "furnished",
+  "sort": "price-asc",
+  "maxItems": 50
 }
 ```
 
-### Example: houses for rent in Karachi within a budget
+### Example: houses for rent in Karachi
 
 ```json
 {
-  "mode": "searchRent",
+  "mode": "search",
+  "purpose": "for-rent",
   "city": "Karachi",
-  "category": "houses",
+  "category": "Houses_Property",
   "maxPrice": 150000,
   "maxItems": 30
 }
 ```
 
-### Example: fetch specific listings by ID or URL
+### Example: reuse a Zameen search URL
+
+```json
+{
+  "mode": "search",
+  "searchUrl": "https://www.zameen.com/Flats_Apartments/Lahore-1-1.html?beds=2&price_min=10000000&price_max=30000000",
+  "maxItems": 20
+}
+```
+
+### Example: full details for specific listings
 
 ```json
 {
   "mode": "propertyDetails",
   "propertyIds": [
-    "https://www.zameen.com/Property/123456.html",
-    "789012"
-  ]
+    "https://www.zameen.com/Property/askari_askari_11_10_marla_3_bedroom_apartment_available_for_sale_in_askari_11_lhr-55018178-1503-1.html",
+    "55027827"
+  ],
+  "maxItems": 10
+}
+```
+
+### Example: agencies in Lahore
+
+```json
+{
+  "mode": "agencies",
+  "city": "Lahore",
+  "agencyTier": "titanium plus",
+  "minAgencyListings": 10,
+  "agencySort": "newest",
+  "maxItems": 25
 }
 ```
 
 ## Use cases
 
-- **Market research** — compare asking prices across categories and cities
-- **Price monitoring** — track a set of specific listings over time by re-running `propertyDetails` with the same IDs
-- **Investment screening** — filter for budget and bedroom count to shortlist candidate properties in a city
-- **Portfolio tracking** — pull your own or a competitor's active listings by ID
-- **Rental market analysis** — compare rent levels for a property type across cities
+- **Property price research** — compare asking prices per sq ft or per marla across societies and cities
+- **Rental market analysis** — track monthly rents for a property type in one city
+- **Investment screening** — filter plots and apartments by budget, size, verification and posting age
+- **Lead generation** — build agency and agent contact lists with phone and WhatsApp details
+- **Portfolio monitoring** — re-run `propertyDetails` on the same IDs to detect price or status changes
+- **Geospatial analysis** — map active inventory using listing coordinates
+- **Agency intelligence** — rank agencies by active sale and rent listing counts
 
 ## FAQ
 
 **Is this affiliated with Zameen.com?**
-No. This is an independent third-party actor that reads Zameen.com's own publicly available listing data; it is not affiliated with, endorsed by, or sponsored by Zameen.com.
 
-**What's the difference between `searchBuy` and `searchByCity`?**
-None in practice — both search for-sale listings using the same `city`, `category`, and price/bedroom filters. `searchByCity` is kept as an alternate entry point for the same search.
+No. This is an independent third-party actor that reads Zameen.com's publicly available listing data. It is not affiliated with, endorsed by or sponsored by Zameen.com.
 
-**What currency are prices shown in?**
-Pakistani Rupees (PKR), as published on the listing.
+**Do I need a Zameen account, cookie or API key?**
 
-**Why is `bedrooms` or `bathrooms` missing on some listings?**
-Not every listing (particularly plots and commercial properties) has a room count to report — the field is left out rather than shown as zero.
+No. The actor works with no credentials and no proxy configuration.
 
-**How do I fetch a specific listing's details?**
-Use `mode=propertyDetails` with `propertyIds` set to either the full Zameen.com listing URL or its numeric property ID.
+**Are rent prices monthly?**
 
-**Why did my search return 0 results?**
-The combination of city, category, and price/bedroom filters may simply have no matching active listings right now. Try widening the price range or removing the bedroom filter.
+Yes. Zameen rental listings show a monthly rent, and `price` is that monthly amount in PKR.
 
-**Is `isVerified` the same as agency-confirmed?**
-`isVerified` reflects Zameen.com's own verification badge on the listing; it isn't independent confirmation by this actor.
+**How is area calculated?**
+
+Zameen stores area in square metres. The actor converts it to square feet, and to marla and kanal using Zameen's own convention (1 marla = 225 sq ft, 1 kanal = 20 marla). The source square-metre value is kept as `areaSqm`.
+
+**Why are some fields missing on a record?**
+
+Not every listing publishes every field. Plots and commercial units often have no bedroom count, some agencies publish no logo, and not every listing has a description or video. Missing values are omitted, never sent as `null` or zero.
+
+**Can I search by a free-text keyword?**
+
+Yes. The optional `keyword` filter keeps listings whose title contains your text, in English or Urdu, case-insensitively. Zameen's index does not expose the full description for searching, so keyword matching covers titles only; combine it with the structured filters for precise results. A pasted `searchUrl` also reuses a `q`/`keyword` parameter when present.
+
+**How many listings can one run return?**
+
+`maxItems` can be set up to 10,000. For very large result sets, split the search by city, property type or price band, or run several schedules.
+
+**What does `includeDetails` add?**
+
+It fetches each listing page and adds the full description, every photo URL and numeric amenity values such as year built and parking spaces. In search mode it enriches the first 100 rows; in `propertyDetails` mode it is always used. If Zameen answers a listing page with a challenge, the actor retries it through an alternate route automatically.
+
+**Why does the listing count change between runs?**
+
+Zameen's inventory is live: new listings are posted and old ones are removed continuously. Small count differences between runs are expected.
+
+**Do I need a proxy?**
+
+No. The actor chooses a working connection to Zameen automatically. Just fill in the input and run it.
+
+## Limitations
+
+- Keyword matching covers listing titles (English and Urdu). Zameen's index does not expose description text for search.
+- A single run is capped at 10,000 records. Narrow the city, property type or price range to reach deeper inventory.
+- In search mode, detail enrichment applies to the first 100 rows per run.
+- Agency profile pages are behind Zameen's bot challenge for bare HTTP clients; agency records therefore point to the city agency directory and carry the agency slug for reference.
+- All prices, areas and descriptions are entered by the listing advertiser and are not independently verified by this actor.

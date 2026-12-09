@@ -1,0 +1,120 @@
+{
+  "description": "Search Manta's premium manhwa catalog, browse categories, trending and new series, or fetch series by URL.",
+  "properties": {
+    "category": {
+      "default": "",
+      "description": "Manta category to browse.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Unlimited",
+        "New",
+        "Exclusive",
+        "Completed",
+        "Event",
+        "Romantasy",
+        "Romance",
+        "Fantasy/Sci-Fi",
+        "Drama",
+        "Thriller",
+        "BL",
+        "GL",
+        "Nonfiction",
+        "Comedy",
+        "Historical",
+        "Horror",
+        "School life",
+        "Slice of life",
+        "Sports"
+      ],
+      "enumTitles": [
+        "Any category",
+        "Unlimited",
+        "New",
+        "Exclusive",
+        "Completed",
+        "Event",
+        "Romantasy",
+        "Romance",
+        "Fantasy/Sci-Fi",
+        "Drama",
+        "Thriller",
+        "BL",
+        "GL",
+        "Nonfiction",
+        "Comedy",
+        "Historical",
+        "Horror",
+        "School life",
+        "Slice of life",
+        "Sports"
+      ],
+      "prefill": "",
+      "title": "Category (mode=browseByCategory)",
+      "type": "string"
+    },
+    "completedOnly": {
+      "default": false,
+      "description": "Only emit series marked as completed.",
+      "prefill": false,
+      "title": "Completed series only",
+      "type": "boolean"
+    },
+    "containsKeyword": {
+      "description": "Only emit records whose title, creators or tags contain this substring (case-insensitive).",
+      "editor": "textfield",
+      "title": "Keyword filter",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "browseByCategory",
+        "byUrl",
+        "trending"
+      ],
+      "enumTitles": [
+        "Search series",
+        "Browse by category",
+        "Fetch by URL",
+        "Trending series"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "romance",
+      "description": "Free-text query (mode=search).",
+      "editor": "textfield",
+      "prefill": "romance",
+      "title": "Search query",
+      "type": "string"
+    },
+    "startUrls": {
+      "description": "Manta series URLs, e.g. https://manta.net/en/series/necromancer?seriesId=1310",
+      "editor": "requestListSources",
+      "prefill": [],
+      "title": "Series URLs (mode=byUrl)",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Manta Webcomics Scraper Input",
+  "type": "object"
+}
