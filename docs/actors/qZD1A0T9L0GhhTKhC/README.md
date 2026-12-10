@@ -4,147 +4,221 @@
 
 # NFL Teams, Rosters & Standings Lookup
 
-This actor pulls structured NFL reference data — franchise profiles, team rosters, season schedules, league standings, and individual player lookups — all in one flexible tool driven by a single mode switch.
+One input, eleven ways to read the NFL: the franchise directory, a single club profile, current and historical rosters, an athlete lookup, season schedules, the league table, injury reports, depth charts, player season stats, league news, and roster transactions. Everything is assembled from ESPN's public NFL feed and the nflverse roster data release, so there is no key, login, cookie, or proxy to configure.
 
-## What this actor does
+The actor writes one record per entity (or per stat category) and removes empty fields instead of sending `null`, `""`, or `[]`. Every record carries `recordType`, `scrapedAt`, and a canonical `sourceUrl`.
 
-- Lists all 32 NFL franchises with stadium, division and branding details.
-- Returns a team's roster, or a specific player's profile, by name or ID.
-- Returns a season's full game schedule with scores, dates and venues.
-- Returns league standings (wins, losses, draws, points) for a season, when published.
-- Omits any field that wasn't available for that team, player or game, so a record never carries an empty value.
+## Modes at a glance
 
-## Output per mode
+| `mode` | What comes back | Typical records |
+|---|---|---|
+| `teams` | All 32 franchises with colors, logos, venue, division, record splits and next game (records reflect the selected `season`) | 32 |
+| `teamDetails` | One club profile, including a historical season when `season` is set | 1 |
+| `players` | A club's roster, grouped by offense, defense, special teams, injured reserve, suspended and practice squad. Current season from ESPN, past seasons from the nflverse roster release | about 55–90 |
+| `searchPlayers` | Athlete profiles by name or ESPN player ID, including draft, college, awards and season stat highlights | 1–118 |
+| `schedule` | Season games with scores, records, venue, broadcast and (when posted) odds | up to 335 |
+| `standings` | The league table with records, splits, streak, seed and clinch code | 32 |
+| `injuries` | Injury reports with status, date, comments, athlete/team and the ESPN injury detail block | up to 1,000 |
+| `depthCharts` | One row per depth-chart slot with chart, position, rank and athlete | up to 1,000 |
+| `playerStats` | One record per stat category with all stat rows for a player's season | about 5–10 |
+| `news` | League headlines, descriptions, published time, URL, image, byline and categories | up to 50 |
+| `transactions` | Roster moves for a season (current by default) with date, team and the ESPN transaction description | up to 1,000 |
 
-### Teams (`mode=teams` / `mode=teamDetails`)
+## Input settings
 
-| Field | Description |
-|---|---|
-| `teamId`, `teamName`, `shortName` | Team identity. |
-| `league`, `division`, `sport`, `country` | Classification fields. |
-| `foundedYear` | Year the franchise was established. |
-| `stadium`, `stadiumLocation`, `stadiumCapacity` | Home venue details. |
-| `description` | Team history/overview text. |
-| `website` | Official team website. |
-| `badgeUrl`, `logoUrl`, `bannerUrl` | Team imagery. |
-| `primaryColor`, `secondaryColor` | Team branding colors. |
-
-### Players (`mode=players` / `mode=searchPlayers`)
-
-| Field | Description |
-|---|---|
-| `playerId`, `playerName` | Player identity. |
-| `teamId`, `team` | Current team. |
-| `position`, `jerseyNumber` | Role on the roster. |
-| `nationality`, `birthDate`, `birthLocation` | Background. |
-| `height`, `weight` | Physical stats, as published. |
-| `college` | College attended. |
-| `status` | Active/retired status. |
-| `description` | Player bio text. |
-| `thumbUrl`, `renderUrl`, `cutoutUrl` | Player imagery. |
-
-### Schedule (`mode=schedule`)
-
-| Field | Description |
-|---|---|
-| `eventId`, `eventName` | Game identity. |
-| `season`, `league` | Competition context. |
-| `homeTeam`, `awayTeam`, `homeTeamId`, `awayTeamId` | Matchup. |
-| `homeScore`, `awayScore` | Final or current score, when the game has one. |
-| `date`, `time`, `venue` | Scheduling details. |
-| `status`, `postponed`, `round` | Game state. |
-| `thumbUrl`, `videoUrl` | Media links, when published. |
-
-### Standings (`mode=standings`)
-
-| Field | Description |
-|---|---|
-| `teamId`, `teamName`, `league` | Team identity. |
-| `badgeUrl` | Team crest. |
-| `played`, `wins`, `losses`, `draws`, `points` | Season record. |
-| `form` | Recent form string, when published. |
-
-If no standings table is published for the requested season, this mode falls back to team records (see the Teams fields above) with a `season` field added, instead of returning a record with no data.
-
-## Input
-
-| Field | Type | Default | Description |
+| Field | Type | Default | What it does |
 |---|---|---|---|
-| `mode` | String (select) | `teams` | `teams`, `players`, `schedule`, `standings`, `teamDetails`, or `searchPlayers`. |
-| `teamId` | String | – | Team ID for `players`, `schedule` (filter), or `teamDetails`. |
-| `teamName` | String | – | Team name, as an alternative to `teamId`, for `players` or `teamDetails`. |
-| `season` | String | `2023` | Season identifier for `schedule` or `standings`, e.g. `2023` or `2023-2024`. |
-| `playerName` | String | – | Player name to search for, `searchPlayers` mode. |
-| `maxItems` | Integer | `50` | Maximum number of records to return (1–1000). |
+| `mode` | select | `teams` | Chooses one of the eleven modes above. |
+| `teamId` | string | – | Team identifier for `teamDetails`, `players`, `schedule`, `injuries`, `depthCharts` and `transactions`. Accepts an ESPN numeric ID, full name, nickname, abbreviation, or ESPN team URL. |
+| `season` | string | `2026` | Starting year of the NFL season, 1920–2026. Cross-year text such as `2023-2024` is normalized. Blank uses the current season. Used by `teams`, `teamDetails`, past-season `players`, `schedule`, `standings`, `playerStats`, `depthCharts` and `transactions`. |
+| `seasonType` | select | `regular` | `regular`, `preseason`, `postseason`, or `all`. Used by `schedule` and `playerStats`; `all` combines preseason, regular season and playoffs where the source supports it. |
+| `week` | integer | – | Optional week filter for `schedule` (1–22). Leave blank for the entire season. |
+| `playerName` | string | – | Athlete name for `searchPlayers`, e.g. `Patrick Mahomes`. |
+| `playerId` | string | – | ESPN player ID or player URL. Takes priority over `playerName` in `searchPlayers` and is required by `playerStats`. |
+| `rosterGroup` | select | `all` | Roster section filter for `players`: `all`, `offense`, `defense`, `specialTeams`, `injuredReserve`, `suspended`, or `practiceSquad`. |
+| `maxItems` | integer | `100` | Record cap, 1–1000. A league season is 272 regular-season games; a current roster is about 83 players; ESPN returns up to 50 news articles per call. |
 
-### Example: all teams
+## Record layouts
+
+### Team (`recordType: "team"`)
+
+Identity: `teamId`, `teamUid`, `teamName`, `shortName`, `nickname`, `abbreviation`, `slug`, `location`, `league`, `conference`, `division`, `sport`, `isActive`.
+History and branding: `foundedYear`, `website`, `primaryColor`, `secondaryColor`, `badgeUrl`, `logoUrl`, `logoDarkUrl`.
+Venue: `stadium`, `venueId`, `stadiumLocation`, `stadiumIndoor`, `stadiumGrass`, `stadiumImageUrl`, `stadiumCapacity`, `country`.
+Season form: `season`, `wins`, `losses`, `ties`, `winPercent`, `pointsFor`, `pointsAgainst`, `pointDifferential`, `playoffSeed`, `gamesPlayed`, `overallRecord`, `streak`, `clinch`, `divisionRecord`, `conferenceRecord`, `homeRecord`, `awayRecord`, `standingSummary`.
+Links and next game: `teamUrl`, `sourceUrl`, `nextEventId`, `nextEventDate`, `nextEventName`, `nextHomeTeam`, `nextAwayTeam`, `nextOpponent`.
+
+`homeRecord`, `awayRecord`, `divisionRecord`, `conferenceRecord`, `streak` and `clinch` merge every ESPN record item plus the season standings row, so a team record is not limited to the first ESPN split. `venueId` is the ESPN venue ID.
+
+### Player (`recordType: "player"`)
+
+Identity: `playerId`, `gsisId`, `nflId`, `pfrId`, `playerName`, `firstName`, `lastName`, `shortName`, `slug`, `jerseyNumber`, `position`, `positionAbbreviation`, `depthChartPosition`, `rosterGroup`, `status`, `active`.
+Team: `teamId`, `team`, `teamAbbreviation`, `teamLogoUrl`, `season`.
+Physical and background: `height`, `heightInches`, `weight`, `weightLbs`, `age`, `birthDate`, `birthLocation`, `birthCity`, `birthState`, `birthCountry`, `college`, `experienceYears`.
+Profile: `debutYear`, `draft`, `draftYear`, `draftRound`, `draftPick`, `draftTeam`, `headshotUrl`, `thumbUrl`, `profileUrl`, `injuryStatus`, `injuryDate`, `injuryShortComment`.
+Lookup enrichment (`searchPlayers`): `experienceText`, `statsDisplayName`, `seasonStats` (name, display name, value, display value), `awards` (name, count, seasons), `teamHistory` (team name, seasons, logo).
+
+Historical rosters (`players` with a past `season`) map the nflverse roster CSV into the same shape. `teamAbbreviation` is the abbreviation used that season (for example `OAK` for the 1999 Raiders), while `team` and `teamId` stay the current ESPN franchise identity. `playerId` is filled from the CSV `espn_id` or joined from the nflverse players crosswalk when available; otherwise `gsisId` is the stable identity and `profileUrl` is omitted.
+
+### Game (`recordType: "event"`)
+
+Identity and context: `eventId`, `eventName`, `shortName`, `league`, `sport`, `season`, `seasonType`, `week`, `round`.
+Kickoff: `matchDateTime`, `date`, `time`, `venue`, `venueId`, `venueCity`, `venueState`, `venueCountry`, `venueIndoor`, `neutralSite`, `attendance`.
+Status: `status`, `statusDetail`, `statusState`, `completed`, `clock`, `postponed`.
+Matchup: `homeTeam`, `awayTeam`, `homeTeamId`, `awayTeamId`, `homeTeamAbbreviation`, `awayTeamAbbreviation`, `homeLogoUrl`, `awayLogoUrl`, `homeScore`, `awayScore`, `homeWinner`, `awayWinner`, `homeRecord`, `awayRecord`, `homePeriodScores`, `awayPeriodScores`.
+Broadcast and betting: `broadcasts`, `broadcast`, `oddsProvider`, `oddsDetails`, `oddsSpread`, `oddsOverUnder`, `homeMoneyline`, `awayMoneyline`.
+Link: `eventUrl`, `sourceUrl`.
+
+### Standing (`recordType: "standing"`)
+
+Identity: `teamId`, `teamName`, `shortName`, `nickname`, `abbreviation`, `location`, `league`, `conference`, `division`, `sport`, `season`, `badgeUrl`, `logoUrl`, `teamUrl`, `sourceUrl`.
+Table: `wins`, `losses`, `ties`, `draws` (legacy alias for ties), `played`, `winPercent`, `pointsFor`, `points` (legacy alias for points for), `pointsAgainst`, `pointDifferential`, `playoffSeed`, `gamesBehind`.
+Splits: `streak`, `form` (legacy alias for streak), `clinch`, `divisionRecord`, `conferenceRecord`, `homeRecord`, `awayRecord`, `overallRecord`.
+
+### Injury (`recordType: "injury"`)
+
+Identity and report: `injuryId`, `status`, `date`, `dateTime`, `shortComment`, `longComment`, `statusType`, `statusTypeAbbreviation`, `sourceName`.
+Athlete: `athleteId`, `athleteName`, `athleteShortName`, `position`, `positionAbbreviation`, `headshotUrl`.
+Team: `teamId`, `team`, `teamAbbreviation`, `teamLogoUrl`.
+Detail block: `details` with `fantasyStatus`, `fantasyStatusAbbreviation`, `type`, `location`, `detail`, `side`, `returnDate`.
+Context: `league`, `sport`, `season`, `sourceUrl`.
+
+### Depth chart (`recordType: "depthChart"`)
+
+`chartId`, `chart`, `position`, `positionAbbreviation`, `slot`, `rank`, `athleteId`, `athleteName`, `athletePosition`, `athleteJersey`, `gsisId`, `week`, `gameType`, `teamId`, `team`, `teamAbbreviation`, `league`, `sport`, `season`, `sourceUrl`.
+The current season uses ESPN's season depth-chart endpoint; past seasons use the nflverse `depth_charts_<season>.csv` release and its latest recorded week.
+
+### Player season stats (`recordType: "playerStat"`)
+
+`playerId`, `playerName`, `teamId`, `team`, `teamAbbreviation`, `position`, `positionAbbreviation`, `category`, `categoryDisplayName`, `categoryAbbreviation`, `stats` (name, display name, short display name, abbreviation, description, value, display value, per-game value, per-game display value), `statCount`, `league`, `sport`, `season`, `seasonType`, `sourceUrl`.
+
+### News (`recordType: "news"`)
+
+`newsId`, `headline`, `description`, `published`, `lastModified`, `url`, `byline`, `imageUrl`, `imageCaption`, `imageCredit`, `categories`, `type`, `premium`, `league`, `sport`, `sourceUrl`.
+
+### Transaction (`recordType: "transaction"`)
+
+`date`, `dateTime`, `description`, `teamId`, `team`, `teamAbbreviation`, `teamLogoUrl`, `league`, `sport`, `season`, `sourceUrl`.
+ESPN's transaction payload is a free-text description per team and date; it does not publish a structured athlete object, so athlete names appear inside `description` rather than a separate field.
+
+## Common runs
+
+All franchises:
 
 ```json
-{
-  "mode": "teams",
-  "maxItems": 32
-}
+{ "mode": "teams" }
 ```
 
-### Example: a team's roster by name
+A single current club by nickname:
 
 ```json
-{
-  "mode": "players",
-  "teamName": "Kansas City Chiefs",
-  "maxItems": 100
-}
+{ "mode": "teamDetails", "teamId": "chiefs", "season": "2026" }
 ```
 
-### Example: a season's schedule
+A historical club profile (venue and record for that season):
 
 ```json
-{
-  "mode": "schedule",
-  "season": "2023",
-  "maxItems": 300
-}
+{ "mode": "teamDetails", "teamId": "Raiders", "season": "1999" }
 ```
 
-### Example: look up a player
+Kansas City's current active offense:
 
 ```json
-{
-  "mode": "searchPlayers",
-  "playerName": "Patrick Mahomes"
-}
+{ "mode": "players", "teamId": "Kansas City Chiefs", "rosterGroup": "offense", "season": "2026" }
 ```
 
-## Use cases
+A historical roster from the nflverse release:
 
-- **Fantasy football prep** — pull roster and player background ahead of a draft.
-- **Sports content** — source accurate team and player facts for write-ups.
-- **Historical research** — retrieve any past season's schedule and results.
-- **Team comparison** — compare stadiums, founding years and divisions across franchises.
-- **League tracking** — check standings for a season when available.
+```json
+{ "mode": "players", "teamId": "KC", "season": "2010" }
+```
 
-## FAQ
+Player lookup:
 
-**Do I need an account or API key?**
-No, every mode reads freely available NFL reference data with no registration.
+```json
+{ "mode": "searchPlayers", "playerName": "Travis Kelce" }
+```
 
-**How current is the data?**
-Rosters and scores are community-maintained and may lag slightly behind a game's actual kickoff or a trade's announcement.
+One team's 2025 regular season:
 
-**What season format should I use?**
-`season` as a single year like `2023` works most reliably; a cross-year form like `2023-2024` is also accepted.
+```json
+{ "mode": "schedule", "teamId": "KC", "season": "2025", "seasonType": "regular" }
+```
 
-**Are standings always available?**
-Not for every season — the free data source doesn't always publish a standings table. When that happens, the actor falls back to returning the season's team records (with `season` added) instead of inventing win/loss numbers.
+Standings for a completed season:
 
-**Can I get past seasons' schedules?**
-Yes, set `season` to any past year, e.g. `2020` or `2021`.
+```json
+{ "mode": "standings", "season": "2025" }
+```
 
-**Why do some player records have no `height` or `college`?**
-Not every player profile includes those fields; the actor leaves them out instead of sending an empty value.
+Injury reports for one club:
 
-**How many NFL teams are there?**
-32 franchises across 8 divisions — 4 in the AFC, 4 in the NFC.
+```json
+{ "mode": "injuries", "teamId": "KC" }
+```
 
-**Is this affiliated with the NFL?**
-No. This actor is an independent tool and is not affiliated with, endorsed by, or sponsored by the National Football League.
+A team's depth chart:
+
+```json
+{ "mode": "depthCharts", "teamId": "KC", "season": "2026" }
+```
+
+A player's 2024 regular-season stat categories:
+
+```json
+{ "mode": "playerStats", "playerId": "3139477", "season": "2024", "seasonType": "regular" }
+```
+
+League news:
+
+```json
+{ "mode": "news", "maxItems": 10 }
+```
+
+Recent roster moves:
+
+```json
+{ "mode": "transactions", "maxItems": 25 }
+```
+
+## Data sources
+
+- **ESPN public NFL feed** — teams, team detail, rosters, schedules, scoreboards, standings, search, athlete profiles, injuries, depth charts, player statistics, news and transactions. It is keyless and fetched server-side with a browser User-Agent.
+- **nflverse roster release** — historical rosters are read from `https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_<season>.csv` (1920–2026). The nflverse players release is joined by `gsis_id` to fill `espn_id` and draft details when available. Historical rows are filtered by the franchise abbreviation used in that season; the mapping covers each current franchise's known abbreviations and fails soft when a season has no match or the CSV/columns are unavailable.
+- **Stadium capacity** — ESPN does not publish capacity. A verified static map of the 32 current home stadiums supplies `stadiumCapacity`, with the Wikipedia stadium page URL recorded per entry in `src/helpers.py`. A capacity is emitted only when the stadium name matches the verified venue; no number is invented. Nominal listed capacities are used. EverBank Stadium is operating at a reduced capacity during its 2026 renovation, so the nominal 69,132 is emitted and this note records the temporary exception.
+- **Stale ESPN venues** — ESPN's franchise venue field lags for the Bills, Rams and Chargers. For seasons at or after the venue opened (2020 for SoFi Stadium, 2026 for the new Highmark Stadium), the actor uses the current venue from ESPN's own scoreboard/core venue payload instead.
+
+## Questions
+
+**Do I need an API key or a proxy?**
+No. The actor reads ESPN's public football endpoints and the public nflverse release directly. There is no account, cookie, token, or proxy field in the input.
+
+**Why do ESPN page links return a bot check to scripts?**
+ESPN serves a challenge to automated page requests. The links open normally in a browser; the actor reads ESPN's public JSON feed and the nflverse CSV release directly.
+
+**Which season does a year mean?**
+The starting year. `2026` means the 2026-27 season, including the January 2027 playoffs.
+
+**Can I pass a team URL?**
+Yes. Every team field accepts an ESPN club URL, a numeric ESPN ID, a full name, a nickname, or an abbreviation such as `KC`.
+
+**What if I leave the season empty?**
+The actor uses the current NFL season, switching back a year in January and February before the new league year starts.
+
+**Which modes are current-only and which are historical?**
+`injuries` and `news` are current-season views. `teams` keeps the current franchise directory but shows the selected season's records and standings; `teamDetails`, `players`, `schedule`, `standings`, `playerStats`, `depthCharts` and `transactions` accept `season`. Transactions return no rows for seasons ESPN does not cover. Past-season `players` uses the nflverse roster release, and past-season `depthCharts` uses the nflverse depth-chart CSV (latest recorded week). The other historical modes use ESPN's season endpoints.
+
+**Why is a field missing on some records?**
+The upstream feed does not publish every value for every entity. Empty values are removed rather than written as placeholders. For example, ESPN has no free-text biography, so `description` is not emitted on player records, and a stadium capacity is omitted when the venue cannot be matched to the verified map.
+
+**Are rosters historical?**
+Yes, from the 1920–2026 nflverse roster release for past seasons. The current season still comes from ESPN's live roster endpoint. Very early seasons contain defunct franchises that are not one of today's 32 clubs; those rows are not emitted for a current franchise.
+
+**Can I get more than 100 player search matches?**
+ESPN's NFL-filtered search returns roughly 100–130 current and recent matches for a broad name such as `johnson`; the old 200-candidate ceiling was a mixed-sport result set. The actor requests the NFL-only filtered search. Raise `maxItems` and use a more specific name if a query is still large. For a complete team, use `players` mode instead.
+
+**Why does the Jaguars capacity look larger than 2026 seating?**
+EverBank Stadium is under renovation in 2026 and is operating at a reduced temporary capacity. The actor reports the stadium's nominal listed capacity; the temporary renovation figure is not a permanent venue capacity.
+
+**Is this an official NFL or ESPN product?**
+No. This is an independent tool that reads publicly available data. It is not affiliated with, endorsed by, or sponsored by the National Football League, ESPN, nflverse, or any club.

@@ -4,103 +4,205 @@
 
 # ClassPass City Studio Directory Scraper
 
-Scrape [ClassPass](https://classpass.com) — fitness, yoga, pilates, wellness, beauty, and food & drink studios across hundreds of cities worldwide. Search by city and activity to get studio listings with ratings and addresses, or fetch full studio profiles including contact info, amenities, and upcoming class schedules. No login or API key required.
+Collect ClassPass studio directories, full studio profiles, bookable class sessions, ratings, reviews and city-level activity categories. Works from ClassPass's public, signed-out API — no account, cookies or API key.
 
-## What this actor does
+## What this actor can do
 
-- **Two modes:** `search` (browse studios by city + activity) and `studioDetails` (full profile lookup by URL)
-- **Global coverage** — hundreds of cities across the US, UK, Europe, Australia, and Asia
-- **Rich studio profiles** — ratings, review counts, amenities, phone, website, social links, cancellation policy
-- **Upcoming class schedules** — publicly listed class times pulled straight from each studio's page
-- **Empty fields are omitted**
+| Mode | What it returns |
+|---|---|
+| `search` | Every studio matching a city + activity, with pagination past the 50-result web page |
+| `byCity` | Every studio in a city, optionally narrowed by category group, radius and amenities |
+| `studioDetails` | Full profiles for studio URLs, aliases or numeric IDs, plus optional schedules, class types, reviews and related studios |
+| `classSearch` | One record per bookable class session in a city/activity, with teacher, credits and availability |
+| `cityActivities` | Every activity category a city supports, with ClassPass's estimated studio count |
+| `locations` | Every ClassPass market, with country, currency, timezone, price and market alias |
 
-## Output per studio
+The search modes follow ClassPass's cursor instead of stopping at the first page, so busy markets return hundreds or thousands of studios rather than 50. Search several cities in one run, enrich list rows with full profiles, keep only studios with contact details, or turn on monitor mode to return only studios a scheduled run has not seen before.
 
-**Search mode:**
-- `studioId`, `alias`, `name`, `activities`, `description`
-- `rating`, `ratingCount`
-- `address` — `{ street, street2, city, state, zipCode }`
-- `distance`, `distanceUnit`
-- `imageUrl`, `featuredReview`
-- `url`, `searchLocation`, `searchActivity`
+## Output
 
-**Studio details mode (adds):**
-- `subtitle`, `website`, `phoneNumber`
-- `proTip`, `whatToBring`, `howToGetThere`, `bookingWindow`, `cancellationPolicy`
-- `facebookUrl`, `instagramHandle`, `twitterUrl`
-- `latitude`, `longitude`, `neighborhood`, `city`, `countryCode`
-- `ratingDisplayTotal`, `reviewCount`
-- `amenities[]`, `imageUrls[]`, `tags[]`, `serviceTypes[]`
-- `outOfNetwork`, `availableForTrialers`, `requestToBook`
-- `upcomingClasses[]` — `{ className, startTime, endTime, classUrl, venueName, venueAddress }`
+Every record includes `recordType` (`classpass_studio`, `classpass_class`, `classpass_activity` or `classpass_location`) and `scrapedAt`. Empty values are omitted, never emitted as `null`.
 
-Every record also has `recordType: "classpass_studio"` and `scrapedAt`.
+### Studio list rows (`search`, `byCity`)
+
+- Identity: `studioId`, `alias`, `name`, `description`, `url`
+- Ratings: `rating`, `ratingCount`
+- Search context: `searchLocation`, `searchActivity`, `searchVertical`, `distance`, `distanceUnit`, `neighborhood`
+- Address: `address`
+- Activities: `activities`, `activityList`
+- Media: `imageUrl`
+- Signals: `safetyAndCleanlinessProvided`
+- `featuredReview`/`featuredReviews` - the short review snippets ClassPass embeds in search results
+
+### Studio profile rows (`studioDetails`)
+
+- Identity: `studioId`, `alias`, `name`, `subtitle`, `description`, `url`
+- Ratings: `rating`, `ratingCount`, `ratingDisplayTotal`, `reviewCount`, `ratingBreakdown`
+- Location: `address`, `latitude`, `longitude`, `city`, `countryCode`, `areaName`, `fullAddress`, `timezone`
+- Contact: `website`, `phoneNumber`, `emails`, `facebookUrl`, `instagramHandle`, `twitterUrl`, `yelpUrl`
+- Activities: `activities`, `activityList`, `activityTags`, `tags`, `tagIds`, `serviceTypes`
+- Amenities: `amenities`, `amenityFlags`, `inclusivityTags`
+- Visit details: `bookingWindow`, `cancellationPolicy`, `lateCancellation`, `whatToBring`, `howToGetThere`, `transportation`, `whenToArrive`, `requirements`
+- Media: `imageUrl`, `imageUrls`, `logoUrl`, `additionalMediaUrls`, `videoUrls`
+- Signals: `demandSignals`, `averageDiscount`, `safetyAndCleanlinessProvided`, `outOfNetwork`, `availableForTrialers`, `requestToBook`, `supportsTipping`, `studioDirectEnabled`, `enabled`, `isNew`
+- Optional enrichment: `classTypes[]`, `upcomingClasses[]`, `reviews[]`, `reviewsTotal`, `similarStudios[]`, `otherLocations[]`
+
+### Class-session records (`classSearch`, plus `upcomingClasses` in studio profiles)
+
+- `scheduleId`, `classId`, `classAlias`, `className`, `classDescription`, `classActivities`, `classLevel`
+- `startTime`, `endTime`, `durationMinutes`, `scheduleDate`, `credits`, `availabilityStatus`
+- `teacherId`, `teacherName`
+- `studioId`, `studioAlias`, `studioName`, `venueName`, `venueAddress`, `address`
+- `lateCancellation`, `cancellationPolicy`, `isLivestream`, `source`, `url`
+
+`credits` is ClassPass's public credit price for the session. ClassPass shows local-currency prices only after login, so no currency price is emitted.
+
+### Activity-category records (`cityActivities`)
+
+`locationName`, `locationSlug`, `activity`, `activitySlug`, `category`, `section`, `estimatedCount`, `label`, `url`.
+
+### Market records (`locations`)
+
+`marketId`, `alias`, `name`, `city`, `country`, `countryCode`, `currency`, `currencyFormat`, `timezone`, `latitude`, `longitude`, `monthlyPrice`, `displayPrice`, `price`, `landingEnabled`, `prelaunchOnly`, `imageUrl`, `url`.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | select | `search` | `search` / `studioDetails` |
-| `location` | string | – | City/metro slug (mode=search), e.g. `new-york-metro` |
-| `activity` | string | – | Activity/category slug (mode=search), e.g. `fitness` |
-| `studioUrls` | array | – | Studio URLs or aliases (mode=studioDetails) |
-| `includeUpcomingClasses` | bool | `true` | Attach upcoming class schedule (mode=studioDetails) |
-| `maxItems` | int | `50` | Hard cap (1–50 for search; ClassPass caps public search at 50 results) |
-| `proxyConfiguration` | object | `{"useApifyProxy": true}` | Apify Proxy configuration used for requests |
+| `mode` | select | `search` | `search`, `byCity`, `studioDetails`, `classSearch`, `cityActivities` or `locations` |
+| `location` | string | – | City name, metro slug or ClassPass URL (e.g. `chicago`, `new-york-metro`, `New York`) |
+| `locations` | array | `[]` | Several cities to search in one run; overrides `location`, with duplicates removed |
+| `activity` | string | – | Activity name, slug or tag (e.g. `fitness`, `Yoga`, `pilates`, `massage`, `hair-salons`, `activity-1`) |
+| `vertical` | select | `all` | Category group for `byCity`/`classSearch`: `all`, `fitness`, `wellness`, `beauty` |
+| `radiusKm` | select | `auto` | Search radius: `auto`, `1`, `2`, `5`, `10` or `20` km |
+| `requireShowers` | boolean | `false` | Keep only studios with showers |
+| `requireLockers` | boolean | `false` | Keep only studios with lockers |
+| `requireParking` | boolean | `false` | Keep only studios with parking |
+| `minRating` | number | `0` | Drop studios rated below this value; `0` disables it. Studios without a rating are kept |
+| `minReviewCount` | integer | `0` | Drop studios with fewer ratings; `0` disables it. Studios without a count are kept |
+| `studioUrls` | array | `[]` | Studio URLs, aliases or numeric IDs for `studioDetails` |
+| `scheduleDate` | string | `""` | First schedule day as `YYYY-MM-DD`; empty means today |
+| `scheduleDays` | integer | `1` | Consecutive schedule days, 1–7 |
+| `includeSchedule` | boolean | `true` | Attach class sessions to each studio profile (old `includeUpcomingClasses` key still works) |
+| `includeClassTypes` | boolean | `true` | Attach the studio's class catalogue |
+| `includeReviews` | boolean | `false` | Attach public written reviews |
+| `maxReviews` | integer | `25` | Maximum reviews per studio |
+| `includeSimilarVenues` | boolean | `false` | Attach up to 10 similar studios |
+| `includeOtherLocations` | boolean | `false` | Attach up to 25 other locations of the same brand |
+| `includeDetails` | boolean | `false` | Fetch full profiles while listing (`search`/`byCity`): contacts, amenities, geo, photos, visit details |
+| `withContactOnly` | boolean | `false` | Keep only studios with a website, phone or email; implies `includeDetails` |
+| `monitorMode` | boolean | `false` | Return only studios not delivered in earlier runs; pair with a schedule |
+| `monitorStoreName` | string | `""` | Named state store for monitor mode |
+| `maxItems` | integer | `50` | Hard cap on emitted records (1–10,000) |
 
-### Example: search Chicago yoga studios
+## Examples
+
+### Search every yoga studio ClassPass lists in Chicago
 
 ```json
 {
   "mode": "search",
   "location": "chicago",
   "activity": "yoga",
-  "maxItems": 25
+  "maxItems": 500
 }
 ```
 
-### Example: full studio profile lookup
+### Browse every wellness studio in New York within 5 km, with showers
+
+```json
+{
+  "mode": "byCity",
+  "location": "New York",
+  "vertical": "wellness",
+  "radiusKm": "5",
+  "requireShowers": true,
+  "maxItems": 300
+}
+```
+
+### Full profile with a week of classes and recent reviews
 
 ```json
 {
   "mode": "studioDetails",
   "studioUrls": [
-    "https://classpass.com/studios/trufusion-summerlin-las-vegas",
-    "hithouse-nolita-new-york"
+    "https://classpass.com/studios/barrys-williamsburg-brooklyn",
+    "257583"
   ],
-  "includeUpcomingClasses": true
+  "scheduleDays": 7,
+  "includeSchedule": true,
+  "includeReviews": true,
+  "maxReviews": 50
 }
 ```
 
-## Finding location and activity slugs
+### One row per class session in Chicago
 
-1. Visit [classpass.com/locations](https://classpass.com/locations) and click your city — the URL becomes your `location` slug (e.g. `/locations/chicago` → `chicago`; many US metros use a `-metro` suffix, e.g. `new-york-metro`).
-2. On that city page, click any category link (Fitness, Yoga, Massage, Hair Salons, Acai Bowls, Coworking, etc.) — the last segment of the resulting `/search/<location>/<activity>` URL is your `activity` slug.
+```json
+{
+  "mode": "classSearch",
+  "location": "chicago",
+  "activity": "yoga",
+  "scheduleDays": 3,
+  "maxItems": 200
+}
+```
 
-Common activity slugs: `fitness`, `yoga`, `pilates`, `boxing`, `cycling`, `barre`, `dance`, `martial-arts`, `hair-salons`, `nail-salons`, `massage`, `spas`, `facials`, `waxing`, `acai-bowls`, `juice-bars`, `coworking-spaces`.
+### Discover valid activity slugs and supported markets
 
-## Use cases
+```json
+{ "mode": "cityActivities", "location": "london", "maxItems": 200 }
+```
 
-- **Fitness marketplace research** — benchmark studio density, ratings, and pricing signals by city
-- **Local SEO / lead generation** — build prospect lists of wellness and beauty businesses
-- **Competitive intelligence** — track amenities, class variety, and review counts across a market
-- **Real-estate / retail siting** — map fitness/wellness density by neighborhood
-- **Class schedule aggregation** — pull publicly listed upcoming class times per studio
+```json
+{ "mode": "locations", "maxItems": 100 }
+```
+
+## How it works
+
+ClassPass's public web client talks to `api.classpass.com`. This actor uses the same signed-out endpoints directly:
+
+- Studio search uses the `unisearch` layout endpoint and follows the opaque cursor until `maxItems`, the source's `total_hits`, or the last page.
+- Studio profiles come from the public venue endpoint.
+- Class sessions come from the public schedule-search endpoint, either for one or more studios or for a city/activity area.
+- Reviews, class types, similar studios and brand siblings come from their public venue endpoints.
+- City activity indexes and the market list come from the public `search_index` and `msas` endpoints.
+
+Requests retry with exponential backoff on `403`, `429`, `5xx`, connection resets and Cloudflare challenge pages. If direct requests keep failing, the actor automatically tries Apify's datacenter proxy. No user proxy configuration, login, cookie or API key is required.
+
+## Limits
+
+- **No keyword search.** ClassPass's signed-out search is category-based. Use `cityActivities` to find the right activity, then `search`.
+- **Search results are studios, not class times.** Use `classSearch` or `studioDetails` with `includeSchedule` for sessions.
+- **Schedules cover the public booking window.** ClassPass usually publishes about a week ahead. `scheduleDays` accepts 1–7 days; days with no published sessions simply return fewer rows.
+- **No local-currency class prices.** The public API exposes `credits`; currency prices require a signed-in membership.
+- **Reviews are the public written reviews.** Studio replies are not part of the public review payload.
+- **Country-level markets may not have a city search slug.** Use a city from `locations` for studio searches.
+- **Some social links reject automated requests.** Destinations such as Facebook may return an error to a scripted request even though the link is valid; they open normally in a browser.
+- **Activity matching is exact for names.** If a name is not recognized, use a slug such as `yoga` or `hair-salons`, or list the city's activities first.
+- **Full-detail list rows cost one extra request per studio.** `includeDetails` (and `withContactOnly`) fetches each studio profile; leave it off for the fastest directory runs.
+- **Monitor state is per `monitorStoreName`.** Use one store per saved search. Clearing the store resets the "new studios" view.
 
 ## FAQ
 
-**Do I need a ClassPass account?**  No — every field comes from ClassPass's public, unauthenticated studio and search pages.
+**Do I need a ClassPass account?** No. Every field comes from ClassPass's signed-out public API.
 
-**Why is `search` capped at 50 results?**  ClassPass's public (non-logged-in) search page renders at most 50 studios per city/activity combination; pagination beyond that requires an authenticated session.
+**Why did search return 0 studios?** The location or activity is not valid for that market, or the amenity/radius filters removed everything. Run `cityActivities` for the city to see valid activity names.
 
-**Why does `search` sometimes return 0 studios?**  Either the `location` or `activity` slug doesn't exist for that city, or that category has zero studios there. Double-check the slug on classpass.com/locations/<city> first.
+**Can I paste a ClassPass URL?** Yes. `location` accepts `/search/<city>/<activity>` and `/locations/<city>` URLs; `studioUrls` accepts `/studios/<alias>` URLs, bare aliases and numeric IDs.
 
-**What's `distance`?**  Distance in `distanceUnit` (km or mi) from ClassPass's inferred default search origin for that metro area — not from a specific address you provide.
+**Is `distance` from my address?** No. It is ClassPass's distance from the market's default search centre.
 
-**Are prices included?**  No — ClassPass shows per-visit pricing only after a signed-in user selects credits/membership tier, so no public, unauthenticated price field exists.
+**How fresh is the data?** Every run reads the live API. Schedules, credits and availability reflect the moment of the run.
 
-**How fresh is the data?**  Real-time — every run re-fetches the live studio and search pages.
+**Is this affiliated with ClassPass?** No. This is an independent third-party actor that reads ClassPass's publicly available pages. It is not affiliated with, endorsed by or sponsored by ClassPass.
 
-**Is this affiliated with ClassPass?**  No. This is an independent third-party actor that reads ClassPass's own publicly available pages; it is not affiliated with, endorsed by, or sponsored by ClassPass.
+## Use cases
 
-**Why is `upcomingClasses` sometimes empty for a studio?**  Not every studio publishes a bookable class schedule on its public page (some only list drop-in/appointment services), or the studio currently has no classes scheduled in the window ClassPass shows publicly.
+- Fitness and wellness market mapping by city, category and neighbourhood
+- Studio lead lists with websites, phones, public emails, social profiles and amenities
+- Class schedule and credit-price monitoring across a market
+- Review and rating research for competitive analysis
+- Franchise and multi-location brand mapping
+- City coverage checks before launching a wellness product or service

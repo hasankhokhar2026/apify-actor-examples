@@ -4,127 +4,211 @@
 
 # Vivid Seats Ticket Marketplace Scraper
 
-Scrape **Vivid Seats** — a major US ticket resale marketplace for concerts, sports, and theater. Browse events by performer, team, or venue name, by city, or by category, with date-range filtering and live "from $X" pricing. No login, no API key, no residential proxy required.
+Read upcoming **Vivid Seats** events and the live resale tickets attached to them. Find a team, artist, show, venue, league or city; get event dates, venue details, performer lineups, before-fee and all-in price ranges, listing and ticket counts, and — when you turn listings on — every ticket's section, row, seats, quantity, deal score and delivery method. No account, cookie, API key or proxy setup is needed.
 
-## What this actor does
+## What you can do
 
-- **Three modes:** `byCategory` (concerts / sports / theater / all), `search` (performer, team, or venue name), `byCity` (any US city or region Vivid Seats recognizes)
-- **Date range filter** works across every mode
-- **Live pricing:** minimum, maximum, average, and median ticket price per event, plus active listing and ticket counts
-- **Full venue detail:** name, city, state, country, coordinates, and venue page URL
-- **Empty fields are omitted** — every record only contains fields that were actually available
-
-## Output per event
-
-- `eventId` — Vivid Seats internal event ID
-- `name` — event title
-- `localDate` — event start date/time in the venue's local timezone (ISO 8601)
-- `eventDate` — event date (`YYYY-MM-DD`), used for date-range filtering
-- `utcDate` — event start in UTC
-- `dateTbd`, `timeTbd` — true if the date/time is not yet confirmed
-- `venueName`, `venueAddress`, `venueCity`, `venueState`, `venueCountry`
-- `venueUrl` — Vivid Seats venue page
-- `venueLatitude`, `venueLongitude`
-- `venueCapacity` — venue seating capacity, when published
-- `category` — `Concerts` / `Sports` / `Theater`
-- `subCategory` — finer genre/league, e.g. `Pop`, `Country and Folk`, `PGA Golf`
-- `performers[]` — every performer/team/artist billed on the event
-- `minPrice`, `maxPrice`, `avgPrice`, `medianPrice` — ticket price range (USD)
-- `listingCount`, `ticketCount` — active resale inventory
-- `onsaleDate` — public on-sale date, if known
-- `presaleDate` — earliest presale date, if known
-- `eventUrl` — Vivid Seats event/ticket page
-- `recordType: "event"`, `scrapedAt`
+- **Search like the site:** paste artist, team, show or venue names. An exact performer or venue name returns its whole upcoming schedule; any other words search event names.
+- **Paste any Vivid Seats page:** performer and team pages, venue pages, single event pages, search results, category and league pages, and custom lists.
+- **Use event IDs:** the number after `/production/` always returns that event, even when date filters would exclude it.
+- **Browse by category or league:** concerts, sports, theater and comedy, plus genres such as pop, rock, country, MLB, NFL, NBA, NHL, NCAA, PGA and WWE.
+- **Filter by place and date:** a city with a radius in miles, and an inclusive `dateFrom`/`dateTo` window.
+- **Snapshot resale prices:** lowest, highest, average and median price before fees and all-in, plus live listing and ticket counts.
+- **Inspect every ticket listing:** section, row, zone, quantity, sellable quantities, seats, price, all-in price, face value, markup, deal score, badges, perks, tags, notes and delivery.
+- **Mix inputs in one run:** names, links and event IDs are deduplicated by event, so an event found twice is saved once.
+- **Browse performer and venue directories:** the site's ranked top 1,000 performers or venues, with links and counts.
+- **Choose the row shape:** one row per event with nested tickets (default), or one row per ticket listing with event context.
 
 ## Input
 
-| Field | Type | Default | Description |
+| Field | Type | Default | What it does |
 |---|---|---|---|
-| `mode` | string | `byCategory` | `byCategory` / `search` / `byCity` |
-| `searchQuery` | string | `New York Yankees` | Performer, team, or venue name (mode=search) |
-| `cityQuery` | string | `Austin` | US city or region name (mode=byCity) |
-| `category` | string | `concerts` | `concerts` / `sports` / `theater` / `all` (mode=byCategory) |
-| `dateFrom` | string | – | Only events on/after this date (`YYYY-MM-DD`), all modes |
-| `dateTo` | string | – | Only events on/before this date (`YYYY-MM-DD`), all modes |
-| `maxItems` | int | `50` | Hard cap on emitted records (1–1000) |
-| `proxyConfiguration` | object | AUTO | Optional Apify proxy; not required |
+| `mode` | string | `auto` | `auto`, `search`, `browse`, `byCategory`, `byCity`, `urlsAndIds`, `performers` or `venues`. |
+| `recordMode` | string | `event` | `event` (nested tickets) or `ticket` (one row per listing; implies `includeTickets`). |
+| `searchQueries` | array | — | Artists, teams, shows, venues or keywords. |
+| `startUrls` | array | — | Vivid Seats performer, venue, event, search, category, league, genre or custom-list links. |
+| `productionIds` | array | — | Event IDs from `/production/<id>` URLs. Filters do not apply to IDs. |
+| `location` | string | — | City or region, such as `Chicago`, `Nashville, TN`, `Toronto, Canada` or `London, United Kingdom`. |
+| `radiusMiles` | integer | `50` | Distance from the city, 1 to 500 miles. Used only with `location`. |
+| `category` | string | `all` | `all`, `concerts`, `sports` or `theater`. |
+| `subCategory` | string | All subcategories | Genre or league such as `nfl`, `nba-basketball`, `concerts/rock` or `theater/musicals`. Overrides `category`. |
+| `dateFrom` | string | — | First event day, `YYYY-MM-DD`. |
+| `dateTo` | string | — | Last event day, `YYYY-MM-DD`. |
+| `maxItems` | integer | `50` | Maximum event records across every input, 1 to 5000. |
+| `includeTickets` | boolean | `false` | Attach live ticket listings, zone summaries and all-in averages. |
+| `maxTicketsPerEvent` | integer | `100` | Listings attached per event, cheapest first. `0` means all, up to 5000. |
+| `seatsTogether` | integer | `0` | Keep only listings that sell this many tickets in one order. `0` keeps every listing. |
+| `includeEventDetails` | boolean | `false` | Read each event page for its hero image, description and seat-map links. |
+| `onlyWithTickets` | boolean | `true` | Skip listed events with no active resale inventory. Event IDs and single event links still return. |
+| `excludeParking` | boolean | `true` | Leave parking-pass events out of browse, search and link lists. |
+| `sortBy` | string | `DATE` | `DATE`, `RANK` (popularity) or `PRICE`. |
+| `currency` | string | `USD` | USD, CAD, GBP, EUR, AUD, BRL, CHF, JPY, MXN or SGD. |
+| `proxyConfiguration` | object | None (optional) | No proxy is needed; enable Apify Proxy only if your network cannot reach the site. |
 
-### Example: browse concerts
+### Examples
 
-```json
-{
-  "mode": "byCategory",
-  "category": "concerts",
-  "maxItems": 50
-}
-```
-
-### Example: browse sports in a date range
-
-```json
-{
-  "mode": "byCategory",
-  "category": "sports",
-  "dateFrom": "2026-09-01",
-  "dateTo": "2026-09-30",
-  "maxItems": 100
-}
-```
-
-### Example: search by team
+A team's next games with every ticket listing:
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "New York Yankees",
-  "maxItems": 30
+  "searchQueries": ["New York Knicks"],
+  "maxItems": 10,
+  "includeTickets": true,
+  "maxTicketsPerEvent": 25
 }
 ```
 
-### Example: browse by city
+Concerts near Austin on a date window, event prices only:
 
 ```json
 {
-  "mode": "byCity",
-  "cityQuery": "Las Vegas",
-  "maxItems": 50
+  "mode": "browse",
+  "category": "concerts",
+  "location": "Austin, TX",
+  "radiusMiles": 30,
+  "dateFrom": "2027-01-01",
+  "dateTo": "2027-01-31",
+  "maxItems": 200,
+  "includeTickets": false
 }
 ```
 
-## Use cases
+Links, event IDs and a league page together:
 
-- **Ticket price tracking** — monitor "from $X" prices over time for an artist, team, or venue
-- **Event calendars** — build a local events feed for a city or region
-- **Market research** — compare listing counts and price ranges across venues or categories
-- **Fan tools** — alert on new upcoming shows for a favorite performer or team
-- **Venue analytics** — track upcoming event volume at a specific venue
+```json
+{
+  "mode": "urlsAndIds",
+  "startUrls": [
+    { "url": "https://www.vividseats.com/nfl" },
+    { "url": "https://www.vividseats.com/hamilton-tickets--theater-musical/performer/40710" }
+  ],
+  "productionIds": ["7306061"],
+  "maxItems": 300,
+  "includeTickets": false
+}
+```
 
-## Data Source / Limitations
+A single event with its full ticket inventory:
 
-Data comes from Vivid Seats' public website (vividseats.com) — no login or account is required to view listings. `search` and `byCity` resolve a free-text name through Vivid Seats' own site search; if a query is ambiguous or has no exact match (e.g. it matches multiple artists, or isn't a recognized US city/region), the actor returns 0 records with a clear status message instead of guessing. Vivid Seats only lists **upcoming** events — a `dateTo` in the past will always return 0 records, since past events are never listed.
+```json
+{
+  "mode": "urlsAndIds",
+  "startUrls": [
+    { "url": "https://www.vividseats.com/new-york-yankees-tickets-yankee-stadium-3-25-2027--sports-mlb-baseball/production/7306061" }
+  ],
+  "includeTickets": true,
+  "maxTicketsPerEvent": 0
+}
+```
+
+## Output
+
+One dataset row per event by default (up to `maxItems`). When `includeTickets` is on, the row also carries a `tickets` array and a `zones` summary. Set `recordMode: "ticket"` for one row per listing, or use the `performers` / `venues` directory modes for directory rows. Empty fields are omitted, never sent as `null`.
+
+### Event fields
+
+- `eventId`, `name`, `eventUrl`, `recordType: "event"`, `scrapedAt`
+- `category`, `subCategory`, `performers`, `performerDetails`, `mainPerformer`, `mainPerformerId`, `mainPerformerUrl`
+- `localDate`, `localTime`, `eventDate`, `utcDate`, `timezone`, `daysUntilEvent`
+- `dateTbd`, `timeTbd`, `isIfNecessary`, `status` (`scheduled`, `rescheduled`, `postponed`, `cancelled`, `delayed`)
+- `onsaleDate`, `presaleDate`, `priceUpdatedAt`
+- `minPrice`, `maxPrice`, `avgPrice`, `medianPrice`
+- `minAllInPrice`, `maxAllInPrice`, `avgAllInPrice`, `medianAllInPrice`
+- `seatsTogether`, `seatsTogetherPriceMin`, `seatsTogetherAllInPriceMin` (when a party size is requested)
+- `listingCount`, `ticketCount`, `sectionCount`
+- `venueId`, `venueName`, `venueAddress`, `venueCity`, `venueState`, `venuePostalCode`, `venueCountry`, `venuePhone`
+- `venueLatitude`, `venueLongitude`, `venueCapacity`, `venueTimezone`, `venueUrl`
+- `imageUrl`, `seatMapUrl`
+- `currency`, `foundBy`
+- `tickets`, `zones` (when `includeTickets` is on)
+
+### Ticket fields
+
+Each entry in `tickets` is cheapest first:
+
+- `listingId`, `section`, `row`, `zone`
+- `quantity`, `sellableQuantities`, `seatFrom`, `seatTo`
+- `price`, `allInPrice`, `faceValue`, `aboveFaceValuePercent`
+- `dealScore`, `deliveryMethod`, `instantDelivery`, `discounted`
+- `notes`, `badges`, `perks`, `tags`
+- `currency`, `eventId`, `eventUrl`
+
+### Zone fields
+
+Each entry in `zones` gives the resale supply for one venue zone:
+
+- `zone`, `listingCount`, `ticketCount`
+- `minPrice`, `maxPrice`, `minAllInPrice`, `maxAllInPrice`
+
+### Ticket-row mode (`recordMode: "ticket"`)
+
+One row per listing, with `recordType: "ticket"` and every ticket field above plus event context:
+`eventName`, `localDate`, `eventDate`, `utcDate`, `timezone`, `venueId`, `venueName`, `venueCity`,
+`venueState`, `category`, `subCategory`, `mainPerformer`, `status`, `foundBy`.
+
+### Directory records (`performers`, `venues`)
+
+- Performer rows: `performerId`, `name`, `url`, `category`, `subCategory`, `productionCount`,
+  `revenueRank`, `allTimeRevenueRank`, `urlName`, `recordType: "performer"`, `scrapedAt`.
+- Venue rows: `venueId`, `name`, `url`, `address`, `city`, `state`, `postalCode`, `countryCode`,
+  `phone`, `timezone`, `latitude`, `longitude`, `capacity`, `productionCount`, `revenueRank`,
+  `recordType: "venue"`, `scrapedAt`.
+
+## Price definitions
+
+- **Before-fee prices** (`minPrice`, `maxPrice`, `avgPrice`, `medianPrice`, and each ticket's `price`) are the seller's listed price per ticket.
+- **All-in prices** (`minAllInPrice`, `maxAllInPrice`, each ticket's `allInPrice`) include the marketplace service and delivery fees shown by Vivid Seats.
+- Event-level averages and medians with fees (`avgAllInPrice`, `medianAllInPrice`) are available when ticket listings are enabled.
+- Prices are per ticket in the selected `currency`, read from Vivid Seats' own conversion values.
+
+## How matching works
+
+- An exact performer or venue name opens that entity's schedule. A keyword such as `jazz festival` or `comedy` behaves like the site search box.
+- A Vivid Seats link is resolved to the page type: performer, venue, event, search, category, league, genre, geo or custom list.
+- A city is resolved through Vivid Seats' own geo pages, then the actor asks for events inside the requested radius.
+- Event IDs and single event links ignore `dateFrom`, `dateTo`, `category` and `onlyWithTickets`, so a saved event always returns its current record.
+- Text searches return at most 1,000 source matches per query. When more are requested, the actor advances the date window and deduplicates by event ID.
+
+## Data source and limitations
+
+Data comes from the public pages and first-party JSON endpoints that Vivid Seats serves to any anonymous visitor. The actor establishes its own anonymous session cookie with one warm-up request and keeps a same-site referer for the JSON calls; it does not log in, buy tickets, or use a private API.
+
+- Vivid Seats lists future events only. A `dateTo` in the past returns no records.
+- Directory modes return the site's ranked top 1,000 performers or venues; they ignore event filters.
+- `recordMode: "ticket"` counts ticket rows against `maxItems` and is capped by `maxTicketsPerEvent` per event.
+- Event, performer and venue links are meant to open in a browser. Vivid Seats rejects cold scripted page requests without its own session, so a plain link checker may see a 404 even though the link is valid.
+- A text query is capped by the source at 1,000 matches per query. The actor pages on by date when you ask for more, but a very large single-day result can still hit the source ceiling.
+- Category, city, performer and venue schedules can exceed 1,000 events; the actor continues with date windows up to your `maxItems`.
+- An event with no active resale listings is skipped by default. Set `onlyWithTickets` to `false` to keep it with zero counts.
+- `avgAllInPrice`, `medianAllInPrice`, `sectionCount`, `tickets` and `zones` require `includeTickets`.
+- `imageUrl` and `eventDescription` require `includeEventDetails` unless the ticket response already supplies the event image.
+- On-sale and presale dates are present only when the source includes them; not every event publishes them.
+- Prices and inventory change continuously. Every row is a timestamped snapshot, not a quote or a guarantee.
+- Parking passes are separate events and are excluded from lists by default. Request one by its own event URL or ID if needed.
 
 ## FAQ
 
-**Is this affiliated with Vivid Seats?**
-No. This is an independent, third-party actor that reads Vivid Seats' public website. It is not affiliated with, endorsed by, or sponsored by Vivid Seats.
-
-**Why does `search` sometimes return 0 records for a name I know is on Vivid Seats?**
-Two reasons: (1) the performer/team/venue has no upcoming events listed right now — ticket marketplaces only carry future events, so an artist between tours will show 0; (2) the name didn't resolve to a single Vivid Seats page (too ambiguous, or a typo). Try the exact name as it appears on vividseats.com.
-
-**Why does `byCity` fail for some well-known city names?**
-A handful of city names collide with performer or band names on Vivid Seats' own search (e.g. a city that shares its name with a touring act), so the site can't uniquely resolve them to a location. Try a more specific or alternate spelling of the city.
+**Do I need a Vivid Seats account?**
+No. The actor reads the public site and its anonymous JSON endpoints.
 
 **Do I need a proxy?**
-No. The actor works reliably without any proxy configuration. An optional Apify AUTO (datacenter) proxy can be enabled for extra IP diversity, but it is not required and no paid/residential proxy is ever needed.
+No. It works without one. An optional Apify Proxy can be enabled if your own network cannot reach Vivid Seats.
 
-**How fresh is the pricing data?**
-Prices reflect live resale marketplace listings at the time the actor runs — they change frequently as tickets are bought and sold.
+**Why is my exact name returning a full schedule?**
+That is how the Vivid Seats search box works. A recognized performer, team or venue resolves to its entity page; other words return event-name matches.
 
-**Are prices in USD?**
-Yes, all price fields are in US dollars.
+**Why does an event have no tickets?**
+The event may be sold out, not yet on sale, or the seller inventory may be empty at the moment of the run. With the default `onlyWithTickets` the event is not emitted; turn it off to keep zero-inventory events.
 
-**Can I filter by date range and category/performer/city at the same time?**
-Yes — `dateFrom`/`dateTo` apply on top of whichever mode you choose.
+**Why do event prices differ from the cheapest ticket?**
+The event-level prices are Vivid Seats' own summary and can lag the live listing feed by a few minutes. The `tickets` values are the live inventory read during the run.
 
-**What happens if I request more items than exist?**
-The actor returns as many real records as exist (up to `maxItems`) and stops — it never fabricates placeholder records.
+**Are prices guaranteed at checkout?**
+No. Resale inventory, fees and availability can change between the run and checkout. Confirm on the site before purchasing.
+
+**Can I get one row per ticket instead of one row per event?**
+The dataset keeps one row per event and nests `tickets` inside it. Export the JSON and unwind `tickets` in your spreadsheet or database if you need one row per listing.
+
+**Is this affiliated with Vivid Seats?**
+No. This is an independent third-party actor. It is not endorsed by or sponsored by Vivid Seats. Event, team, artist and venue names belong to their owners.

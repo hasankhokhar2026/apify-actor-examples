@@ -1,77 +1,252 @@
 {
-  "description": "Search ClassPass studios by city and activity, or fetch full studio profiles by URL.",
+  "description": "Search ClassPass studios by city and activity, browse every studio in a city, fetch full studio profiles by URL/alias/ID, pull class sessions, list a city's activities, or list supported markets. No login, cookies or API key needed.",
   "properties": {
     "activity": {
-      "description": "ClassPass activity slug, e.g. `fitness`, `yoga`, `pilates`, `boxing`, `hair-salons`, `massage`, `spas`, `facials`, `coworking-spaces`, `acai-bowls`. Full list varies per city — visit classpass.com/locations/<city> and copy a category link's last URL segment.",
+      "description": "ClassPass activity name, slug or tag. Examples: `fitness`, `Yoga`, `pilates`, `boxing`, `cycling`, `massage`, `hair-salons`, `facials`, `acai-bowls`, `activity-1`. Use `mode=cityActivities` for the exact list in a city.",
       "editor": "textfield",
       "prefill": "fitness",
-      "title": "Activity / category slug (mode=search)",
+      "title": "Activity / category (mode=search, classSearch)",
       "type": "string"
     },
-    "includeUpcomingClasses": {
+    "includeClassTypes": {
       "default": true,
-      "description": "Attach the studio's publicly-listed upcoming class schedule (name, start/end time, URL) to each studio record.",
-      "prefill": true,
-      "title": "Include upcoming classes (mode=studioDetails)",
+      "description": "Attach the studio's class catalogue (class names, descriptions, ratings) to each profile.",
+      "prefill": false,
+      "title": "Include class types (mode=studioDetails)",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "Fetch each studio's full profile while listing, adding contact details, amenities, geo, photos and visit details. Adds one request per studio.",
+      "prefill": false,
+      "title": "Full profiles in list modes (mode=search, byCity)",
+      "type": "boolean"
+    },
+    "includeOtherLocations": {
+      "default": false,
+      "description": "Attach up to 25 other locations of the same studio brand.",
+      "prefill": false,
+      "title": "Include other brand locations (mode=studioDetails)",
+      "type": "boolean"
+    },
+    "includeReviews": {
+      "default": false,
+      "description": "Attach public written reviews with rating, reviewer, teacher, class and date.",
+      "prefill": false,
+      "title": "Include reviews (mode=studioDetails)",
+      "type": "boolean"
+    },
+    "includeSchedule": {
+      "default": true,
+      "description": "Attach publicly bookable class sessions (time, teacher, level, credits, availability, URL) to each studio profile. The old `includeUpcomingClasses` key is still accepted in code.",
+      "prefill": false,
+      "title": "Include class schedule (mode=studioDetails)",
+      "type": "boolean"
+    },
+    "includeSimilarVenues": {
+      "default": false,
+      "description": "Attach up to 10 studios ClassPass marks as similar.",
+      "prefill": false,
+      "title": "Include similar studios (mode=studioDetails)",
       "type": "boolean"
     },
     "location": {
-      "description": "ClassPass location slug, taken from a classpass.com/search/<location>/<activity> URL, e.g. `new-york-metro`, `los-angeles`, `london`, `chicago-metro`. Browse https://classpass.com/locations to find the exact slug for your city.",
+      "description": "ClassPass city name, metro slug or classpass.com URL. Examples: `chicago`, `new-york-metro`, `New York`, `london`, `https://classpass.com/search/chicago/yoga`. Use `mode=cityActivities` to see every valid activity for a city.",
       "editor": "textfield",
       "prefill": "new-york-metro",
-      "title": "City / metro slug (mode=search)",
+      "sectionCaption": "Studio search filters",
+      "title": "City / market (mode=search, byCity, classSearch, cityActivities)",
       "type": "string"
+    },
+    "locations": {
+      "default": [],
+      "description": "Optional list of cities to search in one run; overrides `location`. Each city is searched until `maxItems` is reached, with duplicates removed.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Cities / markets (mode=search, byCity)",
+      "type": "array"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records. ClassPass's public search page returns at most 50 studios per city/activity combination.",
-      "maximum": 50,
+      "description": "Hard cap on emitted records: studios for search/byCity/studioDetails, class sessions for classSearch, activities for cityActivities, markets for locations.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
+      "sectionCaption": "Output",
       "title": "Max items",
+      "type": "integer"
+    },
+    "maxReviews": {
+      "default": 25,
+      "description": "Upper limit on reviews attached to each studio when `includeReviews` is enabled.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 10,
+      "title": "Max reviews per studio (mode=studioDetails)",
+      "type": "integer"
+    },
+    "minRating": {
+      "default": 0,
+      "description": "Drop studios rated below this value (mode=search, byCity). `0` disables the filter. Studios without a published rating are kept.",
+      "maximum": 5,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum rating",
+      "type": "number"
+    },
+    "minReviewCount": {
+      "default": 0,
+      "description": "Drop studios with fewer ClassPass ratings than this (mode=search, byCity). `0` disables the filter. Studios without a published count are kept.",
+      "maximum": 10000000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum ratings count",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch. `search` needs location + activity, `byCity` needs location, `studioDetails` needs studioUrls, `classSearch` needs location + activity.",
       "editor": "select",
       "enum": [
         "search",
-        "studioDetails"
+        "byCity",
+        "studioDetails",
+        "classSearch",
+        "cityActivities",
+        "locations"
       ],
       "enumTitles": [
         "Search studios by city + activity",
-        "Fetch studio details by URL"
+        "Browse every studio in a city",
+        "Fetch studio profiles by URL/alias/ID",
+        "Search class sessions by city + activity",
+        "List a city's activity categories",
+        "List supported ClassPass markets"
       ],
       "prefill": "search",
+      "sectionCaption": "What to scrape",
       "title": "Mode",
       "type": "string"
     },
-    "proxyConfiguration": {
-      "default": {
-        "useApifyProxy": true
-      },
-      "description": "ClassPass sits behind Cloudflare bot-management. Automatic datacenter proxy is engaged (only when needed) since Apify's shared cloud IP ranges are more heavily flagged than typical residential traffic; no paid/residential proxy is required.",
-      "editor": "proxy",
-      "prefill": {
-        "useApifyProxy": true
-      },
-      "title": "Proxy configuration",
-      "type": "object"
+    "monitorMode": {
+      "default": false,
+      "description": "Remember delivered studios by `monitorStoreName` and return only ones not seen in earlier runs. Useful with a schedule.",
+      "prefill": false,
+      "sectionCaption": "Monitoring",
+      "title": "Only new studios (monitor mode)",
+      "type": "boolean"
+    },
+    "monitorStoreName": {
+      "default": "",
+      "description": "Named state store for monitor mode. Use a different name per saved search.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Monitor store name",
+      "type": "string"
+    },
+    "radiusKm": {
+      "default": "auto",
+      "description": "Radius around the city centre. `auto` uses ClassPass's own radius for the market.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "1",
+        "2",
+        "5",
+        "10",
+        "20"
+      ],
+      "enumTitles": [
+        "Auto (market default)",
+        "1 km",
+        "2 km",
+        "5 km",
+        "10 km",
+        "20 km"
+      ],
+      "prefill": "auto",
+      "title": "Search radius (mode=search, byCity, classSearch)",
+      "type": "string"
+    },
+    "requireLockers": {
+      "default": false,
+      "description": "Apply ClassPass's `locker` filter (mode=search, byCity, classSearch).",
+      "prefill": false,
+      "title": "Only studios with lockers",
+      "type": "boolean"
+    },
+    "requireParking": {
+      "default": false,
+      "description": "Apply ClassPass's `parking` filter (mode=search, byCity, classSearch).",
+      "prefill": false,
+      "title": "Only studios with parking",
+      "type": "boolean"
+    },
+    "requireShowers": {
+      "default": false,
+      "description": "Apply ClassPass's `shower` filter (mode=search, byCity, classSearch).",
+      "prefill": false,
+      "title": "Only studios with showers",
+      "type": "boolean"
+    },
+    "scheduleDate": {
+      "default": "",
+      "description": "First day to fetch for schedules, in `YYYY-MM-DD` format. Leave empty to use today.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Schedule start date (mode=studioDetails, classSearch)",
+      "type": "string"
+    },
+    "scheduleDays": {
+      "default": 1,
+      "description": "Number of consecutive days of class sessions to fetch, starting at `scheduleDate`. ClassPass usually publishes one week ahead.",
+      "maximum": 7,
+      "minimum": 1,
+      "prefill": 1,
+      "title": "Schedule days (mode=studioDetails, classSearch)",
+      "type": "integer"
     },
     "studioUrls": {
       "default": [],
-      "description": "Full ClassPass studio URLs or bare aliases, e.g. `https://classpass.com/studios/trufusion-summerlin-las-vegas` or `trufusion-summerlin-las-vegas`.",
+      "description": "ClassPass studio links, aliases or numeric IDs. Examples: `https://classpass.com/studios/barrys-williamsburg-brooklyn`, `barrys-williamsburg-brooklyn`, `257583`.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Studio URLs (mode=studioDetails)",
+      "sectionCaption": "Studio detail enrichment",
+      "title": "Studio URLs, aliases or IDs (mode=studioDetails)",
       "type": "array"
+    },
+    "vertical": {
+      "default": "all",
+      "description": "Top-level ClassPass vertical. Only used by `byCity` (and as an extra filter in `classSearch`). Ignored by `search`, where the activity already selects the category.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "fitness",
+        "wellness",
+        "beauty"
+      ],
+      "enumTitles": [
+        "All categories",
+        "Fitness",
+        "Wellness",
+        "Beauty"
+      ],
+      "prefill": "all",
+      "title": "Category group (mode=byCity, classSearch)",
+      "type": "string"
+    },
+    "withContactOnly": {
+      "default": false,
+      "description": "Keep only studios that publish a website, phone number or email. Implies `includeDetails`.",
+      "prefill": false,
+      "title": "Only studios with contact details (mode=search, byCity)",
+      "type": "boolean"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "ClassPass Scraper Input",
+  "title": "ClassPass City Studio Directory Scraper Input",
   "type": "object"
 }

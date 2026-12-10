@@ -4,106 +4,183 @@
 
 # Michelin Guide Star & Bib Gourmand Restaurant Finder
 
-Extract restaurant data from the [Michelin Guide](https://guide.michelin.com) — the world's most prestigious restaurant rating system. Collect Michelin-starred restaurants, Bib Gourmand picks, and Michelin Selected restaurants with full details including star ratings, cuisine, address, coordinates, price range, and contact information.
+Explore the **MICHELIN Guide** as structured data — every star, Bib Gourmand and Selected restaurant the Guide publishes, with the address, cuisines, price band, coordinates, contact details, booking links, opening hours, facilities, diets, photos and inspector notes that go with it. Green Star flags are added when an official Guide article list proves the award. Search by keyword, browse a city or region, filter by distinction and cuisine, find places near a point, paste restaurant URLs and IDs, or monitor changes between runs. Fourteen language editions, no login, no proxy setup.
 
 ## What this actor does
 
-- **Four modes:** browse all starred/Bib Gourmand/Selected restaurants, search by name or keyword, browse by city, or scrape specific restaurant URLs
-- **Full distinction coverage** — 1/2/3-star restaurants, Bib Gourmand (exceptional value), and Michelin Selected (recommended, no star)
-- **Country, star, and cuisine filters** apply across every browse mode
-- **Optional detail enrichment** — visit each restaurant's page for phone, website, coordinates, opening hours, and description
-- **Empty fields are omitted** — a restaurant only carries the attributes Michelin actually published for it
+- **Five ways in:** browse the whole guide, search by keyword, browse a city/region, look up restaurant URLs or IDs, or search around a latitude/longitude.
+- **Multi-value and first-party filters:** several cities (OR), several distinctions (OR), minimum stars, restaurants linked to a MICHELIN Guide hotel, and open-on-these-days filters, all applied server-side.
+- **Complete distinction coverage:** 1, 2 and 3 stars, Bib Gourmand, Selected (the Guide's recommendation tier without a star), and Green Star enrichment (`greenStar`, `greenStarYear`) from the Guide's own editorial lists.
+- **Change monitoring:** remember every restaurant between runs in a named key-value store and emit `firstSeenAt`, `lastSeenAt`, `changeType` and `changedFields`.
+- **Restaurant-level detail, not just cards:** address, phone, website, coordinates, opening hours, booking provider, image gallery, inspector description and associated MICHELIN Guide hotel.
+- **14 language editions:** English, French, German, Spanish, Italian, Japanese, Chinese, Portuguese, Korean, Russian, Dutch, Turkish, Arabic and Thai.
+- **Empty fields are omitted** — a restaurant only carries the facts the Guide actually publishes for it. The only exception is `rawRecord`, an opt-in verbatim copy of the source record.
 
 ## Output per restaurant
 
-| Field | Description |
-|-------|-------------|
-| `name` | Restaurant name |
-| `url` | Michelin Guide URL |
-| `slug` | URL slug identifier |
-| `stars` | Michelin star count (1, 2, or 3) |
-| `bibGourmand` | `true` if Bib Gourmand designation |
-| `michelinSelected` | `true` if Michelin Selected |
-| `distinction` | Raw distinction label from Michelin |
-| `address` | Full address string |
-| `city` | City |
-| `country` | Country or region (may be ISO code, e.g. `"FRA"`) |
-| `postalCode` | Postal/ZIP code |
-| `countryCode` | 2-letter ISO country code (e.g. `"FR"`, `"JP"`) |
-| `cuisine` | Cuisine type(s) as labeled by Michelin |
-| `priceRange` | Price range: `"$"` – `"$$$$"` from listings, or text from detail pages |
-| `hasOnlineBooking` | `true` if online reservations available via Michelin Guide |
-| `chefName` | Head chef name |
-| `district` | Neighbourhood/district |
-| `phone` | Reservation phone number *(detail page)* |
-| `website` | Restaurant official website *(detail page)* |
-| `latitude` | GPS latitude *(detail page)* |
-| `longitude` | GPS longitude *(detail page)* |
-| `imageUrl` | Cover photo URL *(detail page)* |
-| `description` | Short editorial description *(detail page)* |
-| `openingHours` | Opening hours list *(detail page)* |
-| `recordType` | Always `"restaurant"` |
-| `scrapedAt` | ISO 8601 scrape timestamp |
+**Identity**
 
-Fields that cannot be extracted for a particular restaurant are omitted — you will never see `null` values. Detail-page fields are only populated when `includeDetails` is enabled.
+- `id` — stable MICHELIN Guide restaurant ID
+- `objectID` — search-index identifier for the same venue
+- `name` — restaurant name
+- `slug` — URL slug
+- `url`, `sourceUrl` — canonical MICHELIN Guide restaurant page
+- `shortUrl` — short guide.michelin.com link
+
+**Distinction**
+
+- `stars` — 1, 2 or 3 (only for starred restaurants)
+- `bibGourmand` — `true` for Bib Gourmand
+- `michelinSelected` — `true` for the Selected tier
+- `distinction`, `distinctionSlug` — full distinction label and slug
+- `michelinAward`, `michelinStar` — the Guide's raw award/star codes
+- `distinctionScore` — Guide distinction score
+- `distinctionUpgrade` — upgrade flag when the Guide publishes one
+- `guideYear` — guide edition year
+- `newTable` — `true` if new in the current guide
+- `goodMenu` — `true` if the Guide flags a good-value menu
+- `greenStar` — `true` when an official Guide Green Star article list proves the award
+- `greenStarYear` — year of the article list that proves the Green Star
+
+**Location**
+
+- `address` — composed street address
+- `street`, `postalCode`, `city`, `region`, `regionCode`, `district`, `areaName`
+- `country`, `countrySlug`, `countryCode`
+- `latitude`, `longitude`
+
+**Cuisine and price**
+
+- `cuisine` — one label as a string, several as an array
+- `cuisines[]`, `cuisineSlugs[]`
+- `priceRange` — currency symbol repeated by price level (e.g. `€€€€`)
+- `priceLevel` — 1–4
+- `priceLabel` — the Guide's wording (e.g. “Spare no expense”)
+- `priceCategory` — `{ slug, label, code }`
+- `priceCategorySlug` — affordable / mid-range / premium / luxury
+- `priceMin`, `priceMax` — when the Guide publishes a numeric range
+- `currency`, `currencySymbol`
+
+**Contact and booking**
+
+- `phone`, `website`
+- `bookingId`, `bookingUrl`, `bookingProvider`, `originalBookingUrl`
+- `hasOnlineBooking`, `bookable`
+- `takeAway`, `delivery`, `deliveryProvider`, `deliveryUrl`, `takeAwayUrl`
+
+**Service and features**
+
+- `openingHours[]` — readable day-by-day list
+- `hoursOfOperation` — structured day → intervals
+- `daysOpen[]`, `mealTimes[]`
+- `facilities[]`, `facilitySlugs[]`
+- `specialDiets[]`, `specialDietSlugs[]`
+- `tags[]`, `tagSlugs[]` — MICHELIN themes such as Date night or Family friendly
+- `offersCount`
+
+**Media, text and context**
+
+- `imageUrl` — main photo
+- `images[]` — gallery entries with `url` and `copyright`
+- `imageCount`
+- `description` — inspector note as clean text
+- `descriptionHtml` — inspector note as published
+- `isMainDescTranslated` — `true` if the description is machine- or human-translated
+- `language` — language edition of the source record
+- `mindfulVoiceEnabled`, `mindfulVoices` — the restaurant's sustainability voice (contacts, text, photo) when the Guide publishes it
+- `otherUrls[]` — additional absolute Guide URLs for the restaurant
+- `michelinGuideHotel` — associated hotel (name, slug, keys, style, photo)
+- `hotelPropertyId`, `withMichelinGuideHotel` — hotel link ID and flag
+- `sites[]`, `siteSlug`, `siteName` — Guide edition(s)
+- `publishedDate`, `lastUpdated`
+- `recordType` — always `restaurant`
+- `scrapedAt` — UTC ISO timestamp
+
+**Change monitoring (only when `monitorMode` is on)**
+
+- `firstSeenAt` — first run that emitted this restaurant
+- `lastSeenAt` — current run
+- `changeType` — `new`, `changed` or `unchanged`
+- `changedFields[]` — which tracked fields changed (name, distinction, price, address, phone, website, hours, description)
+
+**Raw source**
+
+- `rawRecord` — the untouched Algolia record when `rawRecord` is enabled. It can contain `null` values and search-engine internals, unlike the normal omit-empty output.
+
+Fields the Guide does not publish for a venue are omitted. You will never see `null`, `""` or placeholder values, except inside the opt-in `rawRecord`.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `starredRestaurants` | `starredRestaurants` / `search` / `byCity` / `byUrl` |
+| `mode` | string | `starredRestaurants` | `starredRestaurants` / `search` / `byCity` / `byUrl` / `nearby` |
 | `searchQuery` | string | – | Restaurant name or keyword (mode=search) |
-| `city` | string | – | City to browse, e.g. `Paris`, `Tokyo` (mode=byCity) |
-| `country` | string | – (all) | Country slug, e.g. `france`, `japan`, `united-states` |
-| `starFilter` | string | – (any) | `1` / `2` / `3` (stars), `bib` (Bib Gourmand), or `selected` |
-| `cuisineFilter` | string | – (any) | One of 23 cuisine labels, e.g. `classic`, `japanese`, `seafood` |
-| `startUrls` | array | `[]` | Restaurant page URLs to scrape (mode=byUrl) |
-| `includeDetails` | boolean | `false` | Visit each restaurant's page for phone, website, coordinates, opening hours, description |
-| `maxItems` | int | `20` | Hard cap on emitted records (1–5000) |
-| `proxyConfiguration` | object | datacenter | Apify proxy configuration |
+| `country` | string | `""` | Country edition; empty means all 54 countries |
+| `city` | string | – | Single city name or slug (mode=byCity, or a filter) |
+| `cities` | array | `[]` | Several cities (server-side OR); each name or slug is resolved |
+| `region` | string | – | Region name or slug filter (e.g. `Ile-de-France`, `tokyo-region`) |
+| `starFilter` | string | `""` | `1` / `2` / `3` / `bib` / `selected`; empty means all |
+| `distinctions` | array | `[]` | Several distinctions (server-side OR): `1`, `2`, `3`, `bib`, `selected`, or canonical slugs |
+| `minStars` | string | `""` | `1` / `2` / `3`; include that star level or above. Ignored when `starFilter` or `distinctions` is set |
+| `cuisineFilter` | string | `""` | One of 289 cuisine labels; empty means all |
+| `priceCategory` | string | `""` | `affordable` / `mid-range` / `premium` / `luxury` |
+| `facility` | string | `""` | One of 31 facilities or payment methods (e.g. `terrace`) |
+| `specialDiet` | string | `""` | `vegetarian-options` / `vegan` / `gluten-free` / `vegetarian_menu` / `halal` / `koshel` |
+| `theme` | string | `""` | One of 12 themes (e.g. `date-night`, `family-friendly`) |
+| `newOnly` | boolean | `false` | Only restaurants new in the current guide |
+| `serviceFilter` | string | `""` | `onlineBooking` / `takeAway` / `delivery` / `goodMenu` |
+| `inMichelinHotels` | boolean | `false` | Only restaurants linked to a MICHELIN Guide hotel |
+| `daysOpen` | array | `[]` | Require open on every selected day (`monday`–`sunday`) |
+| `nearLatitude` | number | – | Latitude for mode=nearby |
+| `nearLongitude` | number | – | Longitude for mode=nearby |
+| `radiusKm` | integer | `10` | Search radius in kilometres (1–200) |
+| `startUrls` | array | `[]` | Restaurant page URLs (mode=byUrl) |
+| `restaurantIds` | array | `[]` | Numeric restaurant IDs or slugs (mode=byUrl) |
+| `language` | string | `en` | `en` / `fr` / `de` / `es` / `it` / `ja` / `zh` / `pt` / `ko` / `ru` / `nl` / `tr` / `ar` / `th` |
+| `sortBy` | string | `relevance` | `relevance` / `distinction` / `priceLowToHigh` / `priceHighToLow` / `distance` |
+| `maxItems` | integer | `20` | Maximum records to emit (1–20,500); daily prefill uses 3 |
+| `includeGreenStar` | boolean | `false` | Scan the Guide's public Green Star article lists and add `greenStar` / `greenStarYear` |
+| `greenStarOnly` | boolean | `false` | Only restaurants proven to hold a Green Star by an official article list; implies `includeGreenStar` |
+| `monitorMode` | boolean | `false` | Track `firstSeenAt`, `lastSeenAt`, `changeType`, `changedFields` across runs |
+| `monitorStoreName` | string | `michelin-guide-monitor-state` | Named key-value store for monitoring; lowercase letters, digits and hyphens only |
+| `rawRecord` | boolean | `false` | Add the untouched source Algolia record under `rawRecord` |
 
-### Cuisine filter notes
-
-Michelin labels cuisines using specific terms. When filtering by cuisine, note:
-- **`classic`** — matches "Classic Cuisine" (the standard label for classic French/European cooking in France and Europe)
-- **`traditional`** — matches "Traditional Cuisine" (regional/traditional cooking)
-- **`french`** — matches restaurants explicitly labeled "French" by Michelin (more common for French restaurants *outside* France)
-- **`japanese`**, **`italian`**, **`chinese`**, **`korean`**, etc. — match nationality-based cuisine labels
-
-### Example: all 3-star restaurants in France
+### Example: every 3-star restaurant in France
 
 ```json
 {
   "mode": "starredRestaurants",
-  "country": "france",
+  "country": "fr",
   "starFilter": "3",
-  "maxItems": 30
-}
-```
-
-### Example: Bib Gourmand restaurants in Japan
-
-```json
-{
-  "mode": "starredRestaurants",
-  "country": "japan",
-  "starFilter": "bib",
   "maxItems": 50
 }
 ```
 
-### Example: Paris restaurants with Classic Cuisine
+### Example: sushi restaurants in Tokyo
+
+```json
+{
+  "mode": "search",
+  "searchQuery": "sushi",
+  "city": "Tokyo",
+  "sortBy": "distinction",
+  "maxItems": 30
+}
+```
+
+### Example: Bib Gourmand with a terrace in Paris
 
 ```json
 {
   "mode": "byCity",
   "city": "Paris",
-  "cuisineFilter": "classic",
-  "maxItems": 20
+  "starFilter": "bib",
+  "facility": "terrace",
+  "maxItems": 40
 }
 ```
 
-### Example: specific restaurant page with full details
+### Example: specific restaurants by URL and ID
 
 ```json
 {
@@ -111,87 +188,158 @@ Michelin labels cuisines using specific terms. When filtering by cuisine, note:
   "startUrls": [
     {"url": "https://guide.michelin.com/en/ile-de-france/paris/restaurant/guy-savoy"}
   ],
-  "includeDetails": true
+  "restaurantIds": ["219922"],
+  "maxItems": 10
 }
 ```
 
-## Sample output
-
-Here is a real listing record:
+### Example: restaurants near the Louvre
 
 ```json
 {
-  "name": "Le Bernardin",
-  "url": "https://guide.michelin.com/en/new-york-state/new-york/restaurant/le-bernardin",
-  "slug": "le-bernardin",
-  "stars": 3,
-  "city": "New York",
-  "country": "New York State",
-  "cuisine": "Seafood",
-  "countryCode": "US",
-  "hasOnlineBooking": true,
-  "recordType": "restaurant",
-  "scrapedAt": "2026-06-21T06:00:00.000000+00:00"
+  "mode": "nearby",
+  "nearLatitude": 48.8606,
+  "nearLongitude": 2.3376,
+  "radiusKm": 2,
+  "sortBy": "distance",
+  "maxItems": 20
 }
 ```
 
-With `includeDetails: true`, additional fields are populated:
+### Example: French-language inspector notes
 
 ```json
 {
-  "name": "Benoit",
-  "url": "https://guide.michelin.com/en/ile-de-france/paris/restaurant/benoit5826",
-  "slug": "benoit5826",
-  "stars": 1,
-  "address": "20 rue Saint-Martin, Paris, Ile-de-France, 75004, FRA",
-  "city": "Paris",
-  "country": "FRA",
-  "postalCode": "75004",
-  "countryCode": "FR",
-  "cuisine": "Classic Cuisine",
-  "priceRange": "Special occasion",
-  "phone": "+33 1 42 72 25 76",
-  "latitude": 48.8584427,
-  "longitude": 2.3500715,
-  "imageUrl": "https://axwwgrkdco.cloudimg.io/v7/__gmpics3__/2f6afee318d3442fb9caaef752d3b232.jpeg?width=1000",
-  "recordType": "restaurant",
-  "scrapedAt": "2026-06-21T05:55:46.031590+00:00"
+  "mode": "starredRestaurants",
+  "language": "fr",
+  "country": "fr",
+  "starFilter": "bib",
+  "maxItems": 20
+}
+```
+
+### Example: several cities or distinctions at once
+
+```json
+{
+  "mode": "starredRestaurants",
+  "country": "fr",
+  "cities": ["Paris", "Lyon"],
+  "distinctions": ["1", "2"],
+  "maxItems": 40
+}
+```
+
+### Example: two- and three-star restaurants linked to a MICHELIN Guide hotel
+
+```json
+{
+  "mode": "starredRestaurants",
+  "country": "es",
+  "minStars": "2",
+  "inMichelinHotels": true,
+  "maxItems": 30
+}
+```
+
+### Example: open on Monday and Friday
+
+```json
+{
+  "mode": "starredRestaurants",
+  "country": "fr",
+  "daysOpen": ["monday", "friday"],
+  "maxItems": 20
+}
+```
+
+### Example: only Green Star restaurants in Austria
+
+```json
+{
+  "mode": "starredRestaurants",
+  "country": "at",
+  "greenStarOnly": true,
+  "maxItems": 100
+}
+```
+
+### Example: monitor changes between scheduled runs
+
+```json
+{
+  "mode": "starredRestaurants",
+  "country": "fr",
+  "starFilter": "3",
+  "monitorMode": true,
+  "monitorStoreName": "michelin-guide-monitor-state",
+  "maxItems": 50
 }
 ```
 
 ## Use cases
 
-- **Restaurant industry research** — analyze Michelin-starred restaurants by region, cuisine, or price
-- **Travel planning** — find top restaurants for destination planning apps
-- **Food & dining datasets** — build databases of fine dining establishments
-- **Market analysis** — track restaurant openings, closings, and star promotions
-- **Competitor analysis** — benchmark restaurant categories and pricing
+- **Travel and hospitality apps** — enrich destination guides with current MICHELIN distinctions, price bands and booking links.
+- **Restaurant market research** — compare cuisine, price and distinction mixes across cities or countries.
+- **Food and beverage datasets** — build or refresh a structured database of the current guide, including Selected restaurants that most historical datasets omit.
+- **Lead generation** — pull restaurants by city, cuisine and service for supplier or partnership outreach.
+- **Mapping and geospatial analysis** — use coordinates, regions and districts for density and catchment studies.
+- **Editorial and content teams** — search by chef, cuisine or theme and export inspector notes and image credits.
+- **Ongoing monitoring** — schedule runs with `monitorMode` to see which restaurants are new, changed or unchanged since the last run.
+
+## Data source and coverage
+
+The actor reads the MICHELIN Guide's public restaurant search data — the same catalogue the guide.michelin.com frontend uses — plus the Guide's public editorial article index for Green Star lists. It does not need a login, cookies, an API key from you or a proxy.
+
+- About 20,228 currently published restaurants across 54 countries; `maxItems` allows up to 20,500 so a whole-catalogue run is not truncated.
+- 289 cuisine labels, 31 facilities, 6 dietary options, 12 themes, 5 distinctions and 4 price bands.
+- 6,200+ cities and 500+ regions, resolved from names you type.
+- 14 language editions.
+- Green Star lists from the Guide's editorial articles (2026 lists include Austria, Great Britain & Ireland, Spain and others), joined to restaurants by Algolia ID and by exact name + city.
+- Live data: the actor always reads the current guide, not a static dump.
+
+The Guide does not publish every field for every venue. Chef, booking links, hotel association and some hours are present only where the Guide supplies them. They are omitted, never filled with guesses. Green Star is no longer present in the restaurant records (`green_star` is null); the actor sets `greenStar` only when an official 2025-2026 article list explicitly names the restaurant, and `greenStarYear` tells you which list proved it. Older lists are ignored so a lapsed award is not reported as current.
 
 ## FAQ
 
-**How often is the data updated?**
-The Michelin Guide updates its listings annually (typically in February–March). This scraper always retrieves current live data from their website.
+**Do I need an account, cookie or API key?**
+No. The actor uses the Guide's public restaurant data and runs with no user credentials.
 
-**Does this require login or cookies?**
-No. All data is publicly accessible on guide.michelin.com without authentication.
+**Do I need to configure a proxy?**
+No. The actor connects to the Guide's public data automatically. Just fill in the input and run.
 
-**What countries are supported?**
-The `country` filter covers 26 countries/regions, including France, Japan, United States, United Kingdom, Italy, Spain, Germany, Singapore, Hong Kong & Macau, South Korea, and 16 more. Use `mode=starredRestaurants` without a `country` filter to browse globally.
+**Why does a guide.michelin.com link show a bot check in scripts?**
+The Guide protects its HTML pages with bot detection. The links are valid and open in a browser; the actor itself reads the Guide's public restaurant search data, not those pages.
 
-**How does the star filter work?**
-The scraper uses Michelin's dedicated listing pages for each distinction tier (e.g. `/en/restaurants/3-stars-michelin`). These return only restaurants of that tier, making the star filter fast and accurate. When combined with a country filter, a country-scoped URL is used (e.g. `/en/fr/restaurants/3-stars-michelin` for France).
+**How fresh is the data?**
+Live. Each run reads the current MICHELIN Guide catalogue, including new tables and current distinctions.
 
-**Why might some fields be missing?**
-Fields are only emitted when Michelin provides the data. Phone, website, coordinates, and opening hours require `includeDetails: true` (visits each restaurant's detail page). Cuisine may be absent on some listing cards for certain Asian restaurants — enable `includeDetails` for complete cuisine data.
+**Why are some fields missing for some restaurants?**
+Because the Guide does not publish them for that venue. The actor never emits `null` or placeholder values; only facts that exist are included.
 
-**What is the difference between Bib Gourmand and Michelin Selected?**
-Bib Gourmand recognizes restaurants offering excellent quality at moderate prices. Michelin Selected (formerly "Michelin Plate") identifies restaurants serving good food that Michelin recommends, but which have not yet received a star.
+**What is the difference between Bib Gourmand, Selected and a star?**
+A star (1–3) is the Guide's top distinction for cooking. Bib Gourmand recognises good food at moderate prices. Selected (also called the Plate) means the Guide recommends the restaurant without a star.
 
-**How many restaurants are in the Michelin Guide?**
-The guide covers thousands of restaurants across 40+ countries. The global starred list has roughly 3,000+ establishments (1-star through 3-star combined), plus several thousand Bib Gourmand and Michelin Selected restaurants.
+**Does the actor include the Green Star?**
+Yes, when the Guide's editorial data proves it. The restaurant index has no Green Star field any more (`green_star` is null), so the actor reads the Guide's public Green Star article lists, joins them to restaurants by ID and by exact name + city, and emits `greenStar` plus the proving `greenStarYear`. Restaurants that are not explicitly named in a list are never marked. Some long article lists are truncated in the article index, so coverage can be partial for a given country.
 
-**Why do some country filters return restaurants from other countries?**
-For certain countries (UK, South Korea), Michelin's own site occasionally serves the worldwide list instead of the country-specific page. For these countries, use `mode=byCity` with a specific city name for reliable results.
+**How many restaurants can one run return?**
+Up to 20,500 records. The current catalogue has about 20,228 published restaurants, so one run can cover the whole guide. For a narrower slice, filter by country, cuisine or distinction.
 
-**Is this affiliated with the Michelin Guide?**
-No. This is an independent third-party actor reading Michelin's own public pages; it is not affiliated with or endorsed by Michelin.
+**Can I filter by more than one city, distinction or day at a time?**
+Yes. `cities` and `distinctions` are server-side OR lists, and `daysOpen` requires the restaurant to be open on every selected day. Cuisine, facility, diet and theme remain single-value filters per run; run several times with different values for a union.
+
+**How does change monitoring work?**
+Set `monitorMode` to `true` and choose a `monitorStoreName` (lowercase letters, digits and hyphens). Each run stores a compact fingerprint of name, distinction, price, address, phone, website, hours and description in that named key-value store. Records get `firstSeenAt`, `lastSeenAt`, `changeType` (`new` / `changed` / `unchanged`) and, when changed, `changedFields`. Scheduled runs with the same store see changes across runs.
+
+**What is `rawRecord`?**
+An opt-in copy of the untouched Algolia record, for users who need competitor-style raw data. It can contain `null` values and search-engine fields, so it is the one place where the actor does not apply the omit-empty rule.
+
+**Why did a city search return fewer results than expected?**
+The Guide uses its own geographic boundaries; a city may include nearby districts and suburbs, or a large metro may be organised as a region. Try the region field or a wider radius in nearby mode.
+
+**Are phone numbers and websites verified?**
+The actor emits the values the Guide publishes. It does not call restaurants or health-check external websites.
+
+**Is this affiliated with the MICHELIN Guide?**
+No. This is an independent third-party actor that reads publicly available guide data. It is not affiliated with, endorsed by or sponsored by Michelin. You are responsible for using the data in compliance with the source's terms and applicable law.

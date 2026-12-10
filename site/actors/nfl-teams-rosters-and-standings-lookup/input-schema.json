@@ -1,70 +1,131 @@
 {
-  "description": "Scrape NFL teams, players, game schedules, and standings via TheSportsDB free public API.",
+  "description": "Choose what to collect from the keyless ESPN NFL feed and the nflverse roster release: franchises, a team profile, current or historical rosters, player lookups, schedules, standings, injuries, depth charts, player stats, news, or transactions.",
   "properties": {
     "maxItems": {
-      "default": 50,
-      "description": "Maximum number of records to return. Applies across all modes.",
+      "default": 100,
+      "description": "Upper limit on pushed records. A full roster is about 83 players, a full 18-week regular season is 272 games, the league has 32 teams, and ESPN publishes up to 50 news articles per request.",
       "maximum": 1000,
       "minimum": 1,
-      "prefill": 50,
-      "title": "Max Items",
+      "prefill": 1,
+      "title": "Max Records",
       "type": "integer"
     },
     "mode": {
       "default": "teams",
-      "description": "What data to fetch from the NFL dataset.",
+      "description": "What to collect. Teams lists every franchise; Team Details returns one club; Players returns a team roster (current or historical); Search Players looks up athletes; Schedule returns games; Standings returns the league table; Injuries returns injury reports; Depth Charts returns team depth slots; Player Stats returns a player's season stat categories; News returns league headlines; Transactions returns roster moves.",
       "editor": "select",
       "enum": [
         "teams",
+        "teamDetails",
         "players",
+        "searchPlayers",
         "schedule",
         "standings",
-        "teamDetails",
-        "searchPlayers"
+        "injuries",
+        "depthCharts",
+        "playerStats",
+        "news",
+        "transactions"
       ],
       "enumTitles": [
-        "Teams — list all NFL teams",
-        "Players — get players for a team",
-        "Schedule — game schedule for a season",
-        "Standings — league standings for a season",
-        "Team Details — full team profile",
-        "Search Players — search players by name"
+        "Teams — all 32 franchises",
+        "Team Details — one franchise profile",
+        "Players — a team's roster",
+        "Search Players — player lookup",
+        "Schedule — season games",
+        "Standings — league table",
+        "Injuries — injury reports",
+        "Depth Charts — team depth slots",
+        "Player Stats — season stat categories",
+        "News — league headlines",
+        "Transactions — roster moves"
       ],
       "prefill": "teams",
       "title": "Mode",
       "type": "string"
     },
+    "playerId": {
+      "description": "ESPN player ID or player page URL. Used by searchPlayers for a direct lookup (overrides Player Name) and required by playerStats. Example: 3139477.",
+      "editor": "textfield",
+      "title": "Player ID or Profile URL",
+      "type": "string"
+    },
     "playerName": {
-      "description": "Player name to search for (mode=searchPlayers). E.g. 'Patrick Mahomes'.",
+      "description": "Name to search for (mode=searchPlayers). Examples: Patrick Mahomes, Travis Kelce. Ignored when Player ID is set.",
       "editor": "textfield",
       "title": "Player Name",
       "type": "string"
     },
+    "rosterGroup": {
+      "default": "all",
+      "description": "Which roster section to include (mode=players). All returns active offense, defense, special teams, injured reserve, suspended and practice squad players.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "offense",
+        "defense",
+        "specialTeams",
+        "injuredReserve",
+        "suspended",
+        "practiceSquad"
+      ],
+      "enumTitles": [
+        "All groups",
+        "Offense",
+        "Defense",
+        "Special teams",
+        "Injured reserve / out",
+        "Suspended",
+        "Practice squad"
+      ],
+      "title": "Roster Group",
+      "type": "string"
+    },
     "season": {
-      "default": "2023",
-      "description": "Season identifier for schedule and standings (e.g. '2023' or '2023-2024'). Used in modes: schedule, standings.",
+      "default": "2026",
+      "description": "NFL season starting year, 1920–2026 (2025 means the 2025-26 season). Used by teams (record/standings snapshot), teamDetails, players (past seasons use the nflverse roster release), schedule, standings, playerStats, depthCharts and transactions. A cross-year form such as 2023-2024 is also accepted. Blank uses the current season.",
       "editor": "textfield",
-      "prefill": "2023",
-      "title": "Season",
+      "prefill": "2026",
+      "title": "Season Year",
+      "type": "string"
+    },
+    "seasonType": {
+      "default": "regular",
+      "description": "Which part of the season to read. Used by schedule and playerStats; all combines preseason, regular season and playoffs where the source supports it.",
+      "editor": "select",
+      "enum": [
+        "regular",
+        "preseason",
+        "postseason",
+        "all"
+      ],
+      "enumTitles": [
+        "Regular season",
+        "Preseason",
+        "Postseason",
+        "All games"
+      ],
+      "title": "Season Type",
       "type": "string"
     },
     "teamId": {
-      "description": "TheSportsDB team ID (e.g. 134946 for Arizona Cardinals). Used in modes: players, schedule (filter), teamDetails.",
+      "description": "ESPN team ID, full name, nickname, abbreviation, or team page URL. Used in teamDetails, players, schedule, injuries, depthCharts and transactions modes. Examples: 12, Kansas City Chiefs, KC, chiefs, https://www.espn.com/nfl/team/_/name/kc/kansas-city-chiefs.",
       "editor": "textfield",
-      "title": "Team ID",
+      "title": "Team",
       "type": "string"
     },
-    "teamName": {
-      "description": "NFL team name for lookup (e.g. 'Kansas City Chiefs'). Alternative to teamId for modes: players, teamDetails.",
-      "editor": "textfield",
-      "title": "Team Name",
-      "type": "string"
+    "week": {
+      "description": "Optional single week to fetch (mode=schedule). Leave blank for the whole season. Regular season weeks run 1–18; preseason 1–4; postseason 1–5.",
+      "maximum": 22,
+      "minimum": 1,
+      "title": "Week",
+      "type": "integer"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "NFL Data Scraper Input",
+  "title": "NFL Teams, Rosters & Standings Lookup Input",
   "type": "object"
 }

@@ -1,91 +1,383 @@
 {
-  "description": "Browse live event listings on Vivid Seats by performer/team/venue name, by city, or by category. Filter by date range and cap the number of results.",
+  "description": "Find upcoming Vivid Seats events by name, link, event ID, category, league, city or date, and optionally attach every live resale ticket listing with before-fee and all-in prices.",
   "properties": {
     "category": {
-      "default": "concerts",
-      "description": "Vivid Seats' top-level event category.",
+      "default": "all",
+      "description": "Keep concerts, sports or theater and comedy events. `all` leaves the type open. Used by browse, byCategory and text-search filters.",
       "editor": "select",
       "enum": [
+        "all",
         "concerts",
         "sports",
-        "theater",
-        "all"
+        "theater"
       ],
       "enumTitles": [
+        "All event types",
         "Concerts",
         "Sports",
-        "Theater",
-        "All categories"
+        "Theater & comedy"
       ],
       "prefill": "concerts",
-      "title": "Category (mode=byCategory)",
+      "title": "Event type",
       "type": "string"
     },
-    "cityQuery": {
-      "default": "Austin",
-      "description": "A US city or region name, e.g. `Chicago`, `Austin`, `Las Vegas`, `New York`.",
-      "editor": "textfield",
-      "prefill": "Austin",
-      "title": "City (mode=byCity)",
+    "currency": {
+      "default": "USD",
+      "description": "Currency for every price field. The site supplies converted values for all listed currencies.",
+      "editor": "select",
+      "enum": [
+        "USD",
+        "CAD",
+        "GBP",
+        "EUR",
+        "AUD",
+        "BRL",
+        "CHF",
+        "JPY",
+        "MXN",
+        "SGD"
+      ],
+      "enumTitles": [
+        "US dollar (USD)",
+        "Canadian dollar (CAD)",
+        "British pound (GBP)",
+        "Euro (EUR)",
+        "Australian dollar (AUD)",
+        "Brazilian real (BRL)",
+        "Swiss franc (CHF)",
+        "Japanese yen (JPY)",
+        "Mexican peso (MXN)",
+        "Singapore dollar (SGD)"
+      ],
+      "prefill": "USD",
+      "title": "Currency",
       "type": "string"
     },
     "dateFrom": {
-      "description": "Only include events on or after this date (`YYYY-MM-DD`). Applies to every mode.",
+      "description": "Only events on or after this day (`YYYY-MM-DD`). Applies to searches, links and browse lists, not to event IDs or single event links.",
       "editor": "textfield",
-      "title": "Date from",
+      "title": "Events from",
       "type": "string"
     },
     "dateTo": {
-      "description": "Only include events on or before this date (`YYYY-MM-DD`). Applies to every mode.",
+      "description": "Only events on or before this day (`YYYY-MM-DD`). Applies to searches, links and browse lists, not to event IDs or single event links.",
       "editor": "textfield",
-      "title": "Date to",
+      "title": "Events through",
+      "type": "string"
+    },
+    "excludeParking": {
+      "default": true,
+      "description": "Leave out parking-pass events from browse, search and link lists. Event IDs and single event links are always returned.",
+      "prefill": true,
+      "title": "Exclude parking passes",
+      "type": "boolean"
+    },
+    "includeEventDetails": {
+      "default": false,
+      "description": "Read each event page for its hero image, description and seat-map links. Adds one page request per event and is off by default for speed.",
+      "prefill": false,
+      "title": "Fill event page details",
+      "type": "boolean"
+    },
+    "includeTickets": {
+      "default": false,
+      "description": "Attach the live resale listings for every event, cheapest first, plus zone summaries and all-in averages. Adds one request per event. Forced on when recordMode=ticket.",
+      "prefill": false,
+      "title": "Include ticket listings",
+      "type": "boolean"
+    },
+    "location": {
+      "description": "Keep events near this place, for example `Chicago`, `Chicago, IL`, `Las Vegas, NV`, `Toronto, Canada` or `London, United Kingdom`. Used by browse, byCity and auto modes.",
+      "editor": "textfield",
+      "title": "City or region",
       "type": "string"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted event records.",
-      "maximum": 1000,
+      "description": "Hard cap on saved records across every input: events, ticket rows when recordMode=ticket, or directory rows. Each event is counted once in event mode.",
+      "maximum": 5000,
       "minimum": 1,
-      "prefill": 20,
-      "title": "Max items",
+      "prefill": 1,
+      "sectionCaption": "Result options",
+      "title": "Maximum events",
+      "type": "integer"
+    },
+    "maxTicketsPerEvent": {
+      "default": 100,
+      "description": "How many ticket listings to attach to each event, cheapest first. Set `0` for every listing. Up to 5000.",
+      "maximum": 5000,
+      "minimum": 0,
+      "prefill": 1,
+      "title": "Ticket listings per event",
       "type": "integer"
     },
     "mode": {
-      "default": "byCategory",
-      "description": "What to browse.",
+      "default": "auto",
+      "description": "How to find events. Auto combines every input below; the other modes use one input family.",
       "editor": "select",
       "enum": [
-        "byCategory",
+        "auto",
         "search",
-        "byCity"
+        "browse",
+        "byCategory",
+        "byCity",
+        "urlsAndIds",
+        "performers",
+        "venues"
       ],
       "enumTitles": [
-        "Browse by category (concerts / sports / theater)",
-        "Search by performer, team, or venue name",
-        "Browse by city"
+        "Auto - combine every input",
+        "Search by artist, team, show or keyword",
+        "Browse by category, league, city or date",
+        "Browse by category (legacy)",
+        "Browse by city (legacy)",
+        "Paste Vivid Seats links or event IDs",
+        "Performer directory (top 1,000)",
+        "Venue directory (top 1,000)"
       ],
-      "prefill": "byCategory",
+      "prefill": "auto",
+      "sectionCaption": "What to scrape",
       "title": "Mode",
       "type": "string"
     },
+    "onlyWithTickets": {
+      "default": true,
+      "description": "Skip upcoming events that currently have no active resale listings. Event IDs and single event links are always returned.",
+      "prefill": true,
+      "title": "Only events with tickets",
+      "type": "boolean"
+    },
+    "productionIds": {
+      "description": "Numeric Vivid Seats event IDs, the number after /production/ in an event URL. IDs always return that event and ignore date and category filters. (mode=urlsAndIds or auto)",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Event IDs",
+      "type": "array"
+    },
     "proxyConfiguration": {
-      "default": {
-        "useApifyProxy": true
-      },
-      "description": "Optional. Vivid Seats is protected by a bot-detection layer that blocks plain datacenter requests without a browser-matching TLS fingerprint; the actor already handles this in code. The free Apify AUTO proxy group can be enabled for extra IP diversity, but is not required.",
+      "description": "Optional. No proxy is needed: the actor warms its own anonymous session and reads the public site directly. Enable Apify Proxy only if your network cannot reach Vivid Seats.",
       "editor": "proxy",
-      "prefill": {
-        "useApifyProxy": true
-      },
+      "sectionCaption": "Proxy",
       "title": "Proxy configuration",
       "type": "object"
     },
-    "searchQuery": {
-      "default": "New York Yankees",
-      "description": "Name of an artist, sports team, or venue, e.g. `Taylor Swift`, `New York Yankees`, `Madison Square Garden`.",
-      "editor": "textfield",
-      "prefill": "New York Yankees",
-      "title": "Performer, team, or venue name (mode=search)",
+    "radiusMiles": {
+      "default": 50,
+      "description": "How far from the city an event may be. Used only together with `location`.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Distance from city (miles)",
+      "type": "integer"
+    },
+    "recordMode": {
+      "default": "event",
+      "description": "`event` returns one row per event with nested tickets. `ticket` returns one row per ticket listing, with event context, and implies `includeTickets`. Ignored by the performers and venues directories.",
+      "editor": "select",
+      "enum": [
+        "event",
+        "ticket"
+      ],
+      "enumTitles": [
+        "One row per event",
+        "One row per ticket listing"
+      ],
+      "prefill": "event",
+      "title": "Record shape",
+      "type": "string"
+    },
+    "searchQueries": {
+      "description": "Artists, teams, shows, venues or keywords, searched like the Vivid Seats search box. An exact performer or venue name returns that entity's full upcoming schedule; other words return matching events. (mode=search or auto)",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Search names or keywords",
+      "type": "array"
+    },
+    "seatsTogether": {
+      "default": 0,
+      "description": "Keep only listings that can sell this many tickets in one order, and add the cheapest matching price to the event. Use 0 to keep every listing.",
+      "maximum": 20,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Seats together",
+      "type": "integer"
+    },
+    "sortBy": {
+      "default": "DATE",
+      "description": "How list results are ordered before the maximum is applied.",
+      "editor": "select",
+      "enum": [
+        "DATE",
+        "RANK",
+        "PRICE"
+      ],
+      "enumTitles": [
+        "Soonest event first",
+        "Most popular first",
+        "Lowest price first"
+      ],
+      "prefill": "DATE",
+      "title": "Sort order",
+      "type": "string"
+    },
+    "startUrls": {
+      "description": "Performer, team, venue, event, search, category, league, genre or custom-list pages from vividseats.com. (mode=urlsAndIds or auto)",
+      "editor": "requestListSources",
+      "items": {
+        "type": "object"
+      },
+      "title": "Vivid Seats links",
+      "type": "array"
+    },
+    "subCategory": {
+      "default": "",
+      "description": "Narrow to one genre, league or show type. When set it overrides `category`, for example `nfl`, `nba-basketball`, `concerts/rock` or `theater/musicals`.",
+      "editor": "select",
+      "enum": [
+        "",
+        "concerts/adult-contemporary",
+        "concerts/alternative",
+        "concerts/blues-jazz",
+        "concerts/classical",
+        "concerts/country-folk",
+        "concerts/dance-electronica",
+        "concerts/festivals",
+        "concerts/hard-rock",
+        "concerts/latin-music",
+        "concerts/newage",
+        "concerts/opera",
+        "concerts/other",
+        "concerts/pop",
+        "concerts/pop/kpop",
+        "concerts/rap-hiphop",
+        "concerts/rb",
+        "concerts/reggae",
+        "concerts/rock",
+        "concerts/world-music",
+        "sports/arena-football",
+        "sports/baseball",
+        "sports/basketball",
+        "sports/boxing-fighting",
+        "sports/college-baseball",
+        "sports/esports",
+        "sports/extreme-sports",
+        "sports/football",
+        "sports/gymnastics",
+        "sports/hockey",
+        "sports/horse-racing",
+        "sports/lacrosse",
+        "sports/minor-league-baseball",
+        "sports/motorsports",
+        "sports/other",
+        "sports/racing",
+        "sports/rodeo",
+        "sports/rugby",
+        "sports/skating",
+        "sports/soccer",
+        "sports/softball",
+        "sports/tennis",
+        "sports/ufl",
+        "sports/volleyball",
+        "sports/wnba",
+        "sports/wrestling",
+        "theater/arts",
+        "theater/ballet-dance",
+        "theater/broadway",
+        "theater/circus",
+        "theater/cirque",
+        "theater/family",
+        "theater/magic",
+        "theater/musicals",
+        "theater/off-broadway",
+        "theater/other",
+        "theater/public-speaking",
+        "comedy",
+        "nfl",
+        "mlb-baseball",
+        "nba-basketball",
+        "nhl-hockey",
+        "ncaaf",
+        "ncaab",
+        "ncaa",
+        "pga-golf",
+        "nascar-racing",
+        "wwe"
+      ],
+      "enumTitles": [
+        "All subcategories",
+        "Adult Contemporary (Concerts)",
+        "Alternative (Concerts)",
+        "Blues & Jazz (Concerts)",
+        "Classical (Concerts)",
+        "Country & Folk (Concerts)",
+        "Dance & Electronica (Concerts)",
+        "Festivals (Concerts)",
+        "Hard Rock (Concerts)",
+        "Latin Music (Concerts)",
+        "New Age (Concerts)",
+        "Opera (Theater)",
+        "Other (Concerts)",
+        "Pop (Concerts)",
+        "K-Pop (Concerts)",
+        "Rap & Hip-Hop (Concerts)",
+        "R&B (Concerts)",
+        "Reggae (Concerts)",
+        "Rock (Concerts)",
+        "World Music (Concerts)",
+        "Arena Football (Sports)",
+        "Baseball (Sports)",
+        "Basketball (Sports)",
+        "Boxing & Fighting (Sports)",
+        "College Baseball (Sports)",
+        "Esports (Sports)",
+        "Extreme Sports (Sports)",
+        "Football (Sports)",
+        "Gymnastics (Sports)",
+        "Hockey (Sports)",
+        "Horse Racing (Sports)",
+        "Lacrosse (Sports)",
+        "Minor League Baseball (Sports)",
+        "Motorsports (Sports)",
+        "Other (Sports)",
+        "Racing (Sports)",
+        "Rodeo (Sports)",
+        "Rugby (Sports)",
+        "Skating (Sports)",
+        "Soccer (Sports)",
+        "Softball (Sports)",
+        "Tennis (Sports)",
+        "UFL (Sports)",
+        "Volleyball (Sports)",
+        "WNBA (Sports)",
+        "Wrestling (Sports)",
+        "Arts (Theater)",
+        "Ballet & Dance (Theater)",
+        "Broadway (Theater)",
+        "Circus (Theater)",
+        "Cirque du Soleil (Theater)",
+        "Family (Theater)",
+        "Magic (Theater)",
+        "Musicals (Theater)",
+        "Off-Broadway (Theater)",
+        "Other (Theater)",
+        "Public Speaking (Theater)",
+        "Comedy (Theater)",
+        "NFL",
+        "MLB Baseball",
+        "NBA Basketball",
+        "NHL Hockey",
+        "NCAA Football",
+        "NCAA Basketball",
+        "NCAA (all sports)",
+        "PGA Golf",
+        "NASCAR Racing",
+        "WWE"
+      ],
+      "title": "Genre or league",
       "type": "string"
     }
   },
@@ -93,6 +385,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Vivid Seats Scraper Input",
+  "title": "Vivid Seats Ticket Marketplace Scraper Input",
   "type": "object"
 }
