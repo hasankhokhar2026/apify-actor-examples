@@ -1,0 +1,70 @@
+{
+  "description": "Scrape NBA teams, players, game schedules, and standings via TheSportsDB free public API.",
+  "properties": {
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of records to return. Applies across all modes.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "teams",
+      "description": "What data to fetch from the NBA dataset.",
+      "editor": "select",
+      "enum": [
+        "teams",
+        "players",
+        "schedule",
+        "standings",
+        "teamDetails",
+        "searchPlayers"
+      ],
+      "enumTitles": [
+        "Teams — list all NBA teams",
+        "Players — get players for a team",
+        "Schedule — game schedule for a season",
+        "Standings — conference standings for a season",
+        "Team Details — full team profile",
+        "Search Players — search players by name"
+      ],
+      "prefill": "teams",
+      "title": "Mode",
+      "type": "string"
+    },
+    "playerName": {
+      "description": "Player name to search for (mode=searchPlayers). E.g. 'LeBron James'.",
+      "editor": "textfield",
+      "title": "Player Name",
+      "type": "string"
+    },
+    "season": {
+      "default": "2023-2024",
+      "description": "Season identifier for schedule and standings (e.g. '2023-2024' or '2024-25'). Used in modes: schedule, standings.",
+      "editor": "textfield",
+      "prefill": "2023-2024",
+      "title": "Season",
+      "type": "string"
+    },
+    "teamId": {
+      "description": "TheSportsDB team ID (e.g. 134880 for Atlanta Hawks). Used in modes: players, schedule (filter), teamDetails.",
+      "editor": "textfield",
+      "title": "Team ID",
+      "type": "string"
+    },
+    "teamName": {
+      "description": "NBA team name for lookup (e.g. 'Los Angeles Lakers'). Alternative to teamId for modes: players, teamDetails.",
+      "editor": "textfield",
+      "title": "Team Name",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "NBA Data Scraper Input",
+  "type": "object"
+}

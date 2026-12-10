@@ -1,0 +1,180 @@
+{
+  "description": "Search US court opinions from CourtListener. Search by keyword, filter by court, jurisdiction, and date range. Optionally provide an API token for higher rate limits.",
+  "properties": {
+    "apiToken": {
+      "description": "Optional API token from courtlistener.com for higher rate limits. Required for getCaseDetail mode. Free to register at https://www.courtlistener.com/register/",
+      "editor": "textfield",
+      "isSecret": true,
+      "title": "CourtListener API Token",
+      "type": "string"
+    },
+    "caseIds": {
+      "description": "List of CourtListener cluster IDs to fetch details for (for getCaseDetail mode).",
+      "editor": "stringList",
+      "title": "Case Cluster IDs (for getCaseDetail mode)",
+      "type": "array"
+    },
+    "court": {
+      "default": "",
+      "description": "Filter by specific court ID (e.g. 'scotus' for Supreme Court, 'ca9' for 9th Circuit, 'ca2' for 2nd Circuit). Leave blank for all courts.",
+      "editor": "select",
+      "enum": [
+        "",
+        "scotus",
+        "ca1",
+        "ca2",
+        "ca3",
+        "ca4",
+        "ca5",
+        "ca6",
+        "ca7",
+        "ca8",
+        "ca9",
+        "ca10",
+        "ca11",
+        "cadc",
+        "cafc",
+        "dcd",
+        "ohioctapp",
+        "nysupct",
+        "calctapp",
+        "texapp",
+        "armfor"
+      ],
+      "enumTitles": [
+        "All Courts",
+        "US Supreme Court (SCOTUS)",
+        "1st Circuit Court of Appeals",
+        "2nd Circuit Court of Appeals",
+        "3rd Circuit Court of Appeals",
+        "4th Circuit Court of Appeals",
+        "5th Circuit Court of Appeals",
+        "6th Circuit Court of Appeals",
+        "7th Circuit Court of Appeals",
+        "8th Circuit Court of Appeals",
+        "9th Circuit Court of Appeals",
+        "10th Circuit Court of Appeals",
+        "11th Circuit Court of Appeals",
+        "D.C. Circuit Court of Appeals",
+        "Federal Circuit Court of Appeals",
+        "US District Court, District of Columbia",
+        "Ohio Court of Appeals",
+        "New York Supreme Court",
+        "California Court of Appeal",
+        "Texas Courts of Appeals",
+        "Court of Appeals for the Armed Forces"
+      ],
+      "prefill": "",
+      "title": "Court",
+      "type": "string"
+    },
+    "decisionDateMax": {
+      "description": "Filter cases decided on or before this date (YYYY-MM-DD format). Example: 2024-12-31",
+      "editor": "textfield",
+      "title": "Decision Date (to)",
+      "type": "string"
+    },
+    "decisionDateMin": {
+      "description": "Filter cases decided on or after this date (YYYY-MM-DD format). Example: 2000-01-01",
+      "editor": "textfield",
+      "title": "Decision Date (from)",
+      "type": "string"
+    },
+    "jurisdiction": {
+      "default": "",
+      "description": "Filter by jurisdiction type: F=Federal, S=State, C=Committee, T=Territory. Leave blank for all.",
+      "editor": "select",
+      "enum": [
+        "",
+        "F",
+        "S",
+        "C",
+        "T"
+      ],
+      "enumTitles": [
+        "All Jurisdictions",
+        "Federal",
+        "State",
+        "Committee",
+        "Territory/Other"
+      ],
+      "prefill": "",
+      "title": "Jurisdiction",
+      "type": "string"
+    },
+    "jurisdictionSlug": {
+      "description": "The jurisdiction slug for getCasesByJurisdiction mode (e.g. 'cal' for California, 'ny' for New York, 'tex' for Texas, 'us' for federal).",
+      "editor": "textfield",
+      "title": "Jurisdiction Slug (for getCasesByJurisdiction mode)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of cases to return (1â€“1000).",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "searchCases",
+      "description": "Operation mode. 'searchCases' searches by keyword. 'getCasesByJurisdiction' gets cases from a specific jurisdiction. 'getCaseDetail' fetches specific cases by cluster ID (requires apiToken).",
+      "editor": "select",
+      "enum": [
+        "searchCases",
+        "getCasesByJurisdiction",
+        "getCaseDetail"
+      ],
+      "enumTitles": [
+        "Search Cases (by keyword, filters)",
+        "Get Cases by Jurisdiction",
+        "Get Case Detail (by cluster IDs)"
+      ],
+      "prefill": "searchCases",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "description": "Keyword(s) to search for in case opinions. Supports boolean operators: AND, OR, NOT. Example: 'freedom of speech', 'first amendment school'",
+      "editor": "textfield",
+      "prefill": "freedom of speech",
+      "title": "Search Query",
+      "type": "string"
+    },
+    "status": {
+      "default": "",
+      "description": "Filter by publication status of the opinion.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Published",
+        "Unpublished",
+        "Errata",
+        "Separate",
+        "In-chambers",
+        "Relating-to",
+        "Unknown"
+      ],
+      "enumTitles": [
+        "All Statuses",
+        "Published",
+        "Unpublished",
+        "Errata",
+        "Separate Opinion",
+        "In-Chambers",
+        "Relating-to orders",
+        "Unknown"
+      ],
+      "prefill": "",
+      "title": "Publication Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Case Law Scraper Input",
+  "type": "object"
+}

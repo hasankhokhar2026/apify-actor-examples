@@ -1,0 +1,287 @@
+{
+  "description": "Search BrighterMonday.co.ke job listings by keyword/location/industry/experience, or fetch full job details from listing URLs.",
+  "properties": {
+    "containsKeyword": {
+      "description": "Case-insensitive substring filter applied to title, description, and company name.",
+      "editor": "textfield",
+      "title": "Must contain keyword",
+      "type": "string"
+    },
+    "employmentType": {
+      "description": "Filter results to a specific employment type (applied client-side, mode=search).",
+      "editor": "select",
+      "enum": [
+        "fullTime",
+        "partTime",
+        "contract",
+        "internship",
+        "temporary",
+        "volunteer"
+      ],
+      "enumTitles": [
+        "Full time",
+        "Part time",
+        "Contract",
+        "Internship / Graduate",
+        "Temporary",
+        "Volunteer"
+      ],
+      "title": "Employment type",
+      "type": "string"
+    },
+    "experienceLevel": {
+      "description": "Filter to a specific experience level (mode=search).",
+      "editor": "select",
+      "enum": [
+        "no-experience",
+        "graduate-trainee",
+        "entry-level",
+        "mid-level",
+        "senior-level",
+        "executive-level"
+      ],
+      "enumTitles": [
+        "No experience",
+        "Internship & Graduate",
+        "Entry level",
+        "Mid level",
+        "Senior level",
+        "Executive level"
+      ],
+      "title": "Experience level",
+      "type": "string"
+    },
+    "includeFullDescription": {
+      "default": true,
+      "description": "Fetch each listing's detail page for full description/salary/deadline (mode=search). Slower but much richer output.",
+      "prefill": true,
+      "title": "Include full job description",
+      "type": "boolean"
+    },
+    "industry": {
+      "description": "Filter to a specific industry (mode=search).",
+      "editor": "select",
+      "enum": [
+        "agriculture-fishing-forestry",
+        "construction",
+        "banking-finance-insurance",
+        "education",
+        "energy-utilities",
+        "government",
+        "healthcare",
+        "hospitality-hotel",
+        "recruitment",
+        "it-telecoms",
+        "law-compliance",
+        "shipping-logistics",
+        "manufacturing-warehousing",
+        "advertising-media-communications",
+        "mining-energy-metals",
+        "ngo-npo-charity",
+        "retail-fashion-fmcg",
+        "enforcement-security",
+        "real-estate",
+        "tourism-travel",
+        "automotive-aviation",
+        "entertainment-events-sport"
+      ],
+      "enumTitles": [
+        "Agriculture, Fishing & Forestry",
+        "Construction",
+        "Banking, Finance & Insurance",
+        "Education",
+        "Energy & Utilities",
+        "Government",
+        "Healthcare",
+        "Hospitality & Hotel",
+        "Recruitment",
+        "IT & Telecoms",
+        "Law & Compliance",
+        "Shipping & Logistics",
+        "Manufacturing & Warehousing",
+        "Advertising, Media & Communications",
+        "Mining, Energy & Metals",
+        "NGO, NPO & Charity",
+        "Retail, Fashion & FMCG",
+        "Enforcement & Security",
+        "Real Estate",
+        "Tourism & Travel",
+        "Automotive & Aviation",
+        "Entertainment, Events & Sport"
+      ],
+      "title": "Industry",
+      "type": "string"
+    },
+    "jobFunction": {
+      "description": "Filter to a specific job function/category (mode=search), e.g. Sales, Software & Data, Human Resources.",
+      "editor": "select",
+      "enum": [
+        "accounting-auditing-finance",
+        "admin-office",
+        "creative-design",
+        "building-architecture",
+        "consulting-strategy",
+        "customer-service-support",
+        "engineering-technology",
+        "farming-agriculture",
+        "food-services-catering",
+        "hospitality-leisure",
+        "software-data",
+        "legal-services",
+        "marketing-communications",
+        "medical-pharmaceutical",
+        "product-project-management",
+        "estate-agent-property-management",
+        "quality-control-assurance",
+        "human-resources",
+        "management-business-development",
+        "community-social-services",
+        "sales",
+        "supply-chain-procurement",
+        "research-teaching-training",
+        "trades-services",
+        "driver-transport-services",
+        "health-safety"
+      ],
+      "enumTitles": [
+        "Accounting, Auditing & Finance",
+        "Admin & Office",
+        "Creative & Design",
+        "Building & Architecture",
+        "Consulting & Strategy",
+        "Customer Service & Support",
+        "Engineering & Technology",
+        "Farming & Agriculture",
+        "Food Services & Catering",
+        "Hospitality & Leisure",
+        "Software & Data",
+        "Legal Services",
+        "Marketing & Communications",
+        "Medical & Pharmaceutical",
+        "Product & Project Management",
+        "Estate Agents & Property Management",
+        "Quality Control & Assurance",
+        "Human Resources",
+        "Management & Business Development",
+        "Community & Social Services",
+        "Sales",
+        "Supply Chain & Procurement",
+        "Research, Teaching & Training",
+        "Trades & Services",
+        "Driver & Transport Services",
+        "Health & Safety"
+      ],
+      "title": "Job category / function",
+      "type": "string"
+    },
+    "listingUrls": {
+      "default": [],
+      "description": "Direct BrighterMonday listing URLs to fetch full details for, e.g. `https://www.brightermonday.co.ke/listings/sales-and-marketing-representative-ernmpj`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Listing URLs (mode=byUrls)",
+      "type": "array"
+    },
+    "location": {
+      "description": "Filter to a BrighterMonday location region (mode=search).",
+      "editor": "select",
+      "enum": [
+        "kenya",
+        "eldoret",
+        "kisumu",
+        "mombasa",
+        "nairobi",
+        "nakuru",
+        "thika",
+        "trans-nzoia",
+        "rest-kenya",
+        "outside-kenya",
+        "remote"
+      ],
+      "enumTitles": [
+        "Any location (Kenya-wide)",
+        "Eldoret",
+        "Kisumu",
+        "Mombasa",
+        "Nairobi",
+        "Nakuru",
+        "Thika",
+        "Trans Nzoia",
+        "Rest of Kenya",
+        "Outside Kenya",
+        "Remote (Work From Home)"
+      ],
+      "title": "Location",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 30,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 30,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxSalary": {
+      "description": "Drop jobs whose disclosed salary is above this (local currency units, e.g. KES). Jobs with undisclosed salary always pass through.",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Max salary",
+      "type": "integer"
+    },
+    "minSalary": {
+      "description": "Drop jobs whose disclosed salary is below this (local currency units, e.g. KES). Jobs with undisclosed salary always pass through.",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Min salary",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byUrls"
+      ],
+      "enumTitles": [
+        "Search jobs (keyword + filters)",
+        "Fetch specific job listing URLs"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "accountant",
+      "description": "Free-text keyword search (mode=search). Leave empty to browse all current listings.",
+      "editor": "textfield",
+      "prefill": "accountant",
+      "title": "Search query",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "Result ordering (mode=search).",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "popular"
+      ],
+      "enumTitles": [
+        "Relevance / Featured",
+        "Most popular"
+      ],
+      "prefill": "relevance",
+      "title": "Sort by",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "BrighterMonday Scraper Input",
+  "type": "object"
+}

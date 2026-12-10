@@ -1,0 +1,180 @@
+{
+  "description": "Search C&A, browse by category, or fetch product pages by URL.",
+  "properties": {
+    "category": {
+      "description": "Department or category page to browse.",
+      "editor": "select",
+      "enum": [
+        "women",
+        "women-clothing",
+        "women-dresses",
+        "women-jeans",
+        "women-tops",
+        "women-jumpers",
+        "women-trousers",
+        "women-blouses",
+        "women-swimwear",
+        "men",
+        "men-clothing",
+        "men-t-shirts",
+        "men-jeans",
+        "men-jumpers",
+        "men-trousers",
+        "men-shirts",
+        "kids",
+        "kids-girls",
+        "kids-boys",
+        "babies",
+        "babies-jeans",
+        "sale",
+        "large-sizes"
+      ],
+      "enumTitles": [
+        "Women",
+        "Women - Clothing",
+        "Women - Dresses & Jumpsuits",
+        "Women - Jeans",
+        "Women - Shirts & Tops",
+        "Women - Jumpers & Cardigans",
+        "Women - Trousers",
+        "Women - Blouses",
+        "Women - Swimwear",
+        "Men",
+        "Men - Clothing",
+        "Men - T-Shirts & Polos",
+        "Men - Jeans",
+        "Men - Jumpers & Cardigans",
+        "Men - Trousers",
+        "Men - Shirts",
+        "Kids",
+        "Kids - Girls",
+        "Kids - Boys",
+        "Babies",
+        "Babies - Jeans",
+        "Sale",
+        "Women - Large Sizes"
+      ],
+      "title": "Category (mode=browseByCategory)",
+      "type": "string"
+    },
+    "containsKeyword": {
+      "description": "Only emit products whose name contains this text (case-insensitive).",
+      "editor": "textfield",
+      "title": "Contains keyword",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "minDiscountPercent": {
+      "description": "Only emit products discounted by at least this percentage.",
+      "maximum": 100,
+      "minimum": 1,
+      "title": "Min discount %",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "browseByCategory",
+        "byUrl"
+      ],
+      "enumTitles": [
+        "Search products",
+        "Browse by category",
+        "Fetch products from URLs"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "onSaleOnly": {
+      "default": false,
+      "description": "Only emit products currently discounted.",
+      "prefill": false,
+      "title": "On sale only",
+      "type": "boolean"
+    },
+    "priceMax": {
+      "description": "Drop products priced above this.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Max price (EUR)",
+      "type": "integer"
+    },
+    "priceMin": {
+      "description": "Drop products priced below this.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Min price (EUR)",
+      "type": "integer"
+    },
+    "proxyConfiguration": {
+      "description": "Optional Apify proxy. Only used lazily if C&A blocks the direct request (403/429). Leave empty for the zero-cost default.",
+      "editor": "proxy",
+      "prefill": {
+        "useApifyProxy": false
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "searchQuery": {
+      "default": "jeans",
+      "description": "Free-text query (mode=search), e.g. `jeans`, `kleid`, `shirt`.",
+      "editor": "textfield",
+      "prefill": "jeans",
+      "title": "Search query",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "Applied to the fetched results in the output order.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "priceLowToHigh",
+        "priceHighToLow",
+        "discountDesc"
+      ],
+      "enumTitles": [
+        "Relevance (site order)",
+        "Price: low to high",
+        "Price: high to low",
+        "Biggest discount first"
+      ],
+      "prefill": "relevance",
+      "title": "Sort results",
+      "type": "string"
+    },
+    "startUrls": {
+      "default": [],
+      "description": "c-and-a.com product page URLs to fetch (mode=byUrl).",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product URLs (mode=byUrl)",
+      "type": "array"
+    },
+    "sustainableOnly": {
+      "default": false,
+      "description": "Only emit products flagged as sustainable (#WearTheChange).",
+      "prefill": false,
+      "title": "Sustainable only",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "C&A Scraper Input",
+  "type": "object"
+}
