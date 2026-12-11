@@ -40,20 +40,24 @@ row.
 - Identity: `id`, `url`, `title`, `source`, `sourceUrl`, `scrapedAt`
 - Price: `price`, `priceCurrency`, `pricePerAcre`, `ownerFinancePrice`,
   `ownerFinanceTerms`, `estimatedMonthlyPayment`, `deposit`, `processingFee`
-- Size/location: `acres`, `streetAddress`, `city`, `county`, `state`, `zip`, `latitude`,
-  `longitude`
+- Size/location: `acres`, `streetAddress`, `city`, `county`, `state`, `stateCode`, `zip`,
+  `latitude`, `longitude`, `elevation`, `neighborhood`
 - Classification: `listingType`, `listingStatus`, `landType`, `propertyCategory`,
-  `propertyTypes`, `tags`, `zoning`, `roadAccess`, `terrain`, `subdivision`, `showing`
-- Building: `bedrooms`, `bathrooms`, `squareFeet`, `lotSizeSquareFeet`, `yearBuilt`
+  `propertyTypes`, `tags`, `zoning`, `roadAccess`, `terrain`, `subdivision`, `showing`,
+  `directions`, `attributes` (grouped source attributes, LandSearch)
+- Building: `bedrooms`, `bathrooms`, `fullBathrooms`, `halfBathrooms`, `squareFeet`,
+  `lotSizeSquareFeet`, `yearBuilt`
 - Land facts: `features`, `utilities`, `schools`, `schoolDistrict`, `taxes`, `taxYear`,
-  `parcelId`, `parcelIds`, `deedType`, `legalDescription`, `mls`, `propertyNumber`
-- Media and files: `images`, `documents`, `videoUrl`, `mapUrl`, `auctionUrl`, `buyNowUrl`,
-  `parcelBoundary` (GeoJSON Polygon/MultiPolygon; opt-in, LandHub map shares)
+  `parcelId`, `parcelIds`, `deedType`, `legalDescription`, `mls`, `mlsName`,
+  `propertyNumber`, `refId`
+- Media and files: `images`, `thumbnailUrl`, `documents`, `videoUrl`, `videoTitle`, `mapUrl`,
+  `auctionUrl`, `buyNowUrl`, `parcelBoundary` (GeoJSON Polygon/MultiPolygon; opt-in, LandHub
+  map shares)
 - Broker: `broker`, `brokerName`, `brokerPhone`, `brokerageName`, `brokeragePhone`,
   `brokerageEmail`, `brokerageWebsite`, `brokerageAddress`, `brokerageLogo`, `agentProfileUrl`
-- History and flags: `priceHistory`, `listedAt`, `publishedAt`, `updatedAt`, `waterfront`,
-  `hasUtilities`, `hasRoadAccess`, `surveyed`, `mineral`, `timber`, `fenced`, `wooded`,
-  `isOwnerFinanced`, `isAuction`
+- History and flags: `priceHistory`, `listedAt`, `publishedAt`, `updatedAt`, `daysOnMarket`,
+  `waterfront`, `hasUtilities`, `hasRoadAccess`, `surveyed`, `mineral`, `timber`, `fenced`,
+  `wooded`, `isOwnerFinanced`, `isAuction`, `promoted`
 
 Feature flags are included only when true, which means "not stated" rather than "false".
 
@@ -183,7 +187,8 @@ that and continues with any other search fields you supplied.
 **Why do I get fewer rows than the source count?**
 LandSearch is read through its public JSON API in 100-listing pages, so the former 5,000-row
 query ceiling no longer applies; `maxItems` is the only cap. LandHub is read 1,000 listings at a
-time (about 25,000 available), and LandCentury about 3,000.
+time (about 25,000 available; roughly 4,000 for a large state such as Texas), and LandCentury
+returns 24-25 per page from its roughly 1,500 national listings plus per-state inventory.
 
 **How do I choose a source?**
 Leave `dataSource` at `auto` for the best coverage. Force `landsearch`, `landhub` or
@@ -217,7 +222,10 @@ geometry, and `mapUrl` is still returned where available.
   stored in cents by the source and are converted to dollars.
 - LandHub and LandCentury cannot apply every filter server-side; the actor filters the fetched
   rows locally, so a highly selective filter can require more pages. LandCentury sort orders are
-  applied to the fetched page set (at most five pages) because its public pages have no sort axis.
+  applied to the fetched page set, which is sized to `maxItems` (within the source page guard)
+  because its public pages have no sort axis. LandCentury stops at 150 pages unconditionally and
+  at 25 pages when client-side filters must be checked, and logs a warning when that guard is
+  reached before `maxItems` is filled.
 - Listing status and sold data are limited to what each source publishes. There is no complete
   historical sold archive or agent-directory record type. Parcel polygons are available only
   when the LandHub/id.land map share contains a public Polygon and `includeParcelBoundary` is on.

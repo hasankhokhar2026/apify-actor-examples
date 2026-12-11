@@ -1,47 +1,103 @@
 {
-  "description": "Send emails via SMTP. Works with Gmail, Outlook, Yahoo, SendGrid, Mailgun, or any SMTP server.",
+  "description": "Send one notification or report email through your own SMTP account. Use the dry run first: it validates and builds the message without sending anything.",
   "properties": {
     "attachments": {
-      "description": "File attachments as base64-encoded objects. Each item needs 'filename' (string) and 'data' (base64 string). Example: [{\"filename\": \"report.pdf\", \"data\": \"base64data...\"}]",
+      "description": "Files as objects: { \"filename\": \"report.csv\", \"data\": \"<base64>\", \"contentType\": \"text/csv\" }. 'contentType' is optional and inferred from the filename. Max 20 files and 20 MB decoded total.",
       "editor": "json",
       "title": "Attachments",
       "type": "array"
     },
+    "autoText": {
+      "default": true,
+      "description": "When only an HTML body is supplied, generate a plain-text part by stripping the HTML tags. Recommended for deliverability.",
+      "editor": "checkbox",
+      "prefill": true,
+      "title": "Generate Plain Text",
+      "type": "boolean"
+    },
     "bcc": {
-      "description": "Blind carbon copy recipient(s). Separate multiple addresses with commas. BCC addresses are hidden from other recipients.",
+      "description": "Blind carbon-copy recipients, same format as 'To'. BCC addresses are used for delivery but never added to the message headers.",
       "editor": "textfield",
       "title": "BCC",
       "type": "string"
     },
     "cc": {
-      "description": "Carbon copy recipient(s). Separate multiple addresses with commas.",
+      "description": "Carbon-copy recipients, same format as 'To'.",
       "editor": "textfield",
       "title": "CC",
       "type": "string"
     },
+    "dryRun": {
+      "default": false,
+      "description": "Validate recipients, subject, bodies, attachments, and headers; build the MIME message and write a delivery record without connecting to SMTP. No credentials needed. Turn off to send.",
+      "editor": "checkbox",
+      "prefill": true,
+      "sectionCaption": "Delivery Options",
+      "title": "Dry Run (validate only)",
+      "type": "boolean"
+    },
+    "from": {
+      "description": "Sender shown to recipients, e.g. 'Alerts <alerts@example.com>'. It must be an address your SMTP account is allowed to send as. Defaults to 'SMTP Username'.",
+      "editor": "textfield",
+      "prefill": "Alerts <alerts@example.com>",
+      "title": "From Address",
+      "type": "string"
+    },
+    "fromName": {
+      "description": "Optional display name used when 'From Address' contains only an address, e.g. 'Acme Alerts'.",
+      "editor": "textfield",
+      "title": "From Display Name",
+      "type": "string"
+    },
+    "headers": {
+      "description": "Optional extra headers as name/value pairs, e.g. { \"X-Campaign\": \"q3\" }. Core headers (From, To, Cc, Bcc, Subject, Reply-To, Date, Message-ID, Content-*) cannot be overridden.",
+      "editor": "json",
+      "title": "Custom Headers",
+      "type": "object"
+    },
     "html": {
-      "description": "HTML email body. Takes priority over plain text in most email clients. Example: '<h1>Hello</h1><p>This is a test.</p>'",
+      "description": "Optional HTML body. When both are set, the message is sent as multipart/alternative so each mail client can choose.",
       "editor": "textarea",
       "title": "HTML Body",
       "type": "string"
     },
+    "maxRecipients": {
+      "default": 20,
+      "description": "Maximum unique recipients across To, CC, and BCC. Defaults to 20 for notification/report use; can be raised to 100.",
+      "editor": "number",
+      "maximum": 100,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max Recipients",
+      "type": "integer"
+    },
+    "maxRetries": {
+      "default": 2,
+      "description": "Retries for temporary connection or SMTP 4xx errors. Authentication failures, certificate errors, 5xx errors, and a lost connection after message data started are never retried, to avoid duplicate email.",
+      "editor": "number",
+      "maximum": 5,
+      "minimum": 0,
+      "prefill": 2,
+      "title": "Retries",
+      "type": "integer"
+    },
     "replyTo": {
-      "description": "Reply-to email address. When recipients reply, their response goes to this address instead of the sender.",
+      "description": "Address (or comma-separated addresses) that replies should go to instead of the From address.",
       "editor": "textfield",
       "title": "Reply-To",
       "type": "string"
     },
     "smtpHost": {
-      "description": "SMTP server hostname. Examples: smtp.gmail.com, smtp.office365.com, smtp.mail.yahoo.com, smtp.mailgun.org, smtp.sendgrid.net",
+      "description": "SMTP server hostname, e.g. smtp.gmail.com, smtp.office365.com, smtp.sendgrid.net, smtp.mailgun.org, or email-smtp.us-east-1.amazonaws.com. Required when the dry run is off.",
       "editor": "textfield",
-      "prefill": "smtp.gmail.com",
-      "sectionCaption": "SMTP Configuration",
-      "sectionDescription": "Provide your SMTP server credentials. For Gmail, use an App Password (not your regular password).",
+      "prefill": "smtp.example.com",
+      "sectionCaption": "SMTP Server",
+      "sectionDescription": "Your own mail server. Credentials are stored as an encrypted secret and are never logged.",
       "title": "SMTP Host",
       "type": "string"
     },
     "smtpPassword": {
-      "description": "SMTP login password. For Gmail, use an App Password (Google Account > Security > App Passwords). For SendGrid/Mailgun, use your API key.",
+      "description": "SMTP password or API key. For Gmail/Outlook/Yahoo use an app password, not your normal account password. Stored encrypted by Apify; never written to logs or the dataset.",
       "editor": "textfield",
       "isSecret": true,
       "title": "SMTP Password",
@@ -49,7 +105,7 @@
     },
     "smtpPort": {
       "default": 587,
-      "description": "SMTP server port. Use 587 for STARTTLS (recommended), 465 for SSL/TLS, or 25 for unencrypted.",
+      "description": "587 for STARTTLS (recommended), 465 for implicit TLS/SSL, or another port your provider documents. Port 25 is commonly blocked on cloud hosts.",
       "editor": "number",
       "maximum": 65535,
       "minimum": 1,
@@ -58,49 +114,88 @@
       "type": "integer"
     },
     "smtpUser": {
-      "description": "SMTP login username. Usually your full email address. For SendGrid, use 'apikey' as the username.",
+      "description": "SMTP login, usually your full email address. SendGrid uses the literal 'apikey'; Amazon SES uses its SMTP username. Leave empty only for a relay that needs no authentication.",
       "editor": "textfield",
+      "prefill": "sender@example.com",
       "title": "SMTP Username",
       "type": "string"
     },
     "subject": {
-      "description": "Email subject line.",
+      "description": "Subject line. Unicode is supported; keep it on one line.",
       "editor": "textfield",
-      "prefill": "Test Email from Apify",
+      "prefill": "Apify email sender test",
+      "sectionCaption": "Message",
       "title": "Subject",
       "type": "string"
     },
     "text": {
-      "description": "Plain text email body. At least one of 'Plain Text Body' or 'HTML Body' must be provided. If both are set, email clients choose which to display.",
+      "description": "Plain-text body. Provide this, 'HTML Body', or both. If only HTML is provided and 'Generate Plain Text' is on, a text version is created automatically.",
       "editor": "textarea",
+      "prefill": "This is a test message from the SMTP Email Sender actor. Nothing was sent because the dry run is on.",
       "title": "Plain Text Body",
       "type": "string"
     },
+    "timeoutSecs": {
+      "default": 30,
+      "description": "Timeout for connecting and for each SMTP command.",
+      "editor": "number",
+      "maximum": 300,
+      "minimum": 5,
+      "prefill": 30,
+      "title": "SMTP Timeout (seconds)",
+      "type": "integer"
+    },
+    "tlsMode": {
+      "default": "auto",
+      "description": "How to encrypt the connection. auto: implicit TLS on 465, STARTTLS elsewhere when Use TLS is on. starttls: force STARTTLS (587/25). ssl: force implicit TLS (465). none: no encryption (trusted internal relays only).",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "starttls",
+        "ssl",
+        "none"
+      ],
+      "enumTitles": [
+        "Auto (recommended)",
+        "STARTTLS (port 587)",
+        "Implicit TLS/SSL (port 465)",
+        "No encryption (not recommended)"
+      ],
+      "prefill": "auto",
+      "title": "TLS Mode",
+      "type": "string"
+    },
     "to": {
-      "description": "Recipient email address(es). Separate multiple addresses with commas. Example: 'user@example.com' or 'alice@example.com, bob@example.com'",
+      "description": "Recipient address(es). Separate multiple addresses with commas, semicolons, or new lines. Display names work too: 'Ann <ann@example.com>'. Duplicates across To, CC, and BCC are removed.",
       "editor": "textfield",
       "prefill": "recipient@example.com",
       "sectionCaption": "Email",
+      "sectionDescription": "Who the message is from and who receives it.",
       "title": "To",
       "type": "string"
     },
     "useTls": {
       "default": true,
-      "description": "Enable TLS encryption. Port 587 uses STARTTLS, port 465 uses direct SSL. Recommended: always keep enabled.",
+      "description": "Kept for existing tasks. With tlsMode='auto', enables STARTTLS on ports other than 465. Prefer the explicit 'TLS Mode' field.",
       "editor": "checkbox",
       "prefill": true,
       "title": "Use TLS/SSL",
+      "type": "boolean"
+    },
+    "verifyTlsCertificate": {
+      "default": true,
+      "description": "Verify the server certificate and hostname. Turn off only for your own server with a self-signed certificate.",
+      "editor": "checkbox",
+      "prefill": true,
+      "title": "Verify TLS Certificate",
       "type": "boolean"
     }
   },
   "required": [
     "to",
-    "subject",
-    "smtpHost",
-    "smtpUser",
-    "smtpPassword"
+    "subject"
   ],
   "schemaVersion": 1,
-  "title": "Send Email Input",
+  "title": "SMTP Email Sender Input",
   "type": "object"
 }

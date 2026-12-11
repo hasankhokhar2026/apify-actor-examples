@@ -4,138 +4,160 @@
 
 # SMTP Email Sender for Workflow Notifications
 
-Most scraping and automation pipelines end with "now tell someone." This actor is that last step: point it at your own SMTP account — Gmail, Outlook, Yahoo, SendGrid, Mailgun, Amazon SES, or any other mail server — and it sends one email on your behalf. Trigger it standalone, chain it after another actor finishes, or call it from a webhook so a run's results land in an inbox automatically.
+Turn the end of an Apify run into an inbox message. This actor sends one notification or report email through the SMTP account you already own — Gmail, Outlook/Office 365, Yahoo, SendGrid, Mailgun, Amazon SES, Zoho, or an internal relay. The default input is a **dry run**: it validates and builds the message, writes a result record, and never opens a network connection.
 
-## What this actor does
+## What it does
 
-- Sends a single email per run through the SMTP credentials you provide
-- Supports plain text, HTML, or both in the same message
-- Adds CC, BCC, and Reply-To addresses, with multiple recipients per field
-- Attaches files you supply as base64-encoded content
-- Sends from the address in `smtpUser`, so the SMTP username should be the mailbox you want the email to come from
-- Reports whether CC, BCC, or a Reply-To address were used, alongside the message's own delivery details
+- Sends one message per run to one or more recipients (To, CC, BCC) with an optional Reply-To.
+- Accepts a custom From address and display name, so provider usernames such as SendGrid's `apikey` or an SES SMTP username no longer limit the sender identity.
+- Handles Unicode subjects and bodies, HTML and plain text (together or either one), with an automatic plain-text fallback for HTML-only messages.
+- Attaches base64 files with optional content types, Unicode filenames, strict decoding, and a 20 MB decoded cap.
+- Supports explicit TLS modes: automatic, STARTTLS, implicit TLS/SSL, or (for trusted internal relays) no encryption. Certificate verification can be disabled only for self-hosted servers.
+- Retries temporary connection and SMTP 4xx failures, but never retries authentication failures, certificate errors, 5xx errors, or a lost connection after message data began — so a retry cannot silently duplicate an email.
+- Writes one delivery record per run with status, Message-ID, the SMTP server's DATA response, refused recipients, attempt count, duration, and safe diagnostics.
+- Never logs, stores, or returns the SMTP password. Error messages are scrubbed before they reach the status message or dataset.
 
-## Output per sent email
+## Start with the dry run
 
-- `status` — delivery status (`sent`)
-- `to` — recipient address(es)
-- `cc` — CC address(es); an empty string when none were set
-- `bcc` — BCC address(es); an empty string when none were set
-- `subject` — email subject line
-- `replyTo` — reply-to address; an empty string when not set
-- `hasHtml` — whether an HTML body was included
-- `hasText` — whether a plain text body was included
-- `attachmentCount` — number of attachments supplied in `attachments` (an entry with invalid or empty data is skipped from the message but still counted here)
-- `smtpHost` — SMTP server used to send the message
-- `smtpPort` — SMTP port used
-- `sentFrom` — sender address (your SMTP username)
-- `messageId` — the message's Message-ID header; currently an empty string, because the actor doesn't assign one before sending
-- `sentAt` — ISO 8601 timestamp of when the message was sent
+The prefilled input is safe: `dryRun` is on and no password is needed. Run it to see the delivery record without sending anything.
 
-A record is written only when the SMTP server accepts the message. If validation or sending fails, the run fails with the reason in its status message and the dataset stays empty.
+```json
+{
+  "to": "recipient@example.com",
+  "from": "Alerts <alerts@example.com>",
+  "subject": "Apify email sender test",
+  "text": "Validated locally; nothing was sent.",
+  "smtpHost": "smtp.example.com",
+  "smtpPort": 587,
+  "smtpUser": "sender@example.com",
+  "dryRun": true
+}
+```
 
-## Input
-
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `to` | string | – | Recipient address(es), comma-separated. Required. |
-| `cc` | string | – | CC address(es), comma-separated. |
-| `bcc` | string | – | BCC address(es), comma-separated. |
-| `subject` | string | – | Email subject line. Required. |
-| `text` | string | – | Plain text body. At least one of `text` or `html` is required. |
-| `html` | string | – | HTML body. At least one of `text` or `html` is required. |
-| `replyTo` | string | – | Address replies should go to, if different from the sender. |
-| `attachments` | array | – | Files to attach, each as `{ "filename": ..., "data": "<base64>" }`. |
-| `smtpHost` | string | – | SMTP server hostname (e.g. `smtp.gmail.com`). Required. |
-| `smtpPort` | integer | `587` | SMTP server port: `587` for STARTTLS, `465` for direct SSL, or any other port your server uses. |
-| `smtpUser` | string | – | SMTP login username. Required. |
-| `smtpPassword` | string | – | SMTP login password or API key. Required; stored encrypted. |
-| `useTls` | boolean | `true` | Encrypt the connection: direct SSL on port `465`, STARTTLS on every other port. Turn off only for servers that accept unencrypted connections (e.g. some port `25` relays). |
-
-### Example: plain report email via Gmail
+To send, provide the real SMTP details, turn `dryRun` off, and keep `tlsMode` on `auto` unless your provider documents something else:
 
 ```json
 {
   "to": "team@example.com",
-  "subject": "Daily scrape complete",
+  "from": "Alerts <alerts@yourdomain.com>",
+  "subject": "Nightly scrape complete",
   "text": "The nightly run finished with 1,204 new records.",
   "smtpHost": "smtp.gmail.com",
   "smtpPort": 587,
-  "smtpUser": "you@gmail.com",
+  "smtpUser": "alerts@yourdomain.com",
   "smtpPassword": "your-app-password",
-  "useTls": true
+  "dryRun": false
 }
 ```
 
-### Example: HTML report with an attachment and CC via Mailgun
+## Input
 
-```json
-{
-  "to": "alice@example.com, bob@example.com",
-  "cc": "manager@example.com",
-  "subject": "Weekly Export",
-  "html": "<h1>Weekly Export</h1><p>See the attached CSV.</p>",
-  "attachments": [
-    { "filename": "export.csv", "data": "bmFtZSxjb3VudA0KZm9vLDEyMw==" }
-  ],
-  "smtpHost": "smtp.mailgun.org",
-  "smtpPort": 587,
-  "smtpUser": "reports@mg.example.com",
-  "smtpPassword": "your-mailgun-smtp-password"
-}
-```
+| Field | Default | Description |
+|---|---|---|
+| `to` | — (required) | Recipients. Comma, semicolon, or newline separated; `Name <addr>` works. |
+| `cc` | — | Carbon-copy recipients, same format as `to`. |
+| `bcc` | — | Blind recipients. Used in the envelope, never written to message headers. |
+| `replyTo` | — | Address(es) for replies, if different from the sender. |
+| `from` | — (falls back to SMTP username) | Sender, e.g. `Alerts <alerts@yourdomain.com>`. Must be allowed by your provider. |
+| `fromName` | — | Display name used when `from` is only an address. |
+| `subject` | — (required) | One-line subject; Unicode supported. |
+| `text` | — | Plain-text body. At least one of `text`/`html` must be non-empty. |
+| `html` | — | HTML body. With `text`, sent as `multipart/alternative`. |
+| `autoText` | `true` | Generate a plain-text part from HTML when `text` is absent. |
+| `attachments` | — | `[{ "filename": "report.csv", "data": "<base64>", "contentType": "text/csv" }]`; max 20 files / 20 MB decoded. |
+| `headers` | — | Extra headers as an object, e.g. `{ "X-Campaign": "q3" }`. Core and Content-* headers are reserved. |
+| `smtpHost` | — | SMTP hostname (required unless `dryRun` is on). |
+| `smtpPort` | `587` | 587 STARTTLS, 465 implicit TLS, or another documented port. Port 25 is commonly blocked in the cloud. |
+| `smtpUser` | — | SMTP login. Leave empty only for a relay that needs no authentication. |
+| `smtpPassword` | — | SMTP password or API key (secret input). |
+| `useTls` | `true` | Kept for existing tasks; used when `tlsMode` is `auto`. |
+| `tlsMode` | `auto` | `auto`, `starttls`, `ssl`, or `none`. Explicit modes override the port heuristic. |
+| `verifyTlsCertificate` | `true` | Verify the certificate/hostname. Disable only for a self-hosted server with a self-signed certificate. |
+| `dryRun` | `false` (prefill `true`) | Validate and build without connecting. No credentials needed. |
+| `timeoutSecs` | `30` | Connect and per-command timeout (5–300). |
+| `maxRetries` | `2` | Retries for temporary failures (0–5), duplicate-safe. |
+| `maxRecipients` | `20` | Maximum unique recipients across To+CC+BCC (1–100). |
 
-### Example: alert with a custom Reply-To via Outlook / Office 365
+Recipients are deduplicated case-insensitively. Internationalized domains are normalized to punycode; non-ASCII local parts are rejected because many SMTP servers do not support SMTPUTF8.
 
-```json
-{
-  "to": "oncall@example.com",
-  "subject": "Threshold exceeded",
-  "html": "<p>Error rate crossed 5% in the last hour.</p>",
-  "replyTo": "alerts@example.com",
-  "smtpHost": "smtp.office365.com",
-  "smtpPort": 587,
-  "smtpUser": "monitoring@yourcompany.com",
-  "smtpPassword": "your-mailbox-password"
-}
-```
+## Provider setup
 
-## Use cases
+| Provider | Host / port | Username | Password |
+|---|---|---|---|
+| Gmail / Google Workspace | `smtp.gmail.com` 587 or 465 | full address | App Password (2-Step Verification required) |
+| Outlook / Microsoft 365 | `smtp.office365.com` 587 or 465 | full mailbox address | mailbox/app password; SMTP AUTH must be enabled for the mailbox/tenant |
+| Yahoo Mail | `smtp.mail.yahoo.com` 587 or 465 | full address | App Password |
+| SendGrid | `smtp.sendgrid.net` 587 or 465 | literal `apikey` | API key; `from` must be a verified sender/domain |
+| Mailgun | `smtp.mailgun.org` 587 or 465 | `postmaster@yourdomain` or your SMTP user | SMTP password; `from` must be on the domain |
+| Amazon SES | `email-smtp.<region>.amazonaws.com` 587 or 465 | SES SMTP username | SES SMTP password; verify the sender and leave the SES sandbox to reach arbitrary recipients |
+| Internal relay | provider-defined | optional | optional; use `tlsMode: "none"` only on a trusted network |
 
-- **Run completion alerts** — email a summary the moment a scraper or data pipeline finishes
-- **Scheduled reports** — attach a CSV or JSON export and send it on a recurring schedule
-- **Threshold monitoring** — fire an email when a webhook detects a condition worth flagging
-- **Team notifications** — CC or BCC a distribution list whenever a workflow step completes
-- **Lightweight transactional mail** — confirmations, digests, or reminders from a no-code pipeline
+Gmail, Outlook, and Yahoo reject normal passwords over SMTP when 2-step verification is on. Create an app password in the provider's security settings.
+
+## Output
+
+One record per run, also linked from the run's **Email Delivery Results** output:
+
+| Field | Meaning |
+|---|---|
+| `status` | `sent`, `partial`, `dry-run`, or `failed`. |
+| `delivered` | `true` when the server accepted the message for at least one recipient. |
+| `dryRun` | Whether this was a validation-only run. |
+| `to`, `cc`, `bcc`, `replyTo` | Address lists as supplied (BCC is omitted from the message headers but appears here). |
+| `from`, `sentFrom` | Full From header and the bare envelope sender. |
+| `subject`, `recipientsCount` | Subject and unique recipient count. |
+| `hasText`, `hasHtml` | Which bodies were supplied. |
+| `plainTextGenerated`, `hasPlainTextPart` | Whether text was generated from HTML and whether a plain part was included. |
+| `attachmentCount`, `attachmentNames`, `attachmentBytes` | Supplied files and their decoded sizes. |
+| `messageId` | Generated Message-ID header. |
+| `messageBytes` | Serialized MIME size. |
+| `smtpHost`, `smtpPort`, `tlsMode` | Server and resolved encryption mode. |
+| `attempts`, `durationMs` | SMTP transaction attempts and elapsed time. |
+| `smtpResponse` | Server response to the DATA command (often contains a queue ID). |
+| `refusedRecipients` | Map of address → SMTP code/message for recipients refused during a partial send. |
+| `warnings` | Non-fatal notices, e.g. disabled TLS or no authentication. |
+| `errorType`, `errorMessage` | Present on failure (`validation`, `authentication`, `tls`, `connection`, `timeout`, `recipients`, `sender`, `message`, `smtp`, `unknown`). |
+| `sentAt` | UTC ISO timestamp. |
+
+Empty values are omitted rather than written as `null` or `""`.
+
+## Error handling and safety
+
+- **Dry run** never resolves the SMTP host or reads the password. It still parses every recipient, attachment, and header.
+- **Authentication errors** tell you to check the username/password and app-password requirement; the server's raw text is not echoed.
+- **TLS errors** distinguish certificate verification from an unsupported STARTTLS mode and suggest the matching `tlsMode`.
+- **Recipient refusal**: if every recipient is refused, the run fails with the first few codes. If only some are refused, the record is `partial`, the accepted recipients still receive the message, and the run fails so the refusal is visible.
+- **Duplicate protection**: a retry happens only before message data is accepted. A timeout after DATA is reported, not retried.
+- The SMTP password is marked as a secret input in Apify, is used only in memory, and is redacted from every error message. The actor never logs subjects, bodies, or credentials.
+
+## Limitations
+
+- One message per run. There is no mail-merge, bulk-campaign, dataset-digest, or per-recipient loop; use a dedicated bulk mailer for those jobs.
+- Attachments must be inline base64. URLs, Key-Value Store records, and datasets are not fetched (this avoids SSRF and storage coupling).
+- 20 files and 20 MB decoded per message; stricter provider limits (for example Gmail's 25 MB encoded limit) still apply.
+- Default cap of 20 unique recipients (configurable to 100) for notification/report use.
+- SMTP confirms acceptance, not final inbox delivery. Later bounces and complaint feedback live in your provider's logs.
+- Microsoft 365 tenants that disable SMTP AUTH cannot send through any SMTP client; use a provider that permits SMTP AUTH.
+- Port 25 is commonly blocked by cloud hosting; use 587 or 465.
+- Non-ASCII local parts (before `@`) are rejected; internationalized domains are supported via punycode.
+- BCC addresses are included in the dataset record for backward compatibility. Treat the dataset as sensitive if you use BCC.
 
 ## FAQ
 
-**Which mail providers work with this actor?**
-Any provider that exposes SMTP, including Gmail, Outlook/Office 365, Yahoo Mail, SendGrid, Mailgun, and Amazon SES. You supply the host, port, username, and password for your own account. Because the From address is always your SMTP username, providers whose username is an email address (Gmail, Outlook, Yahoo, Mailgun) work out of the box. SendGrid (username `apikey`) and Amazon SES (an access-key style username) will usually reject the message, since that username isn't a verified sender address.
+**Can I test without sending mail?** Yes. Keep `dryRun` on; it validates and builds the message, writes a `dry-run` record, and needs no credentials.
 
-**Do I need an app password for Gmail?**
-Yes, if your Google account has 2-factor authentication enabled (recommended). Generate one under Google Account > Security > App Passwords and use it as `smtpPassword`.
+**Why does Gmail reject my password?** Gmail requires an App Password when 2-Step Verification is enabled. Use it as `smtpPassword`.
 
-**Can I send to several people at once?**
-Yes. Put comma-separated addresses in `to`, `cc`, or `bcc`.
+**Which port/security setting should I use?** Gmail, Outlook, SendGrid, Mailgun, and SES all support 587 with STARTTLS. Port 465 with `tlsMode: "ssl"` is the alternative. Leave `tlsMode` on `auto` if you are unsure.
 
-**Why are `cc` or `replyTo` empty in my output record?**
-Those fields reflect what you set on input — if you didn't supply a CC or Reply-To address, the record carries an empty string for that field rather than omitting it.
+**Can I send from an address that is not my login?** Set `from` to an address your provider allows (a verified sender/domain for SendGrid, Mailgun, or SES). This is why the actor separates `from` from `smtpUser`.
 
-**Is my SMTP password safe?**
-`smtpPassword` is marked as a secret input, so Apify encrypts it at rest and masks it in the console and logs.
+**How do I include an attachment?** Base64-encode the file and pass `{ "filename": "report.csv", "data": "..." }`. `contentType` is optional.
 
-**How large can an attachment be?**
-This depends on your SMTP provider's own limits (Gmail allows up to 25 MB per message). Keep total attachment size well under that to avoid provider-side rejection.
+**What happens if one recipient is bad?** Valid recipients still receive the message; the run record is `partial` with `refusedRecipients`, and the run fails so the problem is visible.
 
-**What if the SMTP server rejects the connection?**
-The run fails with the server's own error message (authentication failure, connection refused, timeout, etc.) so you can correct the host, port, or credentials.
+**Is my password visible in logs or results?** No. It is an Apify secret input, never written to the dataset, and redacted from error messages.
 
-**Can I use port 465 instead of 587?**
-Yes. Set `smtpPort` to `465` and keep `useTls` enabled; the actor connects over direct SSL for that port instead of STARTTLS.
+**Can I add custom headers?** Yes, with `headers`, except core headers (From/To/Cc/Bcc/Subject/Reply-To/Date/Message-ID) and Content-* headers, which the actor manages.
 
-**Can I choose a different From address or display name?**
-No. The message is sent from the `smtpUser` address exactly as entered. Use `replyTo` if replies should go somewhere else.
-
-**Does this actor store or forward my emails anywhere?**
-No. Each run only sends the single message you configure through your own SMTP server; nothing is retained beyond the delivery confirmation record.
+**Does this actor receive or read email?** No. It only sends.

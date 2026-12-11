@@ -21,6 +21,44 @@
       "title": "Ad options",
       "type": "array"
     },
+    "airbags": {
+      "default": "",
+      "description": "Cars only: minimum airbag equipment.",
+      "editor": "select",
+      "enum": [
+        "",
+        "driver_airbag",
+        "front_airbags",
+        "front_and_side_airbags",
+        "front_and_side_and_more_airbags"
+      ],
+      "enumTitles": [
+        "Any airbags",
+        "Driver airbag",
+        "Front airbags",
+        "Front and side airbags",
+        "Front, side and more airbags"
+      ],
+      "title": "Airbags",
+      "type": "string"
+    },
+    "availability": {
+      "description": "Cars only: available immediately or available later. Leave empty for all.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "instant",
+          "later"
+        ],
+        "enumTitles": [
+          "Available immediately",
+          "Available later"
+        ],
+        "type": "string"
+      },
+      "title": "Availability",
+      "type": "array"
+    },
     "bodyType": {
       "description": "Car body types. Leave empty for all. For non-car vehicle types use the advanced extraFilters instead, because mobile.de has class-specific body options.",
       "editor": "select",
@@ -49,6 +87,13 @@
       },
       "title": "Body type",
       "type": "array"
+    },
+    "carfaxReportOnly": {
+      "default": false,
+      "description": "Cars only: keep only listings with a CARFAX report available.",
+      "prefill": false,
+      "title": "CARFAX report only",
+      "type": "boolean"
     },
     "climatisation": {
       "default": "",
@@ -200,12 +245,55 @@
       "title": "Seller country",
       "type": "string"
     },
+    "cruiseControl": {
+      "default": "",
+      "description": "Only listings with cruise control or adaptive cruise control.",
+      "editor": "select",
+      "enum": [
+        "",
+        "cruise_control",
+        "adaptive_cruise_control"
+      ],
+      "enumTitles": [
+        "Any cruise control",
+        "Cruise control",
+        "Adaptive cruise control"
+      ],
+      "title": "Cruise control",
+      "type": "string"
+    },
     "damagedOnly": {
       "default": false,
       "description": "Keep only listings mobile.de marks as damaged vehicles.",
       "prefill": false,
       "title": "Damaged vehicles only",
       "type": "boolean"
+    },
+    "dealOnly": {
+      "default": false,
+      "description": "Cars only: keep only listings mobile.de marks with a deal badge.",
+      "prefill": false,
+      "title": "Deals only",
+      "type": "boolean"
+    },
+    "dealerRatingMin": {
+      "default": "",
+      "description": "Only listings from dealers rated at least this many stars.",
+      "editor": "select",
+      "enum": [
+        "",
+        "3",
+        "4",
+        "5"
+      ],
+      "enumTitles": [
+        "Any rating",
+        "3 stars and up",
+        "4 stars and up",
+        "5 stars"
+      ],
+      "title": "Dealer rating",
+      "type": "string"
     },
     "doors": {
       "default": "",
@@ -280,6 +368,27 @@
       "title": "Emission class",
       "type": "string"
     },
+    "emissionsSticker": {
+      "default": "",
+      "description": "German emissions sticker (Umweltplakette). None, red, yellow or green.",
+      "editor": "select",
+      "enum": [
+        "",
+        "none",
+        "red",
+        "yellow",
+        "green"
+      ],
+      "enumTitles": [
+        "Any sticker",
+        "None",
+        "Red sticker",
+        "Yellow sticker",
+        "Green sticker"
+      ],
+      "title": "Emissions sticker",
+      "type": "string"
+    },
     "extraFilters": {
       "default": {},
       "description": "Advanced pass-through for mobile.de filter parameters not exposed above, e.g. {\"fe\": [\"ABS\", \"NAVIGATION_SYSTEM\"], \"cy\": \"6:8\"}. Values are appended to the search query.",
@@ -290,11 +399,98 @@
       "title": "Advanced extra filters",
       "type": "object"
     },
+    "features": {
+      "description": "Cars only: only listings with these equipment features. Leave empty for all. For other vehicle classes use the advanced extraFilters.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "abs",
+          "alarm_system",
+          "android_auto",
+          "apple_carplay",
+          "automatic_rain_sensor",
+          "blind_spot_monitor",
+          "bluetooth",
+          "digital_cockpit",
+          "electric_heated_seats",
+          "electric_windows",
+          "esp",
+          "full_service_history",
+          "head_up_display",
+          "heated_steering_wheel",
+          "hill_start_assist",
+          "hu_au_neu",
+          "keyless_entry",
+          "lane_departure_warning",
+          "leather_steering_wheel",
+          "metallic",
+          "navigation_system",
+          "non_smoker_vehicle",
+          "panoramic_glass_roof",
+          "particulate_filter_diesel",
+          "power_assisted_steering",
+          "roof_rails",
+          "sport_package",
+          "start_stop_system",
+          "sunroof",
+          "tinted_windows",
+          "traffic_sign_recognition",
+          "trailer_assist",
+          "usb",
+          "warranty",
+          "winter_package",
+          "wifi_hotspot",
+          "wireless_charging"
+        ],
+        "enumTitles": [
+          "ABS",
+          "Alarm system",
+          "Android Auto",
+          "Apple CarPlay",
+          "Rain sensor",
+          "Blind-spot monitor",
+          "Bluetooth",
+          "Digital cockpit",
+          "Heated seats",
+          "Electric windows",
+          "ESP",
+          "Full service history",
+          "Head-up display",
+          "Heated steering wheel",
+          "Hill-start assist",
+          "New inspection",
+          "Keyless entry",
+          "Lane-departure warning",
+          "Leather steering wheel",
+          "Metallic paint",
+          "Navigation system",
+          "Non-smoker vehicle",
+          "Panoramic glass roof",
+          "Diesel particulate filter",
+          "Power-assisted steering",
+          "Roof rails",
+          "Sport package",
+          "Start-stop system",
+          "Sunroof",
+          "Tinted windows",
+          "Traffic-sign recognition",
+          "Trailer assist",
+          "USB",
+          "Warranty",
+          "Winter package",
+          "Wi-Fi hotspot",
+          "Wireless charging"
+        ],
+        "type": "string"
+      },
+      "title": "Equipment features",
+      "type": "array"
+    },
     "forceResidentialProxy": {
       "default": false,
-      "description": "Skip the direct attempt and use the configured proxy immediately. Useful on short schedules or when direct requests are repeatedly blocked.",
+      "description": "Skip the direct attempt and use the configured proxy immediately. The legacy key name is kept for backward compatibility. Useful on short schedules or when direct requests are repeatedly blocked.",
       "prefill": false,
-      "title": "Force proxy from the first request",
+      "title": "Force configured proxy from the first request",
       "type": "boolean"
     },
     "fuelType": {
@@ -330,6 +526,27 @@
       "sectionCaption": "Equipment, condition & seller",
       "sectionDescription": "Narrow by equipment, condition, emissions and seller. Values marked with a class restriction only apply to that vehicle type.",
       "title": "Fuel type",
+      "type": "array"
+    },
+    "headlights": {
+      "description": "Cars and motorbikes: headlight type. Leave empty for all.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "xenon",
+          "bi_xenon",
+          "led",
+          "laser"
+        ],
+        "enumTitles": [
+          "Xenon",
+          "Bi-xenon",
+          "LED",
+          "Laser"
+        ],
+        "type": "string"
+      },
+      "title": "Headlights",
       "type": "array"
     },
     "includeDealerProfile": {
@@ -419,6 +636,33 @@
       "title": "Interior colour",
       "type": "string"
     },
+    "interiorMaterial": {
+      "description": "Cars only: interior upholstery. Leave empty for all.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "alcantara",
+          "fabric",
+          "imitation_leather",
+          "partial_leather",
+          "leather",
+          "velour",
+          "other"
+        ],
+        "enumTitles": [
+          "Alcantara",
+          "Fabric",
+          "Imitation leather",
+          "Partial leather",
+          "Leather",
+          "Velour",
+          "Other interior material"
+        ],
+        "type": "string"
+      },
+      "title": "Interior material",
+      "type": "array"
+    },
     "listingIds": {
       "default": [],
       "description": "Mobile.de listing IDs (e.g. 432394659) or listing URLs to fetch directly. Use this for exact vehicles you already know.",
@@ -440,6 +684,30 @@
       "editor": "textfield",
       "title": "Make",
       "type": "string"
+    },
+    "maxBatteryKwh": {
+      "description": "Cars only: highest battery capacity in kWh. 0 or empty means no upper bound.",
+      "editor": "number",
+      "maximum": 2000,
+      "minimum": 0,
+      "title": "Maximum battery capacity (kWh)",
+      "type": "integer"
+    },
+    "maxConsumption": {
+      "description": "Cars only: highest combined fuel consumption in litres per 100 km. 0 or empty means no upper bound.",
+      "editor": "number",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Maximum combined consumption (l/100 km)",
+      "type": "integer"
+    },
+    "maxCylinders": {
+      "description": "Highest cylinder count (cars, motorbikes, motorhomes, vans, trucks). 0 or empty means no upper bound.",
+      "editor": "number",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Maximum cylinders",
+      "type": "integer"
     },
     "maxEngineCc": {
       "description": "Highest engine displacement in cubic centimetres. 0 or empty means no upper bound.",
@@ -468,6 +736,22 @@
       "title": "Maximum mileage (km)",
       "type": "integer"
     },
+    "maxNetPrice": {
+      "description": "Highest net (VAT-excluded) price in euros. 0 or empty means no upper bound.",
+      "editor": "number",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Maximum net price (EUR)",
+      "type": "integer"
+    },
+    "maxOperatingHours": {
+      "description": "Machines (agricultural, construction, forklifts) only: highest operating hours. 0 or empty means no upper bound.",
+      "editor": "number",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Maximum operating hours",
+      "type": "integer"
+    },
     "maxPowerKw": {
       "description": "Highest engine power in kilowatts. 0 or empty means no upper bound.",
       "editor": "number",
@@ -482,6 +766,14 @@
       "maximum": 10000000,
       "minimum": 0,
       "title": "Maximum price (EUR)",
+      "type": "integer"
+    },
+    "maxRangeKm": {
+      "description": "Cars only: highest electric range in kilometres. 0 or empty means no upper bound.",
+      "editor": "number",
+      "maximum": 2000,
+      "minimum": 0,
+      "title": "Maximum electric range (km)",
       "type": "integer"
     },
     "maxSeats": {
@@ -500,6 +792,22 @@
       "title": "First registration to (year)",
       "type": "integer"
     },
+    "minBatteryKwh": {
+      "description": "Cars only: lowest battery capacity in kWh. 0 or empty means no lower bound.",
+      "editor": "number",
+      "maximum": 2000,
+      "minimum": 0,
+      "title": "Minimum battery capacity (kWh)",
+      "type": "integer"
+    },
+    "minCylinders": {
+      "description": "Lowest cylinder count (cars, motorbikes, motorhomes, vans, trucks). 0 or empty means no lower bound.",
+      "editor": "number",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Minimum cylinders",
+      "type": "integer"
+    },
     "minEngineCc": {
       "description": "Lowest engine displacement in cubic centimetres. 0 or empty means no lower bound.",
       "editor": "number",
@@ -516,6 +824,22 @@
       "title": "Minimum mileage (km)",
       "type": "integer"
     },
+    "minNetPrice": {
+      "description": "Lowest net (VAT-excluded) price in euros. Useful for business buyers. 0 or empty means no lower bound.",
+      "editor": "number",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Minimum net price (EUR)",
+      "type": "integer"
+    },
+    "minOperatingHours": {
+      "description": "Machines (agricultural, construction, forklifts) only: lowest operating hours. 0 or empty means no lower bound.",
+      "editor": "number",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Minimum operating hours",
+      "type": "integer"
+    },
     "minPowerKw": {
       "description": "Lowest engine power in kilowatts. 0 or empty means no lower bound.",
       "editor": "number",
@@ -530,6 +854,14 @@
       "maximum": 10000000,
       "minimum": 0,
       "title": "Minimum price (EUR)",
+      "type": "integer"
+    },
+    "minRangeKm": {
+      "description": "Cars only: lowest electric range in kilometres. 0 or empty means no lower bound.",
+      "editor": "number",
+      "maximum": 2000,
+      "minimum": 0,
+      "title": "Minimum electric range (km)",
       "type": "integer"
     },
     "minSeats": {
@@ -597,6 +929,29 @@
       "title": "Online since",
       "type": "string"
     },
+    "parkingSensors": {
+      "description": "Cars, motorhomes and vans: parking cameras and sensors. Leave empty for all.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "cam_360_degrees",
+          "rear_view_cam",
+          "rear_sensors",
+          "front_sensors",
+          "automatic_parking"
+        ],
+        "enumTitles": [
+          "360-degree camera",
+          "Rear-view camera",
+          "Rear parking sensors",
+          "Front parking sensors",
+          "Automatic parking"
+        ],
+        "type": "string"
+      },
+      "title": "Parking aids",
+      "type": "array"
+    },
     "previousOwners": {
       "default": "",
       "description": "Maximum number of previous owners (cars, motorbikes, motorhomes).",
@@ -639,23 +994,15 @@
     },
     "proxyConfiguration": {
       "default": {
-        "apifyProxyCountry": "DE",
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
         "useApifyProxy": true
       },
-      "description": "Optional. The actor tries a direct connection first; the configured proxy is used automatically only after a block. Apify residential (DE) is a reliable fallback.",
+      "description": "Optional. The actor tries a direct connection first; the configured proxy is used automatically only after a block. The default is Apify datacenter (AUTO); choose a group in the Proxy tab if your runs need more.",
       "editor": "proxy",
       "prefill": {
-        "apifyProxyCountry": "DE",
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
         "useApifyProxy": true
       },
       "sectionCaption": "Proxy",
-      "sectionDescription": "No proxy is required. The actor switches to this proxy automatically when mobile.de blocks the direct connection.",
+      "sectionDescription": "No proxy is required. The actor switches to this proxy automatically when mobile.de blocks the direct connection. Datacenter AUTO is the default; no residential group is hardcoded.",
       "title": "Proxy configuration",
       "type": "object"
     },
@@ -698,6 +1045,34 @@
       "title": "Radius (km)",
       "type": "string"
     },
+    "registrationType": {
+      "description": "Cars only: classic, demonstration, employee or pre-registered vehicles. Leave empty for all.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "classic",
+          "demonstration",
+          "employees_car",
+          "pre_registration"
+        ],
+        "enumTitles": [
+          "Classic car",
+          "Demonstration car",
+          "Employee car",
+          "Pre-registration"
+        ],
+        "type": "string"
+      },
+      "title": "Registration type",
+      "type": "array"
+    },
+    "roadworthyOnly": {
+      "default": false,
+      "description": "Cars only: keep only listings mobile.de marks as ready to drive.",
+      "prefill": false,
+      "title": "Roadworthy only",
+      "type": "boolean"
+    },
     "searchQueries": {
       "default": [],
       "description": "Free-text terms matched against the listing title and description, e.g. \"volkswagen golf\" or \"panoramic roof\". Each query runs as its own search and results are deduplicated by listing ID.",
@@ -730,6 +1105,25 @@
       ],
       "title": "Seller type",
       "type": "string"
+    },
+    "slidingDoor": {
+      "description": "Cars and vans: sliding-door layout. Leave empty for all.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "right",
+          "left",
+          "both"
+        ],
+        "enumTitles": [
+          "Right side",
+          "Left side",
+          "Both sides"
+        ],
+        "type": "string"
+      },
+      "title": "Sliding door",
+      "type": "array"
     },
     "sortBy": {
       "default": "relevance",
@@ -774,6 +1168,25 @@
         "https://suchen.mobile.de/auto/volkswagen-golf.html"
       ],
       "title": "Start URLs",
+      "type": "array"
+    },
+    "trailerCoupling": {
+      "description": "Only vehicles with a fixed, detachable or swiveling trailer coupling. Leave empty for all.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "fixed",
+          "detachable",
+          "swiveling"
+        ],
+        "enumTitles": [
+          "Fixed",
+          "Detachable",
+          "Swiveling"
+        ],
+        "type": "string"
+      },
+      "title": "Trailer coupling",
       "type": "array"
     },
     "transmission": {

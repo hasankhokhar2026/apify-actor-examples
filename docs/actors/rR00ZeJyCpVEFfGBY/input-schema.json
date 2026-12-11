@@ -1,0 +1,167 @@
+{
+  "description": "Pull US Census / ACS data from the Census Reporter API — table estimates by geography, geography search, or table metadata.",
+  "properties": {
+    "commonTable": {
+      "default": "",
+      "description": "Optional quick-pick of a well-known ACS table, added to `Table IDs` above. Used in `getData` and `tableDetail` modes.",
+      "editor": "select",
+      "enum": [
+        "",
+        "B01001",
+        "B01003",
+        "B19013",
+        "B25077",
+        "B02001",
+        "B15003",
+        "B23025",
+        "B17001",
+        "B08301",
+        "B25064"
+      ],
+      "enumTitles": [
+        "None (use Table IDs field only)",
+        "B01001 — Age & Sex",
+        "B01003 — Total Population",
+        "B19013 — Median Household Income",
+        "B25077 — Median Home Value",
+        "B02001 — Race",
+        "B15003 — Educational Attainment",
+        "B23025 — Employment Status",
+        "B17001 — Poverty",
+        "B08301 — Means of Transportation to Work",
+        "B25064 — Median Gross Rent"
+      ],
+      "title": "Common Table",
+      "type": "string"
+    },
+    "geoIds": {
+      "description": "Comma-separated Census Reporter geography IDs, e.g. \"01000US\" (United States) or \"04000US06\" (California). You can also use the \"children of\" form SUMLEVEL|PARENT, e.g. \"040|01000US\" for all states. Used in `getData` mode.",
+      "editor": "textfield",
+      "prefill": "01000US",
+      "title": "Geo IDs",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 200,
+      "description": "Maximum number of records to return.",
+      "maximum": 5000,
+      "minimum": 1,
+      "prefill": 200,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "getData",
+      "description": "What to scrape: ACS table estimates by geography, search for geographies, or fetch table metadata.",
+      "editor": "select",
+      "enum": [
+        "getData",
+        "searchProfiles",
+        "tableDetail"
+      ],
+      "enumTitles": [
+        "Get data (table estimates by geography)",
+        "Search geographies",
+        "Table detail (metadata)"
+      ],
+      "prefill": "getData",
+      "title": "Mode",
+      "type": "string"
+    },
+    "release": {
+      "default": "acs2024_5yr",
+      "description": "American Community Survey release to query. Used in `getData` mode.",
+      "editor": "select",
+      "enum": [
+        "acs2024_5yr",
+        "acs2024_1yr"
+      ],
+      "enumTitles": [
+        "ACS 2024 5-Year Estimates (2020-2024) — all geographies",
+        "ACS 2024 1-Year Estimates (2024) — large geographies only"
+      ],
+      "prefill": "acs2024_5yr",
+      "title": "ACS Release",
+      "type": "string"
+    },
+    "searchQuery": {
+      "description": "Place, county, or state name to search for (used in `searchProfiles` mode). Example: \"California\".",
+      "editor": "textfield",
+      "prefill": "California",
+      "title": "Search Query",
+      "type": "string"
+    },
+    "sumlevel": {
+      "default": "",
+      "description": "Optionally narrow `searchProfiles` results to a single Census summary level.",
+      "editor": "select",
+      "enum": [
+        "",
+        "010",
+        "020",
+        "030",
+        "040",
+        "050",
+        "060",
+        "140",
+        "150",
+        "160",
+        "170",
+        "250",
+        "310",
+        "330",
+        "350",
+        "400",
+        "500",
+        "610",
+        "620",
+        "795",
+        "860",
+        "950",
+        "960",
+        "970"
+      ],
+      "enumTitles": [
+        "All summary levels",
+        "010 — Nation",
+        "020 — Region",
+        "030 — Division",
+        "040 — State",
+        "050 — County",
+        "060 — County Subdivision",
+        "140 — Census Tract",
+        "150 — Block Group",
+        "160 — Place",
+        "170 — Consolidated City",
+        "250 — American Indian/Alaska Native/Native Hawaiian Area",
+        "310 — Metropolitan/Micropolitan Statistical Area",
+        "330 — Combined Statistical Area",
+        "350 — Metropolitan Division",
+        "400 — Urban Area",
+        "500 — Congressional District",
+        "610 — State Senate District",
+        "620 — State House District",
+        "795 — Public Use Microdata Area (PUMA)",
+        "860 — ZIP Code Tabulation Area (ZCTA)",
+        "950 — Elementary School District",
+        "960 — Secondary School District",
+        "970 — Unified School District"
+      ],
+      "title": "Summary Level Filter",
+      "type": "string"
+    },
+    "tableIds": {
+      "description": "Comma-separated Census table IDs to fetch, e.g. \"B19013,B01003\". Used in `getData` and `tableDetail` modes. Combined with `Common Table` below if both are set.",
+      "editor": "textfield",
+      "prefill": "B19013",
+      "title": "Table IDs",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Census Reporter Scraper Input",
+  "type": "object"
+}

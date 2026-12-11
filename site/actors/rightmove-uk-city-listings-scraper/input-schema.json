@@ -1,23 +1,47 @@
 {
   "description": "Search Rightmove for sale, rental, new-build or student property anywhere in the UK, or fetch listings from Rightmove URLs and property IDs.",
   "properties": {
-    "furnishType": {
-      "default": "",
-      "description": "Furnished or unfurnished filter for rental and student searches. Sale searches ignore it.",
+    "dontShow": {
+      "default": [],
+      "description": "Exclude retirement properties, shared ownership, house shares, auction properties or new homes. Select one or more, or leave empty.",
       "editor": "select",
-      "enum": [
-        "",
-        "furnished",
-        "unfurnished"
-      ],
-      "enumTitles": [
-        "Any furnishing",
-        "Furnished",
-        "Unfurnished"
-      ],
-      "prefill": "",
+      "items": {
+        "enum": [
+          "retirement",
+          "sharedOwnership",
+          "houseShare",
+          "auction",
+          "newHome"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Do not show",
+      "type": "array"
+    },
+    "furnishType": {
+      "default": [],
+      "description": "Furnished, part furnished or unfurnished. Applies to rental and student searches; sale searches ignore it. Select one or more, or leave empty for any.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "furnished",
+          "partFurnished",
+          "unfurnished"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
       "title": "Furnishing",
-      "type": "string"
+      "type": "array"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "Open each matching property page and add the full description, postcode, council tax, lease years, service charge, ground rent, deposit, furnishing, floor plans, EPC, brochures, stations and agent profile. One extra request per record.",
+      "prefill": false,
+      "sectionCaption": "Results",
+      "title": "Fetch full property details",
+      "type": "boolean"
     },
     "includeLetAgreed": {
       "default": false,
@@ -33,12 +57,36 @@
       "title": "Include sold subject to contract",
       "type": "boolean"
     },
+    "letType": {
+      "default": "",
+      "description": "Long-term or short-term lets. Applies to rental and student searches only.",
+      "editor": "select",
+      "enum": [
+        "",
+        "longTerm",
+        "shortTerm"
+      ],
+      "enumTitles": [
+        "Any let type",
+        "Long term",
+        "Short term"
+      ],
+      "prefill": "",
+      "title": "Let type",
+      "type": "string"
+    },
     "location": {
       "default": "london",
       "description": "UK city, town, region, outcode or postcode (for example `London`, `Manchester`, `Stoke-on-Trent`, `SW1A` or `SW16 1QA`). Used by every mode except `byUrl`.",
       "editor": "textfield",
       "prefill": "london",
       "title": "Location",
+      "type": "string"
+    },
+    "locationIdentifier": {
+      "description": "Optional advanced override for an exact Rightmove area, e.g. `REGION^87490`, `OUTCODE^2506`, `POSTCODE^1244970` or `STATION^5462`. When set, the actor searches with `find.html` and ignores the path form of `location`.",
+      "editor": "textfield",
+      "title": "Rightmove location identifier",
       "type": "string"
     },
     "maxBedrooms": {
@@ -48,18 +96,48 @@
       "title": "Maximum bedrooms",
       "type": "integer"
     },
+    "maxDaysSinceAdded": {
+      "default": "",
+      "description": "Only listings added or last updated within this window. Rightmove supports 24 hours, 3, 7 or 14 days.",
+      "editor": "select",
+      "enum": [
+        "",
+        "1",
+        "3",
+        "7",
+        "14"
+      ],
+      "enumTitles": [
+        "Any time",
+        "Last 24 hours",
+        "Last 3 days",
+        "Last 7 days",
+        "Last 14 days"
+      ],
+      "prefill": "",
+      "title": "Added within",
+      "type": "string"
+    },
     "maxItems": {
       "default": 20,
-      "description": "Maximum number of property records to return (1-2000).",
+      "description": "Maximum number of property records to return (1-2000). Rightmove itself caps a single search at 42 pages (about 1,000-1,050 listings); narrow the location or filters to go deeper.",
       "maximum": 2000,
       "minimum": 1,
-      "prefill": 20,
-      "sectionCaption": "Results",
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
+    "maxPages": {
+      "default": 42,
+      "description": "Rightmove serves at most 42 pages (about 1,008 listings) per search. Lower this to cap request volume; 42 reads every page Rightmove exposes.",
+      "maximum": 42,
+      "minimum": 1,
+      "prefill": 42,
+      "title": "Maximum result pages",
+      "type": "integer"
+    },
     "maxPrice": {
-      "description": "Highest asking price or rent in GBP. Leave empty for no maximum.",
+      "description": "Highest asking price or rent in GBP. Leave empty for no maximum. Values above Rightmove's filter cap (£20,000,000 sale/new homes, £40,000 rent/student) are applied locally.",
       "maximum": 100000000,
       "minimum": 0,
       "title": "Maximum price (GBP)",
@@ -75,7 +153,7 @@
       "type": "integer"
     },
     "minPrice": {
-      "description": "Lowest asking price or rent in GBP. Leave empty for no minimum.",
+      "description": "Lowest asking price or rent in GBP. Leave empty for no minimum. Rightmove's price filter tops out at £20,000,000 for sale/new homes and £40,000 for rent/student; larger values are applied locally against the highest-price listings.",
       "maximum": 100000000,
       "minimum": 0,
       "title": "Minimum price (GBP)",
@@ -105,26 +183,33 @@
       "type": "string"
     },
     "mustHave": {
-      "default": "",
-      "description": "Require a garden or parking. Leave as No requirement to include everything.",
+      "default": [],
+      "description": "Require a garden, parking, a new home, a retirement property or an auction property. Selecting several means all must be present.",
       "editor": "select",
-      "enum": [
-        "",
-        "garden",
-        "parking"
-      ],
-      "enumTitles": [
-        "No requirement",
-        "Garden",
-        "Parking"
-      ],
-      "prefill": "",
+      "items": {
+        "enum": [
+          "garden",
+          "parking",
+          "newHome",
+          "retirement",
+          "auction"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
       "title": "Must have",
-      "type": "string"
+      "type": "array"
+    },
+    "onlyPriceReduced": {
+      "default": false,
+      "description": "Return only listings whose latest update is a price reduction. Works in every mode; use `maxDaysSinceAdded` to narrow it to recent reductions.",
+      "prefill": false,
+      "title": "Only price-reduced listings",
+      "type": "boolean"
     },
     "propertyType": {
       "default": "",
-      "description": "Restrict results to one property type. Leave as Any type for all types.",
+      "description": "Restrict results to one property type. `House (any)` covers detached, semi-detached, terraced and bungalow houses. Student searches support flat and terraced. Leave as Any type for all types.",
       "editor": "select",
       "enum": [
         "",
@@ -134,7 +219,8 @@
         "flat",
         "bungalow",
         "land",
-        "park home"
+        "park home",
+        "house"
       ],
       "enumTitles": [
         "Any type",
@@ -144,7 +230,8 @@
         "Flat / apartment",
         "Bungalow",
         "Land",
-        "Park home"
+        "Park home",
+        "House (any)"
       ],
       "prefill": "",
       "sectionCaption": "Filters",
@@ -187,25 +274,34 @@
     },
     "sortBy": {
       "default": "2",
-      "description": "Order of results, matching Rightmove's own sort options.",
+      "description": "Order of results. `2` highest price, `1` lowest price, `6` newest listed, `10` oldest listed. `4` and `18` are legacy values; use `onlyPriceReduced` for a price-reduction feed.",
       "editor": "select",
       "enum": [
         "2",
         "1",
         "6",
         "10",
-        "4"
+        "4",
+        "18"
       ],
       "enumTitles": [
-        "Most recent",
         "Highest price",
         "Lowest price",
-        "Most relevant",
-        "Oldest listing"
+        "Newest listed",
+        "Oldest listed",
+        "Most relevant (legacy)",
+        "Rightmove default (legacy)"
       ],
-      "prefill": "2",
+      "prefill": "6",
       "title": "Sort order",
       "type": "string"
+    },
+    "splitPriceBands": {
+      "default": true,
+      "description": "When a generated search (buy, rent, newHomes or student) has more results than Rightmove's ~1,008 page cap and maxItems asks for more, automatically split the price interval into bands and paginate each band. Small runs and pasted URLs are unchanged.",
+      "prefill": true,
+      "title": "Split large searches into price bands",
+      "type": "boolean"
     },
     "startUrls": {
       "default": [],

@@ -10,38 +10,45 @@ Rightmove is the UK's largest property portal. This actor turns its public searc
 
 - Searches Rightmove for sale, rental, new-build or student property by city, town, region, outcode or full postcode
 - Accepts Rightmove search URLs, individual property URLs, or bare property IDs and keeps the filters already present in a pasted URL
-- Applies Rightmove's own filters for price, bedrooms, property type, radius, furnishing, garden/parking, sold-subject-to-contract and let-agreed listings
-- Paginates through Rightmove's result pages up to your requested item count and removes duplicate listings
-- Enriches individual property URLs with the full description, floor plans, EPC images, brochures, nearest stations, council tax band and postcode
+- Applies Rightmove's own filters for price, bedrooms, property type, radius, added-within days, furnishing, let type, must-have features, excluded property kinds, sold-subject-to-contract and let-agreed listings
+- Finds price-reduced listings with the `onlyPriceReduced` filter, optionally ordered by newest listed
+- Optionally opens each property page (`includeDetails`) to add the full description, postcode, council tax, lease length, service charge, ground rent, deposit, furnishing, floor plans, EPC, brochures, nearest stations and agent profile
+- Paginates through Rightmove's result pages up to your requested item count, removes duplicate listings, and stops at Rightmove's own page ceiling
+- Automatically splits large generated searches (buy, rent, newHomes, student) into price bands when Rightmove's ~1,008-result cap is reached and `maxItems` asks for more; small runs and pasted URLs are unchanged
 - Omits any field a listing does not provide — there are no nulls, empty strings or empty lists in the output
 
 ## Output per property
 
 Search records include:
 
-- `propertyId`, `propertyUrl` — Rightmove's property ID and the listing page
+- `propertyId`, `propertyUrl`, `sourceUrl` — Rightmove's property ID and canonical links
 - `address`, `summary` — display address and the listing summary text
-- `price`, `priceDisplay`, `priceQualifier`, `priceFrequency`, `currency` — numeric price, Rightmove's formatted price, qualifier, rental period and currency
+- `price`, `priceDisplay`, `priceDisplaySecondary`, `priceQualifier`, `priceFrequency`, `currency` — numeric price, Rightmove's formatted prices, qualifier, rental period and currency
 - `bedrooms`, `bathrooms`, `displaySize`, `sizeSqFt`, `sizeSqM` — room counts and floor area when stated
 - `propertyType`, `propertyTypeFullDescription`, `tenure` — sub-type, full type description and tenure
 - `latitude`, `longitude` — map coordinates
-- `agentName`, `branchName`, `agentPhone`, `agentUrl` — estate-agent and branch details
+- `agentName`, `branchName`, `agentPhone`, `agentUrl`, `agentLogoUrl` — estate-agent and branch details
 - `imageUrl`, `imageUrls` — primary photo and up to 15 photo URLs
 - `keyFeatures`, `tags` — bullet-point features and listing tags
-- `listingStatus`, `listingDate`, `listedDate`, `addedOrReduced` — listing state and dates
-- `letAvailableDate` — availability date for rentals
-- `numberOfImages`, `numberOfFloorplans`, `numberOfVirtualTours` — media counts
-- `feesApply`, `students`, `isNewHome`, `isPremiumListing`, `isFeaturedProperty`, `isAuction`, `isDevelopment`, `isEnhancedListing`, `isCommercial` — flags returned only when they apply
+- `listingStatus`, `listingDate`, `listedDate`, `listingUpdatedDate`, `addedOrReduced` — listing state and ISO dates
+- `displayStatus`, `productLabel`, `letAvailableDate` — sold/let-agreed status text, product label and rental availability date
+- `numberOfImages`, `numberOfFloorplans`, `numberOfVirtualTours`, `virtualTourUrls` — media counts and tour links
+- `feesApply`, `students`, `hasOnlineViewing`, `isNewHome`, `isRetirement`, `isBrandPlus`, `isBuildToRent`, `buildToRentBenefits` — flags returned only when they apply
+- `isPremiumListing`, `isFeaturedProperty`, `isAuction`, `isDevelopment`, `isEnhancedListing`, `isCommercial` — promotion and listing flags
 - `transactionType`, `channel`, `countryCode`, `ukCountry`, `recordType`, `scrapedAt`
 
-Individual property URLs also add:
+Records enriched with `includeDetails` also add:
 
 - `title`, `description` — listing title and full property description
 - `postcode`, `ukCountry` — full postcode and UK nation
 - `pricePerSqFt` — price per square foot when Rightmove states it
-- `floorplanUrls`, `epcUrls`, `brochureUrls`, `virtualTourUrls` — floor plan, EPC, brochure and virtual-tour links
+- `tenureYearsRemaining`, `annualServiceCharge`, `annualGroundRent`, `councilTaxBand`, `councilTaxExempt`, `councilTaxIncluded` — lease and running-cost data
+- `deposit`, `furnishType`, `letType`, `minimumTermInMonths` — rental terms
+- `features`, `hasGarden`, `hasParking` — grouped property features and quick garden/parking flags
+- `floorplanUrls`, `epcUrls`, `brochureUrls`, `virtualTourUrls` — floor plan, EPC, brochure and tour links
 - `nearestStations` — nearest stations with distance and transport types
-- `councilTaxBand`, `soldPricesUrl` — council tax band and nearby sold-price page
+- `soldPricesUrl` — nearby sold-price page
+- `isNewHomeDeveloper`, `isBuildToRent`, `buildToRentBenefits`, `isSharedOwnership`, `ownershipPercentage`, `isAffordableHousing`, `isArchived`, `detailsFetched` — additional listing signals
 
 ## Input
 
@@ -49,18 +56,26 @@ Individual property URLs also add:
 |---|---|---|---|
 | `mode` | string (select) | `buy` | `buy`, `rent`, `newHomes`, `student` or `byUrl` |
 | `location` | string | `london` | UK city, town, region, outcode or postcode |
+| `locationIdentifier` | string | none | Optional exact Rightmove identifier such as `REGION^87490` or `OUTCODE^2506` |
 | `startUrls` | array | `[]` | Rightmove search URLs, property URLs or bare property IDs for `byUrl` |
-| `propertyType` | string (select) | `Any type` | Detached, semi-detached, terraced, flat, bungalow, land or park home |
+| `propertyType` | string (select) | `Any type` | Detached, semi-detached, terraced, flat, bungalow, land, park home or any house |
 | `minPrice` | integer | none | Minimum asking price or rent in GBP |
 | `maxPrice` | integer | none | Maximum asking price or rent in GBP |
 | `minBedrooms` | integer | `0` | Minimum bedrooms; 0 means no minimum |
 | `maxBedrooms` | integer | none | Maximum bedrooms |
 | `radius` | string (select) | `0.0` | Search radius from this area only up to 40 miles |
-| `sortBy` | string (select) | `2` | `2` most recent, `1` highest price, `6` lowest price, `10` most relevant, `4` oldest |
-| `furnishType` | string (select) | `Any furnishing` | `furnished` or `unfurnished` for rental searches |
-| `mustHave` | string (select) | `No requirement` | `garden` or `parking` |
+| `sortBy` | string (select) | `2` | `2` highest price, `1` lowest price, `6` newest listed, `10` oldest listed; `4`/`18` are legacy values |
+| `maxDaysSinceAdded` | string (select) | any | `1`, `3`, `7` or `14` days |
+| `furnishType` | array (select) | `[]` | `furnished`, `partFurnished` or `unfurnished` for rental searches |
+| `mustHave` | array (select) | `[]` | `garden`, `parking`, `newHome`, `retirement` or `auction` |
+| `dontShow` | array (select) | `[]` | Exclude `retirement`, `sharedOwnership`, `houseShare`, `auction` or `newHome` |
+| `letType` | string (select) | any | `longTerm` or `shortTerm` for rental searches |
 | `includeSSTC` | boolean | `false` | Include sale listings marked Sold Subject To Contract |
 | `includeLetAgreed` | boolean | `false` | Include rental listings marked Let Agreed |
+| `onlyPriceReduced` | boolean | `false` | Return only listings whose latest update is a price reduction |
+| `includeDetails` | boolean | `false` | Fetch every matching property page for the extra detail fields |
+| `splitPriceBands` | boolean | `true` | Split generated searches past Rightmove's ~1,008 cap into price bands when `maxItems` asks for more; small runs and pasted URLs are unchanged |
+| `maxPages` | integer | `42` | Maximum result pages per search or band (1-42) |
 | `maxItems` | integer | `20` | Maximum number of property records (1-2000) |
 
 ### Example: flats for sale in London
@@ -83,7 +98,7 @@ Individual property URLs also add:
   "mode": "rent",
   "location": "Leeds",
   "maxPrice": 1500,
-  "furnishType": "furnished",
+  "furnishType": ["furnished", "partFurnished"],
   "maxItems": 50
 }
 ```
@@ -101,25 +116,41 @@ Individual property URLs also add:
 }
 ```
 
-### Example: fetch specific Rightmove pages
+### Example: recent price reductions with full details
+
+```json
+{
+  "mode": "buy",
+  "location": "Cambridge",
+  "onlyPriceReduced": true,
+  "maxDaysSinceAdded": "14",
+  "sortBy": "6",
+  "includeDetails": true,
+  "maxItems": 25
+}
+```
+
+### Example: fetch specific Rightmove pages or IDs
 
 ```json
 {
   "mode": "byUrl",
   "startUrls": [
     "https://www.rightmove.co.uk/property-for-sale/Birmingham.html?maxPrice=300000",
-    "https://www.rightmove.co.uk/properties/93991212"
+    "https://www.rightmove.co.uk/properties/168229754",
+    "96109065"
   ],
   "maxItems": 100
 }
 ```
 
-### Example: postcode search
+### Example: postcode search with an exact identifier
 
 ```json
 {
   "mode": "buy",
   "location": "SW16 1QA",
+  "locationIdentifier": "POSTCODE^1244970",
   "radius": "0.25",
   "maxItems": 30
 }
@@ -128,33 +159,61 @@ Individual property URLs also add:
 ## Use cases
 
 - **House-hunting and relocation** compare asking prices, sizes and property types across several UK locations in one dataset
+- **Price-drop monitoring** collect only listings whose latest update is a reduction, with exact ISO dates
 - **Estate-agent research** benchmark local asking prices, agent coverage and listing activity
-- **Lettings analysis** track rents, furnishing and availability dates for a city or postcode
+- **Lettings analysis** track rents, furnishing, deposits and availability dates for a city or postcode
 - **PropTech and valuation tools** feed current Rightmove asking prices into comparables models
 - **Lead generation** collect agent branch names and phone numbers tied to live listings
 
 ## FAQ
 
 **Which locations can I search?**
-Any UK city, town, region, outcode or full postcode that Rightmove recognises — for example London, Manchester, Edinburgh, Stoke-on-Trent, SW1A or SW16 1QA. Full-postcode searches usually need a radius above This area only.
+Any UK city, town, region, outcode or full postcode that Rightmove recognises — for example London, Manchester, Edinburgh, Stoke-on-Trent, SW1A or SW16 1QA. Full-postcode searches usually need a radius above This area only. For an exact area you can also pass `locationIdentifier`, such as `REGION^87490`, `OUTCODE^2506`, `POSTCODE^1244970` or `STATION^5462`.
 
 **What is the difference between `buy`, `rent`, `newHomes` and `student`?**
 `buy` searches resale properties for sale, `rent` searches resale rentals, `newHomes` searches new-build developments for sale, and `student` searches student accommodation.
 
-**Can I paste a Rightmove URL?**
+**Can I paste a Rightmove URL or property ID?**
 Yes. Use `mode: byUrl` and put search-page URLs, property-page URLs or bare property IDs in `startUrls`. Filters already present in a pasted search URL are preserved, and each property page adds the full description, floor plans, EPC and nearby stations.
 
-**Why are some fields missing?**
-Rightmove only shows certain data for some listings. A listing without a stated floor area, EPC image or nearby station simply omits those fields; nothing is returned as null or as a placeholder.
-
 **How many results can I get per search?**
-Rightmove exposes roughly the first 1,000 matches for a single search. Request up to 2,000 records per run, but split wide searches by price band, property type or radius if you need more than that ceiling.
+Rightmove exposes at most 42 pages for a single search — about 1,000-1,050 listings, depending on featured slots. When `splitPriceBands` is on (the default) and `maxItems` asks for more, the actor divides the generated search into price bands, reads each band and deduplicates the rows, so a London sale run can return well over 1,050 unique properties. Small `maxItems` values do not split, and pasted URLs are never split. `maxPages` caps the pages read per search or band.
+
+**What does `includeDetails` add, and what does it cost?**
+It opens one property page per emitted record and adds the description, postcode, council tax, lease years, service charge, ground rent, deposit, furnishing, floor plans, EPC, brochures, stations and agent profile. It increases run time roughly in proportion to the number of records.
+
+**What do the sort values mean?**
+Rightmove's live options are `2` highest price, `1` lowest price, `6` newest listed and `10` oldest listed. `4` and `18` are legacy values kept for older saved tasks. For price reductions use `onlyPriceReduced`, not a sort order.
+
+**What happens above Rightmove's price-filter cap?**
+Rightmove accepts price filters up to £20,000,000 for sale/new homes and £40,000 for rent/student. Higher values are applied locally: a top-price slice covers listings above the cap, and a minimum above the cap switches to highest-price order with local filtering, so the requested range is still honoured.
+
+**How do I get a price-drop feed?**
+Set `onlyPriceReduced` to true, optionally add `maxDaysSinceAdded` and `sortBy: "6"`, then schedule the actor. Each record carries `listingStatus`, `addedOrReduced` and ISO `listingUpdatedDate` so you can filter further.
+
+**Why are some fields missing?**
+Rightmove only shows certain data for some listings. A listing without a stated floor area, EPC image or nearby station simply omits those fields; nothing is returned as null or as a placeholder. A POA listing keeps its display price text but has no numeric `price`.
 
 **Does this cover sold prices or commercial property?**
-This actor focuses on live residential listings, new homes and student accommodation. Sold-price history and commercial listings use different Rightmove page types and are not returned by this actor.
+This actor focuses on live residential listings, new homes and student accommodation. Sold-price history and commercial listings use different Rightmove page types and are not returned by this actor. Student accommodation has no reliable halls-only filter; `student` mode covers the whole student channel.
+
+**Can I get an EPC letter rating?**
+Rightmove publishes the EPC as an image and, sometimes, as text in the key features. This actor returns the EPC image URL but does not invent a letter rating.
+
+**Do I need cookies or a proxy?**
+No. The actor reads public pages without login or cookies. It retries rate limits and can automatically use Apify's datacenter proxy if a direct request is refused. You never have to configure a proxy or supply credentials.
 
 **Is this affiliated with Rightmove?**
 No. This is an independent actor that reads publicly available Rightmove listing data and has no affiliation with Rightmove.
 
 **How fresh is the data?**
 Every run queries Rightmove live, so results reflect what is currently listed for the chosen location, mode and filters.
+
+## Limitations
+
+- A single Rightmove search is capped at 42 result pages (about 1,000-1,050 listings). `splitPriceBands` lifts that for generated searches by reading price bands; a single price point with more than a slice still returns one capped slice. Bands are read from the lowest price upward, and the page of highest-price listings is read separately for prices above Rightmove's filter cap.
+- There is no persistent monitor mode and no previous-price history; `onlyPriceReduced` reports the current price and reduction status.
+- Sold prices, commercial, overseas and estate-agent directory modes are not part of this actor.
+- Student mode supports flat and terraced property-type filters; other type choices may return no results.
+- EPC is an image URL, not a letter rating.
+- The advertised match count can drift while a large area is read; the actor returns what Rightmove actually serves and says when the page cap is the reason it stopped.

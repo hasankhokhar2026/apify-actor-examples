@@ -10,7 +10,8 @@ It covers all 13 mobile.de vehicle classes: cars, motorbikes, motorhomes, vans, 
 
 ## What this actor does
 
-- **Search without a URL.** Set a make, model, price range, first-registration year, mileage, power, fuel, gearbox, body type, colour, seller type, condition, emission class or postcode radius. The actor resolves make/model names against mobile.de's own reference data and builds the search.
+- **Search without a URL.** Set a make, model, price range, first-registration year, mileage, power, fuel, gearbox, body type, colour, seller type, condition, emission class, equipment or postcode radius. The actor resolves make/model names against mobile.de's own reference data and builds the search.
+- **Filter like the site.** Equipment features, registration type, dealer rating, availability, emissions sticker, interior material, parking aids, cruise control, headlights, airbags, trailer coupling, sliding doors, net price, EV range and battery capacity, cylinders, consumption and machine operating hours are all mapped to mobile.de's own filter parameters.
 - **Paste any mobile.de link.** Search URLs, model/spec pages, listing URLs and dealer links all work, including mixed lists.
 - **Fetch exact vehicles.** Give listing IDs or listing URLs and get those vehicles directly.
 - **Enrich every row.** Turn on `includeDetails` for the seller description, equipment list, full attribute table, gallery and finance plans. Add `includeReviews`, `includeSimilarAds` and `includeDealerProfile` for dealer reviews, similar vehicles, opening hours and the dealer homepage.
@@ -46,6 +47,17 @@ Every field is optional. A run needs at least one target: filters/keywords, a st
 | `maxEngineCc` | integer | - | Maximum engine displacement in ccm. |
 | `minSeats` | integer | - | Minimum number of seats. |
 | `maxSeats` | integer | - | Maximum number of seats. |
+| `minNetPrice` | integer | - | Minimum net (VAT-excluded) price in EUR. |
+| `maxNetPrice` | integer | - | Maximum net (VAT-excluded) price in EUR. |
+| `minRangeKm` | integer | - | Minimum electric range in km (cars). |
+| `maxRangeKm` | integer | - | Maximum electric range in km (cars). |
+| `minBatteryKwh` | integer | - | Minimum battery capacity in kWh (cars). |
+| `maxBatteryKwh` | integer | - | Maximum battery capacity in kWh (cars). |
+| `minCylinders` | integer | - | Minimum cylinder count. |
+| `maxCylinders` | integer | - | Maximum cylinder count. |
+| `maxConsumption` | integer | - | Maximum combined consumption in l/100 km (cars). |
+| `minOperatingHours` | integer | - | Minimum operating hours (machines). |
+| `maxOperatingHours` | integer | - | Maximum operating hours (machines). |
 | `fuelType` | multi-select | Any | Petrol, diesel, electric, hybrid, diesel hybrid, CNG, LPG, hydrogen, ethanol, other. |
 | `transmission` | multi-select | Any | Automatic, manual, semi-automatic. |
 | `bodyType` | multi-select | Any | Car body types: saloon, estate, SUV/off-road, small car, convertible, sports car, van, other. |
@@ -63,6 +75,21 @@ Every field is optional. A run needs at least one target: filters/keywords, a st
 | `doors` | select | Any number of doors | 2/3, 4/5 or 6/7 doors (cars only). |
 | `interiorColor` | select | Any interior colour | Beige, black, blue, brown, grey, red or other. |
 | `usedCarSeal` | select | Any programme | Manufacturer approved-used programmes such as BMW Premium Selection or Porsche Approved. |
+| `features` | multi-select | Any | Car equipment: ABS, navigation, Apple CarPlay, LED/leather, warranty, service history and more. |
+| `registrationType` | multi-select | Any | Classic, demonstration, employee or pre-registration cars. |
+| `dealerRatingMin` | select | Any rating | Only dealers rated at least 3, 4 or 5 stars. |
+| `availability` | multi-select | Any | Available immediately or later (cars). |
+| `emissionsSticker` | select | Any sticker | German emissions sticker: none, red, yellow or green. |
+| `interiorMaterial` | multi-select | Any | Alcantara, fabric, leather, partial leather, imitation leather, velour or other (cars). |
+| `parkingSensors` | multi-select | Any | 360-degree camera, rear-view camera, front/rear sensors or automatic parking. |
+| `cruiseControl` | select | Any | Cruise control or adaptive cruise control. |
+| `headlights` | multi-select | Any | Xenon, bi-xenon, LED or laser headlights. |
+| `airbags` | select | Any airbags | Driver, front, front and side, or front/side/more airbags (cars). |
+| `trailerCoupling` | multi-select | Any | Fixed, detachable or swiveling trailer coupling. |
+| `slidingDoor` | multi-select | Any | Sliding door on the right, left or both sides. |
+| `roadworthyOnly` | boolean | `false` | Keep only cars marked ready to drive. |
+| `carfaxReportOnly` | boolean | `false` | Keep only cars with a CARFAX report. |
+| `dealOnly` | boolean | `false` | Keep only listings with a mobile.de deal badge. |
 | `damagedOnly` | boolean | `false` | Keep only listings marked as damaged. |
 | `vatReclaimableOnly` | boolean | `false` | Keep only listings where VAT is shown separately. |
 | `location` | text | - | German town, postcode or `latitude,longitude` to search around. |
@@ -74,8 +101,8 @@ Every field is optional. A run needs at least one target: filters/keywords, a st
 | `includeReviews` | boolean | `false` | Add the dealer's aggregate rating and up to 10 recent reviews. Cached per dealer; private sellers have none. |
 | `includeSimilarAds` | boolean | `false` | Add a compact `similarAds` array (up to 10) and `similarAdsTotal`. |
 | `includeDealerProfile` | boolean | `false` | Add dealer opening hours, languages, rating breakdown, contact person, homepage redirect and resolved homepage. |
-| `proxyConfiguration` | proxy | Apify residential (DE) | Optional fallback. The actor tries direct first and switches automatically after a block. |
-| `forceResidentialProxy` | boolean | `false` | Skip the direct attempt and use the configured proxy immediately. |
+| `proxyConfiguration` | proxy | Apify datacenter (AUTO) | Optional fallback. The actor tries direct first and switches automatically after a block. No residential group is hardcoded; choose a group in the Proxy tab if your runs need it. |
+| `forceResidentialProxy` | boolean | `false` | Skip the direct attempt and use the configured proxy immediately. Legacy key name, kept for saved tasks. |
 | `extraFilters` | JSON | `{}` | Advanced mobile.de filter pass-through, e.g. `{"fe": ["ABS"], "cy": "6:8"}`. |
 
 ### Example: keyword search
@@ -102,6 +129,22 @@ Every field is optional. A run needs at least one target: filters/keywords, a st
     "transmission": ["automatic"],
     "sortBy": "price_low_to_high",
     "maxItems": 200
+}
+```
+
+### Example: equipment and EV filters
+
+```json
+{
+    "vehicleType": "cars",
+    "fuelType": ["electric"],
+    "minRangeKm": 400,
+    "minBatteryKwh": 60,
+    "features": ["navigation_system", "apple_carplay", "heated_seats"],
+    "dealerRatingMin": "4",
+    "emissionsSticker": "green",
+    "sortBy": "price_low_to_high",
+    "maxItems": 100
 }
 ```
 
@@ -154,7 +197,7 @@ The 38 original fields keep their names and meanings.
 - `priceRating`, `priceRatingLabel`, `priceRatingThresholds`, `priceRatingPosition`, `noRatingReason`
 
 ### Specifications
-- `mileageKm`, `powerKw`, `powerHp`, `firstRegistration`, `yearConstructed`
+- `mileageKm`, `powerKw`, `powerHp`, `firstRegistration`, `firstRegistrationDate`, `yearConstructed`
 - `fuelType`, `transmission`, `bodyType`, `exteriorColor`, `doors`, `seats`, `previousOwners`
 - `condition`, `hasDamage`, `isNew`, `isVideoEnabled`, `inspectionValidUntil`
 - `emissionClass`, `co2Class`, `co2Emissions`, `consumption`, `displacementCcm`, `weightKg`, `countryVersion`, `operatingHours`
@@ -163,15 +206,21 @@ The 38 original fields keep their names and meanings.
 ### Media and detail enrichment
 - `numImages`, `previewImage`, `images`
 - `description`, `descriptionHtml`, `features`, `attributes`, `financePlans`, `aiSummary`
-- `isOnStock`, `sku`
+- `isOnStock`, `sku`, `readyToDrive`, `isDamageCase`, `isSponsored`, `highlights`, `availability`
+- `hasElectricEngine`, `isPluginHybrid`, `batteryCertificate`, `batteryInformation`
+- `leasing`, `dealTypes`, `dealBadge`, `usedCarSealId`, `usedCarSealName`, `usedCarSealInfoUrl`, `usedCarSealElements`
+- `carfaxEligible`, `evBonusEligible`, `schwackeCode`
 - `totalCount` — mobile.de's total match count for the search that produced the row
 - `dealerReviews` — aggregate rating/count plus recent review entries (when `includeReviews`)
 - `similarAds`, `similarAdsTotal` — compact similar-vehicle rows (when `includeSimilarAds`)
+
+Finance plans, KBA HSN/TSN, device flags, highlights, deal badges and approved-used-seal data are read from the search row itself; `includeDetails` is only needed for descriptions, the full attribute table, the equipment list, all photos, battery details and legal dealer extras.
 
 ### Seller and location
 - `location`, `postalCode`, `country`, `latitude`, `longitude`
 - `sellerId`, `sellerType`, `dealerName`, `dealerType`, `dealerPhone`, `dealerPhones`
 - `sellerAddress`, `sellerCity`, `sellerCountry`, `sellerRating`, `sellerRatingCount`
+- `sellerLogo`, `sellerMessengers`, `sellerCanBeFollowed`, `sellerBuyOnline`
 - `dealerHomepage`, `dealerHomepageUrl`, `dealerOpeningHours`, `dealerLanguages`, `dealerWithMobileSince`
 - `dealerRatingLink`, `dealerRatingTotal`, `dealerRecommendationRate`, `dealerAdRealityRate`
 - `dealerConsultingScore`, `dealerFriendlinessScore`, `dealerResponseTimeScore`, `dealerPersonName`, `dealerPersonRole`
@@ -196,7 +245,7 @@ No. It is an independent tool that reads publicly available mobile.de listing da
 No. The actor reads mobile.de's own public JSON API with no account credentials.
 
 **Do I need a proxy?**
-No. It tries a direct connection first and switches to the configured proxy automatically if mobile.de blocks it. Leave the proxy field as-is for a reliable fallback, or set `forceResidentialProxy` to start with the proxy.
+No. It tries a direct connection first and switches to the configured proxy automatically if mobile.de blocks it. The default fallback is Apify datacenter (AUTO); pick another proxy group in the Proxy tab only if your runs need it. `forceResidentialProxy` still forces the configured proxy from the first request.
 
 **Why do I get fewer vehicles than the result total?**
 mobile.de serves at most the first 2,000 rows of any one query. The actor reports this in the log and status message. Use several `searchQueries`, narrower price/year ranges, a specific model or a postcode radius to reach more.
@@ -226,6 +275,7 @@ An escape hatch for mobile.de filters not exposed as normal fields. Values are p
 
 - mobile.de caps each query at 2,000 reachable rows. Split the search to go wider.
 - Private sellers usually hide name and phone; those fields are absent.
-- Body-type and some equipment filters are vehicle-class-specific. The normal body-type field covers cars; use `extraFilters` for other classes.
+- Many filters are vehicle-class-specific. The body-type field, equipment features, airbags, interior material, EV range/battery, consumption, registration type, availability, roadworthy, CARFAX and deal filters cover cars; cylinders also cover motorbikes, motorhomes, vans and trucks; operating hours cover machines. Use `extraFilters` for class-specific options not exposed as fields.
+- `isNew` is the vehicle condition (`isConditionNew` upstream), not the age of the ad. The search row's ad-freshness flag is not exposed as a vehicle condition.
 - Listing seller contact (name, phones, address, GPS and aggregate rating/count) is included when published. Reviews, similar ads, opening hours and the dealer homepage are optional enrichments; full legal imprint/VAT/director data remains a separate dealer-page mode.
 - The actor does not track price changes between runs; compare datasets from two runs to spot changes.
