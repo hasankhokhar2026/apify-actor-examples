@@ -1,0 +1,149 @@
+{
+  "description": "Search the Cleveland Museum of Art open-access collection or filter by type/department.",
+  "properties": {
+    "artworkType": {
+      "default": "Painting",
+      "description": "Filter by artwork type for mode=byType.",
+      "editor": "select",
+      "enum": [
+        "Painting",
+        "Drawing",
+        "Print",
+        "Sculpture",
+        "Photograph",
+        "Textile",
+        "Ceramic",
+        "Metalwork",
+        "Jewelry",
+        "Arms and Armor",
+        "Musical Instruments",
+        "Coin",
+        "Furniture",
+        "Glass",
+        "Manuscript",
+        "Map"
+      ],
+      "enumTitles": [
+        "Painting",
+        "Drawing",
+        "Print",
+        "Sculpture",
+        "Photograph",
+        "Textile",
+        "Ceramic",
+        "Metalwork",
+        "Jewelry",
+        "Arms and Armor",
+        "Musical Instruments",
+        "Coin",
+        "Furniture",
+        "Glass",
+        "Manuscript",
+        "Map"
+      ],
+      "prefill": "Painting",
+      "title": "Artwork type (mode=byType)",
+      "type": "string"
+    },
+    "department": {
+      "default": "Photography",
+      "description": "Museum department for mode=byDepartment.",
+      "editor": "select",
+      "enum": [
+        "African Art",
+        "American Painting and Sculpture",
+        "Ancient Art",
+        "Arms and Armor",
+        "Asian Art",
+        "Contemporary Art",
+        "Decorative Art and Design",
+        "Drawings",
+        "Egyptian and Ancient Near Eastern Art",
+        "European Painting and Sculpture",
+        "Greek and Roman Art",
+        "Indian and Southeast Asian Art",
+        "Islamic Art",
+        "Japanese Art",
+        "Medieval Art",
+        "Musical Arts",
+        "Performing Arts",
+        "Photography",
+        "Prints",
+        "Textiles"
+      ],
+      "enumTitles": [
+        "African Art",
+        "American Painting and Sculpture",
+        "Ancient Art",
+        "Arms and Armor",
+        "Asian Art",
+        "Contemporary Art",
+        "Decorative Art and Design",
+        "Drawings",
+        "Egyptian and Ancient Near Eastern Art",
+        "European Painting and Sculpture",
+        "Greek and Roman Art",
+        "Indian and Southeast Asian Art",
+        "Islamic Art",
+        "Japanese Art",
+        "Medieval Art",
+        "Musical Arts",
+        "Performing Arts",
+        "Photography",
+        "Prints",
+        "Textiles"
+      ],
+      "prefill": "Photography",
+      "title": "Department (mode=byDepartment)",
+      "type": "string"
+    },
+    "hasImage": {
+      "default": true,
+      "description": "Only return artworks with available images.",
+      "prefill": true,
+      "title": "Images only",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to scrape.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byType",
+        "byDepartment"
+      ],
+      "enumTitles": [
+        "Search artworks by keyword",
+        "Browse artworks by type (painting, sculpture, etc.)",
+        "Browse artworks by museum department"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "landscape",
+      "description": "Keyword to search artworks (mode=search). E.g. 'landscape', 'portrait', 'ancient Egypt'.",
+      "editor": "textfield",
+      "prefill": "landscape",
+      "title": "Search query",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Cleveland Museum of Art Scraper Input",
+  "type": "object"
+}

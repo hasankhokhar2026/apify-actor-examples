@@ -1,0 +1,299 @@
+{
+  "description": "Search live job postings on Computrabajo, browse by category, or fetch full details for specific job URLs — across 19 Latin American countries.",
+  "properties": {
+    "category": {
+      "default": "informatica-y-telecom",
+      "description": "Job category to browse (mode=byCategory).",
+      "editor": "select",
+      "enum": [
+        "administracion-y-oficina",
+        "callcenter-telemercadeo",
+        "atencion-a-clientes",
+        "almacen-logistica",
+        "marketing-y-ventas",
+        "produccion-operaciones",
+        "medicina-y-salud",
+        "economia-y-contabilidad",
+        "hosteleria-y-turismo",
+        "informatica-y-telecom",
+        "construccion-y-obra",
+        "recursos-humanos",
+        "mantenimiento-y-reparaciones-tecnicas",
+        "compras-comercio-exterior",
+        "servicios-generales-aseo-y-seguridad",
+        "ingenieria-y-tecnico",
+        "legal-y-asesoria",
+        "direccion-y-gerencia",
+        "mercadeo-publicidad-comunicacion",
+        "cientifico-y-investigacion",
+        "educacion-y-universidad",
+        "otros"
+      ],
+      "enumTitles": [
+        "Administración / Oficina",
+        "CallCenter / Telemercadeo",
+        "Atención a clientes",
+        "Almacén / Logística / Transporte",
+        "Ventas",
+        "Producción / Operarios / Manufactura",
+        "Medicina / Salud",
+        "Contabilidad / Finanzas",
+        "Hostelería / Turismo",
+        "Informática / Telecomunicaciones",
+        "Construcción y obra",
+        "Recursos Humanos",
+        "Mantenimiento y Reparaciones Técnicas",
+        "Compras / Comercio Exterior",
+        "Servicios Generales, Aseo y Seguridad",
+        "Ingeniería",
+        "Legal / Asesoría",
+        "Dirección / Gerencia",
+        "Mercadotecnia / Publicidad / Comunicación",
+        "Investigación y Calidad",
+        "Docencia",
+        "Otros"
+      ],
+      "prefill": "informatica-y-telecom",
+      "title": "Category",
+      "type": "string"
+    },
+    "city": {
+      "description": "City or department/state name (e.g. `bogota-dc`, `guadalajara`, `lima`). Required for mode=byCity (browses every posting in that city). Optional for mode=search/byCategory, where it narrows results to that city instead. Leave empty for all locations in the selected country.",
+      "editor": "textfield",
+      "title": "City / region",
+      "type": "string"
+    },
+    "companyUrl": {
+      "description": "Full Computrabajo company page URL to list all of that employer's active postings (mode=byCompany) — copy this from the `companyUrl` field of a search/byCategory result. Accepts both URL shapes Computrabajo uses: `https://co.computrabajo.com/empresas/ofertas-de-trabajo-de-as-talento-sas-06CFD3F8EEA8A8FD` and the shorter `https://co.computrabajo.com/some-employer`.",
+      "editor": "textfield",
+      "title": "Company URL",
+      "type": "string"
+    },
+    "contractTypeContains": {
+      "description": "Optional free-text filter on the `contractType` field (case/accent-insensitive substring match), e.g. `indefinido`, `temporal`, `prestación de servicios`. Contract-type wording varies by country, so this is a text match rather than a fixed dropdown. Only affects records where `contractType` was populated (requires `fetchFullDetails=true`) — leave empty for no filter.",
+      "editor": "textfield",
+      "title": "Contract type contains",
+      "type": "string"
+    },
+    "country": {
+      "default": "co",
+      "description": "Computrabajo country site to search (mode=search, byCategory, or byCity).",
+      "editor": "select",
+      "enum": [
+        "ar",
+        "bo",
+        "cl",
+        "co",
+        "cr",
+        "cu",
+        "do",
+        "ec",
+        "sv",
+        "gt",
+        "hn",
+        "mx",
+        "ni",
+        "pa",
+        "py",
+        "pe",
+        "pr",
+        "uy",
+        "ve"
+      ],
+      "enumTitles": [
+        "Argentina",
+        "Bolivia",
+        "Chile",
+        "Colombia",
+        "Costa Rica",
+        "Cuba",
+        "República Dominicana",
+        "Ecuador",
+        "El Salvador",
+        "Guatemala",
+        "Honduras",
+        "México",
+        "Nicaragua",
+        "Panamá",
+        "Paraguay",
+        "Perú",
+        "Puerto Rico",
+        "Uruguay",
+        "Venezuela"
+      ],
+      "prefill": "co",
+      "title": "Country",
+      "type": "string"
+    },
+    "datePosted": {
+      "default": "any",
+      "description": "Only show jobs posted within this window.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "urgent",
+        "today",
+        "3days",
+        "week",
+        "15days",
+        "month"
+      ],
+      "enumTitles": [
+        "Any time",
+        "Urgent openings",
+        "Today",
+        "Last 3 days",
+        "Last week",
+        "Last 15 days",
+        "Last month"
+      ],
+      "prefill": "any",
+      "title": "Date posted",
+      "type": "string"
+    },
+    "disabilityInclusive": {
+      "default": false,
+      "description": "Only return postings Computrabajo explicitly tags as open to candidates with disabilities (mode=search, byCategory, or byCity).",
+      "prefill": false,
+      "title": "Disability-inclusive only",
+      "type": "boolean"
+    },
+    "experienceLevel": {
+      "default": "any",
+      "description": "Filter by the years of experience the posting requires (mode=search, byCategory, or byCity).",
+      "editor": "select",
+      "enum": [
+        "any",
+        "noExperience",
+        "1year",
+        "2years",
+        "3to4years",
+        "5to10years",
+        "10plusYears"
+      ],
+      "enumTitles": [
+        "Any (no filter)",
+        "No experience required",
+        "1 year",
+        "2 years",
+        "3-4 years",
+        "5-10 years",
+        "More than 10 years"
+      ],
+      "prefill": "any",
+      "title": "Experience required",
+      "type": "string"
+    },
+    "fetchFullDetails": {
+      "default": true,
+      "description": "For each search/category result, also visit the job posting page for full description, salary, requirements, and skills (slower, more requests). If off, only listing-page fields are returned.",
+      "prefill": true,
+      "title": "Fetch full job details",
+      "type": "boolean"
+    },
+    "jobUrls": {
+      "default": [],
+      "description": "Full Computrabajo job posting URLs to fetch (mode=jobDetails). Example: `https://co.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-...`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Job URLs",
+      "type": "array"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Hard cap on the number of job records returned.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "minSalaryTier": {
+      "default": 0,
+      "description": "Filter to jobs with a disclosed salary at or above this tier (mode=search, byCategory, or byCity). Computrabajo defines 17 salary tiers per country, scaled to that country's local currency (tier 1 is the lowest threshold, 17 the highest) — the same relative tier means a different absolute amount in each country. 0 = no filter.",
+      "maximum": 17,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum salary tier",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch. `search` = keyword search, `byCategory` = browse a fixed job category with no keyword, `byCity` = browse every open posting (any category/keyword) in one city, `jobDetails` = fetch full details for specific job posting URLs, `byCompany` = list all active postings from one employer's Computrabajo company page.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory",
+        "byCity",
+        "jobDetails",
+        "byCompany"
+      ],
+      "enumTitles": [
+        "Search jobs by keyword",
+        "Browse jobs by category",
+        "Browse jobs by city",
+        "Fetch full details by job URL",
+        "List jobs from one company"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "vendedor",
+      "description": "Keyword, job title, or skill to search for (mode=search). Example: `vendedor`, `contador`, `python`.",
+      "editor": "textfield",
+      "prefill": "vendedor",
+      "title": "Search query",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "Result ordering.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "date",
+        "salary"
+      ],
+      "enumTitles": [
+        "Relevance",
+        "Newest first",
+        "Highest salary first"
+      ],
+      "prefill": "relevance",
+      "title": "Sort by",
+      "type": "string"
+    },
+    "workScheduleContains": {
+      "description": "Optional free-text filter on the `workSchedule` field (case/accent-insensitive substring match), e.g. `tiempo completo`, `medio tiempo`, `tiempo parcial`, `por horas`. Only affects records where `workSchedule` was populated (requires `fetchFullDetails=true`) — leave empty for no filter.",
+      "editor": "textfield",
+      "title": "Work schedule contains",
+      "type": "string"
+    },
+    "workplaceType": {
+      "default": "any",
+      "description": "Filter by remote / hybrid / any workplace arrangement. Enforced at the source URL in `search` mode; in `byCategory`/`byCity`/`byCompany` modes it strictly keeps only records Computrabajo explicitly tags as remote/hybrid (untagged on-site jobs are excluded).",
+      "editor": "select",
+      "enum": [
+        "any",
+        "remote",
+        "hybrid"
+      ],
+      "enumTitles": [
+        "Any (no filter)",
+        "Remote only",
+        "Hybrid only"
+      ],
+      "prefill": "any",
+      "title": "Workplace type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Computrabajo Scraper Input",
+  "type": "object"
+}

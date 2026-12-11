@@ -1,0 +1,48 @@
+{
+  "properties": {
+    "autoProxyFallback": {
+      "default": true,
+      "description": "When the initial datacenter-IP fetch of a company site returns an empty / block-page response (common on openai.com, some banks), automatically retry that one URL via Apify residential proxy. Only blocked pages burn proxy credits — most companies respond fine to direct fetches. Leave on for best results; turn off to guarantee zero proxy spend.",
+      "title": "Auto-retry via proxy when blocked",
+      "type": "boolean"
+    },
+    "companies": {
+      "description": "One company name per entry. Each is resolved independently. Examples: 'OpenAI', 'Anthropic', 'Stripe'.",
+      "editor": "stringList",
+      "prefill": [
+        "OpenAI",
+        "Stripe"
+      ],
+      "title": "Company names (one per line)",
+      "type": "array"
+    },
+    "country": {
+      "description": "Country name or 2-letter code (e.g., 'US', 'Germany'). Narrows the search when multiple companies share a name across regions.",
+      "editor": "textfield",
+      "title": "Country hint (optional)",
+      "type": "string"
+    },
+    "maxSocialLinks": {
+      "default": 10,
+      "description": "Cap on the number of social links returned per company.",
+      "maximum": 50,
+      "minimum": 1,
+      "prefill": 10,
+      "title": "Max social links per company",
+      "type": "integer"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "useApifyProxy": false
+      },
+      "description": "Force every request through the configured proxy. Prefer `autoProxyFallback` over this — that way most companies use free datacenter fetching and only blocked ones burn residential proxy credits.",
+      "editor": "proxy",
+      "title": "Proxy configuration (use for ALL requests)",
+      "type": "object"
+    }
+  },
+  "required": [],
+  "schemaVersion": 1,
+  "title": "Company Domain Finder Input",
+  "type": "object"
+}

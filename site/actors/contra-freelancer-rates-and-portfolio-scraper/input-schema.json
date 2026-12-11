@@ -1,0 +1,56 @@
+{
+  "description": "Search Contra freelancers and services by skill, or browse top independents.",
+  "properties": {
+    "maxItems": {
+      "default": 20,
+      "description": "Maximum number of freelancers to return.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "searchFreelancers",
+      "description": "What to scrape from Contra.",
+      "editor": "select",
+      "enum": [
+        "searchFreelancers",
+        "topFreelancers",
+        "searchServices",
+        "freelancerProfile"
+      ],
+      "enumTitles": [
+        "Search freelancers by skill",
+        "Browse top/featured freelancers",
+        "Search services",
+        "Get freelancer profiles by URLs"
+      ],
+      "prefill": "searchFreelancers",
+      "title": "Mode",
+      "type": "string"
+    },
+    "profileUrls": {
+      "default": [],
+      "description": "Contra freelancer profile URLs.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Profile URLs (mode=freelancerProfile)",
+      "type": "array"
+    },
+    "skill": {
+      "default": "web development",
+      "description": "Skill or keyword to search (e.g. 'web development', 'UI design', 'React').",
+      "editor": "textfield",
+      "prefill": "web development",
+      "title": "Skill / keyword",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Contra Scraper Input",
+  "type": "object"
+}
