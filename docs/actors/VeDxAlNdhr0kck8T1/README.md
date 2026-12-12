@@ -4,46 +4,72 @@
 
 # Macy's Catalog Prices & Variants Scraper
 
-Scrape [Macy's](https://www.macys.com) — search products by keyword, browse a department/category listing, or fetch full product detail (variants, prices, sizes, colors, images, ratings) by product ID. No login, cookies, proxy, or API key required.
+Scrape [Macy's](https://www.macys.com) — keyword search, department/category browsing, a mixed list of Macy's URLs, or full product detail by ID. Get live prices, markdowns, sale-end dates, promotions, every color/size/SKU variant with UPC and stock, image galleries, ratings, and optional customer reviews. No login, cookies, proxy, or API key required.
 
 ## What this actor does
 
-- **Three modes:** `search` (keyword), `category` (department/category browse), `product` (full detail by ID)
+- **Four modes:** `search` (keyword), `category` (department/category browse), `product` (full detail by ID/URL), `urls` (any mix of Macy's product and listing URLs)
 - **Sort orders:** Featured, Price Low→High, Price High→Low, Top Rated, Best Sellers, New Arrivals
-- **Filters:** min/max price, min rating, on-sale-only, brand contains, exclude sponsored/featured listings
-- **Full product detail:** every color/size/SKU variant with its own price and stock status, description, category, images, aggregate rating
+- **Filters:** min/max price, min rating, min discount, on-sale-only, in-stock-only, brand, color, exclude sponsored/featured tiles, exact-match-only search
+- **Full product detail:** every color, size and width option; per-SKU variants with UPC, price and stock; per-color prices; description; feature bullets; promotions; shipping notes
+- **Optional listing enrichment:** add the full detail record to every search/category row
+- **Optional reviews:** up to 100 reviews per product, with rating, text, photos and fit feedback
 - **Empty fields are omitted** — every field in the output is real data, never `null` or placeholders
 
-## Output per product (search / category mode)
+## Modes
+
+| Mode | What it does | Required field |
+|---|---|---|
+| `search` | Free-text keyword search, with Macy's own pagination and sorts | `searchQuery` |
+| `category` | Browse a department, category, sale or featured listing | `categoryPath` |
+| `product` | Resolve numeric IDs or product URLs to full detail records | `productIds` |
+| `urls` | Scrape a list of product, category, search and featured URLs in order | `startUrls` |
+
+## Output per product (search / category / urls listing)
 
 - `productId` — Macy's numeric product ID
 - `title`, `brand`
 - `url` — canonical product page URL
-- `imageUrl`
+- `imageUrl`, `images[]`, `imageCount`
 - `price`, `currency`, `originalPrice`, `discountPercent` (when on sale)
+- `priceType`, `badge` — the offer label shown on the tile (e.g. `Clearance`, `Limited-Time Special`)
+- `saleEnds` — ISO date when the offer ends, when stated
+- `promotions[]` — promo header, description, promo ID, auto-applied flag
+- `promoBadge` — first promotion header
 - `ratingValue`, `reviewCount`
-- `badge` — promotional tag shown on the listing tile (e.g. `Clearance`, `Limited-Time Special`, `Today Only`), when present
-- `promoBadge` — loyalty/rewards promo text shown on the listing tile (e.g. `$10 Star Money per $50`), when present
-- `isSponsored` — `true` if this is a paid-placement tile Macy's inserts into the listing grid out of the requested sort order
-- `sourceMode`, `sourceQuery` — which mode/query produced this record
-- `sourceUrl` — the listing page URL this record was found on
+- `colors[]`, `colorCount`, `colorOptions[]` — color names, normal color family, swatch URL and per-color price/sale
+- `inStock`, `lowStock` — availability from Macy's
+- `typeName`, `categoryId`
+- `isNew`, `isBestSeller` — when Macy's flags the product
+- `isSponsored` — `true` for paid-placement tiles Macy's inserts into the grid
+- `searchMatch` — `exact` or `partial` for keyword searches (Macy's fallback behavior)
+- `sourceMode`, `sourceQuery`, `listingUrl`, `sourceUrl`
 - `recordType: "product"`, `scrapedAt`
 
-## Output per product (product mode — full detail)
+Set `includeProductDetails: true` to add every product-detail field below to each listing row (one extra request per record).
 
-- `productId`, `title`, `brand`, `category`, `description`
-- `breadcrumbs[]` — full category navigation trail (e.g. `["Women's Fashion, Shoes & Accessories", "Flats"]`), more granular than `category`
-- `features[]` — bulleted product detail specs from the page (material, closure type, fit, care instructions, style number), when present
-- `images[]`, `imageUrl` (first image)
-- `variants[]` — each with `sku`, `color`, `size`, `price`, `inStock`
-- `colors[]`, `sizes[]` — unique lists across all variants
+## Output per product (product detail)
+
+- `productId`, `title`, `brand`, `description`
+- `category`, `categoryId`, `breadcrumbs[]` — full taxonomy navigation trail
+- `department`, `division`, `productType`, `completeName`, `maxQuantity`
+- `isNew`, `isBestSeller` — when Macy's flags the product
+- `features[]` — material, fit, care, style-number bullets
+- `highlights[]` — Macy's labeled attributes (fit guidance, occasion, fabric, etc.)
+- `images[]`, `imageUrl`, `imageCount`
+- `colors[]`, `colorCount`, `colorOptions[]` — swatch URL and per-color pricing/sale
+- `sizes[]`, `sizeOptions[]`, `typeOptions[]` — sizes and width/type options when the product has them
+- `variants[]` — one entry per purchasable SKU: `sku`, `upc`, `color`, `size`, `price`, `currency`, `inStock`, `availability`, `priceValidUntil`; `variantCount` gives the total
 - `minPrice`, `maxPrice`, `price` (= minPrice), `currency`
-- `originalPrice`, `discountPercent` — pre-sale price and markdown %, when the product is discounted
-- `inStock` — true if any variant is in stock
-- `ratingValue`, `reviewCount`
-- `ratingDistribution[]` — per-star review-count breakdown, each `{stars, count}` (5-star down to 1-star), when reviews exist
-- `fitInsights[]` — crowd-sourced fit ratings, each `{aspect, rating}` (e.g. `{"aspect": "Runs narrow/runs wide", "rating": "Neutral"}`), when enough reviews carry fit data (mostly footwear/apparel)
-- `reviews[]` — (only when `includeReviews=true`) each with `author`, `date`, `title`, `text`, `ratingValue`, `bestRating`
+- `originalPrice`, `discountPercent`, `priceType`, `badge`, `saleEnds` — markdown details
+- `promotions[]`, `promoBadge`
+- `inStock`, `lowStock`
+- `ratingValue`, `reviewCount`, `ratingPercentage`, `ratingDistribution[]`
+- `recommendedCount`, `notRecommendedCount`
+- `fitInsights[]` — crowd-sourced slider guidance with the aspect, label (`rating`), average `value`, and `minLabel`/`maxLabel`/`valueRange`
+- `reviews[]` — only when `includeReviews=true`: author, ISO date, title, text, rating, best rating, recommended flag, helpful count, photos, incentivized/syndicated flags
+- `purchasedCount`, `purchasedMessage` — Macy's "customers purchased" signal, when shown
+- `shippingNotes[]`
 - `url`, `sourceUrl` — canonical product page URL
 - `recordType: "productDetail"`, `scrapedAt`
 
@@ -51,18 +77,25 @@ Scrape [Macy's](https://www.macys.com) — search products by keyword, browse a 
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | select | `search` | `search` / `category` / `product` |
+| `mode` | select | `search` | `search` / `category` / `product` / `urls` |
 | `searchQuery` | string | `womens dresses` | Free-text keyword (mode=search) |
-| `categoryPath` | select/text | – | Department/category path (mode=category), e.g. `womens-clothing`, `mens/shoes?id=55822`, or paste any Macy's category URL |
+| `categoryPath` | select | – | Department/category/featured path (mode=category) |
 | `productIds` | array | – | Numeric product IDs or product page URLs (mode=product) |
-| `sortBy` | select | `ORIGINAL` | Sort order for `search`/`category` listings |
+| `startUrls` | array | – | Mixed Macy's product/listing URLs (mode=urls) |
+| `sortBy` | select | `ORIGINAL` | Sort order for listings |
 | `minPrice` / `maxPrice` | integer | – | Price range filter (USD) |
 | `minRating` | integer | – | Minimum review rating (0–5) |
+| `minDiscountPercent` | integer | – | Minimum discount percentage (0–100) |
 | `onSaleOnly` | boolean | `false` | Only emit discounted products |
-| `excludeSponsored` | boolean | `false` | Drop paid-placement/"featured" tiles that ignore the requested sort order |
+| `inStockOnly` | boolean | `false` | Only emit available listing products |
+| `color` | string | – | Keep products available in this color (case-insensitive) |
 | `brand` | string | – | Case-insensitive brand substring filter |
-| `includeReviews` | boolean | `false` | Include a `reviews[]` array (mode=product) |
-| `maxItems` | integer | `50` | Hard cap (1–1000) |
+| `excludeSponsored` | boolean | `false` | Drop paid-placement tiles |
+| `exactSearchOnly` | boolean | `false` | Drop partial-match fallback search results |
+| `includeProductDetails` | boolean | `false` | Enrich each listing row with full product detail |
+| `includeReviews` | boolean | `false` | Include a `reviews[]` array on product records |
+| `maxReviews` | integer | `20` | Reviews per product when `includeReviews=true` (0–100) |
+| `maxItems` | integer | `50` | Hard cap (1–10,000); stops earlier at source exhaustion |
 
 ### Example: search for running shoes under $100, top rated
 
@@ -76,47 +109,83 @@ Scrape [Macy's](https://www.macys.com) — search products by keyword, browse a 
 }
 ```
 
-### Example: browse men's shoes on sale
+### Example: browse men's shoes on sale, in stock, black
 
 ```json
 {
   "mode": "category",
   "categoryPath": "mens/shoes?id=55822",
   "onSaleOnly": true,
+  "inStockOnly": true,
+  "color": "Black",
   "maxItems": 60
 }
 ```
 
-### Example: full product detail lookup
+### Example: full product detail lookup with reviews
 
 ```json
 {
   "mode": "product",
   "productIds": ["20663500", "https://www.macys.com/shop/product/easy-street-womens-fresh-slip-on-sneakers?ID=11081206"],
-  "includeReviews": true
+  "includeReviews": true,
+  "maxReviews": 50
+}
+```
+
+### Example: mixed URLs
+
+```json
+{
+  "mode": "urls",
+  "startUrls": [
+    "https://www.macys.com/shop/womens/clothing/dresses?id=5449",
+    "https://www.macys.com/shop/product/easy-spirit-womens-kellina-eflex-lightweight-slip-on-flats?ID=20663500",
+    "https://www.macys.com/shop/search?keyword=coach+bag"
+  ],
+  "maxItems": 100
 }
 ```
 
 ## Use cases
 
-- **Price monitoring** — track sale prices and discount percentages over time
-- **Assortment research** — pull a full department listing to analyze brand mix and pricing
-- **Product data enrichment** — resolve a list of product IDs into full variant/SKU-level catalog data
-- **Competitive intelligence** — compare pricing and availability across brands and categories
-- **Size/color availability tracking** — monitor stock status per SKU for a watched product
+- **Price monitoring** — track sale prices, discount percentages and sale-end dates over time
+- **Assortment research** — pull a full department listing to analyze brand mix, pricing and color options
+- **Product data enrichment** — resolve a list of product IDs into variant/SKU-level catalog data with UPCs
+- **Stock tracking** — monitor per-SKU availability and low-stock flags for watched products
+- **Review analysis** — collect ratings, fit feedback and review text for a product set
+
+## Data source and reliability
+
+Macy's public pages and its public product JSON are read directly. The actor starts with plain HTTP and, if a request is blocked, automatically switches to a Safari-compatible TLS profile for the rest of the run. It never uses a proxy and never needs cookies, logins, or API keys. Listings stop on the requested `maxItems` or when Macy's own pagination is exhausted — there is no wall-clock cutoff.
 
 ## FAQ
 
-**Do I need to log in or provide cookies?** No — every mode works against Macy's public, unauthenticated pages.
+**Do I need to log in or provide cookies?** No — every mode works against Macy's public, unauthenticated pages and endpoints.
 
-**What's the difference between `search` and `category` mode?** `search` runs a free-text keyword query (like the site's search bar). `category` browses a fixed department/category listing (like clicking through the site's navigation menu).
+**What's the difference between `search` and `category` mode?** `search` runs a keyword query (like the site's search bar). `category` browses a fixed department/category/featured listing (like clicking through navigation).
 
-**Can I use a category URL that isn't in the dropdown?** Yes — the dropdown lists common departments for convenience, but `categoryPath` accepts any `macys.com/shop/...` category path or full URL.
+**Why do some searches return a `searchMatch: "partial"` label?** When a keyword has no exact matches, Macy's returns fallback products. Set `exactSearchOnly: true` to drop them.
 
-**Why does `product` mode return more fields than `search`/`category`?** Listing pages only expose a summary card. Product-detail mode fetches the individual product page, which contains the full JSON-LD dataset — every color/size variant, SKU, stock status, and description.
+**Why does sorting sometimes return fewer results?** Macy's applies sorts server-side and its sorted result set can differ from the featured set. On rare keyword searches a sorted page 2 is unavailable; the run stops cleanly and says so in the status message rather than returning invented rows.
 
-**Are prices real-time?** Yes — every run fetches Macy's live pages; prices, discounts, and stock status reflect what's on the site at scrape time.
+**Can I scrape a category URL that isn't in the dropdown?** Yes — use `mode: "urls"` and pass any `macys.com/shop/...` listing URL.
+
+**How many variants are returned?** Every purchasable color/size/width combination Macy's exposes, up to 500 per product. Each carries its SKU/UPC, price and stock.
+
+**How many reviews can I get?** Up to 100 per product when `includeReviews=true`; Macy's exposes them in one call.
+
+**Why does `product` mode return more fields than `search`/`category`?** Listing tiles only expose summary data. Product detail reads Macy's product JSON, which contains the full variant matrix, description, features, promotions and reviews.
+
+**Are prices real-time?** Yes — every run reads Macy's live data; prices, discounts and stock reflect what the site shows at scrape time.
 
 **What currency are prices in?** USD — Macy's is a US retailer.
 
-**Is there a rate limit?** The actor paces its requests to Macy's public pages so it stays reliable without needing a proxy.
+**Is there a rate limit?** The actor paces requests and retries 429/5xx with backoff. `includeProductDetails` adds one request per listing row, so leave it off unless you need the full detail.
+
+## Limitations
+
+- US prices only, in USD. Macy's does not return reliable converted pricing for other regions.
+- Purely editorial featured pages with no product grid return 0 records with a clear status message.
+- Per-store pickup availability, macysinc news and review pagination beyond 100 reviews are out of scope.
+- Sorted keyword-search totals can differ from featured totals (Macy's behavior), and one sorted keyword page may be unavailable; the actor stops rather than fabricating data.

@@ -1,5 +1,5 @@
 {
-  "description": "Search Banggood by keyword, browse a top-level category, or fetch full product detail by URL.",
+  "description": "Search Banggood by keyword, browse a department, or fetch full product/review data by URL or numeric product ID.",
   "properties": {
     "categoryPath": {
       "default": "Wholesale-Electronics-ca-2001.html",
@@ -85,48 +85,126 @@
       "title": "Category (mode=byCategory)",
       "type": "string"
     },
+    "currency": {
+      "default": "USD",
+      "description": "Currency for all prices, using Banggood's own conversion. This sets Banggood's currency preference for the run; it does not change the ship-to country (Banggood drives shipping from its own IP geolocation).",
+      "editor": "select",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "AUD",
+        "CAD",
+        "JPY",
+        "INR",
+        "BRL",
+        "PLN",
+        "RUB",
+        "CZK",
+        "SEK",
+        "NOK",
+        "DKK",
+        "CHF",
+        "HKD",
+        "SGD",
+        "MYR",
+        "THB",
+        "TRY",
+        "MXN",
+        "NZD",
+        "AED",
+        "SAR",
+        "ZAR"
+      ],
+      "enumTitles": [
+        "US dollar",
+        "Euro",
+        "British pound",
+        "Australian dollar",
+        "Canadian dollar",
+        "Japanese yen",
+        "Indian rupee",
+        "Brazilian real",
+        "Polish zloty",
+        "Russian ruble",
+        "Czech koruna",
+        "Swedish krona",
+        "Norwegian krone",
+        "Danish krone",
+        "Swiss franc",
+        "Hong Kong dollar",
+        "Singapore dollar",
+        "Malaysian ringgit",
+        "Thai baht",
+        "Turkish lira",
+        "Mexican peso",
+        "New Zealand dollar",
+        "UAE dirham",
+        "Saudi riyal",
+        "South African rand"
+      ],
+      "prefill": "USD",
+      "title": "Currency",
+      "type": "string"
+    },
+    "freeShippingOnly": {
+      "default": false,
+      "description": "Only emit products that have at least one free shipping option. Available in productDetail/productIds; records without shipping data pass through.",
+      "prefill": false,
+      "title": "Free shipping only (detail modes only)",
+      "type": "boolean"
+    },
     "includeTopReviews": {
       "default": false,
-      "description": "Fetch a small sample of featured customer reviews (reviewer, country, rating, date, text, helpful count, photos) for each product. Adds one extra page load per product, so it's off by default. No effect outside mode=productDetail.",
+      "description": "Fetch up to `maxReviews` public buyer reviews for each product and attach them as `topReviews`. Adds one reviews-page load per product, so it's off by default. No effect outside the detail modes.",
       "prefill": false,
-      "title": "Include top reviews (mode=productDetail only)",
+      "title": "Include top reviews in product detail (mode=productDetail/productIds)",
       "type": "boolean"
     },
     "maxItems": {
       "default": 60,
-      "description": "Hard cap on emitted records. Note on mode=byCategory: Banggood's category browse pages don't expose further pagination (confirmed live -- `?page=N` silently re-renders page 1, and the `-N.html` suffix that works for `/search/` 404s for category URLs), so byCategory returns at most one page (~60 products) regardless of this value. mode=search paginates deeply and can approach this cap on broad/popular queries, though very narrow queries will exhaust their real result set first.",
+      "description": "Hard cap on emitted records. In listing modes this is products; in `reviews` mode it is total review records. Note on mode=byCategory: Banggood's category browse pages don't expose further pagination, so byCategory returns at most one page (~48 products) regardless of this value.",
       "maximum": 2000,
       "minimum": 1,
-      "prefill": 60,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Drop products priced (current/final price) above this value.",
+      "description": "Drop products priced (current/final price, in the selected currency) above this value.",
       "maximum": 1000000,
       "minimum": 0,
       "title": "Max price",
       "type": "number"
     },
+    "maxReviews": {
+      "default": 10,
+      "description": "Cap on reviews per product for `includeTopReviews` and for `reviews` mode. Banggood serves them 2 at a time, so large caps mean more page interactions.",
+      "maximum": 200,
+      "minimum": 1,
+      "prefill": 10,
+      "title": "Max reviews per product",
+      "type": "integer"
+    },
     "minDiscountPercent": {
-      "description": "Only emit products discounted by at least this percentage. Discount data is most consistently available in mode=productDetail — search/byCategory listing cards don't always surface a reference (pre-discount) price for every market/region, so this filter can under-match in those modes.",
+      "description": "Only emit products discounted by at least this percentage. Discount data is available on most listing cards and on detail pages.",
       "maximum": 99,
       "minimum": 0,
       "title": "Min discount %",
       "type": "integer"
     },
     "minPrice": {
-      "description": "Drop products priced (current/final price) below this value.",
+      "description": "Drop products priced (current/final price, in the selected currency) below this value.",
       "maximum": 1000000,
       "minimum": 0,
       "title": "Min price",
       "type": "number"
     },
     "minRating": {
-      "description": "Drop products rated below this. Banggood only shows a star rating on product detail pages, not on search/category listing cards, so this filter only has an effect in mode=productDetail (no-op pass-through for search/byCategory).",
+      "description": "Drop products rated below this. Banggood shows a star rating on product detail pages, so this has effect in productDetail/productIds; in reviews mode it filters individual review ratings. Listing modes pass through records without a rating.",
       "maximum": 5,
       "minimum": 0,
-      "title": "Min rating (0-5, mode=productDetail only)",
+      "title": "Min rating (0-5)",
       "type": "number"
     },
     "minReviewCount": {
@@ -136,19 +214,30 @@
       "title": "Min review count",
       "type": "integer"
     },
+    "minSoldCount": {
+      "description": "Only emit products with at least this many units sold. Available in productDetail/productIds; listing modes pass through records without a sold count.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Min units sold (detail modes only)",
+      "type": "integer"
+    },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch. `search` = keyword results with pagination; `byCategory` = one department page; `productDetail` = full detail for URLs/IDs; `productIds` = full detail resolved from numeric IDs; `reviews` = paginated buyer reviews.",
       "editor": "select",
       "enum": [
         "search",
         "byCategory",
-        "productDetail"
+        "productDetail",
+        "productIds",
+        "reviews"
       ],
       "enumTitles": [
         "Search by keyword",
         "Browse by category",
-        "Product detail by URL"
+        "Product detail by URL",
+        "Product detail by numeric product ID",
+        "Buyer reviews by URL or product ID"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -156,22 +245,30 @@
     },
     "onSaleOnly": {
       "default": false,
-      "description": "Only emit products currently discounted. Most reliable in mode=productDetail — see the note on Min discount %.",
+      "description": "Only emit products currently discounted.",
       "prefill": false,
       "title": "On sale only",
       "type": "boolean"
     },
-    "productUrls": {
+    "productIds": {
       "default": [],
-      "description": "Full Banggood product page URLs, e.g. `https://www.banggood.com/Baseus-SkyRing-Series-Magnetic-Phone-Case-p-1998466.html`.",
+      "description": "Banggood numeric product IDs, e.g. `1998466`. Each ID is resolved through Banggood's own search page, so no SEO slug is needed. Full product detail is returned for `productIds`/`productDetail`; buyer reviews for `reviews`.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product URLs (mode=productDetail)",
+      "title": "Numeric product IDs (mode=productDetail, productIds or reviews)",
+      "type": "array"
+    },
+    "productUrls": {
+      "default": [],
+      "description": "Full Banggood product page URLs, e.g. `https://www.banggood.com/Baseus-SkyRing-Series-Magnetic-Phone-Case-p-1998466.html`. Review URLs (`...-reviews-p<id>.html`) are accepted too and converted to the product page. Used by `productDetail`, `productIds`, and `reviews`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product URLs (mode=productDetail or reviews)",
       "type": "array"
     },
     "searchQuery": {
       "default": "phone case",
-      "description": "Free-text keyword search, e.g. `phone case`, `rc car`, `led strip light`.",
+      "description": "Free-text keyword search, e.g. `phone case`, `rc car`, `led strip light`, `bluetooth earbuds`.",
       "editor": "textfield",
       "prefill": "phone case",
       "title": "Search query (mode=search)",
@@ -179,7 +276,7 @@
     },
     "sortBy": {
       "default": "popular",
-      "description": "Result order for mode=search, matching Banggood's own sort dropdown/URL parameter exactly (verified against the live site's own sort links). Banggood's category browse pages (mode=byCategory) have no sort control, so this is ignored outside mode=search. Note on priceAsc/priceDesc: Banggood's own server-side price sort is not strictly monotonic — it blends price with relevance/sponsored placement (a common e-commerce pattern), so expect the general trend to hold rather than a mathematically exact ascending/descending sequence.",
+      "description": "Result order for mode=search, matching Banggood's own sort dropdown/URL parameter. Banggood's category browse pages (mode=byCategory) have no sort control, so this is ignored outside mode=search. Price sorts are Banggood's approximate ranking, not a strictly monotonic order.",
       "editor": "select",
       "enum": [
         "popular",

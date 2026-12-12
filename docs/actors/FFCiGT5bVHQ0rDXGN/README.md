@@ -4,69 +4,62 @@
 
 # Banggood Deals, Specs & Review Scraper
 
-Scrape **Banggood.com** — a global online marketplace for affordable electronics, phone accessories, RC/hobby gear, tools, home & garden, lighting, automotive parts, sports equipment, toys, and fashion shipped worldwide. Search by keyword (with sort control), browse any of Banggood's 11 top-level departments or a curated set of popular subcategories, or fetch complete product detail (price, discount, rating, review breakdown, specifications, shipping, images, brand, category) for a list of product URLs. No login, no cookies required.
+Scrape **Banggood.com** — a global marketplace for affordable electronics, phone accessories, RC/hobby gear, tools, home & garden, lighting, automotive parts, sports equipment, toys, and fashion. Search by keyword, browse a department, look products up by URL or numeric product ID, and pull full detail records with live prices in your chosen currency, discounts, SKU, stock, units sold, wishlist counts, variants, coupons, specifications, shipping options, ratings, and paginated buyer reviews. No login, no cookies required.
 
-## What this actor does
+## Modes
 
-- **Three modes:** `search` (keyword, auto-paginated, sortable), `byCategory` (browse a department or subcategory), `productDetail` (full detail by URL)
-- **Sort control:** order search results by popularity, newest, most reviews, or price (low-to-high / high-to-low)
-- **Real-time pricing:** current price, list price, and discount percentage, fetched live on every run
-- **Ratings & reviews:** review count on every product; star rating and a full 5-star-to-1-star review breakdown on product detail pages
-- **Optional review sample:** a small set of featured customer reviews (reviewer, country, rating, date, text, helpful votes, photos) on request
-- **Product specifications:** structured spec sheet, feature list, and package contents, when Banggood publishes them for that product
-- **Shipping snapshot:** ship-from warehouse, shipping cost, destination, and estimated delivery window (detail mode)
-- **Rich media:** main image plus a gallery of additional product photos (detail mode)
-- **Filters:** price range, minimum discount, minimum review count, minimum rating, on-sale-only
-- **Empty fields are omitted** — a product with no reviews yet simply has no `rating`/`reviewCount` field, never a fake `0`
+| Mode | Input | What it does |
+|---|---|---|
+| `search` | `searchQuery` + filters | Paginated keyword results, sortable by popularity, newest, most reviews, or price. |
+| `byCategory` | `categoryPath` | One department/subcategory page. Banggood's category pages do not paginate server-side, so this is a single page. |
+| `productDetail` | `productUrls` and/or `productIds` | Full product record for each URL/ID; optional `topReviews`. |
+| `productIds` | `productIds` | Resolves numeric IDs through Banggood's own ID search, then returns full detail. |
+| `reviews` | `productUrls` and/or `productIds` | Paginated buyer-review records (2 per Banggood page). |
 
-## Output per product
+Product URLs, review URLs (`...-reviews-p<id>.html`), and numeric product IDs are accepted. Review URLs are converted to the product page automatically.
 
-- `productId` — Banggood's internal numeric product ID
-- `title` — product name
-- `brand` — manufacturer/brand name (detail mode)
-- `description` — short product summary (detail mode)
-- `price` — current/final price
-- `listPrice` — original price before discount
-- `discountPercent` — percentage off, if on sale
-- `currency` — ISO 4217 currency code (e.g. `USD`)
-- `rating` — average star rating, 0–5 (detail mode only; omitted if the product has no reviews yet)
-- `reviewCount` — number of customer reviews
-- `ratingDistribution[]` — review breakdown by star level, e.g. `{"stars": 5, "count": 1463, "percent": 93.9}` (detail mode; omitted with no reviews)
-- `topReviews[]` — a small sample of featured reviews when `includeTopReviews` is enabled: `reviewerName`, `country`, `countryCode`, `rating`, `date`, `text`, `helpfulCount`, `images[]` (detail mode)
-- `specifications` — key/value spec sheet, e.g. `{"Brand": "Baseus", "Color": "Black"}` (detail mode, when published for that product)
-- `features[]` — bullet-point feature list (detail mode, when published)
-- `packageContents[]` — what's included in the box (detail mode, when published)
-- `imageUrl` — main product image
-- `images[]` — additional gallery images (detail mode)
-- `category` — full breadcrumb category path (detail mode)
-- `breadcrumbs[]` — category path as an array (detail mode)
-- `availabilityText` — stock/shipping status text, when shown (detail mode)
-- `warehouse` — ship-from warehouse code, e.g. `CN` (detail mode)
-- `shippingCost` — shipping cost text, e.g. `Free shipping` (detail mode)
-- `shipToCountry` — destination country Banggood resolved for the request (detail mode; varies with the run's origin — see FAQ)
-- `estimatedDelivery` — estimated delivery date range text (detail mode)
-- `productUrl` — canonical Banggood product page URL
-- `recordType: "product"`, `scrapedAt`, `sourceUrl`
+## What this actor returns
+
+Product records include:
+
+- **Identity** — `productId`, `title`, `description`, `fullDescription`, `brand`, `sku`, `productUrl`, `imageUrl`, `images[]`, `descriptionImages[]`, `category`, `breadcrumbs[]`, `keywords[]`
+- **Pricing** — `price`, `listPrice`, `discountPercent`, `currency` (all in the `currency` you choose)
+- **Stock & demand** — `stockCount`, `stockStatus`, `availabilityText`, `processingTime`, `soldCount`, `wishlistCount`, `preorder`
+- **Variants** — `variants[]` option groups (e.g. `{"name": "Apple Model", "options": [{"title": "iPhone 15", "valueId": "324077"}]}`)
+- **Shipping** — `warehouse`, `warehouses[]`, `shippingCost`, `shipToCountry`, `estimatedDelivery`, `deliveryDateMin`/`deliveryDateMax`, `shippingMethods[]` (name, cost, delivery days, estimated date, tracked, freeShipping)
+- **Social proof** — `rating`, `reviewCount`, `ratingDistribution[]` (stars/count/percent), `topReviews[]` when enabled
+- **Promotions** — `coupons[]` with amount, minimum spend, validity from/to (ISO), and the original validity text
+- **Specs** — `specifications` key/value map, `features[]`, `packageContents[]`
+- **Metadata** — `sourceUrl`, `reviewUrl`, `recordType: "product"`, `scrapedAt` (UTC ISO)
+
+Review records (`recordType: "review"`) carry `productId`, `productTitle`, `productUrl`, `reviewId`, `reviewerName`, `vipLevel`, `country`, `countryCode`, `rating`, `date` (original), `dateIso`, `text`, `helpfulCount`, `images[]`, `sourceUrl`, and `scrapedAt`.
+
+Empty fields are omitted at every depth. A product with no reviews simply has no `rating`/`ratingDistribution`; a product without a published spec sheet has no `specifications`. Nothing is invented.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` / `byCategory` / `productDetail` |
-| `searchQuery` | string | `phone case` | Free-text keyword (mode=search) |
-| `categoryPath` | string (select) | `Wholesale-Electronics-ca-2001.html` | Department or curated subcategory to browse (mode=byCategory) — all 11 top-level departments plus 25 popular subcategories |
-| `productUrls` | array | – | Full product page URLs to fetch (mode=productDetail) |
-| `sortBy` | string (select) | `popular` | Result order for mode=search: `popular` / `newest` / `mostReviews` / `priceAsc` / `priceDesc`. No effect on mode=byCategory (Banggood's category pages have no sort control) |
-| `minPrice` | number | – | Drop products priced below this |
-| `maxPrice` | number | – | Drop products priced above this |
-| `minDiscountPercent` | int | – | Only products discounted by at least this % |
-| `minReviewCount` | int | – | Drop products with fewer reviews |
-| `minRating` | number | – | Drop products rated below this (0–5); mode=productDetail only |
-| `onSaleOnly` | boolean | `false` | Only currently-discounted products |
-| `includeTopReviews` | boolean | `false` | Fetch a small sample of featured reviews per product (mode=productDetail only) — one extra page load per product, so it's opt-in |
-| `maxItems` | int | `60` | Hard cap on emitted records (1–2000) |
+| `mode` | select | `search` | `search` / `byCategory` / `productDetail` / `productIds` / `reviews` |
+| `searchQuery` | string | `phone case` | Keyword for `search` |
+| `categoryPath` | select | `Wholesale-Electronics-ca-2001.html` | Department or curated subcategory for `byCategory` |
+| `productUrls` | array | `[]` | Product/review URLs for `productDetail`, `productIds`, or `reviews` |
+| `productIds` | array | `[]` | Numeric Banggood product IDs; resolved via Banggood's own search |
+| `sortBy` | select | `popular` | `popular` / `newest` / `mostReviews` / `priceAsc` / `priceDesc` (search only) |
+| `currency` | select | `USD` | USD, EUR, GBP, AUD, CAD, JPY, INR, BRL, PLN, RUB, CZK, SEK, NOK, DKK, CHF, HKD, SGD, MYR, THB, TRY, MXN, NZD, AED, SAR, ZAR |
+| `minPrice` | number | — | Drop products below this price (selected currency) |
+| `maxPrice` | number | — | Drop products above this price |
+| `minDiscountPercent` | integer | — | Only products discounted by at least this % |
+| `minReviewCount` | integer | — | Drop products with fewer reviews (unknown counts pass through) |
+| `minRating` | number | — | Detail modes: minimum product rating; reviews mode: minimum review rating |
+| `minSoldCount` | integer | — | Detail modes: minimum units sold (unknown counts pass through) |
+| `freeShippingOnly` | boolean | `false` | Detail modes: require at least one free shipping option |
+| `onSaleOnly` | boolean | `false` | Only currently discounted products |
+| `includeTopReviews` | boolean | `false` | Detail modes: attach up to `maxReviews` public reviews as `topReviews` |
+| `maxReviews` | integer | `10` | Per-product review cap for `includeTopReviews` and `reviews` mode (1–200) |
+| `maxItems` | integer | `60` | Hard cap on emitted records (products, or total reviews in `reviews` mode) |
 
-### Example: keyword search with a price ceiling
+### Search with a price ceiling
 
 ```json
 {
@@ -74,22 +67,24 @@ Scrape **Banggood.com** — a global online marketplace for affordable electroni
   "searchQuery": "led strip light",
   "maxPrice": 20,
   "onSaleOnly": true,
-  "maxItems": 40
+  "maxItems": 40,
+  "currency": "USD"
 }
 ```
 
-### Example: keyword search sorted by price, low to high
+### Search sorted by price, in euros
 
 ```json
 {
   "mode": "search",
   "searchQuery": "rc car",
   "sortBy": "priceAsc",
+  "currency": "EUR",
   "maxItems": 40
 }
 ```
 
-### Example: browse a category for well-reviewed items
+### Browse a category for well-reviewed items
 
 ```json
 {
@@ -100,18 +95,7 @@ Scrape **Banggood.com** — a global online marketplace for affordable electroni
 }
 ```
 
-### Example: browse a popular subcategory
-
-```json
-{
-  "mode": "byCategory",
-  "categoryPath": "Wholesale-Smart-Watch-ca-2210.html",
-  "onSaleOnly": true,
-  "maxItems": 30
-}
-```
-
-### Example: full detail (with a sample of reviews) for a specific product
+### Full detail with reviews for a product URL
 
 ```json
 {
@@ -119,59 +103,97 @@ Scrape **Banggood.com** — a global online marketplace for affordable electroni
   "productUrls": [
     "https://www.banggood.com/Baseus-SkyRing-Series-Magnetic-Phone-Case-p-1998466.html"
   ],
-  "includeTopReviews": true
+  "includeTopReviews": true,
+  "maxReviews": 6,
+  "currency": "USD"
+}
+```
+
+### Full detail from numeric product IDs
+
+```json
+{
+  "mode": "productIds",
+  "productIds": ["2008379", "1981492"],
+  "minSoldCount": 1,
+  "freeShippingOnly": true,
+  "maxItems": 2
+}
+```
+
+### Paginated reviews only
+
+```json
+{
+  "mode": "reviews",
+  "productIds": ["1981492"],
+  "maxReviews": 8,
+  "maxItems": 8
 }
 ```
 
 ## Use cases
 
-- **Price monitoring** — track discounts and price drops across categories, sorted low-to-high or high-to-low
-- **Dropshipping research** — find trending, highly-discounted products by niche, including RC/hobby, tools, and home & garden
-- **Market intelligence** — compare pricing, ratings, and full review breakdowns across competing listings
-- **Deal aggregation** — feed on-sale, highly-rated, newest-first products into a deals site or newsletter
-- **Assortment analysis** — survey category breadth across all 11 top-level departments plus popular subcategories
-- **Product page audits** — pull specifications, package contents, and shipping details for catalog/listing QA
+- **Price monitoring** — track current/list prices and discounts by keyword or category in a consistent currency.
+- **Dropshipping research** — compare units sold, wishlist counts, stock, variants, and delivery times.
+- **Catalog building** — export titles, full descriptions, specs, images, variants, coupons, and SKUs.
+- **Review mining** — collect buyer reviews with ratings, countries, dates, photos, and helpful votes.
+- **Local-warehouse sourcing** — filter detail records to products with free shipping and inspect ship-from warehouses.
+- **Assortment analysis** — survey departments and popular subcategories.
 
 ## FAQ
 
 **Is this affiliated with Banggood?**
-No — this is an independent third-party actor that reads Banggood's public, unauthenticated storefront pages.
+No. This is an independent third-party actor that reads Banggood's public, unauthenticated storefront pages.
 
-**Do I need to provide cookies, an account, or a proxy?**
-No. All modes work from a fresh session with no login.
+**Do I need cookies, an account, or a proxy?**
+No. All modes work from a fresh session. The actor uses direct requests first and only falls back to Apify's datacenter proxy after a real block when running on the Apify platform.
 
-**Why do some products have no `rating` or `reviewCount`?**
-`rating` is only ever present on `productDetail` results, and only when the product has at least one real review — a brand-new listing doesn't get a fake `0` rating. `reviewCount` is present in all modes.
+**What do `price` and `currency` represent?**
+The current buyable price and its currency, as displayed by Banggood for the currency you selected. `listPrice` is the reference/pre-discount price when Banggood publishes one. Numeric values are parsed from Banggood's localized price strings, including comma-decimal currencies.
 
-**What currency are prices in?**
-Prices reflect whatever currency Banggood serves for the request's origin (typically USD from US-based traffic). The `currency` field on each record tells you exactly which one.
+**Can I choose a ship-to country?**
+Not as a separate input. Banggood resolves shipping and destination from its own IP geolocation; its price API ignores a ship-to parameter. The `currency` input is fully supported and changes every price. `shipToCountry` is reported as the country Banggood resolved for the run.
 
-**Why does `shipToCountry` change between runs?**
-Like `currency`, the shipping snapshot (`shipToCountry`, `shippingCost`, `estimatedDelivery`) reflects whatever destination Banggood resolves for the request's origin. It's real, live data — just specific to where that particular run's traffic came from, not a fixed "home country" setting.
+**Why are price sorts approximate?**
+Banggood blends sponsored placements into its price sorts. The general trend is correct, but a few promoted items can appear out of order. Sort the `price` column yourself if you need a strict order.
 
-**Does `sortBy` work in every mode?**
-No — only `mode=search`. Banggood's category browse pages don't have a sort control at all, so `sortBy` is ignored in `mode=byCategory` (and irrelevant to `mode=productDetail`).
+**Why does `byCategory` return only one page?**
+Banggood's category pages do not expose reliable server-side pagination (`-N.html` returns 404 and `?page=N` re-renders page 1). Search results do paginate; use a category-filtered search URL if you need deeper coverage.
 
-**Why isn't every product's `specifications`/`features`/`packageContents` populated?**
-Banggood only publishes a structured spec sheet for some categories (mostly electronics/hardware) — apparel, bags, and similar categories often don't have one. When it's not published, these fields are simply omitted rather than filled with guesses.
+**Why do reviews arrive slowly?**
+Banggood serves reviews two at a time and loads the next pair through its own pagination control. `maxReviews` controls the cap; large caps mean more page interactions.
 
-**Is `categoryPath` limited to top-level departments?**
-No — it includes all 11 of Banggood's top-level departments plus a curated set of 25 popular, verified-active subcategories (smart watches, RC cars, security cameras, dash cams, and more). Banggood has hundreds of narrower subcategories beyond this list; the curated set focuses on the ones with consistently strong inventory.
+**Does `variants[]` include per-option prices and stock?**
+It includes every option group and option ID/title plus which option is selected. Banggood's single product payload does not include per-option prices/stock; obtaining those requires selecting each option on the page, so they are not shipped here.
 
-**Is there a way to get flash deals, coupons, or top-seller rankings?**
-Banggood's dedicated flash-deals/coupon/ranking pages use a different, AJAX-widget-driven layout than its standard search/category listing pages, so they aren't covered by this actor. You can get very similar results with the listing pages this actor already supports: `onSaleOnly: true` for deals, or `sortBy: "newest"` / `sortBy: "mostReviews"` for trending/new items, in either `search` or `byCategory` mode.
+**Why is `brand` or `specifications` missing on some products?**
+Banggood only tags a brand on brand-registered products and only publishes a structured spec sheet for some categories. When the source does not have it, the field is omitted.
 
-**Can I scrape a specific seller's/brand's storefront?**
-Banggood operates primarily as a first-party retailer rather than a multi-seller marketplace, and doesn't expose a per-listing seller storefront page the way some marketplaces do — so there's no `byStore` mode.
+**Are coupons redeemed?**
+No. Coupons are reported as public data (amount, minimum spend, validity). The actor does not claim or apply them.
 
-**How many products can I get per run?**
-`search` paginates automatically up to `maxItems` or until results are exhausted. `byCategory` returns a single page (Banggood's category browse doesn't expose reliable further-page navigation) — typically 40-64 products, capped by `maxItems`. `productDetail` returns exactly one record per URL you supply.
+**Can I get a product's details from its numeric ID?**
+Yes. `mode=productIds` resolves IDs through Banggood's own ID search, so you do not need the SEO slug. `productDetail` and `reviews` also accept `productIds`.
 
-**Why does `productDetail` need full URLs instead of just product IDs?**
-Banggood product URLs encode the SEO slug together with the ID; the slug isn't derivable from the ID alone, so a valid URL (from a search/category run, or copied from your browser) is required.
+**What is the largest run?**
+`maxItems` caps emitted records. Search paginates until `maxItems` or genuine source exhaustion (with duplicate-page protection); detail/review modes process the URLs/IDs you supply. `maxItems` can be up to 2,000.
 
-**How fresh is the price data?**
-Prices are fetched live on every run directly from Banggood's pricing service — not cached.
+**Are old inputs still accepted?**
+Yes. Existing keys keep their meaning. The legacy `query` key maps to `searchQuery`, and a single `productUrl` string maps to `productUrls`; these compatibility keys are handled in code, not shown as dead schema fields.
 
-**Why don't some `search`/`byCategory` results show `listPrice`/`discountPercent` even though the item is on sale?**
-The current buyable `price` is always accurate. `listPrice` and `discountPercent` on listing results come from a reference price shown on the listing card itself, which Banggood doesn't always populate consistently. For a guaranteed, authoritative discount figure, use `mode=productDetail` on that product's URL.
+**How fresh is the data?**
+Every run fetches live pages and prices. Nothing is cached between runs.
+
+## Limitations
+
+- Ship-to country is not user-selectable; Banggood drives it from IP geolocation. Currency is selectable.
+- Category pages are one page each.
+- Per-variant price/stock is not included (option matrix only).
+- Reviews are fetched 2 per page; very large review histories take longer.
+- Some fields are genuinely conditional (brand, specs, rating, coupons, shipping options).
+- Banggood does not expose a distinct new-user price value, wholesale tiers, Q&A counts, or product videos in the payload this actor reads.
+
+## Data source
+
+Public Banggood.com product, category, search, and review pages, plus the site's own price/product JSON endpoints, read with a real browser session. The actor is not affiliated with or endorsed by Banggood.

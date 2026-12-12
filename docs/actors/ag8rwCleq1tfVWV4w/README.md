@@ -4,54 +4,60 @@
 
 # Viagogo Event Search & Ticket Listing Extractor
 
-Viagogo is a ticket resale marketplace covering concerts, sports and theater events worldwide. This actor searches events by keyword, browses by city or category, or fetches full event pages with live ticket-listing prices, section and seat details.
+Viagogo is a global ticket resale marketplace for concerts, sport, theatre and festivals. This actor turns its public event pages into structured records: keyword search results, a paginated category catalogue, city event hubs, or any mix of viagogo URLs — with venue, local date and time, availability, listing counts and lowest/highest resale prices where the page exposes them.
 
-## What this actor does
+## Modes
 
-- Searches events by free-text keyword, paging through all matching results up to `maxItems`
-- Browses events for one of 36 curated cities
-- Browses events for one of 22 curated categories (sports, music genres, theater and more)
-- Fetches full detail for specific event or search URLs, including ticket-type price groups and individual listing rows
-- Filters results by country, active-listing availability and public-purchase eligibility
-- Empty fields are omitted from records
-
-## Output per event (search / browse)
-
-- `eventId`, `title`, `sourceUrl`
-- `venueName`, `venueId`, `venueCity`, `venueStateProvince`, `venueLocation`
-- `countryCode`, `countryName`
-- `dayOfWeek`, `formattedDate`, `formattedTime`, `formattedDateWithDayOfWeek`, `formattedRescheduledFromDate`
-- `isTbd`, `isDateConfirmed`, `isTimeConfirmed`, `isMultidayEvent`, `eventStartTimestamp`
-- `hasActiveListings`, `allowPublicPurchase`, `isParkingEvent`, `eventState`
-- `recordType` — always `event`
-- `scrapedAt` — timestamp of extraction
-
-## Output per event detail (mode=byUrl, event URLs)
-
-All of the fields above where available, plus:
-
-- `venueCountryCode`, `venueLatitude`, `venueLongitude`
-- `totalListings`, `availableTickets`, `isPrimaryEvent`, `instantDeliveryAvailable`
-- `ticketTypeGroups` — list of `{typeName, quantity, price, currency}`
-- `listings` — list of `{row, seat, section, type, price, currency}`
-- `eventDate`, `eventStartDateTime`, `eventTimeZone`
+| Mode | What it does | Typical size |
+|---|---|---|
+| `search` | Free-text keyword search (artist, team, show, venue, city). Walks viagogo's paginated search feed until `maxItems` or the last result page. | 20 events per page, up to `maxItems` |
+| `browseByCategory` | Walks a category (30 verified categories: sports, concerts, theatre and their sub-genres). Paginates the category JSON feed. | hundreds to thousands of events |
+| `browseByCity` | Reads a city hub page (concerts grouped by venue, plus sport and theatre sections). Falls back to keyword search when a city has no hub page. | ~15–60 events |
+| `byUrl` | Accepts search URLs, top-level category URLs, city URLs and event URLs. Search/category/city URLs run the matching mode. | depends on URL |
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search`, `browseByCity`, `browseByCategory` or `byUrl` |
-| `searchQuery` | string | `taylor swift` | Free-text query (mode=search) |
-| `city` | string | – | City to browse, from a curated list (mode=browseByCity) |
-| `category` | string | – | Category to filter or browse (22 options) |
-| `countryCode` | string | – | Only emit events in this ISO alpha-2 country, e.g. `US`, `GB` |
-| `availableOnly` | boolean | `false` | Only emit events with active ticket listings |
-| `publicPurchaseOnly` | boolean | `false` | Only emit events that allow public purchase |
-| `startUrls` | array | `[]` | Viagogo event or search URLs (mode=byUrl) |
-| `maxItems` | integer | `50` | Hard cap on emitted records (1–1000) |
-| `proxyConfiguration` | object | off | Optional Apify proxy, used only as a fallback when a request is blocked |
+| `mode` | select | `search` | `search`, `browseByCategory`, `browseByCity` or `byUrl` |
+| `searchQuery` | text | `taylor swift` | Keyword query for `search` |
+| `category` | select | – | Category for `browseByCategory` (30 options) |
+| `city` | select | – | City for `browseByCity` (36 cities across 15 countries) |
+| `sortBy` | select | `default` | `default`, `date` (soonest first) or `relevance` |
+| `countryCode` | text | – | Keep only events in this ISO alpha-2 country (`US`, `GB`, `DE`, …); `UK` maps to `GB` |
+| `dateFrom` / `dateTo` | text | – | Inclusive UTC date window, `YYYY-MM-DD`; applied by viagogo's search and category feeds, then re-checked per record |
+| `minPrice` / `maxPrice` | number | – | Keep events whose lowest listing price falls inside the range (category records) |
+| `availableOnly` | boolean | `false` | Keep events with active resale listings |
+| `publicPurchaseOnly` | boolean | `false` | Keep events that allow public purchase |
+| `startUrls` | string list | `[]` | URLs for `byUrl` |
+| `maxItems` | integer | `50` | Hard cap (1–1000); pagination also stops when the source is exhausted |
+| `proxyConfiguration` | proxy | off | Optional. The actor fetches directly first and uses an AUTO datacenter proxy only after a block |
 
-### Example: search for an artist's events
+## Output
+
+Every record contains the fields that are actually present for that event — empty values are omitted, never written as `null`.
+
+**Event records**
+
+- `eventId`, `title`, `sourceUrl`
+- `venueName`, `venueId`, `venueCity`, `venueStateProvince`, `venueLocation`, `venueAddress`
+- `countryCode`, `countryName`
+- `dayOfWeek`, `formattedDate`, `formattedTime`, `formattedDateWithDayOfWeek`, `formattedRescheduledFromDate`
+- `eventStartTimestamp` (epoch ms) and `eventStartDateTime` / `eventEndDateTime` (ISO 8601 UTC)
+- `isTbd`, `isDateConfirmed`, `isTimeConfirmed`, `isMultidayEvent`, `hasActiveListings`, `allowPublicPurchase`, `isParkingEvent`, `eventState`, `favoriteCount`
+- `activeListings`, `availableTickets`, `minPrice`, `maxPrice`, `priceCurrency` (category records, from the category snapshot)
+- `faceValueMin`, `faceValueMax`, `hasEticketsAvailable`, `isDateTimeTba`, `topLevelCategory` (category records, when the snapshot carries them)
+- `recordType` (`event`), `scrapedAt` (UTC ISO timestamp)
+
+**City records** also carry `imageUrl` and, for venue-grouped concerts, `venueUrl`.
+
+**Event detail records (`byUrl` with an event URL, when the page is reachable)**
+
+Adds `venueCountryCode`, `venueLatitude`, `venueLongitude`, `isPrimaryEvent`, `instantDeliveryAvailable`, `totalListings`, `ticketTypeGroups[]` (`typeName`, `quantity`, `price`, `currency`), `listings[]` (`section`, `row`, `seat`, `type`, `price`, `currency`), `eventDate`, `eventTimeZone`.
+
+## Examples
+
+Search an artist in one country:
 
 ```json
 {
@@ -62,61 +68,64 @@ All of the fields above where available, plus:
 }
 ```
 
-### Example: browse events in a city
-
-```json
-{
-  "mode": "browseByCity",
-  "city": "new-york",
-  "category": "musical"
-}
-```
-
-### Example: browse a category
+Walk a whole category, soonest first:
 
 ```json
 {
   "mode": "browseByCategory",
-  "category": "soccer"
+  "category": "jazz",
+  "sortBy": "date",
+  "maxItems": 200
 }
 ```
 
-### Example: fetch events by URL
+Browse a city:
+
+```json
+{
+  "mode": "browseByCity",
+  "city": "london",
+  "category": "musical"
+}
+```
+
+Use URLs:
 
 ```json
 {
   "mode": "byUrl",
   "startUrls": [
-    "https://www.viagogo.com/E-161111256",
-    "https://www.viagogo.com/search?q=taylor+swift"
+    "https://www.viagogo.com/search?q=taylor+swift",
+    "https://www.viagogo.com/Concert-Tickets",
+    "https://www.viagogo.com/London"
   ]
 }
 ```
 
-## Use cases
+## How the data is sourced
 
-- **Ticket market monitoring** — track which events currently have live resale listings
-- **Venue and city analytics** — map event supply by venue, city and country
-- **Event discovery feeds** — surface events by performer, city or category for a ticketing app
-- **Availability alerts** — flag events with active listings and public purchase enabled
-- **Cross-market research** — compare event inventory and pricing across regions
+The actor reads three public surfaces: the server-rendered event data embedded in viagogo pages (`index-data` / app context), the category page's own JSON event feed, and the search page's own JSON search feed (which paginates and accepts `from`/`to` date bounds). It never needs an account, cookie or API key. Requests go out directly; a blocked request is retried through an AUTO datacenter proxy. Search and category pages are paged until `maxItems` or the source's own total/remaining counter is exhausted.
+
+## Limitations
+
+- **Search pages out at roughly 30 pages.** Viagogo's search feed serves 20 events per page and returns an empty page once you pass its final page (about 600 results for a broad query). Narrow the query or use category browse for larger pulls.
+- **Event detail pages are anti-bot protected.** viagogo protects `/E-` pages with DataDome; seat-level `listings` and `ticketTypeGroups` therefore depend on the page being reachable. Search, category and city modes always have event-level data; event URLs may return nothing.
+- **Category price fields come from the category snapshot.** `minPrice`, `maxPrice`, `faceValueMin`, `faceValueMax`, `activeListings`, `availableTickets`, `hasEticketsAvailable`, `isDateTimeTba` and `topLevelCategory` are merged from the category page's embedded event list (up to ~2,000 events per category page). Events outside that snapshot omit those fields.
+- **City hubs are curated by viagogo.** Some cities have no hub page; for those the actor falls back to keyword search and returns the search feed's events.
+- **City hub cards are thin.** They carry no usable price (`-1`), category (`0`) or UTC start time (`0001-01-01`), so city records omit price and exact ISO dates and keep the displayed local date/time.
+- **Currency is the site's page currency** (e.g. USD on viagogo.com). Prices are not converted.
+- Search and category results are live snapshots; resale inventory changes continuously.
 
 ## FAQ
 
-**Is this affiliated with viagogo?** No. This is an independent tool and is not affiliated with or endorsed by viagogo.
+**Do I need a viagogo account or cookies?** No. The actor only reads public pages.
 
-**Why do some events have no date fields?** Events marked TBD omit date-related fields entirely rather than returning empty strings.
+**Why does a search return fewer rows than the site's result count?** The feed serves 20 events per page and stops after its last page (about 30 pages for a broad query); `maxItems` caps the run earlier if you set it lower.
 
-**Why do search/browse records lack `ticketTypeGroups` and `listings`?** Those come from an event's own detail page; fetch the event's URL directly with `mode=byUrl` to get pricing and seat-level listing data.
+**Can I get individual ticket listings?** The actor parses listing rows when an event detail page is reachable. viagogo's DataDome protection often blocks anonymous event pages, so use category and search modes for reliable event-level data.
 
-**How fresh is the data?** Every run reads live search, browse and event pages at request time.
+**Are prices fees-inclusive?** They are the prices viagogo shows for the event; no fee calculation or currency conversion is applied.
 
-**Do I need an account to use this?** No. All event and listing data comes from publicly viewable pages.
+**How do I get more than 1,000 events?** Raise `maxItems` only up to its allowed maximum and narrow the category, or run several categories/cities.
 
-**When is the proxy actually used?** Only as a fallback for requests that get blocked; most runs complete without needing it.
-
-**Why might a specific event URL return nothing in `byUrl` mode?** Some individual event pages are occasionally inaccessible to anonymous requests; using a `/search` URL in the same mode is more reliable for discovering events.
-
-**What does `hasActiveListings` tell me?** Whether the event currently has resale tickets listed on the marketplace, independent of whether `listings` detail was fetched.
-
-**How many records can one run return?** Up to `maxItems`, capped at 1000 per run.
+**Is this affiliated with viagogo?** No. This is an independent data tool.

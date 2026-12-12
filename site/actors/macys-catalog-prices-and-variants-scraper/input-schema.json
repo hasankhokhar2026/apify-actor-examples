@@ -1,14 +1,14 @@
 {
-  "description": "Search Macy's by keyword, browse a department/category listing, or fetch full product detail by ID.",
+  "description": "Search Macy's by keyword, browse a department/category listing, fetch full product detail by ID, or scrape a list of Macy's URLs.",
   "properties": {
     "brand": {
       "description": "Case-insensitive substring match against the product brand (e.g. `Nike`, `Ralph Lauren`).",
       "editor": "textfield",
-      "title": "Brand contains",
+      "title": "Brand contains (listing modes)",
       "type": "string"
     },
     "categoryPath": {
-      "description": "A Macy's category/department path. Pick a common one from the dropdown-style examples below, or paste any `macys.com/shop/...` category URL / path.",
+      "description": "A Macy's category/department path or `macys.com/shop/...` URL. Pick a common one or use mode=urls for any other listing URL.",
       "editor": "select",
       "enum": [
         "womens-clothing",
@@ -22,7 +22,10 @@
         "beauty",
         "kids-baby?id=5991",
         "for-the-home",
-        "sale"
+        "sale",
+        "featured/trending-now",
+        "featured/new-arrivals",
+        "featured/best-sellers"
       ],
       "enumTitles": [
         "Women's Clothing",
@@ -36,31 +39,61 @@
         "Beauty",
         "Kids & Baby Clothes",
         "Home",
-        "Sale / Clearance"
+        "Sale / Clearance",
+        "Trending Now",
+        "Featured New Arrivals",
+        "Featured Best Sellers"
       ],
       "title": "Category path (mode=category)",
       "type": "string"
+    },
+    "color": {
+      "description": "Keep products that come in this color (case-insensitive, e.g. `Black`, `Navy`, `Red`).",
+      "editor": "textfield",
+      "title": "Color contains (listing modes)",
+      "type": "string"
+    },
+    "exactSearchOnly": {
+      "default": false,
+      "description": "Drop Macy's partial-match fallback results when a keyword has no exact matches.",
+      "prefill": false,
+      "title": "Exact search only (mode=search)",
+      "type": "boolean"
     },
     "excludeSponsored": {
       "default": false,
       "description": "Macy's interleaves paid-placement (\"featured\") tiles into search/category listings that ignore the requested sort order (e.g. a pricier sponsored item can appear mid-way through a Price: Low to High sort). Enable to drop these and keep only organically-ranked/sorted results.",
       "prefill": false,
-      "title": "Exclude sponsored/featured items",
+      "title": "Exclude sponsored (listing modes)",
+      "type": "boolean"
+    },
+    "inStockOnly": {
+      "default": false,
+      "description": "Drop listing products that are unavailable.",
+      "prefill": false,
+      "title": "In-stock only (listing modes)",
+      "type": "boolean"
+    },
+    "includeProductDetails": {
+      "default": false,
+      "description": "For search/category/url modes, fetch each product's full detail (variants, description, features, promotions, stock) â€” one extra request per record.",
+      "prefill": false,
+      "title": "Enrich listings with full product detail",
       "type": "boolean"
     },
     "includeReviews": {
       "default": false,
-      "description": "When true, `product` mode also emits a `reviews[]` array (author, date, title, text, rating) parsed from the product page's review data. Off by default to keep records compact.",
+      "description": "When true, product records include a `reviews[]` array (author, date, title, text, rating, photos, fit).",
       "prefill": false,
-      "title": "Include customer reviews (mode=product)",
+      "title": "Include customer reviews (product detail)",
       "type": "boolean"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
-      "maximum": 1000,
+      "description": "Hard cap on emitted records. The run stops earlier when the source is exhausted.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
@@ -68,22 +101,38 @@
       "description": "Drop products priced above this amount.",
       "maximum": 100000,
       "minimum": 0,
-      "title": "Max price (USD)",
+      "title": "Max price (USD, listing modes)",
+      "type": "number"
+    },
+    "maxReviews": {
+      "default": 20,
+      "description": "Reviews to fetch when includeReviews=true (0-100).",
+      "maximum": 100,
+      "minimum": 0,
+      "prefill": 20,
+      "title": "Max reviews per product",
+      "type": "integer"
+    },
+    "minDiscountPercent": {
+      "description": "Drop products whose discount is below this percentage.",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Min discount % (listing modes)",
       "type": "integer"
     },
     "minPrice": {
       "description": "Drop products priced below this amount.",
       "maximum": 100000,
       "minimum": 0,
-      "title": "Min price (USD)",
-      "type": "integer"
+      "title": "Min price (USD, listing modes)",
+      "type": "number"
     },
     "minRating": {
       "description": "Drop products with a review rating below this value.",
       "maximum": 5,
       "minimum": 0,
-      "title": "Min rating (0-5)",
-      "type": "integer"
+      "title": "Min rating 0-5 (listing modes)",
+      "type": "number"
     },
     "mode": {
       "default": "search",
@@ -92,12 +141,14 @@
       "enum": [
         "search",
         "category",
-        "product"
+        "product",
+        "urls"
       ],
       "enumTitles": [
         "Search products by keyword",
         "Browse a department/category listing",
-        "Lookup full product detail by ID"
+        "Lookup full product detail by ID",
+        "Scrape a list of Macy's URLs"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -107,7 +158,7 @@
       "default": false,
       "description": "Only emit products that are currently discounted from an original price.",
       "prefill": false,
-      "title": "On-sale only",
+      "title": "On-sale only (listing modes)",
       "type": "boolean"
     },
     "productIds": {
@@ -120,10 +171,10 @@
     },
     "searchQuery": {
       "default": "womens dresses",
-      "description": "Free-text keyword search (mode=search), e.g. `womens dresses`, `running shoes`, `mens suit`.",
+      "description": "Free-text keyword search, e.g. `womens dresses`, `running shoes`, `mens suit`.",
       "editor": "textfield",
       "prefill": "womens dresses",
-      "title": "Search query",
+      "title": "Search query (mode=search)",
       "type": "string"
     },
     "sortBy": {
@@ -147,8 +198,16 @@
         "New Arrivals"
       ],
       "prefill": "ORIGINAL",
-      "title": "Sort order (search / category)",
+      "title": "Sort order (search / category / urls)",
       "type": "string"
+    },
+    "startUrls": {
+      "default": [],
+      "description": "Any mix of Macy's product, category, search or featured URLs (or bare product IDs). Each URL is scraped in order.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Start URLs (mode=urls)",
+      "type": "array"
     }
   },
   "required": [

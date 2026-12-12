@@ -1,5 +1,5 @@
 {
-  "description": "Search viagogo events, browse by city/category, or fetch event details by URL.",
+  "description": "Search viagogo events, browse a category or city, or resolve event search/category URLs.",
   "properties": {
     "availableOnly": {
       "default": false,
@@ -9,7 +9,7 @@
       "type": "boolean"
     },
     "category": {
-      "description": "Category filter / browse axis (21 categories with upstream category IDs).",
+      "description": "(mode=browseByCategory) Category to browse. Every value is a category id verified against the live site.",
       "editor": "select",
       "enum": [
         "sports",
@@ -22,18 +22,26 @@
         "soccer",
         "golf",
         "motorsports",
+        "college-sports",
         "pop-rock",
         "alternative-music",
         "classical",
         "country",
         "jazz",
+        "rnb-soul",
         "festival",
         "metal",
         "hip-hop",
+        "dance-electronic",
         "comedy",
         "musical",
         "opera",
-        "family"
+        "plays",
+        "dance-ballet",
+        "family",
+        "speaking",
+        "tv-show",
+        "festivals-fairs"
       ],
       "enumTitles": [
         "Sports",
@@ -46,25 +54,33 @@
         "Soccer",
         "Golf",
         "Motorsports",
+        "College Sports",
         "Rock and Pop",
         "Alternative Music",
         "Classical",
-        "Country",
-        "Jazz & Blues",
+        "Country and Folk",
+        "Jazz and Blues",
+        "R&B and Soul",
         "Festivals",
-        "Metal",
-        "Hip-Hop & Rap",
+        "Hard Rock and Metal",
+        "Rap and Hip-Hop",
+        "Dance and Electronic",
         "Comedy",
         "Musicals",
-        "Opera",
-        "Family Shows"
+        "Classical Music and Opera",
+        "Plays",
+        "Dance and Ballet",
+        "Family Shows",
+        "Speaking and Conventions",
+        "TV Shows",
+        "Festivals and Fairs"
       ],
       "prefill": "concerts",
       "title": "Category",
       "type": "string"
     },
     "city": {
-      "description": "City to browse (mode=browseByCity).",
+      "description": "(mode=browseByCity) City to browse. Uses the city hub page where viagogo has one, otherwise falls back to keyword search.",
       "editor": "select",
       "enum": [
         "new-york",
@@ -147,42 +163,69 @@
       "type": "string"
     },
     "countryCode": {
-      "description": "Only emit events in this country (ISO 3166-1 alpha-2, e.g. `US`, `GB`, `DE`).",
+      "description": "Only emit events in this ISO 3166-1 alpha-2 country, e.g. `US`, `GB`, `DE`. `UK` is accepted as an alias for `GB`.",
       "editor": "textfield",
-      "title": "Country filter (ISO code)",
+      "title": "Country filter",
+      "type": "string"
+    },
+    "dateFrom": {
+      "description": "Only emit events starting on/after this UTC date, format `YYYY-MM-DD`. Applied by viagogo's search and category feeds, then checked again per record. Records without a date pass through.",
+      "editor": "textfield",
+      "title": "Events from date",
+      "type": "string"
+    },
+    "dateTo": {
+      "description": "Only emit events starting on/before this UTC date, format `YYYY-MM-DD`. Applied by viagogo's search and category feeds, then checked again per record. Records without a date pass through.",
+      "editor": "textfield",
+      "title": "Events until date",
       "type": "string"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
+      "description": "Hard cap on emitted records. Pagination stops at maxItems or when the source is exhausted.",
       "maximum": 1000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 1,
       "title": "Max items",
       "type": "integer"
     },
+    "maxPrice": {
+      "description": "Only emit events whose lowest listing price is at most this value (category mode; page currency).",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Maximum price",
+      "type": "number"
+    },
+    "minPrice": {
+      "description": "Only emit events whose lowest listing price is at least this value (category mode; page currency).",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Minimum price",
+      "type": "number"
+    },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch. Search walks viagogo's paginated search feed up to maxItems; category browse paginates the catalogue; city browse reads a city hub page.",
       "editor": "select",
       "enum": [
         "search",
-        "browseByCity",
         "browseByCategory",
+        "browseByCity",
         "byUrl"
       ],
       "enumTitles": [
-        "Search events",
-        "Browse events by city",
-        "Browse events by category",
-        "Fetch events by URL"
+        "Search events by keyword",
+        "Browse a category",
+        "Browse a city",
+        "Use viagogo URLs"
       ],
       "prefill": "search",
+      "sectionCaption": "What to fetch",
       "title": "Mode",
       "type": "string"
     },
     "proxyConfiguration": {
-      "description": "Optional Apify proxy. The actor fetches directly first; only on HTTP 403/429 does it retry through the proxy.",
+      "description": "Optional Apify proxy. The actor fetches directly first and falls back to an AUTO datacenter proxy only when a request is blocked.",
       "editor": "proxy",
       "prefill": {
         "useApifyProxy": false
@@ -199,18 +242,37 @@
     },
     "searchQuery": {
       "default": "taylor swift",
-      "description": "Free-text query (mode=search), e.g. `taylor swift`, `nfl`, `coldplay`.",
+      "description": "(mode=search) Free-text query, e.g. `taylor swift`, `nfl`, `coldplay`. Results are fetched page by page until maxItems or the last result page.",
       "editor": "textfield",
       "prefill": "taylor swift",
       "title": "Search query",
       "type": "string"
     },
+    "sortBy": {
+      "default": "default",
+      "description": "Result order for search and category browse. `default` leaves viagogo's own order untouched.",
+      "editor": "select",
+      "enum": [
+        "default",
+        "date",
+        "relevance"
+      ],
+      "enumTitles": [
+        "Viagogo default",
+        "Date (soonest first)",
+        "Relevance"
+      ],
+      "prefill": "default",
+      "sectionCaption": "Filters",
+      "title": "Sort order",
+      "type": "string"
+    },
     "startUrls": {
       "default": [],
-      "description": "viagogo event URLs, e.g. `https://www.viagogo.com/E-161561961`.",
+      "description": "(mode=byUrl) Search URLs (`/search?q=...`), top-level category URLs (`/Concert-Tickets`), city URLs (`/London`) or event URLs (`/E-123`). Search URLs paginate like mode=search. Event detail pages are anti-bot protected and may return no data.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Event URLs (mode=byUrl)",
+      "title": "Viagogo URLs",
       "type": "array"
     }
   },

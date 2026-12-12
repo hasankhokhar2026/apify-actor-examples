@@ -1,8 +1,9 @@
 {
+  "description": "Scrape Njuskalo.hr classifieds by category, keyword, or pasted URL. No proxy or login is required.",
   "properties": {
     "category": {
       "default": "auti",
-      "description": "Njuskalo category to scrape. Used when Start URLs is empty.",
+      "description": "Browse one of Njuskalo's listing categories. Used when no Start URLs are given.",
       "editor": "select",
       "enum": [
         "auti",
@@ -12,11 +13,30 @@
         "mobiteli",
         "informatika",
         "audio-video-foto",
-        "od-glave-do-pete",
+        "zenska-odjeca",
+        "muska-odjeca",
+        "zenska-obuca",
+        "muska-obuca",
+        "djecja-odjeca",
+        "nakit",
+        "torbe",
+        "odjeca-vjencanje",
+        "radna-odjeca",
+        "sportska-oprema",
         "sve-za-dom",
+        "djecji-svijet",
+        "strojevi-alati",
+        "usluge",
+        "glazbala",
+        "knjige",
+        "kucni-ljubimci",
+        "blago",
+        "ostalo",
+        "poklanjam",
         "posao",
         "turisticki-smjestaj",
-        "hrana-pice"
+        "hrana-pice",
+        "od-glave-do-pete"
       ],
       "enumTitles": [
         "Cars",
@@ -26,65 +46,142 @@
         "Mobile phones",
         "IT / computers",
         "Audio / video / photo",
-        "Fashion",
-        "Home goods",
+        "Women's clothing",
+        "Men's clothing",
+        "Women's footwear",
+        "Men's footwear",
+        "Children's clothing",
+        "Jewellery",
+        "Bags",
+        "Wedding clothing",
+        "Work clothing",
+        "Sports & outdoor",
+        "Home & garden",
+        "Baby & kids",
+        "Machinery & tools",
+        "Services",
+        "Musical instruments",
+        "Books",
+        "Pets",
+        "Collectibles & antiques",
+        "Everything else",
+        "Giveaways",
         "Jobs",
         "Tourist accommodation",
-        "Food & beverages"
+        "Food & beverages",
+        "Fashion hub (legacy; maps to Women's clothing)"
       ],
       "prefill": "auti",
+      "sectionCaption": "What to scrape",
       "title": "Category",
+      "type": "string"
+    },
+    "condition": {
+      "default": "any",
+      "description": "Filter by the condition the seller selected. Categories without condition data ignore this filter.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "new",
+        "used",
+        "damaged"
+      ],
+      "enumTitles": [
+        "Any condition",
+        "New",
+        "Used",
+        "For parts / damaged"
+      ],
+      "prefill": "any",
+      "title": "Condition",
       "type": "string"
     },
     "fetchDetails": {
       "default": false,
-      "description": "If enabled, fetches each listing's detail page for richer fields (full description, seller info, all images, coordinates, category-specific attributes). Doubles HTTP request count.",
-      "editor": "checkbox",
-      "title": "Fetch Listing Details",
+      "description": "Open every listing to add the full description, all photos, seller profile, coordinates, view count, expiry date, and category attributes. One extra request per listing.",
+      "prefill": false,
+      "sectionCaption": "Listing details",
+      "title": "Fetch listing details",
       "type": "boolean"
     },
     "keyword": {
-      "description": "Optional free-text keyword. Appended to the category URL as ?keywords=...",
+      "description": "Search the whole of Njuskalo for this text (e.g. 'Audi A4' or 'iPhone 15'). A keyword search is added alongside any Start URLs.",
       "editor": "textfield",
-      "title": "Keyword (optional)",
+      "title": "Keyword",
       "type": "string"
     },
     "maxItems": {
       "default": 50,
-      "description": "Maximum number of listings to return (1–10,000).",
+      "description": "Stop after this many listings. Searches over 10,000 results on the capped auto/real-estate/keyword endpoints are split automatically into price bands.",
       "editor": "number",
-      "maximum": 10000,
+      "maximum": 50000,
       "minimum": 1,
-      "title": "Max Items",
+      "prefill": 3,
+      "sectionCaption": "Output",
+      "title": "Maximum listings",
       "type": "integer"
     },
-    "proxyConfiguration": {
-      "description": "REQUIRED: Njuskalo geo-blocks non-Croatian IPs at the TCP level. Use Apify Residential proxy with apifyProxyCountry='HR'. The default prefill is correct — do not change unless you know what you're doing.",
-      "editor": "proxy",
-      "prefill": {
-        "apifyProxyCountry": "HR",
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
-        "useApifyProxy": true
-      },
-      "title": "Proxy Configuration (required)",
-      "type": "object"
+    "onlyWithImages": {
+      "default": false,
+      "description": "Skip listings that have no photo.",
+      "prefill": false,
+      "title": "Only listings with images",
+      "type": "boolean"
+    },
+    "onlyWithPrice": {
+      "default": false,
+      "description": "Skip 'price on request' listings and listings without a numeric price.",
+      "prefill": false,
+      "title": "Only listings with a price",
+      "type": "boolean"
+    },
+    "priceMax": {
+      "description": "Only listings at or below this price. Leave empty for no maximum.",
+      "editor": "number",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Maximum price (EUR)",
+      "type": "integer"
+    },
+    "priceMin": {
+      "description": "Only listings at or above this price. Leave empty for no minimum.",
+      "editor": "number",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Minimum price (EUR)",
+      "type": "integer"
+    },
+    "sortBy": {
+      "default": "new",
+      "description": "Order the listings before collecting them.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "new",
+        "old",
+        "expensive",
+        "cheap"
+      ],
+      "enumTitles": [
+        "Most relevant",
+        "Newest first",
+        "Oldest first",
+        "Most expensive first",
+        "Cheapest first"
+      ],
+      "prefill": "new",
+      "sectionCaption": "Filters",
+      "title": "Sort results",
+      "type": "string"
     },
     "startUrls": {
-      "description": "Njuskalo category/search/detail URLs. Apply filters on njuskalo.hr first, then paste the URL. If empty, the Category dropdown is used.",
+      "description": "Njuskalo category, filtered search, /search/, or listing URLs. Filters already in the URL are kept. You can paste several URLs; duplicates by listing ID are removed.",
       "editor": "stringList",
-      "prefill": [
-        "https://www.njuskalo.hr/auti"
-      ],
-      "title": "Start URLs (optional)",
+      "title": "Start URLs",
       "type": "array"
     }
   },
-  "required": [
-    "category",
-    "proxyConfiguration"
-  ],
+  "required": [],
   "schemaVersion": 1,
   "title": "Njuskalo Scraper Input",
   "type": "object"

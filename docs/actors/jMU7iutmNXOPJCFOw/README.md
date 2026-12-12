@@ -4,139 +4,186 @@
 
 # Njuskalo.hr Multi-Category Ad Scraper
 
-Scrape classifieds listings from [Njuskalo.hr](https://www.njuskalo.hr) — Croatia's largest online marketplace. Supports 12 categories: **cars, apartments for sale/rent, houses for sale, mobile phones, IT equipment, audio/video/photo, fashion, home goods, jobs, tourist accommodation, and food & beverages**.
+Turn Croatia's largest classifieds site into structured rows: cars, flats, houses, phones, computers, fashion, home goods, jobs, tourist stays, food and more. Pick a category, type a keyword, or paste the Njuskalo URLs you already filtered in your browser. Every row carries a numeric EUR price, location, category, seller profile, dates, flags and a direct listing URL; switch on detail enrichment for the full description, every photo, coordinates, view count, expiry date and category-specific specifications.
 
-## Important: Residential Proxy (Croatia) Required
+No login. No API key. No proxy setup.
 
-**Njuskalo.hr geo-blocks non-Croatian IPs at the TCP level.** Requests from outside Croatia time out silently — not a visible 403 error. This actor requires Apify's Residential proxy with the country set to Croatia (`HR`).
+## Why this actor
 
-The default proxy configuration is correct — just leave the `proxyConfiguration` input at its prefill. Without it, the run will never produce listings.
+- **30 categories in one actor** — the whole marketplace plus auto, real estate and the fashion leaves, not just the five most popular sections.
+- **Keyword search that actually works** — the site ignores `?keywords=` on category URLs; this actor uses the real search endpoint.
+- **No user proxy setup** - the site is reached through its public mobile HTML host and a browser-fingerprint fallback. Runs over 100 items automatically use Apify's included AUTO datacenter proxy because direct datacenter IPs get a truncated feed; you never supply a proxy.
+- **Detail enrichment for every category** — the same code path handles car specs, flat area/rooms/floor, job employer/contract, tourism capacity, book grade/subject and more.
+- **Clean data by default** — no null fields, no sentinel values, absolute URLs, ISO timestamps, numeric prices parsed from Croatian formatting (`5.499,99 €` → `5500`).
+- **Deduplicated** — promoted cards that repeat in the regular list are stored once; multiple start URLs merge without duplicates.
+- **Honest limits** — search endpoints cap at 400 pages; larger capped searches are split automatically into price bands, while marketplace browse pages paginate the full source.
 
-## What This Scraper Does
+## Data source
 
-Fetches Njuskalo category, search, or detail URLs and extracts every listing's publicly visible data: title, price (EUR), location, posted date, thumbnail, badges (e.g. "Provjereno" / Verified, "Top"). With **Fetch Listing Details** enabled, it also retrieves full description, seller info, image gallery, and category-specific attributes (car km/year, apartment size, etc.).
+The actor reads publicly visible listing pages from `njuskalo.hr`. It first uses the site's mobile HTML host (`iapi.njuskalo.hr`), which serves browse, search and detail pages without a WAF, then falls back to `www.njuskalo.hr` with a browser TLS fingerprint if a custom URL is only available there. Listing and detail data comes from the page's embedded `window.__INITIAL_STATE__` JSON, which is more complete and stable than the rendered cards.
 
-## Supported Categories
+Only public data is collected. Phone numbers are not returned: Njuskalo shows them only after a click on a session-gated button, and this actor does not log in or solve captchas. If a seller types a phone number into the description, it stays in the description text. Seller email and website are returned only when the seller publishes them.
 
-| Code | Category | Njuskalo path |
-|---|---|---|
-| `auti` | Cars | `/auti` |
-| `prodaja-stanova` | Apartments for sale | `/prodaja-stanova` |
-| `iznajmljivanje-stanova` | Apartments for rent | `/iznajmljivanje-stanova` |
-| `prodaja-kuca` | Houses for sale | `/prodaja-kuca` |
-| `mobiteli` | Mobile phones | `/mobiteli` |
-| `informatika` | IT / computers | `/informatika` |
-| `audio-video-foto` | Audio / video / photo | `/audio-video-foto` |
-| `od-glave-do-pete` | Fashion | `/od-glave-do-pete` |
-| `sve-za-dom` | Home goods | `/sve-za-dom` |
-| `posao` | Jobs | `/posao` |
-| `turisticki-smjestaj` | Tourist accommodation | `/turisticki-smjestaj` |
-| `hrana-pice` | Food & beverages | `/hrana-pice` |
+## Supported categories
 
-## Input
+| Value | Category | Value | Category |
+|---|---|---|---|
+| `auti` | Cars | `zenska-odjeca` | Women's clothing |
+| `prodaja-stanova` | Apartments for sale | `muska-odjeca` | Men's clothing |
+| `iznajmljivanje-stanova` | Apartments for rent | `zenska-obuca` | Women's footwear |
+| `prodaja-kuca` | Houses for sale | `muska-obuca` | Men's footwear |
+| `mobiteli` | Mobile phones | `djecja-odjeca` | Children's clothing |
+| `informatika` | IT / computers | `nakit` | Jewellery |
+| `audio-video-foto` | Audio / video / photo | `torbe` | Bags |
+| `odjeca-vjencanje` | Wedding clothing | `radna-odjeca` | Work clothing |
+| `sportska-oprema` | Sports & outdoor | `sve-za-dom` | Home & garden |
+| `djecji-svijet` | Baby & kids | `strojevi-alati` | Machinery & tools |
+| `usluge` | Services | `glazbala` | Musical instruments |
+| `knjige` | Books | `kucni-ljubimci` | Pets |
+| `blago` | Collectibles & antiques | `ostalo` | Everything else |
+| `poklanjam` | Giveaways | `posao` | Jobs |
+| `turisticki-smjestaj` | Tourist accommodation | `hrana-pice` | Food & beverages |
 
-Two modes — use either or both:
+Older saved tasks with the previous `od-glave-do-pete` value keep working: the hub is mapped to `zenska-odjeca`. Use the leaf categories above (or a Start URL) for the other fashion sections.
 
-### Mode 1: Category dropdown (simplest)
+## Three ways to run it
 
-Pick a category; the scraper uses its default browse URL.
+1. **Category** — choose a category and run. Defaults to cars, newest first.
+2. **Keyword** — type text such as `Audi A4` or `iPhone 15`; the actor searches all of Njuskalo.
+3. **Start URLs** — paste any Njuskalo category, filtered result, `/search/` or listing URL. Filters already in the URL (sub-category, region, price, year, mileage, etc.) are preserved. You can mix several URLs and a keyword in one run.
 
-### Mode 2: Paste Njuskalo URLs (Start URLs)
-
-Apply filters on njuskalo.hr (region, sub-category, price range, etc.) and paste the resulting URL.
-
-### Input Fields
+## Input fields
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `category` | select | `auti` | One of 12 popular categories. Used when `startUrls` is empty |
-| `startUrls` | array | – | Njuskalo category/search/listing URLs. Apply filters on njuskalo.hr first, then paste the URL |
-| `keyword` | string | – | Free-text search. Appended as `?keywords=...` to the category URL |
-| `fetchDetails` | boolean | `false` | If true, fetches each listing's detail page for richer output. Doubles HTTP request count |
-| `maxItems` | integer | `50` | Maximum listings to return (1–10,000) |
-| `proxyConfiguration` | object | Residential (HR) proxy | **Required.** Must stay on Apify Residential proxy with country Croatia (`HR`); the default prefill is correct |
+| `category` | select | `auti` | Category to browse when no Start URLs are given. |
+| `startUrls` | string list | – | Njuskalo category, filtered, `/search/` or listing URLs. |
+| `keyword` | text | – | Global keyword search. Added alongside Start URLs. |
+| `sortBy` | select | `new` | Relevance, newest, oldest, most expensive, cheapest. |
+| `priceMin` | integer | – | Minimum price in EUR. |
+| `priceMax` | integer | – | Maximum price in EUR. |
+| `condition` | select | `any` | New, used, damaged, or any. Ignored by categories without condition data. |
+| `onlyWithImages` | boolean | `false` | Skip listings without a photo. |
+| `onlyWithPrice` | boolean | `false` | Skip "price on request" and numeric-price-less listings. |
+| `fetchDetails` | boolean | `false` | Open each listing for the full detail payload. |
+| `maxItems` | integer | `50` | Stop after this many listings (1–50,000). |
+
+A saved task that still sends an old `proxyConfiguration` key keeps working even though the field is no longer shown. Small runs stay on the direct path; high-volume runs use Apify's included AUTO datacenter proxy automatically for full pagination. No residential proxy is required.
 
 ## Output
 
-Each record represents one classifieds listing. Fields marked `?` appear only when Njuskalo publishes the data.
+One row per listing. Fields are omitted when Njuskalo does not publish them — there are no `null`, empty-string or empty-array values.
 
-### Core Fields (from search card)
-
-| Field | Type | Description |
-|---|---|---|
-| `url` | string | Canonical detail URL |
-| `listingId` | string | Njuskalo internal ID (from `-oglas-{id}`) |
-| `category` | string | Category slug e.g. `auti`, `mobiteli` |
-| `title` | string | Listing headline |
-| `priceLabel` | string? | Price as displayed e.g. `"24.500 €"` or `"Na upit"` |
-| `askingPrice` | integer? | Price in EUR (integer) — omitted when undisclosed |
-| `currency` | string? | `EUR` (default since 2023) or `HRK` (legacy) |
-| `location` | string? | Raw location e.g. `"Zagreb, Trešnjevka"` |
-| `city` | string? | City |
-| `region` | string? | Region |
-| `postedDate` | string? | Posted date as shown |
-| `shortDescription` | string? | Card teaser text |
-| `badges` | string[]? | e.g. `["Provjereno", "Top"]` |
-| `thumbnail` | string? | Primary image URL |
-| `scrapedAt` | string | ISO 8601 UTC timestamp |
-
-### Additional Fields (when Fetch Listing Details is enabled)
+### Core fields
 
 | Field | Type | Description |
 |---|---|---|
-| `description` | string? | Full listing description |
-| `sellerName` | string? | |
-| `sellerType` | string? | Seller type label as shown on the page (e.g. `Privatni oglašivač` for a private seller) |
-| `sellerIsVerified` | boolean? | `true` when Njuskalo shows the seller verified their phone number |
-| `sellerPhone` | string? | Only when publicly visible |
-| `sellerEmail` | string? | Only when publicly visible |
-| `sellerLocation` | string? | |
-| `images` | string[]? | Full gallery URLs |
-| `views` | integer? | View count |
-| `categoryAttrs` | object? | Category-specific key-value dict (see below) |
+| `url` / `sourceUrl` | string | Canonical listing URL. |
+| `listingId` | string | Njuskalo ad ID. |
+| `recordType` | string | `listing` or `error`. |
+| `category` | string | Selected category slug. |
+| `title` | string | Listing headline. |
+| `priceLabel` | string | Price as displayed, e.g. `24.500 €`. |
+| `askingPrice` | integer | Numeric price in EUR (rounded). |
+| `currency` | string | `EUR`, or `HRK` for legacy listings. |
+| `priceMin` / `priceMax` | integer | Filled when the ad shows a price range. |
+| `isPriceOnRequest` | boolean | Price hidden / on request. |
+| `location` | string | Location label as shown. |
+| `condition` | string | Seller-selected condition. |
+| `itemSize` | string | Size/area label when present. |
+| `postedAt` | string | ISO 8601 UTC creation timestamp. |
+| `postedDate` | string | `dd.mm.yyyy.` date. |
+| `expiresAt` | string | ISO 8601 UTC expiry timestamp. |
+| `thumbnail` | string | Lead image URL. |
+| `shortDescription` | string | First non-promotional preview line. |
+| `abstracts` | string[] | Preview lines from the result card. |
+| `badges` | string[] | Human-readable flags (`Promoted`, `Video`, `Map`, `New car`, ...). |
+| `flags` | object | Boolean facts such as `isPromoted`, `hasVideo`, `hasMap`, `isOnlinePaymentEnabled`. |
+| `sellerName` | string | Seller display name. |
+| `sellerId` | string | Seller numeric ID. |
+| `sellerProfileUrl` | string | Public seller profile URL. |
+| `sellerType` | string | `Privatni oglašivač`, `Trgovina` or `Poslovni oglašivač`. |
+| `sellerIsVerified` | boolean | Njuskalo phone verification. |
+| `sellerIsStore` | boolean | Store account. |
+| `sellerRating` / `sellerReviewCount` | integer | Present when the seller has reviews. |
+| `sellerLocation` | string | Town, region, country when public. |
+| `searchUrl` | string | The category/search URL that produced this row. |
+| `scrapedAt` | string | ISO 8601 UTC scrape timestamp. |
 
-### `categoryAttrs` Examples
+### Detail fields (when `fetchDetails` is on)
 
-- **Cars:** `{make, model, year, km, fuelType, transmission, color, power}`
-- **Apartments / houses:** `{size_m2, bedrooms, floor}`
-- **Jobs:** `{contractType, experienceLevel, salary}`
-- **Electronics / mobiles:** `{make, model, condition}`
+| Field | Type | Description |
+|---|---|---|
+| `description` | string | Full description, line breaks preserved. |
+| `images` | string[] | Full-resolution gallery URLs. |
+| `videos` | string[] | Video embed URLs when the listing has a video. |
+| `groundPlans` | string[] | Floor-plan image URLs when the listing has one. |
+| `media3d` | string[] | 3D/immersive media URLs when present. |
+| `virtualTourUrl` | string | Virtual-tour URL when present. |
+| `views` | integer | View count. |
+| `latitude` / `longitude` | number | Map coordinates. |
+| `isApproximateLocation` | boolean | Coordinates are approximate. |
+| `listingState` | string | e.g. `ACTIVE`. |
+| `listingType` | string | e.g. `AUTO`, `FLAT`, `FLAT_LEASE`, `SIMPLE`, `SERVICE`. |
+| `categoryId` | string | Njuskalo category ID. |
+| `categorySlug` | string | Leaf category slug, e.g. `samsung-galaxy-a56`. |
+| `categoryName` | string | Leaf category title. |
+| `sellerCountry` / `sellerRegion` / `sellerTown` | string | Seller address parts. |
+| `sellerEmail` / `sellerWebUrl` | string | Only when published. |
+| `categoryAttrs` | object | Category-specific attributes (see below). |
 
-Fields appear only when Njuskalo returns data — no nulls.
+### `categoryAttrs` examples
 
-### Error Records
+- **Cars:** `make`, `model`, `modelType`, `year`, `modelYear`, `inTrafficSince`, `registrationExpiry`, `km`, `fuelType`, `power`, `engineSize`, `transmission`, `condition`, plus body type, doors and seats.
+- **Flats / houses:** `flatBuildingType`, `flatFloorCount`, `bedrooms`, `floor`, `buildingFloorCount`, `size_m2`, `yearBuilt`, `yearRenovated`, `furnished`, `availableFrom`, `balcony`, plus heating, air conditioning, deposit and utilities.
+- **Jobs:** `employerName`, `workLocation`, `contractType`, `workingHours`, `positions`, `educationLevel`.
+- **Tourism:** `accommodationType`, `capacity`, `beds`, `bathrooms`, `centreDistance`, `amenities`, `propertyAmenities`.
+- **Books:** `grade`, `subject`, `condition`.
+- **Everything else:** the same camelCase keys where known, and the seller's own labels for the long tail.
 
-| Field | Description |
-|---|---|
-| `inputUrl` | Attempted URL |
-| `error` | Human-readable error |
-| `scrapedAt` | Timestamp |
+### Error rows
 
-## Frequently Asked Questions
+A URL that cannot be fetched or parsed produces a row with `recordType: "error"`, `inputUrl`, `error`, `sourceUrl` and `scrapedAt`. A failed detail enrichment does not drop the listing; the list row is kept without the detail fields.
 
-**Do I need a Njuskalo account?**
-No. Only publicly visible listing data is scraped.
+## Pagination, filters and limits
 
-**Why is a Croatian proxy required?**
-Njuskalo blocks non-HR IPs at the network level — connections time out silently. Apify Residential with `apifyProxyCountry: "HR"` is the only reliable config. The default prefill handles this; just leave it alone.
+- Njuskalo uses `?page=N` (1-indexed) and shows 25–36 listings per page.
+- Marketplace browse pages paginate to the end of the source. Search results, cars and real-estate search pages cap at 400 pages (10,000 rows).
+- When `maxItems` is above 10,000 and a capped source has more rows, the actor partitions the query into price bands recursively, fetches each band, and deduplicates by listing ID. It also runs an oldest-first pass so older unpriced listings are not missed.
+- `maxItems`, the source's own total/page count, an empty page, and two consecutive pages with no new listings are the stop conditions. There is no wall-clock cap, so the actor does not silently deliver fewer rows because time ran out.
+- Filters are applied by Njuskalo's own server parameters (`sort`, `price[min]`, `price[max]`, `condition[new|used|defective]`, `adsWithImages`, `onlyFullPrice`) and re-checked on each record before it is pushed.
+
+## Frequently asked questions
+
+**Do I need a Croatian proxy or a Njuskalo account?**
+No. The actor uses public pages and needs neither. The old Croatia-residential requirement came from a misdiagnosed WAF block. Small runs go direct; runs over 100 items automatically use Apify's included AUTO datacenter proxy because direct datacenter IPs receive a truncated feed. No residential proxy is billed.
 
 **Which currency are prices in?**
-Croatia adopted the Euro on 1 January 2023. Most current listings show prices in EUR (`€`). Some legacy listings may still show HRK (`kn`); the scraper reports `currency` per record.
-
-**How many listings are available per category?**
-Varies by category and time of year. Popular categories (cars, apartments, mobiles) typically have tens of thousands. The scraper paginates until `maxItems` is reached or the category runs out.
-
-**Can I filter by sub-category, region, or price?**
-Yes — apply the filters on njuskalo.hr, copy the URL, paste it as a Start URL.
-
-**What's the difference between the `Category` dropdown and Start URLs?**
-Category uses the category's default browse URL. Start URLs support any Njuskalo filter combination. Both can be combined.
-
-**Can I scrape a single listing by URL?**
-Yes. Paste the listing's detail URL (e.g. `https://www.njuskalo.hr/mobiteli/iphone-15-oglas-45123456`) as a Start URL. Enable Fetch Listing Details for full data.
-
-**Can I run this on a schedule?**
-Yes. Set up an Apify Schedule and dedupe downstream by `listingId`.
+Croatia adopted the euro in 2023, so nearly all prices are EUR. Legacy `kn`/`HRK` listings are labelled with `currency: "HRK"`.
 
 **Why are some seller contact fields missing?**
-Njuskalo often hides phone/email behind a login wall. The scraper only extracts what's publicly visible on the page.
+Njuskalo hides phone numbers behind a click that requires a session, and sellers may hide their email or address. The actor never fabricates a value.
+
+**Can I scrape a single listing?**
+Yes. Paste its `...-oglas-{id}` URL as a Start URL. Details are always included for a single listing.
+
+**Can I use filters the form does not expose?**
+Yes. Apply them on njuskalo.hr, copy the URL and paste it into Start URLs. Sub-category, region, year, mileage, living area and the other category-specific filters stay in the URL.
+
+**Why do I get fewer rows than the site shows?**
+On the capped search endpoints the site itself stops at 10,000 rows per query. The actor splits large capped searches automatically, but the source's own total and the `maxItems` setting are still the ceiling. Marketplace browse pages do not have this cap.
+
+**Can I run this on a schedule?**
+Yes. Each run starts fresh; deduplicate downstream by `listingId` or run with a small `maxItems` and sort by `new`.
+
+**Are images guaranteed to work?**
+The image URLs point to Njuskalo's public CDN and resolve without cookies or a Referer. They can still disappear when the listing is removed.
+
+## Limitations
+
+- Phone numbers are not available without a logged-in/clicked session; they are not part of the output.
+- `geo[address]` alone is ignored by the server. Use a URL with `geo[locationIds]`/map filters if you need radius/area filtering.
+- `od-glave-do-pete` is now a landing hub, not a paginated feed; the legacy value maps to `zenska-odjeca`, and the leaf fashion categories are available individually.
+- Very large runs (tens of thousands of rows with details on) take a long time by design: one request per listing plus pagination. There is no time-based truncation.
+
+This actor is an independent tool and is not affiliated with or endorsed by Njuskalo. Use the data in line with the site's terms and applicable data-protection law.
