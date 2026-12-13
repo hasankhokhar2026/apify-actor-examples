@@ -1,9 +1,35 @@
 {
-  "description": "Scrape soccer teams, players, and match results from TheSportsDB free API.",
+  "description": "Choose what to collect from TheSportsDB's public soccer database: league teams, player search, season results, standings, team profiles, player profiles, match details, seasons or a team roster. No account, API key or proxy is needed.",
   "properties": {
+    "dateFrom": {
+      "description": "Optional earliest match date for Games mode, in YYYY-MM-DD format. Matches without a date are kept.",
+      "editor": "textfield",
+      "title": "Date from",
+      "type": "string"
+    },
+    "dateTo": {
+      "description": "Optional latest match date for Games mode, in YYYY-MM-DD format. Matches without a date are kept.",
+      "editor": "textfield",
+      "title": "Date to",
+      "type": "string"
+    },
+    "eventId": {
+      "description": "TheSportsDB event ID or a match page URL for Event mode. If empty, the search text above is used.",
+      "editor": "textfield",
+      "title": "Match ID or URL",
+      "type": "string"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "Adds extra requests for one-entity modes. Team adds equipment; Player adds honours, former teams, contracts and statistics; Event adds match statistics, lineups, timeline and TV listings. The free API returns up to five rows per detail list.",
+      "prefill": false,
+      "sectionCaption": "Extra details",
+      "title": "Include extra details",
+      "type": "boolean"
+    },
     "leagueId": {
       "default": "4328",
-      "description": "TheSportsDB league ID to fetch data from.",
+      "description": "The main league to use for Teams, Games, Standings and Seasons. Thirteen top European leagues are supported.",
       "editor": "select",
       "enum": [
         "4328",
@@ -11,79 +37,164 @@
         "4330",
         "4331",
         "4332",
-        "4333",
         "4334",
         "4335",
         "4336",
-        "4337"
+        "4337",
+        "4338",
+        "4339",
+        "4340",
+        "4344"
       ],
       "enumTitles": [
         "English Premier League",
-        "English Championship",
+        "English League Championship",
         "Scottish Premier League",
         "German Bundesliga",
         "Italian Serie A",
-        "Spanish La Liga",
         "French Ligue 1",
+        "Spanish La Liga",
+        "Greek Super League 1",
         "Dutch Eredivisie",
         "Belgian Pro League",
-        "Turkish Süper Lig"
+        "Turkish Super Lig",
+        "Danish Superliga",
+        "Portuguese Primeira Liga"
       ],
       "prefill": "4328",
       "title": "League",
       "type": "string"
     },
+    "leagueIds": {
+      "description": "Optional list of league IDs or TheSportsDB league URLs to combine in one run, one per line. When set, this replaces the single League above. Supported IDs: 4328, 4329, 4330, 4331, 4332, 4334, 4335, 4336, 4337, 4338, 4339, 4340, 4344. Used by Teams, Games, Standings and Seasons.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Extra leagues (multi-league runs)",
+      "type": "array"
+    },
     "maxItems": {
       "default": 20,
-      "description": "Maximum records to return.",
-      "maximum": 200,
+      "description": "Stop after this many records. The actor also stops when the source has no more data. Games mode pages through rounds, so 500 can return a full season.",
+      "maximum": 5000,
       "minimum": 1,
-      "prefill": 20,
-      "title": "Max items",
+      "prefill": 3,
+      "title": "Maximum records",
       "type": "integer"
     },
     "mode": {
       "default": "teams",
-      "description": "What data to fetch.",
+      "description": "Pick the data you want. Teams lists clubs in a league; Players searches players by name; Games collects a season's fixtures and results by round; Standings returns the league table; Team, Player and Event return one full profile; Seasons lists a league's seasons; Roster lists a club's squad; Search looks up a team, player or match by name.",
       "editor": "select",
       "enum": [
         "teams",
         "players",
-        "games"
+        "games",
+        "standings",
+        "team",
+        "player",
+        "event",
+        "seasons",
+        "roster",
+        "search"
       ],
       "enumTitles": [
-        "League Teams",
-        "Player Search",
-        "Season Games"
+        "League teams",
+        "Player search",
+        "Season games",
+        "League standings",
+        "Team profile",
+        "Player profile",
+        "Match details",
+        "League seasons",
+        "Team roster",
+        "Search by name"
       ],
       "prefill": "teams",
-      "title": "Mode",
+      "sectionCaption": "Mode and scope",
+      "title": "What to collect",
       "type": "string"
+    },
+    "playerId": {
+      "description": "TheSportsDB player ID or a player page URL for Player mode. If empty, the search text above is used.",
+      "editor": "textfield",
+      "title": "Player ID or URL",
+      "type": "string"
+    },
+    "round": {
+      "description": "Optional round number for Games mode, from 1 to 60. Leave empty to page through every round of the season.",
+      "maximum": 60,
+      "minimum": 1,
+      "sectionCaption": "Game filters",
+      "title": "Round",
+      "type": "integer"
     },
     "searchQuery": {
       "default": "Harry Kane",
-      "description": "Player name for players mode.",
+      "description": "Player name for Players mode (for example Harry Kane), team name for Team or Roster mode, match name for Event mode (for example Arsenal vs Chelsea), or the lookup term for Search mode.",
       "editor": "textfield",
       "prefill": "Harry Kane",
-      "title": "Search query",
+      "sectionCaption": "Search and single-entity lookups",
+      "title": "Search text",
+      "type": "string"
+    },
+    "searchType": {
+      "default": "team",
+      "description": "What to look up in Search mode: a team, a player or a match.",
+      "editor": "select",
+      "enum": [
+        "team",
+        "player",
+        "event"
+      ],
+      "enumTitles": [
+        "Team",
+        "Player",
+        "Match"
+      ],
+      "prefill": "team",
+      "title": "Search type",
       "type": "string"
     },
     "season": {
       "default": "2024-2025",
-      "description": "Season year range for games mode.",
+      "description": "Season for Games, Standings and match search. Use the season range written as YYYY-YYYY.",
       "editor": "select",
       "enum": [
+        "2016-2017",
+        "2017-2018",
+        "2018-2019",
+        "2019-2020",
+        "2020-2021",
+        "2021-2022",
         "2022-2023",
         "2023-2024",
-        "2024-2025"
+        "2024-2025",
+        "2025-2026",
+        "2026-2027"
       ],
       "enumTitles": [
+        "2016-2017",
+        "2017-2018",
+        "2018-2019",
+        "2019-2020",
+        "2020-2021",
+        "2021-2022",
         "2022-2023",
         "2023-2024",
-        "2024-2025"
+        "2024-2025",
+        "2025-2026",
+        "2026-2027"
       ],
       "prefill": "2024-2025",
       "title": "Season",
+      "type": "string"
+    },
+    "teamId": {
+      "description": "TheSportsDB team ID or a team page URL. Used by Team and Roster modes, and as the team filter in Games mode. If empty, the search text above is used.",
+      "editor": "textfield",
+      "title": "Team ID or URL",
       "type": "string"
     }
   },
@@ -91,6 +202,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Soccer Stats Scraper Input",
+  "title": "European Soccer Leagues, Teams, Players & Results Input",
   "type": "object"
 }

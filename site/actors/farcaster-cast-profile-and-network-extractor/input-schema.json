@@ -1,23 +1,62 @@
 {
-  "description": "Fetch Farcaster casts, user profiles, likes, followers and following lists via the public Warpcast v2 API.",
+  "description": "Fetch Farcaster profiles, casts, threads, reactions, network graphs and channels through the public Warpcast/Farcaster API, with a public-hub fallback for channel feeds. No login or API key.",
   "properties": {
-    "castHash": {
-      "description": "Cast hash starting with `0x`, e.g. `0x854c9bf8d865cb9d25c5855149addc498e82084e`.",
+    "castFromDate": {
+      "description": "Oldest cast/record time to keep, e.g. `2026-01-01` or `2026-01-01T12:00:00Z`. UTC.",
       "editor": "textfield",
-      "title": "Cast hash (mode=castLikes)",
+      "title": "Casts from date",
+      "type": "string"
+    },
+    "castHash": {
+      "description": "Cast hash with or without `0x`, e.g. `0x854c9bf8d865cb9d25c5855149addc498e82084e` or the 10-character prefix from a cast URL (mode=castThread/castDetail/castLikes/castReactions/castRecasters/castQuotes).",
+      "editor": "textfield",
+      "title": "Cast hash or prefix",
+      "type": "string"
+    },
+    "castToDate": {
+      "description": "Newest cast/record time to keep, e.g. `2026-12-31` or `2026-12-31T23:59:59Z`. A date-only value includes the whole day. UTC.",
+      "editor": "textfield",
+      "title": "Casts to date",
+      "type": "string"
+    },
+    "castUrl": {
+      "description": "Warpcast or Farcaster cast link, e.g. `https://warpcast.com/v/0x854c9bf8...`. Takes precedence over `castHash` (mode=castThread/castDetail/castLikes/castReactions/castRecasters/castQuotes).",
+      "editor": "textfield",
+      "sectionCaption": "Cast lookup",
+      "sectionDescription": "Use a full cast URL, a full hash, or a 10-character hash prefix. Short prefixes are resolved automatically for likes, reactions, recasters and quotes.",
+      "title": "Cast URL",
+      "type": "string"
+    },
+    "channelKey": {
+      "default": "farcaster",
+      "description": "Channel key or channel URL, e.g. `farcaster`, `base`, `https://warpcast.com/~/channel/memes` (mode=channelProfile/channelFollowers/channelCasts).",
+      "editor": "textfield",
+      "prefill": "farcaster",
+      "sectionCaption": "Channels",
+      "sectionDescription": "Channel profile, followers and recent channel casts.",
+      "title": "Channel key",
       "type": "string"
     },
     "containsKeyword": {
-      "description": "Only emit casts whose text contains this substring (case-insensitive).",
+      "description": "Only emit cast records whose text contains this substring (case-insensitive). Non-cast records pass through.",
       "editor": "textfield",
+      "sectionCaption": "Filters",
+      "sectionDescription": "Optional filters. Cast filters apply only when the record has that field.",
       "title": "Keyword filter",
       "type": "string"
     },
+    "excludeReplies": {
+      "default": false,
+      "description": "Skip reply casts and emit only top-level casts.",
+      "prefill": false,
+      "title": "Exclude replies",
+      "type": "boolean"
+    },
     "fid": {
-      "description": "Farcaster user ID, e.g. `2`. Takes precedence over `username`.",
+      "description": "Farcaster user ID, e.g. `2`. Takes precedence over `username` (mode=userCasts/userProfile/followers/following/userTopCasts).",
       "maximum": 4000000000,
       "minimum": 1,
-      "title": "FID (mode=userCasts/userProfile/followers/following)",
+      "title": "FID",
       "type": "integer"
     },
     "maxItems": {
@@ -25,8 +64,17 @@
       "description": "Hard cap on emitted records.",
       "maximum": 1000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 2,
+      "sectionCaption": "Output",
+      "sectionDescription": "Generation controls. Records are deduplicated and empty fields are omitted.",
       "title": "Max items",
+      "type": "integer"
+    },
+    "minFollowerCount": {
+      "description": "Only emit users (or casts by authors) with at least this many followers.",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Min follower count",
       "type": "integer"
     },
     "minReactionCount": {
@@ -38,7 +86,7 @@
     },
     "mode": {
       "default": "userCasts",
-      "description": "What to fetch.",
+      "description": "What to fetch. Filters apply to cast text, cast timestamps and follower counts when those fields exist.",
       "editor": "select",
       "enum": [
         "userCasts",
@@ -46,38 +94,70 @@
         "castLikes",
         "followers",
         "following",
-        "usernameSearch"
+        "usernameSearch",
+        "castThread",
+        "castDetail",
+        "castReactions",
+        "castRecasters",
+        "castQuotes",
+        "castSearch",
+        "userSearch",
+        "userTopCasts",
+        "channelProfile",
+        "channelFollowers",
+        "channelCasts",
+        "channelSearch",
+        "discoverChannels"
       ],
       "enumTitles": [
-        "Casts by user (fid or username)",
-        "User profile (fid or username)",
-        "Likes on a cast (by cast hash)",
+        "Casts + replies by user",
+        "User profile",
+        "Likes on a cast",
         "Followers of a user",
         "Users a user follows",
-        "Lookup user by exact username"
+        "Exact username lookup",
+        "Cast detail + reply thread",
+        "Single cast by hash or URL",
+        "All reactions on a cast (likes + recasts)",
+        "Users who recast a cast",
+        "Quote casts of a cast",
+        "Search casts by keyword",
+        "Search users by keyword",
+        "Top casts by a user",
+        "Channel profile",
+        "Channel followers",
+        "Recent casts in a channel",
+        "Search channels by keyword",
+        "Discover channels"
       ],
       "prefill": "userCasts",
       "title": "Mode",
       "type": "string"
     },
     "proxyConfiguration": {
-      "default": {
-        "useApifyProxy": true
-      },
-      "description": "Optional. Engaged automatically only if the API returns 403/429.",
+      "description": "Optional override. The actor connects directly first and only uses an Apify proxy after a real 403/429 block.",
       "editor": "proxy",
-      "prefill": {
-        "useApifyProxy": true
-      },
       "title": "Proxy configuration",
       "type": "object"
     },
+    "searchQuery": {
+      "default": "farcaster",
+      "description": "Keyword to search for (mode=castSearch/userSearch/channelSearch). Required by those modes.",
+      "editor": "textfield",
+      "prefill": "farcaster",
+      "sectionCaption": "Search",
+      "sectionDescription": "Keyword search over public casts, users or channels.",
+      "title": "Search query",
+      "type": "string"
+    },
     "username": {
       "default": "v",
-      "description": "Farcaster username, e.g. `v`. Used when `fid` is empty.",
+      "description": "Farcaster username, e.g. `v` or `dwr` (mode=userCasts/userProfile/followers/following/usernameSearch/userTopCasts). Used when `fid` is empty. A cast URL username is used when present.",
       "editor": "textfield",
       "prefill": "v",
-      "title": "Username (mode=userCasts/userProfile/followers/following)",
+      "sectionCaption": "Identity and lookup",
+      "sectionDescription": "Pick a user by FID or username. FID wins when both are set.",
+      "title": "Username",
       "type": "string"
     }
   },

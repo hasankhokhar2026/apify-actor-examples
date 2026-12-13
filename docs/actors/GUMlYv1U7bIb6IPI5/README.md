@@ -4,97 +4,95 @@
 
 # CourtListener Case Law, Dockets & Oral Arguments Extractor
 
-Scrape **CourtListener** — Free Law Project's open database of US case law (8M+ opinions), federal court dockets (60M+ from PACER/RECAP), oral argument audio recordings, and judge biographies. HTTP-only via the official `courtlistener.com/api/rest/v4/` endpoint. Anonymous reads work for all search modes; an optional API token unlocks single-resource lookups and citation resolution.
+Pull structured US court records from [CourtListener](https://www.courtlistener.com/), the Free Law Project's public legal database: case-law opinions, federal RECAP dockets and filings, oral-argument recordings, judge biographies, and the full court directory.
 
-## What this actor does
+**No account, API key, or proxy is required.** Public search works anonymously. A free CourtListener API token is optional: it fills extra fields, unlocks RECAP-document search, and raises rate limits.
 
-- **11 modes** — search opinions, dockets, RECAP filings, oral arguments; lookup by ID; courts directory; citation resolution; URL fetch
-- **Universal IDs** — opinion cluster IDs, docket IDs, person (judge) IDs, court ID slugs
-- **Filters** — court, judge, date filed, citation, neutral cite, docket number, precedential status, min citation count
-- **PDF & MP3 storage links** — direct CDN URLs for opinion PDFs, RECAP filings, and oral argument audio
-- **Empty fields are omitted**
+## What you can collect
 
-## Modes
-
-| Mode | What it returns | Required input |
+| Mode | What it returns | Key input |
 |---|---|---|
-| `searchOpinions` | Free-text search of US case law | `searchQuery` |
-| `searchDockets` | Federal court dockets (RECAP / PACER) | `searchQuery` |
-| `searchRecapDocuments` | Individual filings within RECAP dockets | `searchQuery` |
-| `searchOralArguments` | Oral argument audio recordings | `searchQuery` |
-| `byOpinion` | Single opinion by cluster ID | `opinionId` |
-| `byDocket` | Single docket | `docketId` |
-| `byJudge` | Judge / person profile | `judgeId` |
-| `byCourt` | Single court | `courtId` |
-| `listCourts` | All 3,000+ courts indexed by CourtListener | — |
-| `citationLookup` | Resolve citation text → opinion clusters (requires `apiToken`) | `citationText` |
-| `byUrl` | Fetch by CourtListener URL | `urls` |
+| `searchOpinions` | US case law, including court, date, status, citations, citation count, docket number, and matched snippets | `searchQuery` |
+| `searchDockets` | Federal RECAP/PACER dockets with parties, attorneys, judges, suit type, and filing dates | `searchQuery` |
+| `searchRecapDocuments` | One row per filing inside a RECAP docket (requires `apiToken`; see Limitations) | `searchQuery` |
+| `searchOralArguments` | Oral-argument audio metadata, duration, court, docket number, and MP3 links | `searchQuery` |
+| `searchJudges` | Judge profiles: courts, birth year/place, political affiliation, ABA ratings, appointers, schools | `searchQuery` or `judgeName` |
+| `byOpinion` | One opinion cluster by numeric ID or URL | `opinionId` |
+| `byDocket` | One docket by numeric ID, with its filing list when details are enabled | `docketId` |
+| `byJudge` | One judge/person profile by numeric ID | `judgeId` |
+| `byAudio` | One oral argument by audio ID | `audioId` |
+| `byCourt` | One court directory entry by slug | `courtId` |
+| `listCourts` | The full court directory (3,300+ courts) | `maxItems` |
+| `citationLookup` | Resolve a reporter citation such as `410 U.S. 113` to the matching case | `citationText` |
+| `byUrl` | Fetch records from CourtListener opinion, docket, audio, or person URLs | `urls` |
 
-## Output per record
+Search modes accept plain words, quoted phrases, and CourtListener field operators such as `citation:"410 U.S. 113"`, `cluster_id:9456324`, or `docket_number:20-197`.
 
-Common fields:
-- `recordType` — `opinion` / `docket` / `recapDocument` / `oralArgument` / `judge` / `court` / `citationLookup`
-- `caseName`, `court`, `courtId`, `courtCitation`
-- `dateFiled`, `dateArgued`, `dateTerminated`
-- `docketNumber`, `docketId`, `clusterId`
-- `courtListenerUrl` — canonical URL
-- `absoluteUrl` — relative URL for the resource on CourtListener
-- `scrapedAt` — ISO 8601 UTC timestamp
+## Filters
 
-Opinion-specific:
-- `judge`, `panel[]`, `status` (Published / Unpublished / Errata / ...)
-- `citations[]`, `neutralCite`, `lexisCite`, `scdbId`, `citeCount`
-- `siblingOpinionIds[]`
-- `opinions[]` (per-opinion sub-records with `id`, `type`, `pdfUrl`, `downloadUrl`, `snippet`, `citesOpinionIds[]`, `perCuriam`, `sha1`)
+`court` (common courts) or `courtCustom` (any court slug), `judge`, `caseName`, `filedAfter`/`filedBefore`, `arguedAfter`/`arguedBefore`, `citation`, `neutralCite`, `docketNumber`, `status`, `minCitationCount`, `partyName`, `attorneyName`, `assignedTo`, `natureOfSuit`, `availableOnly`, and judge-biography filters (`bornAfter`, `bornBefore`, `politicalAffiliation`, `selectionMethod`, `school`, `appointer`).
 
-Docket-specific:
-- `assignedTo`, `cause`, `natureOfSuit`, `jurisdictionType`, `juryDemand`, `chapter`
-- `parties[]`, `attorneys[]`, `firms[]`
-- `pacerCaseId`
-- `recapDocuments[]` (id, documentType, shortDescription, pdfUrl, isAvailable, pageCount, ...)
+Sort with `orderBy` (relevance, filed date, argued date, citation count). `maxItems` stops the run when reached or when the source is exhausted; there is no timer-based cutoff.
 
-Oral argument-specific:
-- `mp3Url`, `downloadUrl`, `durationSeconds`, `fileSizeBytes`
-- `audioId`, `judge`
+## Inputs and defaults
 
-Judge-specific:
-- `fullName`, `nameFirst`, `nameMiddle`, `nameLast`, `nameSuffix`
-- `dateDob`, `dateDod`, `dobCity`, `dobState`, `gender`, `religion`, `race[]`
-- `politicalAffiliations[]`, `abaRatings[]`
-- `educations[]` (school, degreeLevel, degreeYear)
-- `positions[]` (positionType, court, appointer, dateStart, dateTermination)
+| Input | Type | Default |
+|---|---|---|
+| `mode` | string | `searchOpinions` |
+| `searchQuery` | string | `first amendment` |
+| `caseName` | string | - |
+| `judgeName` | string | - |
+| `court` | string | `any` |
+| `courtCustom` | string | - |
+| `judge` | string | - |
+| `partyName` | string | - |
+| `attorneyName` | string | - |
+| `assignedTo` | string | - |
+| `natureOfSuit` | string | - |
+| `availableOnly` | boolean | false |
+| `filedAfter` | string | - |
+| `filedBefore` | string | - |
+| `arguedAfter` | string | - |
+| `arguedBefore` | string | - |
+| `citation` | string | - |
+| `neutralCite` | string | - |
+| `docketNumber` | string | - |
+| `status` | string | `any` |
+| `minCitationCount` | integer | - |
+| `bornAfter` | string | - |
+| `bornBefore` | string | - |
+| `politicalAffiliation` | string | - |
+| `selectionMethod` | string | - |
+| `school` | string | - |
+| `appointer` | string | - |
+| `orderBy` | string | `score desc` |
+| `maxItems` | integer | `50` |
+| `includeDetails` | boolean | false |
+| `includeFullText` | boolean | false |
+| `includeTranscript` | boolean | false |
+| `opinionId` | string | - |
+| `docketId` | string | - |
+| `judgeId` | string | - |
+| `audioId` | string | - |
+| `courtId` | string | - |
+| `citationText` | string | - |
+| `urls` | array | - |
+| `highlight` | boolean | true |
+| `apiToken` | string | - |
 
-Court-specific:
-- `id`, `fullName`, `shortName`, `citationString`, `jurisdiction`, `url`
-- `startDate`, `endDate`, `inUse`, `hasOpinionScraper`, `hasOralArgumentScraper`
-- `parentCourt`, `appealsTo[]`
+## Output
 
-## Input
+Every opinion, docket, oral argument, judge, court, and citation match carries `recordType`, `sourceUrl`, and `scrapedAt` (ISO 8601 UTC); most also include `courtListenerUrl` and `absoluteUrl`. Empty values are omitted, never emitted as `null`.
 
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `mode` | enum | `searchOpinions` | Mode dispatcher |
-| `searchQuery` | string | `first amendment` | Free-text query |
-| `court` | enum | `any` | Court ID slug (curated list of major US courts) |
-| `judge` | string | – | Judge name filter |
-| `filedAfter`, `filedBefore` | YYYY-MM-DD | – | Filing date range |
-| `citation` | string | – | Citation text filter |
-| `neutralCite` | string | – | Neutral citation filter |
-| `docketNumber` | string | – | Docket number text filter |
-| `status` | enum | `any` | Precedential status (Published / Unpublished / ...) |
-| `orderBy` | enum | `score desc` | Sort order |
-| `opinionId` | string | – | Opinion cluster ID (mode=byOpinion) |
-| `docketId` | string | – | Docket ID (mode=byDocket) |
-| `judgeId` | string | – | Person ID (mode=byJudge) |
-| `courtId` | string | – | Court ID slug (mode=byCourt) |
-| `citationText` | textarea | – | Citation text to resolve (mode=citationLookup) |
-| `urls` | array | – | CourtListener URLs (mode=byUrl) |
-| `minCitationCount` | int | – | Drop opinions cited fewer times than this |
-| `highlight` | bool | `true` | Include matched snippet text |
-| `apiToken` | string (secret) | – | Optional API token (5,000 req/hr) |
-| `maxItems` | int | `50` | 1–10000 |
+- **Opinion** — `clusterId`, `docketId`, `caseName`, `caseNameFull`, `court`, `courtId`, `courtCitation`, `dateFiled`, `dateArgued`, `dateReargued`, `docketNumber`, `judge`, `panel`, `status`, `citations`, `neutralCite`, `lexisCite`, `citeCount`, `siblingOpinionIds`, `pdfUrl`, `fullText` (with `includeFullText`), `opinions[]` (type, id, PDF/download links, snippet, cited-opinion IDs), and more.
+- **Docket** — `docketId`, `caseName`, `court`, `courtId`, `dateFiled`, `dateTerminated`, `dateLastFiling`, `docketNumber`, `assignedTo`, `referredTo`, `cause`, `natureOfSuit`, `juryDemand`, `chapter`, `pacerCaseId`, `parties[]`, `attorneys[]`, `firms[]`, `recapDocuments[]`, `latestDocumentDescription`.
+- **RECAP document** — `documentId`, `docketId`, `documentType`, `documentNumber`, `attachmentNumber`, `shortDescription`, `description`, `entryDateFiled`, `pageCount`, `isAvailable`, `pacerDocId`, `pdfUrl`.
+- **Oral argument** — `audioId`, `docketId`, `caseName`, `court`, `courtId`, `dateArgued`, `docketNumber`, `durationSeconds`, `fileSizeBytes`, `mp3Url`, `downloadUrl`, `snippet`, `transcript` (with `includeTranscript`).
+- **Judge** — `id`, `fullName`, `nameFirst`, `nameLast`, `courts[]`, `dateDob`, `dateDod`, `dobCity`, `dobState`, `gender`, `race[]`, `religion`, `politicalAffiliations[]`, `abaRatings[]`, `appointers[]`, `schools[]`, `educations[]`, `positions[]`, `nonJudicialPositions[]`, `disclosureCount`, `fjcId`.
+- **Court** — `id`, `fullName`, `shortName`, `citationString`, `jurisdiction`, `url`, `startDate`, `endDate`, `inUse`, `hasOpinionScraper`, `hasOralArgumentScraper`, `parentCourt`, `appealsTo[]`, `position`, PACER/FJC identifiers.
+- **Citation lookup** — `citation`, `normalizedCitations[]`, `clusterId`, `caseName`, `dateFiled`, `courtListenerUrl`.
 
-### Example: Supreme Court free speech cases since 2000
+## Example: Supreme Court free-speech opinions
 
 ```json
 {
@@ -108,77 +106,78 @@ Court-specific:
 }
 ```
 
-### Example: 9th Circuit patent dockets 2024
+## Example: Ninth Circuit patent dockets from 2024
 
 ```json
 {
   "mode": "searchDockets",
-  "searchQuery": "patent infringement",
+  "searchQuery": "patent",
   "court": "ca9",
   "filedAfter": "2024-01-01",
-  "filedBefore": "2024-12-31"
+  "filedBefore": "2024-12-31",
+  "availableOnly": true,
+  "maxItems": 100
 }
 ```
 
-### Example: SCOTUS oral arguments
+## Example: resolve a citation
 
 ```json
 {
-  "mode": "searchOralArguments",
-  "searchQuery": "miranda rights",
-  "court": "scotus"
+  "mode": "citationLookup",
+  "citationText": "See 410 U.S. 113 and 347 U.S. 483.",
+  "maxItems": 5
 }
 ```
 
-### Example: judge profile
+## Example: opinion search with detail enrichment
 
 ```json
 {
-  "mode": "byJudge",
-  "judgeId": "3045"
+  "mode": "searchOpinions",
+  "searchQuery": "qualified immunity",
+  "maxItems": 10,
+  "includeDetails": true,
+  "includeFullText": false
 }
 ```
 
-### Example: list all courts
+## How it works
 
-```json
-{
-  "mode": "listCourts",
-  "maxItems": 5000
-}
-```
-
-## Use cases
-
-- **Legal research** — pull opinion text for citator analysis, AI legal assistants, research databases
-- **Litigation tracking** — monitor RECAP dockets for new filings in patent / IP / antitrust matters
-- **Judicial analytics** — judge biography + ABA ratings + appointment data for bench analytics
-- **Citator services** — citation graphs from opinion-cites-opinion relationships
-- **Oral-argument NLP** — MP3 + snippet text for SCOTUS/circuit court argument analysis
-- **Court directory mining** — comprehensive list of US courts with jurisdictional metadata
-
-## FAQ
-
-**Is this affiliated with CourtListener or the Free Law Project?**  No. This is an independent third-party actor that reads CourtListener's own public REST API; it is not affiliated with, endorsed by, or sponsored by the Free Law Project.
-
-**Do I need an API token?**  Only for `citationLookup` — the actor stops with a clear status message if `apiToken` is missing in that mode. Every other mode, including `byOpinion` and `byDocket`, works anonymously; a token just raises your rate limit for heavy use. Tokens are free at https://www.courtlistener.com/profile/api/.
-
-**Why do search modes work without a token?**  Free Law Project explicitly publishes the search index for public/research use, and the actor resolves `byOpinion`/`byDocket` lookups through that same open search index rather than CourtListener's token-gated single-record REST endpoints.
-
-**What's the difference between `byOpinion` and the search endpoint?**  `byOpinion` looks up a specific cluster ID via `q=cluster_id:N`. It uses search internally so it works without auth. The actor returns the same fields as a search hit.
-
-**What's RECAP?**  RECAP is Free Law Project's project to liberate PACER documents. Every time a paying PACER user views a docket, it's archived to RECAP and made free for everyone forever. CourtListener indexes ~60M filings from 1.4M dockets.
-
-**Are opinion PDFs included?**  Each opinion record includes a `pdfUrl` pointing at `storage.courtlistener.com`. PDFs are publicly accessible.
-
-**Are RECAP filings accessible?**  Most are not — `isAvailable: false` means the document hasn't been purchased yet. `isAvailable: true` records have a free `pdfUrl` you can download.
-
-**How fresh is the data?**  CourtListener scrapes most courts daily; SCOTUS and circuit court opinions appear within hours. Oral arguments appear same-day.
-
-**What's the difference between an opinion and a cluster?**  A *cluster* is a single legal decision. An *opinion* is a piece of writing within that decision (majority, concurrence, dissent). One cluster has 1-N opinions. The actor returns one record per cluster with all sub-opinions nested.
+- **With an optional API token** — uses the official `courtlistener.com/api/rest/v4` search and resource endpoints, follows the cursor to the last page, and fills the full field set.
+- **Without a token** — reads CourtListener's public search pages, its Atom search feed, and its oral-argument podcast feed. The public pages sit behind an AWS WAF browser challenge, which the actor's bundled headless browser solves once per run. If the browser cannot run, the actor falls back to the Atom/podcast feeds (up to 20 records per query). The court directory is read from the anonymous v4 courts endpoint.
+- **Details** — set `includeDetails` to open each search result's public page for extra fields (judge, citations, PDF links, docket filing list, judge biography). Set `includeFullText` to add the opinion text, or `includeTranscript` to add CourtListener's AI-generated oral-argument transcript. All three are off by default and cost one extra page fetch per record. When full text or transcript is requested with an API token set, the actor reads the public pages instead of the token-gated search API for that run.
 
 ## Limitations
 
-- Single-resource endpoints (`/opinions/{id}/`, `/dockets/{id}/`, `/clusters/{id}/`, `/citation-lookup/`) require an API token. The actor uses search-by-ID (`q=cluster_id:N`) for `byOpinion`/`byDocket` so they work without auth.
-- RECAP filings are only downloadable when `isAvailable: true`. Sealed / unpurchased filings show metadata only.
-- The full-text snippet is capped at 1,000 characters per opinion to keep payloads reasonable. Use the `pdfUrl` to fetch full text.
+- **RECAP-document search needs a token.** CourtListener retired standalone anonymous RECAP-document search; `searchRecapDocuments` returns a clear status message without `apiToken`.
+- **Anonymous feeds are capped.** The Atom/podcast fallbacks return at most 20 records per query. The HTML search path paginates further; for very large pulls, an API token is faster and more complete.
+- **Some anonymous fields are missing.** Without a token, the public search pages do not expose every database field. `includeDetails` fills many of them; a token fills the rest.
+- **Full text and transcripts are large.** `includeFullText` and `includeTranscript` add thousands of characters per record and one page fetch each; use them only when you need the text. Transcripts are AI-generated and can contain errors, so verify any quotation against the audio.
+- **RECAP PDFs are not always free.** `isAvailable: false` means the filing has not been donated to the RECAP archive yet. The metadata is still returned.
+- **Court data changes.** Sealed or restricted documents may show metadata only, and some older dockets have incomplete OCR text.
+- **Rate limits apply.** Anonymous requests are throttled by CourtListener; the actor backs off on 429/5xx and on the WAF challenge. The courts directory endpoint is also capped per IP: a full `listCourts` run may have to wait for the window to reset. The actor stops cleanly and reports the limit instead of sleeping for many minutes. A free token raises the limit.
+
+## FAQ
+
+**Do I need a CourtListener account?** No. Search, judge lookup, court lookup, citation resolution, and URL lookups work without one. A free token is optional.
+
+**How do I get a token?** Create a free account at CourtListener and copy the API token from your profile. Paste it into `apiToken`. It is stored as a secret.
+
+**What is RECAP?** Free Law Project's archive of federal PACER filings donated by users. It makes millions of dockets and documents free to read.
+
+**Why does the anonymous run use a browser?** CourtListener protects its public pages with a JavaScript challenge. A plain HTTP request is rejected; the bundled browser solves the challenge and then the actor reads the rendered results.
+
+**Does the actor use a proxy?** No. It calls CourtListener directly. The browser is used only for the public challenge, not as a proxy.
+
+**Are opinion PDFs and oral-argument MP3s included?** Yes, when CourtListener has them. URLs point at `storage.courtlistener.com` (and the original court file where available). They are public links.
+
+**Can I get full opinion text?** Yes. Set `includeFullText` to add the text from the opinion's public page; `pdfUrl` still points at the PDF. Full text is off by default because it makes records much larger.
+
+**Can I get oral-argument transcripts?** Yes. Set `includeTranscript` to add CourtListener's AI-generated transcript when one exists. It is off by default; transcripts are not certified and should be checked against the audio.
+
+**Is this affiliated with CourtListener or Free Law Project?** No. This is an independent third-party actor that reads CourtListener's public API, search pages, and feeds. It is not endorsed by or sponsored by the Free Law Project.
+
+## Data source
+
+CourtListener, operated by the Free Law Project, publishes US court opinions, the RECAP archive, oral-argument recordings, judge biographies, and a court directory. This actor reads the official v4 REST API when a token is supplied, and the public search/feed surfaces when it is not. Court records are public data; you are responsible for using them lawfully.

@@ -4,118 +4,184 @@
 
 # Farcaster Cast, Profile & Network Extractor
 
-Extract data from **Farcaster** — the decentralized social protocol — including user profiles, casts, cast likes, followers and following lists, with full engagement metadata (reactions, replies, recasts, watches). No login required.
+Extract public data from **Farcaster** — the decentralized social protocol — through its keyless public API. Pull a user's cast history, a single cast and its reply thread, every like and recast on a cast, quote casts, follower/following graphs, keyword search results, top casts and channel activity. Every record carries the author's profile and the engagement counts the network exposes. No login, cookie or API key is required.
 
 ## What this actor does
 
-- **Six modes:** `userCasts`, `userProfile`, `castLikes`, `followers`, `following`, `usernameSearch`
-- **Identity lookup:** by FID (numeric) or username — usernames are auto-resolved to FIDs
-- **Cast records:** text, timestamp, author profile, engagement counts, embeds, thread info
-- **User records:** bio, location, follower/following counts, profile picture, verified profile URL
-- **Filters:** keyword substring on cast text, minimum reaction count
-- **Empty fields are omitted**
+- **Nineteen modes:** `userCasts`, `userProfile`, `castLikes`, `followers`, `following`, `usernameSearch`, `castThread`, `castDetail`, `castReactions`, `castRecasters`, `castQuotes`, `castSearch`, `userSearch`, `userTopCasts`, `channelProfile`, `channelFollowers`, `channelCasts`, `channelSearch`, `discoverChannels`
+- **Cast depth:** detail + reply thread, all reactions (likes and recasts), recast users and quote casts
+- **Network graph:** followers, following and channel followers with full profile data
+- **Search:** keyword search across casts, users and channels
+- **Channels:** profile, followers, recent casts and channel discovery
+- **Filters:** keyword, minimum reactions, minimum followers, date range and reply exclusion
+- **Profile extras:** banner, location, profile token, connected social accounts, wallet addresses and custody address when the source exposes them
+- **Empty fields are omitted** — no `null`, blank or sentinel values anywhere in a record
 
-## Output per cast
+## Output per cast (modes: `userCasts`, `castSearch`, `castThread`, `castDetail`, `channelCasts`)
 
 - `hash`, `threadHash`, `parentHash` — cast identifiers
 - `text` — cast body
-- `timestamp` — UTC ISO time of the cast
-- `authorFid`, `authorUsername`, `authorDisplayName`, `authorBio`, `authorFollowerCount`, `authorPfpUrl`
-- `parentAuthorUsername`, `parentAuthorDisplayName`
-- `replyCount`, `reactionCount`, `recastCount`, `watchCount`
-- `embeds[]` — embedded URLs (images, links, frames)
-- `farcasterUrl` — viewable cast URL on Warpcast
-- `recordType: "cast"`, `scrapedAt`
+- `timestamp` — UTC ISO time
+- `authorFid`, `authorUsername`, `authorDisplayName`, `authorBio`, `authorFollowerCount`, `authorFollowingCount`, `authorPfpUrl`, `authorBannerUrl`, `authorLocation`, `authorLocationPlaceId`, `authorWebsite`, `authorXUsername`
+- `authorProfileToken` — `{chain, contractAddress, name, symbol, imageUrl}` when the author has a profile token
+- `authorEarlyWalletAdopter`, `authorAccountLevel` — profile badges when the source exposes them
+- `authorWalletAddresses` — verified ETH/SOL addresses when available
+- `parentAuthorFid`, `parentAuthorUsername`, `parentAuthorDisplayName`
+- `replyCount`, `reactionCount`, `recastCount`, `watchCount`, `quoteCount`, `combinedRecastCount`, `viewCount`
+- `isReply` — true for replies
+- `channelKey`, `channelName`, `channelImageUrl`, `channelTags`, `parentUrl`, `rootParentUrl`
+- `mentionedUsernames`
+- `embeds` — every embedded URL (images, links, videos, quoted casts)
+- `imageUrls`, `videoUrls`, `quotedCastHashes`, `openGraphEmbeds`
+- `parentSourceType`, `parentSourceUrl`
+- `collectible` — `{chain, contractAddress, tokenId, state, ownerAddress, ownerFid, ownerUsername}` when present
+- `farcasterUrl`, `recordType: "cast"`, `scrapedAt`
 
-## Output per user (modes: userProfile, usernameSearch, followers, following)
+Quote results (`castQuotes`) use `recordType: "quote"`. Top casts (`userTopCasts`) use `recordType: "topCast"`.
+
+## Output per user (modes: `userProfile`, `usernameSearch`, `userSearch`, `followers`, `following`, `castRecasters`)
 
 - `fid`, `username`, `displayName`
-- `bio`, `location`, `url`
+- `bio`, `location`, `locationPlaceId`, `url`, `bannerUrl`
+- `walletAddresses`, `custodyAddress`, `xUsername`, `connectedAccounts`
+- `profileToken` — `{chain, contractAddress, name, symbol, imageUrl}`
+- `earlyWalletAdopter`, `accountLevel`
 - `followerCount`, `followingCount`
-- `pfpUrl`, `farcasterUrl`
-- `recordType: "userProfile"` / `"follower"` / `"following"`, `scrapedAt`
+- `pfpUrl`, `farcasterUrl`, `registeredAt`
+- `recordType: "userProfile"` / `"userSearch"` / `"follower"` / `"following"` / `"recast"`, `scrapedAt`
 
-## Output per like (mode=castLikes)
+## Output per like or reaction (modes: `castLikes`, `castReactions`)
 
-- `likeHash` — the like event's own hash
-- `sourceUrl` — canonical URL of the cast that was liked
-- `reactorFid`, `reactorUsername`, `reactorDisplayName`, `reactorBio`, `reactorLocation`, `reactorUrl`, `reactorFollowerCount`, `reactorFollowingCount`, `reactorPfpUrl` — profile of the user who liked the cast
-- `recordType: "like"`, `scrapedAt`
+- `likeHash` or `reactionHash` — the event's own hash
+- `reactionType` — `like` or `recast`
+- `timestamp` — UTC ISO time of the reaction
+- `castHash` — the cast that was liked or recast
+- `sourceUrl` — canonical conversation URL of that cast
+- `reactorFid`, `reactorUsername`, `reactorDisplayName`, `reactorBio`, `reactorLocation`, `reactorUrl`, `reactorFollowerCount`, `reactorFollowingCount`, `reactorPfpUrl`, `reactorBannerUrl`, `reactorWalletAddresses`
+- `recordType: "like"` / `"reaction"`, `scrapedAt`
+
+## Output per channel (modes: `channelProfile`, `channelSearch`, `discoverChannels`, `channelFollowers`)
+
+- `channelKey`, `name`, `description`
+- `imageUrl`, `headerImageUrl`
+- `followerCount`, `memberCount`
+- `publicCasting`, `castingMode`, `channelFeeds`
+- `createdAt`, `leadFid`, `moderatorFids`, `externalUrl` when available
+- `channelUrl`, `recordType: "channel"`, `scrapedAt`
+
+Channel follower records contain the full user fields plus `channelKey`, `sourceUrl` and `recordType: "channelFollower"`.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `userCasts` | `userCasts` / `userProfile` / `castLikes` / `followers` / `following` / `usernameSearch` |
+| `mode` | string | `userCasts` | One of the 19 modes listed above |
 | `username` | string | `v` | Farcaster username (used when `fid` is empty) |
-| `fid` | integer | – | Farcaster user ID (takes precedence over username) |
-| `castHash` | string | – | Cast hash, e.g. `0x854c...` (mode=castLikes) |
+| `fid` | integer | – | Farcaster user ID; takes precedence over username |
+| `castUrl` | string | – | Warpcast/Farcaster cast link; takes precedence over `castHash` |
+| `castHash` | string | – | Full cast hash or 10-character prefix |
+| `channelKey` | string | `farcaster` | Channel key or channel URL |
+| `searchQuery` | string | `farcaster` | Keyword for cast, user or channel search |
 | `containsKeyword` | string | – | Only emit casts containing this substring |
-| `minReactionCount` | integer | – | Minimum reactions on the cast |
-| `maxItems` | integer | `50` | Hard cap (1–1000) |
-| `proxyConfiguration` | object | Apify proxy | Optional; auto-engaged only on 403/429 |
+| `minReactionCount` | integer | – | Minimum reactions on a cast |
+| `minFollowerCount` | integer | – | Minimum followers on a user or cast author |
+| `castFromDate` | string | – | Oldest cast time to keep (date or ISO 8601, UTC) |
+| `castToDate` | string | – | Newest cast time to keep (date-only includes the whole day) |
+| `excludeReplies` | boolean | `false` | Emit only top-level casts |
+| `maxItems` | integer | `50` | Hard cap on records (1–1000) |
+| `proxyConfiguration` | object | – | Optional override; the actor connects directly first |
 
-### Example: cast feed for a popular user
-
-```json
-{
-  "mode": "userCasts",
-  "username": "vitalik",
-  "maxItems": 20
-}
-```
-
-### Example: profile + network
-
-```json
-{
-  "mode": "followers",
-  "fid": 22032,
-  "maxItems": 100
-}
-```
-
-### Example: engagement on a specific cast
-
-```json
-{
-  "mode": "castLikes",
-  "castHash": "0x854c9bf8d865cb9d25c5855149addc498e82084e"
-}
-```
-
-### Example: keyword-filtered cast scan
+### Example: a user's recent casts with a date filter
 
 ```json
 {
   "mode": "userCasts",
   "username": "v",
-  "containsKeyword": "ethereum",
+  "castFromDate": "2026-01-01",
   "minReactionCount": 10,
+  "maxItems": 100
+}
+```
+
+### Example: cast detail, thread and reactions
+
+```json
+{
+  "mode": "castThread",
+  "castUrl": "https://warpcast.com/v/0x854c9bf8d865cb9d25c5855149addc498e82084e",
   "maxItems": 50
+}
+```
+
+```json
+{
+  "mode": "castReactions",
+  "castHash": "0x854c9bf8d865cb9d25c5855149addc498e82084e",
+  "maxItems": 200
+}
+```
+
+### Example: channel activity and channel discovery
+
+```json
+{
+  "mode": "channelCasts",
+  "channelKey": "base",
+  "maxItems": 300
+}
+```
+
+```json
+{
+  "mode": "discoverChannels",
+  "maxItems": 100
+}
+```
+
+### Example: keyword search across casts
+
+```json
+{
+  "mode": "castSearch",
+  "searchQuery": "onchain social",
+  "castFromDate": "2026-06-01",
+  "maxItems": 250
 }
 ```
 
 ## Use cases
 
-- **Social listening** — track what protocol founders and influencers post
-- **Community analytics** — follower/following network extraction
-- **Engagement research** — likes, replies and recasts across casts
-- **Content archiving** — durable copies of public casts and profiles
-- **Influencer discovery** — profile data for outreach databases
+- **Crypto-social listening** — track narratives and protocol discussions across casts and channels
+- **Influencer and KOL research** — profile reach, posting history and engagement per cast
+- **Community intelligence** — monitor a channel's recent casts and its follower graph
+- **Brand and founder monitoring** — collect mentions, replies, quotes and recasts around a product
+- **AI and RAG pipelines** — feed durable public post text, authors and engagement into retrieval systems
+- **Engagement analytics** — compare likes, recasts, replies and quotes across users and channels
 
 ## FAQ
 
-**Where does this data come from?** Warpcast, the official Farcaster client, which publishes casts, profiles and engagement counts. No account or API key is needed to read it.
+**Where does this data come from?** Farcaster's public reading stack: the Warpcast/Farcaster HTTP API for profiles, casts, search, reactions and follower lists, and public Farcaster protocol nodes for channel activity.
 
-**What is a FID?** A Farcaster user ID — a numeric identifier like `2`. Usernames are resolved to FIDs automatically.
+**What is a FID?** A Farcaster user ID — a numeric identifier such as `2`. Usernames are resolved to FIDs automatically.
 
-**Why are some counts zero?** Casts without reactions or replies simply have zero engagement — the field is kept as a real `0` count rather than omitted, since zero is itself meaningful data.
+**Do I need an account or API key?** No. The actor reads public data only. No cookie, login or key is used.
 
-**How fresh is the data?** Casts and profiles are fetched live on every run.
+**Why do some fields appear only on some records?** Farcaster profiles are sparse: not every user has a banner, location, website or profile token. Empty fields are omitted rather than emitted as null.
 
-**Is this affiliated with Farcaster or Warpcast?** No — this is an independent tool that reads Farcaster's own publicly published data; it isn't operated by, or affiliated with, Farcaster or Warpcast.
+**Why do channel-feed counts sometimes differ from the Warpcast app?** Channel feeds come from public protocol nodes, which count likes/recasts at the protocol level. The app can show slightly different aggregates. Counts within a dataset are consistent with their source.
+
+**Why are wallet addresses present for profiles but not for every follower row?** Profile modes fetch the user's connected addresses explicitly. Follower/following list payloads do not include them, and fetching them per row would multiply requests; they remain available via `userProfile`.
+
+**How fresh is the data?** Every record is fetched live at run time.
+
+**Do I need to configure a proxy?** No. The actor connects directly first and only switches to a working Apify proxy if the source blocks the request.
+
+**Is this affiliated with Farcaster or Warpcast?** No. This is an independent tool that reads publicly published data; it is not operated by or affiliated with Farcaster or Warpcast.
 
 ## Limitations
 
-- Results are hard-capped at **1000 records per run** (`maxItems`).
+- A run emits at most **1000 records** (`maxItems`).
+- `castThread` returns the reply thread the public API exposes for a cast (up to 25 casts).
+- `castQuotes` returns the quotes the public API exposes for a cast; that endpoint does not paginate.
+- Low-volume channel feeds expose only the recent window retained by public protocol nodes; high-volume channels paginate several hundred casts. The actor stops at source exhaustion.
+- Embedded media and Open Graph previews are hosted by third parties and can expire or disappear upstream; profile pictures, banners and channel images are served from Farcaster's CDN.

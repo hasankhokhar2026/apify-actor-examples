@@ -4,71 +4,120 @@
 
 # GoodFirms Agency Ratings & Reviews Extractor
 
-GoodFirms is a B2B research platform that rates and reviews software and IT service companies. This actor pulls company listings with their rating, review count, pricing, and location, and can fetch a specific company's own profile page for extra detail like its external website.
+GoodFirms is a B2B directory where IT service companies and software vendors publish verified client reviews, hourly rates, team sizes and office locations. This actor turns those public pages into one structured company record per row — including the company's rating, review count, contact details, office list, services and — when you ask for them — its newest verified client reviews.
 
-## What this actor does
+No account, cookie or API key is needed. The actor reads GoodFirms' public pages directly and chooses its own network path; you do not have to configure a proxy.
 
-- Browses a GoodFirms service category and collects every listed company, with pagination handled automatically
-- Searches by keyword, matching against company name, description, and location within a listing
-- Fetches one or more company profile pages directly by URL or slug
-- Filters category/search results by minimum rating and minimum review count
-- Omits any field a listing or profile page doesn't publish rather than sending it empty
+## What you can scrape
+
+- **Keyword search** — use GoodFirms' own company search, not a local string match. Results paginate automatically.
+- **Service categories** — browse web development agencies, blockchain development, low-code/no-code, vibe coding, app development, software development, digital marketing or web design.
+- **Listing URLs** — paste any GoodFirms `/companies/...` or `/directory/...` listing URL. Filters already present in the URL (employees, reviews, rate, industry, services, sort) are kept while the actor pages through results.
+- **Company profiles** — fetch one or more `/company/{slug}` pages directly by URL or bare slug.
+- **Profile enrichment** — for search and listing modes, optionally visit each company page to add contact data, offices, social links, services and focus breakdowns.
+- **Verified reviews** — optionally attach up to the 15 newest client reviews per company with title, text, rating, date, reviewer role, service and sub-ratings.
+
+Filters and sorts run on GoodFirms' server where the site supports them, so you can filter before collecting instead of throwing rows away afterwards.
 
 ## Output per company
 
-**From category browsing or keyword search:**
+**Identity and rating**
 - `title` — company name
-- `entityId` — GoodFirms' internal listing identifier
-- `url`, `slug` — the company's GoodFirms profile URL and slug
-- `logoUrl`
-- `rating` — GoodFirms rating on a 1-5 scale
+- `entityId` — GoodFirms listing identifier
+- `url`, `slug` — the company's GoodFirms profile page
+- `logoUrl` — company logo
+- `firmWebsite` — the company's own website
+- `rating` — GoodFirms aggregate rating (1–5)
 - `reviewCount` — number of verified client reviews
-- `hourlyRate` — hourly rate range as shown on GoodFirms, e.g. `$25 - $49/hr`
-- `employees` — employee count range, e.g. `250 - 999`
-- `founded` — year founded
+- `isVerified` — present when the listing carries GoodFirms' Pro Verified badge
+
+**Company facts**
+- `hourlyRate` — e.g. `$50 - $99/hr`
+- `employees` — headcount band, e.g. `50 - 249`
+- `founded` — founding year
 - `location` — headquarters city and country
-- `shortDescription`
+- `shortDescription` — the summary shown on the listing card
+- `description` — the longer profile summary
+- `aiTools` — AI tools the company advertises on its card
 
-**From a direct company profile fetch:**
-- `title`, `url`, `slug`, `logoUrl`, `shortDescription`
-- `firmWebsite` — the company's own external website, when GoodFirms lists one
-- `rating`, `reviewCount`, `location`
+**Contact and offices** (profile mode or enrichment)
+- `phone`, `email`
+- `streetAddress`, `city`, `region`, `postalCode`, `countryCode`, `country`
+- `offices` — every published office, with its own phone and email when available
+- `socialLinks` — LinkedIn, Facebook, X/Twitter, Instagram and similar links
 
-Every record also includes `scrapedAt`, an ISO 8601 timestamp of when it was collected.
+**Services and focus**
+- `services` — services listed on the GoodFirms profile
+- `serviceFocus` — service names with the percentage of effort the company reports
+- `industryFocus` — industry names with percentages
+- `projectIndustryFocus`, `projectCostFocus`, `projectTimelineFocus` — review-derived project distributions
+- `clients` — client names shown on the profile
+- `portfolioCount` — number of portfolio items shown
+
+**Reviews** (when `includeReviews` is on)
+- `reviews` — array of the newest reviews. Each review has `reviewId`, `title`, `text`, `rating`, `date` (ISO), `author`, `authorRole`, `service`, `verified`, `qualityRating`, `communicationRating` and `scheduleRating`.
+
+Every row also includes `sourceUrl` (the listing or search page it came from), `scrapedAt` (UTC ISO timestamp) and `recordType`. Fields a company does not publish are omitted, never sent as `null` or an empty string.
 
 ## Input
 
-| Field | Type | Default | Description |
+| Field | Type | Default | What it does |
 |---|---|---|---|
-| `mode` | string | `search` | `byCategory`, `search`, or `companyProfile` |
-| `searchQuery` | string | `web development` | Keyword to match against company name, description, or location (mode=search) |
-| `categorySlug` | string | `web-development-agency` | One of three supported categories: `web-development-agency`, `blockchain-development-services`, `low-code-no-code` (mode=byCategory) |
-| `companyUrls` | array | `[]` | GoodFirms company profile URLs or slugs, e.g. `https://www.goodfirms.co/company/sdlc-corp` or just `sdlc-corp` (mode=companyProfile) |
-| `sortBy` | string | `default` | `default`, `reviews`, or `rating` — sort order for category/search results |
-| `minRating` | number | – | Only include companies rated at or above this value (1.0-5.0) |
-| `minReviews` | integer | – | Only include companies with at least this many reviews |
-| `maxItems` | integer | `20` | Maximum number of company records to return (1-500) |
+| `mode` | select | `search` | `search`, `byCategory`, `byUrl` or `companyProfile` |
+| `searchQuery` | text | `web development` | Keyword for `search` mode |
+| `categorySlug` | select | `web-development-agency` | Category for `byCategory` mode |
+| `locationSlug` | text | – | Optional city/state/country/technology path for the four `/companies/` categories, e.g. `us`, `california`, `new-york`, `nextjs` |
+| `startUrls` | string list | – | GoodFirms listing URLs for `byUrl` mode; URL filters are preserved, and the filter/sort inputs below are added when the URL does not already set them |
+| `companyUrls` | string list | – | Company profile URLs or slugs for `companyProfile` mode |
+| `sortBy` | select | `default` | `default`, `reviews`, `rating` or `matrix` (Leaders Matrix) |
+| `minRating` | number | – | Keep companies rated at or above this value (1–5); companies with no published rating are kept |
+| `minReviews` | integer | – | Keep companies with at least this many reviews; also sent to GoodFirms as the nearest published threshold to narrow pages. Companies with no published review count are kept |
+| `hourlyRate` | select | `any` | Server-side hourly-rate band |
+| `employeeCount` | select | `any` | Server-side headcount band |
+| `clientType` | select | `any` | Server-side client-size filter |
+| `industry` | select | `any` | Server-side industry filter |
+| `service` | select | `any` | Server-side service filter |
+| `enrichProfiles` | boolean | `false` | Visit company pages in search/listing modes for contact, office, social, service and focus data |
+| `includeReviews` | boolean | `false` | Attach the newest reviews (no extra request in `companyProfile` mode) |
+| `maxReviewsPerCompany` | integer | `5` | Review cap (1–15) |
+| `maxItems` | integer | `20` | Maximum company rows |
 
-### Example: browse a category by rating
-
-```json
-{
-    "mode": "byCategory",
-    "categorySlug": "blockchain-development-services",
-    "sortBy": "rating",
-    "minRating": 4.5,
-    "maxItems": 50
-}
-```
-
-### Example: keyword search with a review-count floor
+### Example: search and keep the newest reviews
 
 ```json
 {
     "mode": "search",
-    "searchQuery": "ecommerce",
-    "minReviews": 10,
-    "maxItems": 30
+    "searchQuery": "mobile app development",
+    "enrichProfiles": true,
+    "includeReviews": true,
+    "maxReviewsPerCompany": 5,
+    "maxItems": 25
+}
+```
+
+### Example: browse a category with server-side filters
+
+```json
+{
+    "mode": "byCategory",
+    "categorySlug": "web-development-agency",
+    "locationSlug": "california",
+    "hourlyRate": "$50 - $99",
+    "employeeCount": "50 - 249",
+    "sortBy": "reviews",
+    "maxItems": 100
+}
+```
+
+### Example: paste a filtered listing URL
+
+```json
+{
+    "mode": "byUrl",
+    "startUrls": [
+        "https://www.goodfirms.co/companies/web-development-agency?reviews=20&industry=25&sort_by=rating"
+    ],
+    "maxItems": 50
 }
 ```
 
@@ -79,31 +128,40 @@ Every record also includes `scrapedAt`, an ISO 8601 timestamp of when it was col
     "mode": "companyProfile",
     "companyUrls": [
         "https://www.goodfirms.co/company/sdlc-corp",
-        "another-company-slug"
-    ]
+        "bilberrry"
+    ],
+    "includeReviews": true,
+    "maxReviewsPerCompany": 15
 }
 ```
 
-## Use cases
+## How it stops
 
-- **Vendor shortlisting** — browse a category filtered by minimum rating and review count to build a shortlist of agencies
-- **Competitive benchmarking** — compare hourly rate, employee count, and review volume across companies in the same category
-- **Lead list building** — collect company names and GoodFirms profile links for outreach targeting a specific service category
-- **Profile monitoring** — re-fetch a known list of `companyUrls` periodically to track rating or review-count changes
-- **Market sizing** — estimate how many agencies operate in a category and compare their size and pricing ranges
+A run stops when it reaches `maxItems`, when GoodFirms has no more listing pages, or when two consecutive pages add no new companies. There is no wall-clock cutoff, so a large request is not silently truncated. Companies are de-duplicated by slug across pages and multiple listing URLs.
 
 ## FAQ
 
-**Does `search` search all of GoodFirms?** No — it applies your keyword to companies listed under the web development category and keeps the ones whose name, description, or location matches. For other service areas, use `byCategory` with the matching `categorySlug` and filter the results yourself.
+**Do I need a GoodFirms account, cookies or a proxy?** No. The actor reads public pages. It first tries a direct connection and only switches to Apify's automatic proxy after the site actually blocks it, so normal runs do not spend proxy credits. You never configure a proxy yourself.
 
-**Which categories does `byCategory` support?** Currently three: web development agencies, blockchain development, and low-code/no-code platforms. An unrecognized slug falls back to web development agencies.
+**How many reviews can I get per company?** The public profile page shows the 15 newest reviews; the actor returns up to those 15. Older reviews are not exposed on the public page.
 
-**Why does a company profile fetch return fewer fields than a category listing?** GoodFirms' own company page and its category listing cards show different information — pricing, employee count, and founding year only appear on listing cards, while a company's own page adds its external website link instead.
+**Why are ratings or reviews missing on some rows?** Companies with no reviews yet have no rating or review count on GoodFirms. Those fields are omitted rather than filled with a placeholder. When you set a minimum rating or review count, companies that publish no such value are kept — the filter only excludes values that are present and below your threshold.
 
-**Why might `firmWebsite` be missing?** It's only populated when GoodFirms' company page links to an external site that isn't goodfirms.co itself; some profiles don't list one.
+**Why is `email` missing sometimes?** Some companies publish only a phone number. Email is included only when the company publishes one.
 
-**What does `rating` mean?** It's GoodFirms' own aggregate client rating for that company, on a 1-5 scale, based on its verified reviews.
+**Can I combine filters?** Yes for the built-in filters. GoodFirms' own form also allows several services, industries or rate bands at once; to combine those, paste the resulting listing URL into `startUrls` — the actor keeps every filter in the URL while paging.
 
-**Can I pass either a full URL or a bare slug in `companyUrls`?** Yes — both `https://www.goodfirms.co/company/sdlc-corp` and `sdlc-corp` resolve to the same profile.
+**Which categories and locations work?** The eight categories in the dropdown are the verified listing entry points. Location accepts the same slug GoodFirms uses in its path, such as `us`, `gb`, `india`, `california`, `new-york`, `san-francisco`, `nextjs` or `wordpress`. Custom category or geography combinations can be supplied as `/companies/...` or `/directory/...` URLs in `startUrls`.
 
-**Is this affiliated with GoodFirms?** No. This actor reads GoodFirms' publicly accessible pages and is not affiliated with, endorsed by, or sponsored by GoodFirms.
+**Does `search` see companies outside the category dropdown?** Yes. Search uses GoodFirms' own public company search index, so it can return companies from any service area.
+
+**What does `rating` mean?** It is GoodFirms' aggregate client rating for the company on a 1–5 scale.
+
+**Is this affiliated with GoodFirms?** No. This actor reads publicly accessible pages and is not affiliated with, endorsed by or sponsored by GoodFirms.
+
+## Limitations
+
+- The public profile page exposes up to 15 newest reviews; full historical review pages are not public.
+- Some companies publish no email or no contact point; those fields stay absent.
+- Very large pulls need one request per listing page (48 companies per page) with polite pacing, so a 10,000-row run takes a while by design.
+- GoodFirms can rate-limit bursts of requests. The actor backs off and retries; if the site remains blocked, it switches to the automatic proxy in the cloud.

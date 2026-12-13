@@ -1,31 +1,92 @@
 {
-  "description": "Search and fetch case law, dockets, oral arguments, judges, and courts from CourtListener.",
+  "description": "Search and fetch US case law, RECAP dockets, oral arguments, judges, and courts from CourtListener. No token is required: public search works anonymously. An optional free API token fills extra fields and unlocks RECAP document search.",
   "properties": {
     "apiToken": {
-      "description": "Personal API token from https://www.courtlistener.com/profile/api/. Required for `citationLookup` mode; recommended for high-volume runs (raises rate limits to ~5,000 req/hr). Search modes work fully anonymously.",
+      "description": "Optional free token from https://www.courtlistener.com/profile/api/. It fills extra fields, unlocks RECAP document search and raises rate limits. Search works without it.",
       "editor": "textfield",
       "isSecret": true,
       "nullable": true,
       "sectionCaption": "Authentication (optional)",
-      "sectionDescription": "API token only required for `citationLookup`; everything else works anonymously.",
+      "sectionDescription": "No credential is required. A token only adds fields, RECAP document search, and higher rate limits.",
       "title": "CourtListener API token (optional)",
       "type": "string"
     },
+    "appointer": {
+      "description": "For `searchJudges`: appointing president, e.g. `Obama`.",
+      "editor": "textfield",
+      "title": "Judge appointer",
+      "type": "string"
+    },
+    "arguedAfter": {
+      "description": "Keep oral arguments heard on or after this date.",
+      "editor": "textfield",
+      "title": "Argued after (YYYY-MM-DD)",
+      "type": "string"
+    },
+    "arguedBefore": {
+      "description": "Keep oral arguments heard on or before this date.",
+      "editor": "textfield",
+      "title": "Argued before (YYYY-MM-DD)",
+      "type": "string"
+    },
+    "assignedTo": {
+      "description": "Judge assigned to the docket, e.g. `Rosenberg`.",
+      "editor": "textfield",
+      "title": "Assigned judge (dockets)",
+      "type": "string"
+    },
+    "attorneyName": {
+      "description": "Words from an attorney name on a docket or filing.",
+      "editor": "textfield",
+      "title": "Attorney name (dockets / RECAP)",
+      "type": "string"
+    },
+    "audioId": {
+      "description": "Numeric CourtListener audio ID.",
+      "editor": "textfield",
+      "title": "Oral argument audio ID (mode=byAudio)",
+      "type": "string"
+    },
+    "availableOnly": {
+      "default": false,
+      "description": "When on, keep only dockets/filings whose PDF is already free in the RECAP archive (no PACER paywall).",
+      "prefill": false,
+      "title": "Only free RECAP PDFs",
+      "type": "boolean"
+    },
+    "bornAfter": {
+      "description": "For `searchJudges`: keep judges born on or after this date.",
+      "editor": "textfield",
+      "title": "Judge born after (YYYY-MM-DD)",
+      "type": "string"
+    },
+    "bornBefore": {
+      "description": "For `searchJudges`: keep judges born on or before this date.",
+      "editor": "textfield",
+      "title": "Judge born before (YYYY-MM-DD)",
+      "type": "string"
+    },
+    "caseName": {
+      "description": "Optional words from the case caption, e.g. `United States v.` or `Apple`. Applies to opinion, docket, and oral-argument searches.",
+      "editor": "textfield",
+      "title": "Case name contains",
+      "type": "string"
+    },
     "citation": {
-      "description": "Citation text, e.g. `410 U.S. 113`, `347 U.S. 483`. Use as filter on opinion search OR as direct lookup in `citationLookup` mode (latter requires apiToken).",
+      "description": "Reporter citation, e.g. `410 U.S. 113`. Filters opinion searches and powers `citationLookup` without a token.",
       "editor": "textfield",
       "title": "Citation (filter or lookup)",
       "type": "string"
     },
     "citationText": {
-      "description": "Free-text containing one or more citations to resolve (mode=citationLookup, requires apiToken).",
+      "description": "Free-text containing one or more citations to resolve. Works anonymously through the public search index; `apiToken` uses the dedicated citation-lookup endpoint.",
       "editor": "textarea",
       "title": "Citation text to resolve (mode=citationLookup)",
       "type": "string"
     },
     "court": {
       "default": "any",
-      "description": "Restrict results to a specific court. Use a court ID slug like `scotus`, `ca9`, or `nysd`. Run `mode=listCourts` to see the full directory of 3,000+ courts.",
+      "description": "Restrict results to a specific court. Pick a common court here, or enter any of the 3,300+ court IDs in `courtCustom`. Run `mode=listCourts` to browse all IDs.",
       "editor": "select",
       "enum": [
         "any",
@@ -69,7 +130,9 @@
         "cit",
         "cofc",
         "tax",
-        "uscfc"
+        "uscfc",
+        "bia",
+        "jpml"
       ],
       "enumTitles": [
         "Any court",
@@ -113,12 +176,20 @@
         "Court of International Trade",
         "Court of Federal Claims",
         "Tax Court",
-        "Court of Federal Claims (alt)"
+        "Court of Federal Claims (alt)",
+        "Board of Immigration Appeals",
+        "Judicial Panel on Multidistrict Litigation"
       ],
       "prefill": "any",
-      "sectionCaption": "Filters",
-      "sectionDescription": "Optional filters narrowing the result set.",
+      "sectionCaption": "Court & party filters",
+      "sectionDescription": "Optional filters narrowing the result set. Every filter is combined with AND.",
       "title": "Court (filter)",
+      "type": "string"
+    },
+    "courtCustom": {
+      "description": "Any CourtListener court slug, e.g. `nysb`, `ohnd`, `wash`. Overrides the Court dropdown when set.",
+      "editor": "textfield",
+      "title": "Custom court ID",
       "type": "string"
     },
     "courtId": {
@@ -134,32 +205,55 @@
       "type": "string"
     },
     "docketNumber": {
-      "description": "Filter opinions/dockets by docket number text.",
+      "description": "Filter opinions/dockets by docket number text, e.g. `20-197`.",
       "editor": "textfield",
       "title": "Docket number filter",
       "type": "string"
     },
     "filedAfter": {
-      "description": "Drop opinions/dockets filed before this date.",
+      "description": "Keep opinions/dockets filed on or after this date.",
       "editor": "textfield",
       "title": "Filed after (YYYY-MM-DD)",
       "type": "string"
     },
     "filedBefore": {
-      "description": "Drop opinions/dockets filed after this date.",
+      "description": "Keep opinions/dockets filed on or before this date.",
       "editor": "textfield",
       "title": "Filed before (YYYY-MM-DD)",
       "type": "string"
     },
     "highlight": {
       "default": true,
-      "description": "If true, include the matched snippet text in each opinion record.",
+      "description": "Include the matched text snippet in each record.",
       "prefill": true,
-      "title": "Include search snippet highlights",
+      "title": "Include search snippets",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "Open each record's public page to fill extra fields (judge, citations, PDF links, docket filing list, judge biography). Costs one extra request per record.",
+      "prefill": false,
+      "sectionCaption": "Detail enrichment",
+      "sectionDescription": "Optional slow enrichments. All are off by default and cost one extra page fetch per record.",
+      "title": "Enrich records from detail pages",
+      "type": "boolean"
+    },
+    "includeFullText": {
+      "default": false,
+      "description": "Opinions only. Include the opinion's full text from its public page. Large records; leave off unless you are building a search or RAG corpus.",
+      "prefill": false,
+      "title": "Include full opinion text",
+      "type": "boolean"
+    },
+    "includeTranscript": {
+      "default": false,
+      "description": "Oral arguments only. Include CourtListener's AI-generated transcript when available. AI transcripts can contain errors; verify against the audio.",
+      "prefill": false,
+      "title": "Include oral-argument transcript",
       "type": "boolean"
     },
     "judge": {
-      "description": "Restrict by judge name (free-text, e.g. `Sotomayor`, `Roberts`).",
+      "description": "Restrict by judge name (free-text, e.g. `Sotomayor`, `Roberts`). Applies to opinions and oral arguments.",
       "editor": "textfield",
       "title": "Judge (filter)",
       "type": "string"
@@ -170,34 +264,42 @@
       "title": "Judge / person ID (mode=byJudge)",
       "type": "string"
     },
+    "judgeName": {
+      "description": "Optional judge name for `searchJudges`; overrides the search query. Example: `Sotomayor`.",
+      "editor": "textfield",
+      "title": "Judge name (mode=searchJudges)",
+      "type": "string"
+    },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
+      "description": "Hard cap on emitted records. The actor stops at maxItems or when the source is exhausted; it never stops on a timer.",
       "maximum": 10000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 2,
       "title": "Max items",
       "type": "integer"
     },
     "minCitationCount": {
-      "description": "Drop opinions cited fewer times than this.",
+      "description": "Keep only opinions cited at least this many times. Use it to surface leading cases.",
       "maximum": 1000000,
       "minimum": 0,
-      "title": "Min citation count (filter)",
+      "title": "Minimum citation count",
       "type": "integer"
     },
     "mode": {
       "default": "searchOpinions",
-      "description": "What to fetch from CourtListener. `searchOpinions` is the most common case (full-text case law search). Lookup-by-ID modes need a CourtListener API token.",
+      "description": "What to fetch from CourtListener. Search modes work with no token. Lookup-by-ID modes work anonymously through the public pages; `searchRecapDocuments` needs the optional API token.",
       "editor": "select",
       "enum": [
         "searchOpinions",
         "searchDockets",
         "searchRecapDocuments",
         "searchOralArguments",
+        "searchJudges",
         "byOpinion",
         "byDocket",
         "byJudge",
+        "byAudio",
         "byCourt",
         "listCourts",
         "citationLookup",
@@ -206,20 +308,28 @@
       "enumTitles": [
         "Search opinions (case law)",
         "Search dockets (RECAP / PACER)",
-        "Search RECAP documents (filings)",
+        "Search RECAP documents (needs apiToken)",
         "Search oral arguments",
-        "Lookup opinion by ID (mode=byOpinion)",
-        "Lookup docket by ID (mode=byDocket)",
-        "Lookup judge / person by ID (mode=byJudge)",
-        "Lookup court by ID (mode=byCourt)",
+        "Search judges / people",
+        "Lookup opinion by cluster ID",
+        "Lookup docket by ID",
+        "Lookup judge / person by ID",
+        "Lookup oral argument by audio ID",
+        "Lookup court by ID",
         "List all courts",
-        "Resolve citation text → opinions (requires apiToken)",
+        "Resolve citation text to opinions",
         "Lookup by CourtListener URL"
       ],
       "prefill": "searchOpinions",
       "sectionCaption": "Mode",
-      "sectionDescription": "Pick what to fetch from CourtListener. The remaining inputs adapt to the selected mode.",
+      "sectionDescription": "Pick what to fetch. The remaining inputs adapt to the selected mode.",
       "title": "Mode",
+      "type": "string"
+    },
+    "natureOfSuit": {
+      "description": "PACER nature-of-suit code or label, e.g. `830` for patent or `850` for securities.",
+      "editor": "textfield",
+      "title": "Nature of suit (dockets / RECAP)",
       "type": "string"
     },
     "neutralCite": {
@@ -239,7 +349,7 @@
     },
     "orderBy": {
       "default": "score desc",
-      "description": "Result sort order. Defaults to relevance scoring.",
+      "description": "Result sort order. Relevance only matters when a query is set.",
       "editor": "select",
       "enum": [
         "score desc",
@@ -267,15 +377,39 @@
       "title": "Sort by",
       "type": "string"
     },
+    "partyName": {
+      "description": "Words from a party name, e.g. `Apple` or `Google`. Applies to docket and RECAP-document searches.",
+      "editor": "textfield",
+      "title": "Party name (dockets / RECAP)",
+      "type": "string"
+    },
+    "politicalAffiliation": {
+      "description": "For `searchJudges`: party code or name, e.g. `d`, `r`, `Democratic`.",
+      "editor": "textfield",
+      "title": "Judge political affiliation",
+      "type": "string"
+    },
+    "school": {
+      "description": "For `searchJudges`: law school attended, e.g. `Harvard`.",
+      "editor": "textfield",
+      "title": "Judge school",
+      "type": "string"
+    },
     "searchQuery": {
       "default": "first amendment",
-      "description": "Free-text full-text query for any of the four `search*` modes. Example: `first amendment`, `qualified immunity`, `Roe v. Wade`.",
+      "description": "Free-text full-text query for any `search*` mode. Examples: `first amendment`, `qualified immunity`, `Roe v. Wade`. For `searchJudges`, use a judge name such as `Sotomayor`.",
       "editor": "textfield",
       "example": "first amendment",
       "prefill": "first amendment",
-      "sectionCaption": "Inputs",
-      "sectionDescription": "Provide a query, IDs, citations, or URLs depending on the chosen mode.",
+      "sectionCaption": "Search inputs",
+      "sectionDescription": "Provide a query, caption, IDs, citations, or URLs depending on the chosen mode.",
       "title": "Search query",
+      "type": "string"
+    },
+    "selectionMethod": {
+      "description": "For `searchJudges`: how the judge took office, e.g. `Appointment (President)` or `Election`.",
+      "editor": "textfield",
+      "title": "Judge selection method",
       "type": "string"
     },
     "status": {
@@ -303,12 +437,14 @@
         "Unknown"
       ],
       "prefill": "any",
+      "sectionCaption": "Opinion & judge filters",
+      "sectionDescription": "Narrow opinion results by status, citation count, or judge biography fields.",
       "title": "Precedential status (opinion search)",
       "type": "string"
     },
     "urls": {
       "default": [],
-      "description": "Direct CourtListener URLs (opinion / docket / person / court).",
+      "description": "Direct CourtListener URLs (opinion / docket / audio / person). Duplicates are removed.",
       "editor": "stringList",
       "prefill": [],
       "title": "CourtListener URLs (mode=byUrl)",
