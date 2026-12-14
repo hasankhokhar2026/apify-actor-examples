@@ -4,76 +4,93 @@
 
 # Fastweb Scholarship Finder by Category, State & Major
 
-Pull scholarship listings from [Fastweb](https://www.fastweb.com), one of the largest US scholarship databases. Browse by student category, US state, or college major, or fetch full details for specific scholarship pages — name, award amount, deadline, sponsor, eligibility description, and apply URL.
+Collect US scholarship listings from [Fastweb](https://www.fastweb.com), one of the largest public scholarship directories. Browse by student category, US state or military location, or college major, sweep the national browse list page by page, or fetch specific scholarship detail pages. Returns award amounts and ranges, deadline text and ISO dates, sponsor details, the provider's website, eligibility descriptions, publication dates, and the directory context where each scholarship was found. Public HTML only — no account, API key, cookie, or proxy is needed.
 
 ## What this actor does
 
-- Browses scholarships by student category (high school seniors, veterans, women, and more)
-- Browses scholarships available in a specific US state
-- Browses scholarships by college major (engineering, nursing, business, and more)
-- Optionally fetches each scholarship's full detail page for a complete eligibility description, sponsor website, and awards count
-- Leaves out any field a scholarship listing doesn't have, rather than returning it empty
+- **Five modes:** `browseByCategory`, `browseByState`, `browseByMajor`, `browseAll`, and `scholarshipDetails`
+- **Full public coverage:** 37 student-category directories, 54 state and military directories, 30 curated major directories plus a custom major slug, and the national browse list (527 pages, about 52,660 scholarships)
+- **Client-side controls:** keyword filter, minimum award, deadline date range, and four sort orders
+- **Optional detail enrichment:** set `fetchDetails: true` for full eligibility text, provider website, awards count, and publication date per record
+- **Deduplicated by scholarship ID**, with directory tags merged when the same scholarship appears in multiple directories
+- **Empty fields are omitted** — no `null`, empty strings, empty arrays, or placeholder values
 
 ## Output per scholarship
 
-| Field | Description |
-|---|---|
-| `name` | Scholarship name |
-| `scholarshipUrl` | Fastweb scholarship detail page URL |
-| `sourceUrl` | The page this record was fetched from (same as `scholarshipUrl`) |
-| `scholarshipId` | Fastweb internal scholarship ID |
-| `scholarshipSlug` | URL slug |
-| `sponsor` | Organization offering the scholarship |
-| `sponsorUrl` | Sponsor's own website |
-| `awardAmount` | Award amount as shown on the page, e.g. `$1,000`, `Varies` |
-| `awardAmountValue` | Numeric award amount, when it's a fixed dollar figure |
-| `deadline` | Application deadline |
-| `awardsAvailable` | Number of awards offered |
-| `description` | Full eligibility description |
-| `datePublished` | Date the scholarship was published on Fastweb |
-| `recordType` | Always `scholarship` |
-| `scrapedAt` | ISO 8601 timestamp of the scrape |
+- `name` — scholarship name
+- `scholarshipUrl` — Fastweb scholarship detail page URL
+- `sourceUrl` — canonical detail URL for the record
+- `scholarshipId` — Fastweb scholarship ID
+- `scholarshipSlug` — final URL path segment, for example `46578-valedictorian-scholarship-coker-college`
+- `sponsor` — organization offering the scholarship
+- `sponsorUrl` — provider or sponsor website from Fastweb's scholarship metadata
+- `awardAmount` — award text exactly as shown, for example `$500`, `Up to $2,500`, `$1,000 - $5,000`, `Varies`
+- `awardAmountValue` — single numeric award figure, when one is shown; for `Up to $X` this equals `X`
+- `awardAmountMin` — lower bound of an explicit award range
+- `awardAmountMax` — upper bound of an explicit range or the cap of an `Up to $X` award
+- `deadline` — deadline text, cleaned of calendar-widget markup
+- `deadlineDate` — machine-readable deadline in `YYYY-MM-DD` format when the text is a real date
+- `isRollingDeadline` — `true` for rolling, varies, open, ongoing, or continuous deadlines; `false` for a parsed date
+- `awardsAvailable` — number of awards, kept as text only when the source gives a real count
+- `awardsAvailableValue` — numeric twin of `awardsAvailable`
+- `description` — eligibility description; full text when `fetchDetails` is enabled, otherwise the listing excerpt
+- `datePublished` — date Fastweb published the scholarship
+- `directoryTags` — where the record was found, for example `["category:women"]`, `["state:texas"]`, or `["major:nursing-science"]`; absent for `browseAll` and `scholarshipDetails`
+- `recordType` — always `scholarship`
+- `scrapedAt` — UTC timestamp of the run
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `browseByCategory` | `browseByCategory`, `browseByState`, `browseByMajor`, or `scholarshipDetails` |
-| `category` | string | `high-school-seniors` | Student category to browse (mode=browseByCategory) |
-| `state` | string | `california` | US state to browse (mode=browseByState) |
-| `major` | string | `engineering` | College major/field of study to browse (mode=browseByMajor) |
-| `scholarshipUrls` | array | – | Fastweb scholarship detail page URLs (mode=scholarshipDetails) |
-| `fetchDetails` | boolean | `false` | For listing modes, also fetch each scholarship's full detail page |
-| `maxItems` | integer | `20` | Maximum number of scholarships to return (1-500) |
+| `mode` | string | `browseByCategory` | `browseByCategory`, `browseByState`, `browseByMajor`, `browseAll`, or `scholarshipDetails` |
+| `category` | string | `high-school-seniors` | Student category directory, or `all` for every category (mode=browseByCategory) |
+| `state` | string | `california` | State or military directory, or `all` for every state (mode=browseByState) |
+| `major` | string | `engineering` | Curated major directory, or `all` for every major (mode=browseByMajor) |
+| `majorSlug` | string | – | Custom major slug, path, or fastweb.com URL; overrides `major` (mode=browseByMajor) |
+| `scholarshipUrls` | array | – | Fastweb scholarship detail URLs (mode=scholarshipDetails) |
+| `fetchDetails` | boolean | `false` | Fetch each detail page for full eligibility text, provider website, awards count, and publication date |
+| `maxItems` | integer | `20` | Maximum records returned (1–60000) |
+| `startPage` | integer | `1` | First national browse page (mode=browseAll, 1–527) |
+| `maxPages` | integer | `10` | Number of national browse pages to read (mode=browseAll, 1–527) |
+| `keyword` | string | – | Keep records whose name, sponsor, or description contains this text |
+| `minAwardAmount` | integer | `0` | Keep records whose highest known award is at least this amount; unknown amounts pass through |
+| `deadlineAfter` | string | – | Keep dated records with a deadline on or after `YYYY-MM-DD` |
+| `deadlineBefore` | string | – | Keep dated records with a deadline on or before `YYYY-MM-DD` |
+| `sortBy` | string | `sourceOrder` | `sourceOrder`, `deadlineSoonest`, `awardHighToLow`, or `awardLowToHigh` |
 
-### Example: scholarships for high school seniors
+### Example: smallest category run
 
 ```json
 {
   "mode": "browseByCategory",
   "category": "high-school-seniors",
-  "maxItems": 30
+  "fetchDetails": false,
+  "maxItems": 3
 }
 ```
 
-### Example: engineering scholarships with full details
-
-```json
-{
-  "mode": "browseByMajor",
-  "major": "engineering",
-  "fetchDetails": true,
-  "maxItems": 20
-}
-```
-
-### Example: scholarships available in Texas
+### Example: every state directory, listing data only
 
 ```json
 {
   "mode": "browseByState",
-  "state": "texas",
-  "maxItems": 50
+  "state": "all",
+  "fetchDetails": false,
+  "maxItems": 200
+}
+```
+
+### Example: a slice of the national browse list with full details
+
+```json
+{
+  "mode": "browseAll",
+  "startPage": 1,
+  "maxPages": 2,
+  "fetchDetails": true,
+  "maxItems": 50,
+  "sortBy": "deadlineSoonest"
 }
 ```
 
@@ -83,34 +100,78 @@ Pull scholarship listings from [Fastweb](https://www.fastweb.com), one of the la
 {
   "mode": "scholarshipDetails",
   "scholarshipUrls": [
-    "https://www.fastweb.com/college-scholarships/scholarships/12345-stem-excellence"
+    "https://www.fastweb.com/college-scholarships/scholarships/46578-valedictorian-scholarship-coker-college",
+    "https://www.fastweb.com/college-scholarships/scholarships/153876-weeks-vantassel-scholarship"
   ]
 }
 ```
 
+## Coverage
+
+| Surface | What you get |
+|---|---|
+| Student categories | 37 directories, each listing up to 20 scholarships with name, sponsor, amount, deadline, and description |
+| State and military locations | 54 directories, each listing up to 10 scholarships; the AE and AP military directories are genuinely empty upstream |
+| College majors | 30 verified directories, each listing up to 10 scholarships; `majorSlug` accepts any other Fastweb major |
+| National browse | 527 pages, 100 scholarships per page (60 on the last page), about 52,660 total, newest first |
+
+Directory pages are curated and short by design. At research time the 37 category directories yielded 425 unique scholarships, the 54 state directories yielded 226 unique scholarships (the AE and AP military directories are empty), and the 30 curated major directories yielded 126 unique scholarships. Use `browseAll` when you need the complete national inventory, and use `startPage` plus `maxPages` to split a large sweep into several runs.
+
 ## Use cases
 
-- **Scholarship search tools** — power a searchable database for students by category, state, or major
-- **College counseling** — build shortlists of scholarships matching a student's profile
-- **Financial aid research** — compare award amounts and deadlines across sponsors
-- **Content and outreach** — track newly published scholarships in a specific field of study
+- **Scholarship databases** — bulk-import current Fastweb listings into a searchable student-facing product
+- **College counseling** — build shortlists for a student's state, background, or intended major
+- **Financial aid research** — compare award ranges and deadlines across sponsors and fields of study
+- **Deadline monitoring** — sort by the soonest deadline and refresh the records you care about
+- **AI and RAG pipelines** — feed clean, deduplicated scholarship records with stable IDs into retrieval systems
+
+## Limitations
+
+- There is no public direct application link. Fastweb gates the apply button behind login, so `sponsorUrl` is the provider's own website instead.
+- State and major directory pages list up to 10 scholarships and category pages up to 20; use `browseAll` or the `all` aggregates for broader coverage.
+- Keyword, minimum-award, and deadline filters apply to the records collected in the run. Records with an unknown amount or deadline pass through rather than being silently dropped.
+- Listing descriptions can be abbreviated by Fastweb; enable `fetchDetails` for the full eligibility text.
+- Fastweb often leaves the awards count unspecified; that field is then omitted instead of being filled with a placeholder.
+- Provider websites are third-party sites and may change or go offline independently of Fastweb.
+- A full 527-page sweep with detail enrichment does not fit in a single run; use `fetchDetails: false` for bulk sweeps and partition with `startPage` and `maxPages`.
 
 ## FAQ
 
-**Does this require an account or API key?**
-No. Fastweb's scholarship directory pages are publicly accessible and need no login.
+**Do I need an account, API key, cookie, or proxy?**
+No. Everything comes from Fastweb's public scholarship pages and works without credentials or proxy configuration.
 
-**What student categories are available?**
-High School Seniors, College Freshmen through Seniors, First-Year Graduate Students, Non-Traditional/Adult/Returning Students, Women, Veterans, African American Students, Hispanic Students, Asian or Pacific Islander Students, Native American/Indigenous Students, LGBTQ+ Students, Single Parents, Valedictorians, Salutatorians, Military Children and Spouses, Disabled Veterans, and Students Who Received Foster Care.
+**What is the difference between `browseAll` and the directory modes?**
+The directory modes read Fastweb's curated category, state, and major pages, which hold 10–20 scholarships each. `browseAll` walks the national browse list, which contains the full public inventory of about 52,660 scholarships, 100 per page.
 
-**Can I get full eligibility requirements, not just the listing summary?**
-Yes — set `fetchDetails: true` to fetch each scholarship's full detail page, which includes the complete eligibility description.
+**How many records can one run return?**
+`maxItems` accepts up to 60,000, but a run also stops when it exhausts its source: one directory, all selected directories, or the `startPage`/`maxPages` window of the national browse. For the full national list, split the sweep into several runs with `startPage` and `maxPages`.
 
-**How many scholarships can one run return?**
-Up to `maxItems` (maximum 500) per run.
+**Why is there no direct application link?**
+Fastweb shows an application button only to logged-in members; the public page links to a login widget. `sponsorUrl` is the provider's own website, which is the best public path to more information.
 
-**Why is `awardAmountValue` sometimes missing even when `awardAmount` is present?**
-Some scholarships list a non-numeric amount like "Varies" instead of a fixed dollar figure. `awardAmountValue` is only populated when the amount parses to a number.
+**Why are some fields missing on a record?**
+Fields are omitted when the source does not provide them. Fastweb often leaves the awards count unspecified, some amounts are percentages or "Varies" instead of dollar figures, and some deadlines are rolling or unparseable. The actor never fills those gaps with sentinel values.
+
+**What do the amount fields mean?**
+`awardAmount` is the source text. `awardAmountValue` is present when one numeric figure can be read. An explicit range produces `awardAmountMin` and `awardAmountMax` instead of a single value. An `Up to $X` award produces `awardAmountMax` and `awardAmountValue` set to `X`.
+
+**What happens to rolling or unknown deadlines in filters and sorting?**
+Records without a parsed `deadlineDate` pass through the deadline filters and are placed after dated records when sorting by deadline. This avoids silently dropping scholarships whose deadline is "Varies" or "Rolling".
+
+**How do I get the full eligibility text?**
+Directory listing descriptions can be shortened by Fastweb. Set `fetchDetails: true` to replace the listing excerpt with the full description from the scholarship detail page.
+
+**Can I fetch full details for the entire national list in one run?**
+No. Full-detail enrichment costs one extra request per scholarship, so a 527-page sweep with details is far beyond a single run. Use `fetchDetails: false` for bulk sweeps and split them with `startPage` and `maxPages`, then enable details for targeted slices.
+
+**Do filters and sorting apply to the whole source or just the returned records?**
+They apply to the records collected in the run, before the `maxItems` cap. Raise `maxPages` or use `all` directory aggregates if you want a larger collection window.
+
+**Why do the state and major directories return only a few records?**
+Those pages are curated by Fastweb and contain up to 10 entries each. For broader coverage use `all` to visit every directory or use `browseAll`.
+
+**Can provider websites be stale?**
+Sometimes. `sponsorUrl` comes from Fastweb's public scholarship metadata and is normalized to an absolute URL, but third-party sites change independently. The actor does not verify them during a run.
 
 **Is this affiliated with Fastweb?**
-No. This is an independent tool that reads Fastweb's own publicly published scholarship listings; it isn't operated by, or affiliated with, Fastweb.
+No. This is an independent tool that reads Fastweb's publicly published scholarship pages and is not operated by or affiliated with Fastweb.

@@ -4,127 +4,193 @@
 
 # Florida DBPR License Lookup by Name, Number or Board
 
-Search Florida's Department of Business & Professional Regulation (DBPR) public license registry — the same data available at [myfloridalicense.com](https://www.myfloridalicense.com), public per Florida Statute Chapter 119. Search by licensee name, exact license number, or by profession/board (contractors, real estate, cosmetology, engineering, and 35+ other regulated professions), optionally narrowed by Florida county or city. No login, no API key.
+Check Florida Department of Business & Professional Regulation (DBPR) licenses straight from the state's public VerifyLicensee portal. Look up a person or business by name, verify one license or a whole batch of license numbers, browse a profession across a county or city, or paste detail-page links. Results include the license details, status, dates, addresses, and optional public complaint/discipline and related-license information. No login, API key, or proxy setup is required.
 
 ## What this actor does
 
-- **Three search modes:** `byName`, `byLicenseNumber`, `byProfession`
-- **39 DBPR boards/professions** covered — construction, real estate, cosmetology, engineering, electrical contractors, barbers, veterinary medicine, and more
-- **309 license sub-types** across those boards (e.g. "Certified General Contractor", "Real Estate Broker or Sales")
-- **70 Florida counties** available as a filter, plus free-text city filter
-- **Full detail-page enrichment** (on by default) — every result's detail page is fetched to add county, licensure (issue) date, DBA name, alternate names, and special qualifications
-- **Status filter** — active / inactive / pending / any
-- **Empty fields are omitted** — a record only contains data DBPR actually published for that licensee
+- **Four lookup modes:** search by name, verify license numbers (single or batch), browse a profession/board with a location, or load specific detail URLs.
+- **Complete portal coverage:** 39 DBPR boards, 309 license sub-types, and 70 Florida county filters, including contractor, real estate, cosmetology, engineering, electrical, barber, veterinary, and hotel/restaurant licenses.
+- **Detail enrichment:** county, licensure date, DBA name, alternate names, special qualifications, and every name variant attached to the license.
+- **Public complaints and related licenses:** optional tables from the same portal, including discipline actions with dates.
+- **Status, historic, and name-matching controls:** active/inactive/pending filtering, historic licenses, exact-prefix name matching, and alternate-spelling matching.
+- **Empty fields are omitted:** a record only contains data DBPR actually published. There are no `null`, blank, empty-array, or placeholder values.
 
-## Output per license record
+## Output per license
 
-- `licenseeName` — individual or business name on file
-- `dbaName` — "doing business as" name, when on file
-- `alternateNames[]` — other names associated with the license
+- `licenseeName` — primary name on file for the license
+- `dbaName` — "doing business as" name, when published
 - `nameType` — `Primary`, `Alternate`, or `DBA`
-- `licenseNumber`, `licenseType` (profession), `rank` (license sub-category abbreviation)
-- `status`, `statusCategory` (`active` / `inactive` / `pending` / `unknown`), `expirationDate`
-- `licensureDate` — original issue date (from the detail page)
-- `county` — Florida county on file (from the detail page)
+- `nameVariants[]` — every `{ name, nameType }` row DBPR lists for the same license
+- `licenseNumber`, `licenseType`, `rank`
+- `licenseTypeCode` — canonical license sub-type code when it can be matched unambiguously
+- `boardCode`, `boardName` — DBPR board identifiers
+- `status` — raw DBPR status text (e.g. `Current, Active`)
+- `primaryStatus`, `secondaryStatus` — the status split into its two parts
+- `statusCategory` — `active`, `inactive`, `pending`, or `unknown`
+- `licensureDate`, `expirationDate` — original DBPR `MM/DD/YYYY` text
+- `licensureDateIso`, `expirationDateIso` — the same dates as `YYYY-MM-DD`
+- `county` — Florida county on file
 - `mainAddress`, `mailingAddress`, `licenseLocationAddress` — each `{ street, city, state, zip, fullAddress }` when the format is parseable, `{ fullAddress }` otherwise
+- `city`, `state`, `postalCode` — convenience copies of the main address parts
+- `alternateNames[]` — other names on the license detail page
 - `specialQualifications[]` — `{ qualification, effectiveDate }`
-- `profession` — the board/profession category searched (mode=byProfession)
-- `sourceUrl` — canonical DBPR licensee detail page
-- `searchType`, `searchTerm` — the query that produced this record
+- `profession` — board label when known
+- `detailId` — DBPR's 32-character license detail identifier
+- `sourceUrl` — canonical DBPR detail page
+- `dataAsOf` — the portal's "data current as of" stamp from the search results
+- `complaints[]` — public complaint records with `complaintNumber`, `classification`, `incidentDate`, `status`, `disposition`, `dispositionDate`, `discipline`, and `disciplineActions[]`
+- `relatedLicenses[]` — related licenses with `licenseNumber`, `status`, `relatedParty`, `relationshipType`, `relationEffectiveDate`, `rank`, and `expirationDate`
+- `searchType`, `searchTerm` — the query that produced the record
 - `recordType: "license"`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string (select) | `byName` | `byName` / `byLicenseNumber` / `byProfession` |
-| `lastName` | string | – | Last name or business name (mode=byName) |
-| `firstName` | string | – | First name, narrows a last-name search |
-| `orgName` | string | – | Business/establishment name (mode=byName) |
-| `licenseNumber` | string | – | Exact license number, e.g. `CFC056678` (mode=byLicenseNumber) |
-| `board` | string (select) | – | One of 39 DBPR boards/professions (mode=byProfession) |
-| `licenseType` | string | – | Sub-type within the board, e.g. `Certified General Contractor` (mode=byProfession, optional) |
-| `county` | string (select) | – | One of 70 Florida counties. Optional for byName; **required (or set `city`) for byProfession** |
-| `city` | string | – | City filter. Optional for byName; **required (or set `county`) for byProfession** |
+| `mode` | string (select) | `byName` | `byName` / `byLicenseNumber` / `byProfession` / `byUrls` |
+| `lastName` | string | – | Last name or business name (mode=byName). Empty name fields fall back to `Smith`. |
+| `firstName` | string | – | First name, narrows a name search |
+| `middleName` | string | – | Middle name or initial, narrows a name search |
+| `orgName` | string | – | Organization/business name (mode=byName) |
+| `licenseNumber` | string | – | One license number, e.g. `CFC056678` (mode=byLicenseNumber) |
+| `licenseNumbers` | array | `[]` | Batch of license numbers to verify; duplicates are removed |
+| `urls` | array | `[]` | DBPR detail URLs or bare 32-hex detail IDs (mode=byUrls) |
+| `board` | string (select) | – | One of 39 boards. Required for byProfession; usable as a byName filter |
+| `licenseTypeCode` | string (select) | – | Canonical license sub-type (309 options) |
+| `licenseType` | hidden string | – | Legacy free-text type for saved tasks; use `licenseTypeCode` instead |
+| `county` | string (select) | – | One of 70 Florida counties. Required (or `city`) for byProfession |
+| `city` | string | – | City filter. Required (or `county`) for byProfession |
 | `statusFilter` | string (select) | `any` | `any` / `active` / `inactive` / `pending` |
-| `fetchDetails` | boolean | `true` | Enrich each result with its full detail page |
-| `maxItems` | integer | `20` | Hard cap on emitted records (1–200) |
-| `proxyConfiguration` | object | Apify Proxy (auto) | Not needed in normal operation (the site is publicly reachable); used automatically only if direct requests start getting blocked |
+| `includeHistoric` | boolean | `false` | Include historic license records |
+| `exactNameMatch` | boolean | `false` | Names beginning exactly with the entered text |
+| `includeAlternateSpellings` | boolean | `false` | Alternate-spelling name matches |
+| `fetchDetails` | boolean | `true` | Fetch each license's detail page |
+| `includeComplaints` | boolean | `false` | Add public complaints/discipline (forces details) |
+| `includeRelations` | boolean | `false` | Add related licenses (forces details) |
+| `maxItems` | integer | `20` | Hard cap on unique licenses (1–5000) |
+| `proxyConfiguration` | object | automatic | Optional override; not needed in normal operation |
 
-### Example: search by last name
+### Defaults used by the daily test run
+
+| Field | Daily value |
+|---|---|
+| `mode` | `byName` |
+| `lastName` | `Smith` |
+| `maxItems` | `3` |
+| `fetchDetails` | `false` |
+| `statusFilter` | `any` |
+| history, complaints, relations | `false` |
+
+The daily run is intentionally the smallest request that still returns records. Set `fetchDetails: true` when you need county, licensure date, DBA name, alternate names, or special qualifications.
+
+### Example: licensees by last name
 
 ```json
 {
   "mode": "byName",
   "lastName": "Smith",
-  "maxItems": 20
+  "statusFilter": "active",
+  "fetchDetails": true,
+  "maxItems": 25
 }
 ```
 
-### Example: exact license number lookup
+### Example: batch license verification
 
 ```json
 {
   "mode": "byLicenseNumber",
-  "licenseNumber": "CFC056678"
+  "licenseNumbers": ["CFC056678", "CGC061087", "CCC1328639"],
+  "includeComplaints": true,
+  "includeRelations": true,
+  "maxItems": 10
 }
 ```
 
-### Example: active general contractors in a county
+### Example: certified general contractors in Hillsborough County
 
 ```json
 {
   "mode": "byProfession",
   "board": "06",
-  "licenseType": "Certified General Contractor",
-  "county": "58",
+  "licenseTypeCode": "0605",
+  "county": "39",
   "statusFilter": "active",
-  "maxItems": 25
+  "maxItems": 50
 }
 ```
 
-### Example: real estate licensees in a city
+### Example: load pasted DBPR detail pages
 
 ```json
 {
-  "mode": "byProfession",
-  "board": "25",
-  "licenseType": "Real Estate Broker or Sales",
-  "city": "Miami",
-  "maxItems": 25
+  "mode": "byUrls",
+  "urls": [
+    "https://www.myfloridalicense.com/portalsearches/VerifyLicensee/LicenseDetail?ID=E941FBE6942475F84E3177712B2CF505",
+    "E941FBE6942475F84E3177712B2CF505"
+  ],
+  "includeRelations": true
 }
 ```
 
 ## Use cases
 
-- **Due diligence** — verify a contractor, real estate agent, or other Florida professional's license status before hiring or signing a contract
-- **Compliance / KYC** — confirm a business or individual's active licensure and expiration date
-- **Lead generation** — pull licensee lists for a profession and county (e.g. all active general contractors in Orange County)
-- **Consumer protection research** — check disciplinary/status history via the licensee's DBPR detail page link
-- **Market research** — count active licensees per profession per county across Florida
+- **Hiring and due diligence** — verify a contractor, real estate agent, cosmetologist, engineer, or other Florida professional before you sign.
+- **Compliance and KYB** — check license status and expiration across a vendor portfolio in one batch run.
+- **Lead generation** — pull active licensees for a profession in a county or city.
+- **Consumer research** — review public complaints and discipline actions tied to a license.
+- **Market analysis** — compare licensee counts by board, type, county, and status.
+- **Data refresh** — resolve a list of known license numbers or detail links to current DBPR records.
+
+## Limits
+
+- **5,000 records per run.** DBPR can report 100,000+ matches for broad queries. When the cap is reached, the run status says how many records matched so you can narrow the filters or raise `maxItems`.
+- **Name search is starts-with, not exact.** DBPR returns names from the typed prefix in alphabetical order, same as its own site. Use `exactNameMatch` to tighten the prefix behavior.
+- **Numeric legacy detail URLs cannot be resolved.** The current portal accepts the 32-hex detail ID. Old numeric IDs are reported as skipped instead of being guessed.
+- **No phone or email.** The public lookup portal does not publish them for these licenses.
+- **Complaint lists may be incomplete.** DBPR excludes confidential complaints and says the public list may not contain every complaint. CAM complaints are available regardless.
+- **Related licenses come from the first page DBPR exposes.** DBPR's related-license view shows one page of results.
+- **License type codes are omitted when ambiguous.** Two different boards share a few identical type labels; the actor does not guess a board code in those cases.
+- **Freshness depends on DBPR.** Every search record carries `dataAsOf`, the portal's own data-current-as-of stamp.
 
 ## FAQ
 
 **What is the data source?**
-The actor scrapes the public license search portal at `myfloridalicense.com`, operated by the Florida Department of Business and Professional Regulation. It is not affiliated with the State of Florida. Access is public per Florida Statute Chapter 119 (public records law) — no login is required on the official site either.
 
-**Why does a name search sometimes return licensees whose name doesn't contain my search term?**
-DBPR's name search performs a starts-with / nearest-alphabetical match against its sorted licensee index, identical to the official search UI. Results are ordered alphabetically from your search term.
+The actor reads the public VerifyLicensee search portal operated by the Florida Department of Business & Professional Regulation. It is not affiliated with the State of Florida. The information is public under Florida's public-records law, and the portal itself requires no login.
 
-**Does `licenseNumber` search support partial matches?**
-No — it requires the license number in the exact format DBPR issued it (including any letter prefix, e.g. `CFC056678`, not just `056678`).
+**Do I need a login, cookie, API key, or proxy?**
 
-**Why do I need to pick a `board` for profession search, and what is `licenseType`?**
-A "board" is DBPR's top-level regulatory category (e.g. Construction Industry, Real Estate, Cosmetology). Each board has several license sub-types (e.g. Construction Industry includes "Certified General Contractor", "Certified Plumbing Contractor", etc). If you don't specify `licenseType`, the actor uses the board's first available sub-type — for full control, set `licenseType` to the exact sub-type label.
-
-**Why do I need to set `county` or `city` for mode=byProfession?**
-DBPR's own profession/board search (both the official site's client-side validation and its server) requires a location filter — either a Florida county or a city — for this search type; it returns zero results without one. `byName` and `byLicenseNumber` searches don't have this restriction.
-
-**Why are some fields like `county` or `licensureDate` missing on some records?**
-Those fields are only available from the licensee's detail page. Set `fetchDetails: true` (the default) to populate them; disabling it returns faster but with only the summary-table fields (name, license number, type, status, expiration, main address).
+No. The lookup works without credentials. The actor uses a working connection to the portal automatically, so you just fill in the input and run it.
 
 **How current is the data?**
-DBPR serves live data directly from the state's licensing system, so results reflect the registry at the time the actor runs. The search results page shows "Data current as of" the scrape date.
 
-**Does this actor need a login, cookies, or proxy?**
-No. DBPR's license search portal is fully public. A proxy is only used automatically as a fallback if the source starts blocking direct requests.
+The records come from DBPR's live licensing system at the moment the actor runs. Search results also include the portal's own "data current as of" timestamp in `dataAsOf`.
+
+**Why is a license number I know missing?**
+
+Check the status filter and whether the run hit `maxItems`. Historic licenses are hidden unless `includeHistoric` is on. A license number that is not found at all is listed in the run status message.
+
+**Does license-number lookup support partial numbers?**
+
+Yes. DBPR accepts digits-only partials such as `056678`, which can return several licenses. A bare letter prefix such as `CFC` returns nothing. Batch entries are uppercased and deduplicated before searching.
+
+**Why do name results include names that do not match my typed text?**
+
+DBPR name search is a starts-with/nearest-alphabetical index lookup, not a contains filter. It can also return the primary name when an alternate or DBA name matches your text.
+
+**Can I get more than one license per person or business?**
+
+Yes. One record represents one unique license detail page. If DBPR lists the license under several names, `nameVariants` shows each name with its type instead of emitting duplicate records.
+
+**Why are some fields missing on a record?**
+
+Empty fields are omitted by design. Set `fetchDetails: true` to populate county, licensure date, alternate names, and special qualifications. Fields DBPR does not publish for a particular license stay absent.
+
+**What URL formats can I paste in `byUrls`?**
+
+A current `LicenseDetail?ID=<32-hex>` URL, an older `LicenseDetail.asp` URL that still contains a 32-hex ID, or the bare 32-hex ID. Foreign hosts, non-detail pages, and numeric legacy IDs are skipped with a status message.
+
+**How complete are complaints and related licenses?**
+
+They are exactly what DBPR publishes in its public tables. DBPR warns that its complaint list may omit some public complaints and excludes confidential ones. Related licenses are the first page the portal displays.

@@ -4,101 +4,218 @@
 
 # ESPN Soccer Standings, Results & Player Stats Scraper
 
-ESPN publishes live league tables, fixtures and player bios for soccer competitions around the world. This actor turns that into structured records for 30 leagues and tournaments — from the Premier League and La Liga down to the J1 League and the FIFA World Cup — without needing a login or an API key.
+This actor turns ESPN's public soccer data into clean, structured records. It covers **219 active ESPN soccer competitions** plus two legacy codes, with eight ways to collect data: league tables, match results, fixtures, rich match details, team statistics, team rosters, player search with season statistics, and a competition directory.
 
-## What this actor does
+Everything runs without a login, API key, cookie, or proxy. Fields that ESPN does not publish for a particular team, match, or player are omitted rather than filled with empty values.
 
-- Pulls the current league table for any supported competition, including rank, points and goal difference.
-- Lists match results for a date range, with scores, venue and attendance.
-- Returns team profiles with season record, colors and logo for a league.
-- Searches player profiles by name across ESPN's athlete database.
-- Leaves out any field ESPN doesn't publish for that team, match or player — records never carry empty values.
+## What you can collect
 
-## Output per mode
+| Mode | What it returns |
+|---|---|
+| `standings` | League tables for the current or a selected season, including group and conference labels for split-format competitions. |
+| `matchResults` | Results for a date range or season: scores, status, venue, attendance, form, goals, cards, records, broadcasts, odds when published, and an optional recap. |
+| `fixtures` | Upcoming matches. Defaults to the next 30 days and scheduled matches; a season or explicit dates can be used instead. |
+| `matchDetails` | One rich record per match: lineups and formations, player match stats, team match stats, key events, officials, venue, attendance, odds, and the recap when available. |
+| `teamStats` | Team profiles with colors, logo, record, home/away/total splits, venue, next match, and up to 112 season statistics grouped by category. |
+| `teamRoster` | A team's roster with player bios and inline season statistics. |
+| `playerSearch` | Soccer player profiles with the actual club and competition, plus current or selected-season statistics and available seasons. |
+| `leagues` | A directory of the 219 supported competitions with country, tournament flag, season, team count, and standings availability. |
 
-### Standings record (`mode=standings`)
+## Default run
+
+The daily test run uses the smallest request with output: one current Premier League table and three rows.
+
+| Field | Default | Daily-test prefill |
+|---|---|---|
+| `mode` | `standings` | `standings` |
+| `league` | `eng.1` | `eng.1` |
+| `season` | empty (current) | empty |
+| `fromDate` / `toDate` | empty | empty |
+| `matchStatus` | `all` | `all` |
+| `matchIds` | `[]` | `[]` |
+| `includeMatchDetails` | `false` | `false` |
+| `team` | empty | empty |
+| `playerQuery` | `Erling Haaland` | empty |
+| `playerIds` | `[]` | `[]` |
+| `maxItems` | `50` | `3` |
+| `startUrls` | `[]` | `[]` |
+
+## Input fields
+
+| Field | Type | Description |
+|---|---|---|
+| `mode` | Select | `standings`, `matchResults`, `fixtures`, `matchDetails`, `teamStats`, `teamRoster`, `playerSearch`, or `leagues`. |
+| `league` | Select | 219 active ESPN competitions plus two legacy codes. Defaults to `eng.1` (Premier League). |
+| `season` | Integer | ESPN season year, for example `2024` for the 2024-25 season. Leave empty for the current season. |
+| `fromDate` | Text | Start date for matches. Accepts `YYYYMMDD`, `YYYY-MM-DD`, `YYYY/MM/DD`, `YYYYMM`, `YYYY`, an ISO datetime, and `today`, `yesterday`, `tomorrow`, `last-7-days`, `next-7-days`, `last-30-days`, or `next-30-days`. |
+| `toDate` | Text | End date in the same formats. |
+| `matchStatus` | Select | `all`, `scheduled`, `live`, or `completed`. `fixtures` treats `all` as `scheduled`. |
+| `matchIds` | String list | ESPN event IDs or ESPN match URLs. Required for `matchDetails`. |
+| `includeMatchDetails` | Boolean | Add lineups, events, stats, officials, venue, odds, and recap to each match. One extra request per match. |
+| `team` | Text | Team name, abbreviation, ESPN team ID, or ESPN club/team URL. Required for `teamRoster`; selects one team in `teamStats`; filters matches. |
+| `playerQuery` | Text | Player name, ESPN player ID, or ESPN player URL. Names use ESPN search. |
+| `playerIds` | String list | Exact player IDs or ESPN player URLs. When set, name search is skipped. |
+| `maxItems` | Integer | Global record cap, 1–5000. Default `50`; daily-test prefill `3`. |
+| `startUrls` | URL list | Optional ESPN URLs. When set, URL routing overrides `mode`. |
+
+### Date and season behavior
+
+- `matchResults` with both dates empty returns the last 30 days through today.
+- `fixtures` with both dates empty returns today through 30 days ahead.
+- If `season` is set and both dates are empty, the competition's season start and end dates are used.
+- Explicit dates override `season` for the match window; `season` still labels the records.
+- Month-sized scoreboard requests are used internally, then events are filtered to the exact requested date window. This avoids ESPN's day-bucketing edge cases around midnight.
+
+### URL input
+
+`startUrls` accepts ESPN soccer page URLs and routes them automatically:
+
+- Match URL → `matchDetails`
+- Club or team URL → `teamStats`
+- Team squad URL → `teamRoster`
+- Team fixtures or results URL → team fixtures/results
+- Player URL → `playerSearch` exact lookup
+- Standings or table URL → `standings`
+- Scoreboard, schedule, or results URL → `matchResults`
+- League URL → `standings`
+
+URLs of different types can be mixed in one run. Duplicate targets are deduplicated, and `maxItems` applies to the whole run.
+
+## Output records
+
+Every record carries:
 
 | Field | Description |
 |---|---|
-| `teamName` | Team's full display name. |
-| `teamAbbreviation` | Short code ESPN uses for the team. |
-| `teamId` | ESPN's internal team ID. |
-| `leagueId` | The league code you requested. |
-| `leagueName` | Full league name. |
-| `season` | Season label, when ESPN includes one. |
-| `rank` | Current table position. |
-| `played`, `won`, `drawn`, `lost` | Matches played and their outcomes. |
-| `points` | League points. |
-| `goalsFor`, `goalsAgainst`, `goalDifference` | Goal tallies. |
-| `pointDeductions` | Points deducted, when applicable. |
-| `standingNote` | Qualification note (e.g. "Champions League"), when shown. |
-| `teamLogoUrl` | Team crest image. |
-| `teamUrl` | Link to the team's ESPN page. |
-| `scrapedAt` | ISO 8601 timestamp of when the record was collected. |
+| `recordType` | `standing`, `match`, `team`, `player`, or `league`. |
+| `sourceUrl` | The canonical ESPN page for the entity. |
+| `scrapedAt` | ISO 8601 UTC timestamp of collection. |
 
-### Match result record (`mode=matchResults`)
+Fields below are listed with their records. Empty values are never emitted, so a record may have fewer fields when ESPN lacks that data.
+
+### `standing` records (`mode=standings`)
 
 | Field | Description |
 |---|---|
-| `matchId` | ESPN's event ID. |
-| `leagueId`, `leagueName` | League the match belongs to. |
-| `matchDate` | Kickoff date/time (UTC). |
-| `matchDateLocal` | Kickoff date only, `YYYY-MM-DD`. |
-| `status`, `statusDetail` | Match status (e.g. full-time) and detail text. |
+| `teamName`, `teamAbbreviation`, `teamId` | Team identity. |
+| `teamShortName`, `teamLocation` | Short name and location, when published. |
+| `isNationalTeam` | Whether the entry is a national team. |
+| `leagueId`, `leagueName` | Competition identity. |
+| `season`, `seasonYear`, `seasonName` | Season label and year from the table ESPN returns. |
+| `groupId`, `groupName`, `groupAbbreviation` | Conference, group, or split name for multi-table competitions. |
+| `rank` | Position in the table or group. |
+| `played`, `won`, `drawn`, `lost` | Match counts and outcomes. |
+| `points`, `goalsFor`, `goalsAgainst`, `goalDifference` | Table totals. |
+| `pointDeductions` | Points deducted, only when nonzero. |
+| `standingNote` | Qualification, promotion, or relegation note when ESPN shows one. |
+| `overallRecord` | Overall W-D-L summary, for example `26-7-5`. |
+| `winPercent`, `pointsPerGame` | Calculated from the table totals. |
+| `teamLogoUrl`, `teamUrl` | Crest image and ESPN club page. |
+| `sourceUrl` | ESPN table page for the competition. |
+| `recordType`, `scrapedAt` | Standard fields. |
+
+### `match` records (`mode=matchResults`, `fixtures`, `matchDetails`)
+
+| Field | Description |
+|---|---|
+| `matchId` | ESPN event ID. |
+| `leagueId`, `leagueName` | Competition identity. |
+| `matchDate`, `matchDateLocal` | Kickoff in ISO form and as a UTC calendar date. |
+| `status`, `statusDetail`, `statusState` | ESPN status text and state (`pre`, `in`, `post`). |
 | `isCompleted` | Whether the match has finished. |
-| `homeTeamName`, `homeTeamId`, `homeScore`, `homeWinner`, `homeForm`, `homeLogoUrl` | Home side details. |
-| `awayTeamName`, `awayTeamId`, `awayScore`, `awayWinner`, `awayForm`, `awayLogoUrl` | Away side details. |
-| `venue`, `venueCity`, `venueCountry` | Where the match was played. |
-| `attendance` | Reported attendance, when ESPN publishes it. |
-| `matchName` | ESPN's match title (e.g. "Arsenal vs Chelsea"). |
-| `matchUrl` | Link to the match on ESPN. |
-| `scrapedAt` | ISO 8601 timestamp of when the record was collected. |
+| `period`, `clock` | Period number and clock when available. |
+| `homeTeamName`, `homeTeamId`, `homeTeamAbbreviation`, `homeLogoUrl` | Home team identity. |
+| `awayTeamName`, `awayTeamId`, `awayTeamAbbreviation`, `awayLogoUrl` | Away team identity. |
+| `homeScore`, `awayScore` | Scores. Omitted before kickoff. |
+| `homeWinner`, `awayWinner` | Winner flags. Omitted before kickoff. |
+| `homeForm`, `awayForm` | Recent form strings. |
+| `homeRecord`, `awayRecord` | Season record summaries when published. |
+| `homeStatistics`, `awayStatistics` | Match-level team stat maps when published. |
+| `venue`, `venueCity`, `venueCountry` | Venue details. |
+| `attendance` | Reported attendance, when positive and published. |
+| `matchName`, `matchShortName` | ESPN match title and short form. |
+| `matchUrl` | ESPN match page. |
+| `seasonYear`, `seasonSlug` | Season metadata from ESPN. |
+| `goals` | List of goals: team, scorer, assist, minute, type, own-goal and penalty flags. |
+| `cards` | List of cards: team, player, minute, color, and reason. |
+| `broadcasts` | Broadcast names when published. |
+| `odds` | Compact pre-match odds when published: provider, line, spread, moneyline, over/under. |
+| `recapHeadline`, `recapDescription` | Recap text when ESPN publishes one. |
+| `details` | Rich match details, only for `matchDetails` or when `includeMatchDetails` is true. |
+| `sourceUrl`, `recordType`, `scrapedAt` | Standard fields. |
 
-### Team stats record (`mode=teamStats`)
+The `details` object contains:
 
 | Field | Description |
 |---|---|
-| `teamId`, `teamName`, `teamAbbreviation`, `teamNickname`, `teamSlug` | Team identity fields. |
-| `leagueId`, `leagueName` | League the team plays in. |
-| `primaryColor`, `alternateColor` | Team's branding colors (hex). |
-| `isActive` | Whether ESPN lists the team as currently active. |
-| `logoUrl` | Team crest image. |
-| `seasonRecord` | Current season win-loss-draw summary. |
-| `standingSummary` | Short standing description (e.g. "1st in Premier League"). |
-| `teamUrl` | Link to the team's ESPN page. |
-| `scrapedAt` | ISO 8601 timestamp of when the record was collected. |
+| `lineups.home`, `lineups.away` | `formation`, `starters`, and `substitutes`. Each player has `playerId`, `playerName`, `position`, `jersey`, `starter`, `subbedIn`, `subbedOut`, and a `stats` map. |
+| `teamStats.home`, `teamStats.away` | Match team statistics keyed by ESPN stat name. Omitted for scheduled matches. |
+| `events` | Key events with minute, type, team, player, assist, scoring-play, own-goal and penalty flags, text, and period. |
+| `officials` | Official names. |
+| `venue` | Venue ID, name, city, and country. |
+| `attendance` | Reported attendance when positive. |
+| `odds` | Compact odds when published. |
+| `recapHeadline`, `recapDescription` | Recap text when published. |
 
-### Player record (`mode=playerSearch`)
+### `team` records (`mode=teamStats`)
 
 | Field | Description |
 |---|---|
-| `playerId`, `playerName`, `firstName`, `lastName` | Player identity. |
+| `teamId`, `teamName`, `teamAbbreviation` | Team identity. |
+| `teamNickname`, `teamSlug`, `teamLocation`, `teamShortName` | Additional identity fields when published. |
+| `leagueId`, `leagueName` | Competition identity. |
+| `primaryColor`, `alternateColor` | Branding colors. |
+| `isActive`, `isNationalTeam` | Status flags. |
+| `logoUrl`, `teamUrl` | Crest and ESPN club page. |
+| `seasonRecord` | Overall record summary. |
+| `seasonYear`, `seasonName` | Season metadata. |
+| `standingSummary` | Short table summary, for example `1st in English Premier League`. |
+| `recordStats` | Record statistics grouped by `total`, `home`, and `away` when available. |
+| `teamStats` | Season statistics grouped into `general`, `offensive`, `defensive`, and `goalkeeping` maps. |
+| `venue`, `venueCity`, `venueCountry`, `venueId` | Home venue. |
+| `nextEvent` | Next match with `date`, `matchId`, `opponentName`, and `homeAway`. |
+| `sourceUrl`, `recordType`, `scrapedAt` | Standard fields. |
+
+### `player` records (`mode=playerSearch`, `teamRoster`)
+
+| Field | Description |
+|---|---|
+| `playerId`, `playerName` | Player identity. |
+| `firstName`, `middleName`, `lastName`, `shortName`, `slug` | Name fields when published. |
 | `position`, `positionAbbreviation` | Playing position. |
 | `jersey` | Shirt number. |
-| `dateOfBirth`, `age` | Birth date and current age. |
-| `nationality`, `birthCity`, `birthCountry` | Birthplace details. |
-| `teamName`, `teamId`, `teamAbbreviation` | Current club. |
-| `leagueId`, `leagueName` | League, when the search was scoped to one. |
-| `status` | Roster status (e.g. active, injured). |
-| `heightCm`, `weightKg` | Physical stats, converted to metric. |
-| `playerUrl` | Link to the player's ESPN profile. |
-| `headshotUrl` | Player photo. |
-| `scrapedAt` | ISO 8601 timestamp of when the record was collected. |
+| `dateOfBirth`, `age` | Birth date and age. |
+| `nationality`, `citizenshipCountry` | Nationality and country code when published. |
+| `birthCity`, `birthCountry` | Birthplace when published. |
+| `teamName`, `teamId`, `teamAbbreviation`, `teamLogoUrl` | Actual club, not the requested league. |
+| `leagueId`, `leagueName` | Actual competition when ESPN provides it. |
+| `status`, `isActive` | Roster status. |
+| `heightCm`, `weightKg`, `heightDisplay`, `weightDisplay` | Physical details. |
+| `flagUrl` | Country flag when published. |
+| `playerUrl` | ESPN player page. |
+| `headshotUrl` | Player photo, only when ESPN includes a headshot in the player payload. |
+| `statistics` | Statistics grouped into `general`, `offensive`, `defensive`, and `goalkeeping` maps. |
+| `availableSeasons` | Season years found in the player's career log. |
+| `seasonYear`, `seasonName` | Season represented by `statistics`. |
+| `rosterSeason` | Season label for `teamRoster` records. |
+| `sourceUrl`, `recordType`, `scrapedAt` | Standard fields. |
 
-## Input
+### `league` records (`mode=leagues`)
 
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `mode` | String (select) | `standings` | `standings`, `matchResults`, `teamStats`, or `playerSearch`. |
-| `league` | String (select) | `eng.1` | One of 30 league/tournament codes (see below). |
-| `fromDate` | String | – | Match results start date, `YYYYMMDD` (defaults to 30 days ago if left blank). |
-| `toDate` | String | – | Match results end date, `YYYYMMDD` (defaults to today if left blank). |
-| `playerQuery` | String | `Erling Haaland` | Player name to search for in `playerSearch` mode. |
-| `maxItems` | Integer | `50` | Maximum number of records to return (1–500). |
+| Field | Description |
+|---|---|
+| `leagueId`, `leagueName`, `leagueSlug` | Competition identity. |
+| `leagueUrl` | ESPN competition page. |
+| `country` | Country for domestic competitions; omitted for international tournaments. |
+| `isTournament` | Whether ESPN classifies the competition as a tournament. |
+| `seasonYear`, `seasonName` | Season metadata from the catalog snapshot. |
+| `teamCount` | Team count from the catalog snapshot. |
+| `standingsAvailable` | Whether a standings table was available when the catalog was built. |
+| `sourceUrl`, `recordType`, `scrapedAt` | Standard fields. |
 
-Supported `league` values: `eng.1` (Premier League), `esp.1` (La Liga), `ger.1` (Bundesliga), `ita.1` (Serie A), `fra.1` (Ligue 1), `usa.1` (MLS), `uefa.champions`, `uefa.europa`, `uefa.europa.conf`, `eng.2` (Championship), `ger.2` (2. Bundesliga), `ita.2` (Serie B), `esp.2` (Segunda División), `fra.2` (Ligue 2), `ned.1` (Eredivisie), `por.1` (Primeira Liga), `bra.1` (Série A), `arg.1` (Primera División), `mex.1` (Liga MX), `sco.1` (Premiership), `tur.1` (Süper Lig), `rus.1` (Premier League), `bel.1` (Pro League), `gre.1` (Super League), `ukr.1` (Premier League), `jpn.1` (J1 League), `kor.1` (K League 1), `aus.1` (A-League), `chn.1` (Super League), `fifa.world` (World Cup).
+## Examples
 
-### Example: current standings
+### Current Premier League table
 
 ```json
 {
@@ -108,58 +225,184 @@ Supported `league` values: `eng.1` (Premier League), `esp.1` (La Liga), `ger.1` 
 }
 ```
 
-### Example: results for a date range
+### Historical table with groups
+
+```json
+{
+  "mode": "standings",
+  "league": "usa.1",
+  "season": 2024,
+  "maxItems": 30
+}
+```
+
+### Results for a date range
+
+```json
+{
+  "mode": "matchResults",
+  "league": "eng.1",
+  "fromDate": "2024-01-01",
+  "toDate": "2024-01-31",
+  "matchStatus": "completed",
+  "maxItems": 100
+}
+```
+
+### Full season with details
 
 ```json
 {
   "mode": "matchResults",
   "league": "esp.1",
-  "fromDate": "20250101",
-  "toDate": "20250131",
-  "maxItems": 100
+  "season": 2024,
+  "includeMatchDetails": true,
+  "maxItems": 40
 }
 ```
 
-### Example: player lookup
+### Upcoming Arsenal fixtures
 
 ```json
 {
-  "mode": "playerSearch",
-  "playerQuery": "Vinicius Jr",
+  "mode": "fixtures",
+  "league": "eng.1",
+  "team": "Arsenal",
   "maxItems": 10
 }
 ```
 
-## Use cases
+### One match with lineups and events
 
-- **Fantasy league tools** — refresh player profiles and team form between gameweeks.
-- **League tracking** — pull a table weekly to watch promotion, relegation and continental qualification races.
-- **Results archives** — build a historical database of match scores over a season or several.
-- **Scouting and content** — look up a player's position, club and physical stats for write-ups.
-- **Dashboards** — feed a live standings table into a website or internal tool.
+```json
+{
+  "mode": "matchDetails",
+  "matchIds": ["671229"]
+}
+```
+
+### Team season statistics
+
+```json
+{
+  "mode": "teamStats",
+  "league": "eng.1",
+  "team": "https://www.espn.com/soccer/club/_/id/359/arsenal",
+  "season": 2024
+}
+```
+
+### Team roster
+
+```json
+{
+  "mode": "teamRoster",
+  "league": "eng.1",
+  "team": "Arsenal",
+  "season": 2024
+}
+```
+
+### Player search
+
+```json
+{
+  "mode": "playerSearch",
+  "playerQuery": "Erling Haaland",
+  "maxItems": 5
+}
+```
+
+### Player by ID with a selected season
+
+```json
+{
+  "mode": "playerSearch",
+  "playerIds": ["253989"],
+  "season": 2024
+}
+```
+
+### Competition directory
+
+```json
+{
+  "mode": "leagues",
+  "maxItems": 219
+}
+```
+
+### Mixed ESPN URLs
+
+```json
+{
+  "mode": "standings",
+  "startUrls": [
+    {"url": "https://www.espn.com/soccer/match/_/gameId/671229"},
+    {"url": "https://www.espn.com/soccer/club/_/id/359/arsenal"},
+    {"url": "https://www.espn.com/soccer/player/_/id/253989/erling-haaland"}
+  ],
+  "maxItems": 10
+}
+```
+
+## Coverage and limits
+
+- **Competitions:** 219 active ESPN soccer competitions from 34 countries plus international tournaments. `ukr.1` and `kor.1` remain selectable as legacy codes; they return a clear message and no records because ESPN no longer carries them.
+- **Seasons:** current tables and historical seasons that ESPN still exposes, typically the last 21–25 seasons. Unavailable years return a status message and no records.
+- **Matches:** results and fixtures are built from calendar-month scoreboard requests with a 1,000-event limit per request, then filtered to the exact requested window. `maxItems` can be raised to 5,000 for large historical pulls.
+- **Match details:** opt-in because each match requires a separate summary request. Full commentary, videos, and news arrays are intentionally excluded.
+- **Team statistics:** ESPN publishes up to 112 metrics per team. If the statistics endpoint is unavailable for a team, the team record is still emitted without the `teamStats` object.
+- **Player statistics:** current-season statistics are used when no season is requested. For a requested season, the actor looks up the matching league-season entry in the player's career log; if it is missing, current statistics are used and the run status says so.
+- **Search:** ESPN search may return other sports and ignores pagination. This actor keeps only soccer players, deduplicates by athlete ID, preserves ESPN relevance order, and caps a search at 100 results.
+- **Conditional data:** attendance, odds, broadcasts, standings notes, headshots, birthplaces, and some statistics are not universal. They are omitted when ESPN does not publish them. Headshots are only included when ESPN includes one in the player payload; they are not guaranteed.
+- **Not available in ESPN's public soccer data:** player xG, player ratings, heatmaps, and shot maps. Some team expected-goal aggregates appear in team statistics where ESPN publishes them. News, rankings, fantasy, and video content are outside this actor's scope.
+- **One competition per run:** the `league` input selects a single competition. Run separate tasks or schedules for multiple leagues.
+- **Catalog drift:** the static competition directory is a snapshot. League names, season years, and team counts may change on ESPN; live standings, matches, teams, and players always come from ESPN at run time.
 
 ## FAQ
 
-**Which competitions are covered?**
-30 league codes spanning Europe, the Americas, Asia and global tournaments — see the full list in the Input section.
+**Do I need an ESPN account, API key, cookie, or proxy?**
+No. The actor reads ESPN's public JSON endpoints directly. No credentials or proxy configuration are required.
 
-**How fresh is the data?**
-Standings and results reflect what ESPN currently shows, which updates shortly after matches finish.
+**Why did a cup return no standings?**
+Knockout competitions often have no league table. Use `matchResults` or `matchDetails` for those competitions. The run status explains when no table is available.
 
-**Can I pull a full season of results in one run?**
-Yes, set `fromDate` and `toDate` to span the season; results beyond `maxItems` are simply not returned, so raise it if you need more.
+**How do I pull a full season of results?**
+Set `mode` to `matchResults`, choose the competition, and either set `season` alone or set `fromDate`/`toDate` to the season window. Raise `maxItems` to cover the number of matches you need.
 
-**What happens if `fromDate`/`toDate` are left blank?**
-`matchResults` defaults to the last 30 days through today.
+**Why are scores missing from fixtures?**
+Scheduled matches have no score or winner yet, so those fields are omitted instead of showing a misleading 0.
 
-**Why do some match records have no `attendance` or `venueCity`?**
-ESPN doesn't publish those details for every match; the actor omits the field rather than sending an empty value.
+**Why do some records have fewer fields?**
+ESPN does not publish every field for every entity. The actor omits missing fields rather than emitting `null`, empty strings, or empty lists.
 
-**Does `playerSearch` require an exact name?**
-No, partial names work (e.g. "Vinicius" matches "Vinicius Jr"), but very short or ambiguous queries may return multiple players.
+**Why does a player record show a different league than the one I selected?**
+Player records use the player's actual club and competition from ESPN. The selected `league` is only a search hint.
 
-**Do I need an ESPN account or API key?**
-No, every mode reads publicly available data with no authentication.
+**Why did a player search return no results?**
+ESPN search can return other sports, and only soccer players with a known competition are kept. Try a fuller name, an ESPN player ID, or an ESPN player URL.
+
+**Why is there no headshot?**
+ESPN only publishes headshots for a small share of soccer players. The field appears only when ESPN actually provides an image.
+
+**Are odds always available?**
+No. ESPN publishes pre-match odds for some competitions and removes them after matches finish. The `odds` object is omitted when ESPN has no line.
+
+**Can I get xG, player ratings, or heatmaps?**
+Those data points are not part of ESPN's public soccer statistics. Team statistics include ESPN's expected-goal aggregates where available.
+
+**Can I scrape several leagues in one run?**
+One competition per run is supported. Use `startUrls` with league URLs or run separate tasks for multiple competitions.
+
+**What happens with an invalid league, date, or season?**
+The run stops cleanly with a status message explaining the problem and emits no records. Invalid dates and inverted ranges are reported instead of silently falling back to another competition.
 
 **Is this affiliated with ESPN?**
 No. This actor is an independent tool and is not affiliated with, endorsed by, or sponsored by ESPN.
+
+## Data source
+
+Data comes from ESPN's public JSON endpoints for soccer standings, scoreboards, team and player profiles, rosters, statistics, and match summaries. No authentication is used.
+
+ESPN's endpoints are unofficial and may change or block automated access at any time. This actor includes retries and a user-agent fallback, but it cannot guarantee uninterrupted access. Use it responsibly and review ESPN's terms before large-scale collection.

@@ -4,130 +4,285 @@
 
 # GLEIF LEI Lookup & Corporate Hierarchy Finder
 
-Look up Legal Entity Identifier (LEI) records from the Global Legal Entity Identifier Foundation's public registry — search entities by name, fetch one by its exact LEI code, trace a company's parent or subsidiaries, or list the organizations authorized to issue LEI codes.
+GLEIF publishes the global Legal Entity Identifier (LEI) registry. Each LEI is a 20-character code attached to a legal entity, together with its registered name, address, local registration number, status, parent and child relationships, and a growing set of financial cross-references.
 
-## What this actor does
+This actor reads that public registry directly. There is no account, API key, cookie, or proxy setup. You can search names, look up codes, export complete entity records, follow ownership relationships, inspect reporting exceptions, list LEI issuers, download reference code lists, or run a filtered bulk pull through one input form.
 
-- Searches the global LEI registry by legal entity name, with optional country and registration-status filters
-- Fetches a single entity's full record by its 20-character LEI code
-- Traces corporate ownership: an entity's direct children (subsidiaries), direct parent, or ultimate parent
-- Lists the Local Operating Units (LOUs) that issue and manage LEI codes worldwide
-- Fields a record doesn't have published data for are left out entirely rather than returned blank
+## Modes
 
-## Output per legal entity
+| Mode | What it returns |
+|---|---|
+| `searchEntities` | Entity records for one or more names, full-text terms, fuzzy suggestions, or autocomplete suggestions. All entity filters apply. |
+| `lookupEntities` | Entity records resolved from LEIs, GLEIF URLs, BICs, ISINs, MICs, PermIDs, QCCs, OCIDs, GEMs, Open Supply Hub IDs, S&P Global IDs, or national registration numbers. |
+| `entityDetails` | The full Level-1 record for one or more LEIs, optionally extended with ISINs, branches, field history, managing LOU, associated entity, successor entity, reporting exceptions, and relationship counts. |
+| `relationships` | Direct or ultimate parents and children, relationship records, reporting exceptions, branches, branch relationships, and ISINs for one or more seed LEIs. |
+| `managingOrganizations` | LEI issuers (LOUs) or vLEI issuers, optionally with accredited countries and fund jurisdictions. |
+| `bulkRegistry` | A filtered pull that follows GLEIF cursor pagination beyond the 10,000-record page ceiling. |
+| `referenceData` | Countries, jurisdictions, regions, entity legal forms, registration authorities, registration agents, official organizational roles, or vLEI issuers. |
 
-- `lei` — 20-character Legal Entity Identifier
-- `legalName` — official registered legal name
-- `otherNames[]` — alternative or historical names (up to 5)
-- `legalJurisdiction` — legal jurisdiction code (e.g. `US-DE` for Delaware)
-- `category` — entity category (e.g. `GENERAL`, `FUND`, `BRANCH`)
-- `legalForm` — legal form identifier or description
-- `status` — the entity's own legal status as published by GLEIF
-- `registeredAs` — registration number in its local company registry
-- `registeredAt` — the registry authority the entity is registered with
-- `country`, `city`, `postalCode`, `region`, `addressLines[]` — legal address
-- `hqCountry`, `hqCity` — headquarters location, only when different from the legal address
-- `parentLei` — LEI of a directly associated parent entity, when known
-- `registrationDate`, `lastUpdateDate`, `nextRenewalDate` — key LEI record dates (ISO 8601)
-- `registrationStatus` — LEI record status: `ISSUED`, `LAPSED`, `PENDING_TRANSFER`, `PENDING_ARCHIVAL`, `ANNULLED`, `DUPLICATE`, `MERGED`, or `RETIRED`
-- `managingLouLei` — LEI of the organization that manages this entity's LEI record
-- `gleifUrl` — the entity's page on gleif.org
-- `recordType` — always `"legalEntity"`
-- `scrapedAt` — UTC timestamp of when the record was collected
+Legacy `byLEI` inputs are still accepted and routed to `lookupEntities`; old `query`, `lei`, and `status` keys are mapped in code, so saved tasks keep working without showing obsolete fields in the input form.
 
-## Output per managing organization (LOU)
+## Defaults
 
-- `louLei` — LEI code of the managing organization itself
-- `name`, `marketingName` — registered and marketing names
-- `status` — the organization's status
-- `country` — country of operation
-- `website` — organization's website
-- `accreditationDate` — date the organization was accredited to issue LEI codes
-- `registrationAuthority` — registration authority identifier
-- `gleifUrl` — the organization's page on gleif.org
-- `recordType` — always `"managingOrganization"`
-- `scrapedAt` — UTC timestamp of when the record was collected
+| Field | Default | Notes |
+|---|---|---|
+| `mode` | `searchEntities` | Required. One of the seven modes above. |
+| `searchQueries` | `["Apple Inc."]` prefill; empty default | Commas and semicolons are replaced with spaces before the GLEIF name filter is sent. |
+| `searchMode` | `name` | `name`, `fulltext`, `fuzzy`, or `autocomplete`. |
+| `leis` | empty | LEIs or GLEIF URLs. Duplicates are removed. |
+| `identifiers` | empty | Values for `identifierType`. |
+| `identifierType` | `auto` | Detects LEI, BIC, ISIN, MIC, and GLEIF URLs; other values are treated as national registration numbers. |
+| `maxItems` | 20, prefill 3 | Hard cap from 1 to 500,000 records per run. |
+| `sortBy` | `relevance` | Relevance ranks name-search candidates client-side; the other values use GLEIF server sort fields. |
+| `sortOrder` | `asc` | Ignored when `sortBy` is `relevance`. |
+| `includeRawRecord` | false | Adds the cleaned JSON:API item as `rawRecord`. |
+| `country` / `countries` | empty | ISO 3166-1 alpha-2 filter; all 250 GLEIF country codes are in the dropdown. |
+| `countryScope` | `legalAddress` | `legalAddress`, `headquartersAddress`, `anyAddress`, or `jurisdiction`. |
+| `entityStatus` | empty | `ACTIVE` or `INACTIVE`. |
+| `registrationStatus` | empty | `ISSUED`, `LAPSED`, `ANNULLED`, `PENDING_TRANSFER`, `PENDING_ARCHIVAL`, `DUPLICATE`, `RETIRED`, or `MERGED`. |
+| `entityCategory` | empty | General, fund, branch, sole proprietor, resident government entity, or international organization. |
+| `entitySubCategory` | empty | Central, state, local government, or social security. |
+| `conformityFlag` | empty | `CONFORMING`, `NON_CONFORMING`, or `NOT_APPLICABLE`. |
+| `validationSources` | empty | Entity supplied, partially corroborated, or fully corroborated. |
+| `jurisdictions` | empty | Jurisdiction codes such as `US-DE`, `US-CA`, `GB`, or `DE`. |
+| `legalFormCode` | empty | GLEIF Entity Legal Form code, for example `H1UM`. |
+| `registrationAuthorities` | empty | Registration authority codes such as `RA000598`. |
+| `registeredAs` | empty | National registration number, for example `806592`. |
+| `city` / `postalCode` | empty | Matched against any entity address. |
+| Date-from / date-to pairs | empty | Creation, initial registration, last update, next renewal, and expiration ranges. |
+| `relatedLei` + `relationshipFilter` | empty | Filter entities by `owns`, `ownedBy`, `directParent`, `directChild`, `ultimateParent`, or `ultimateChild`. |
+| Child-count bounds | empty | Minimum and maximum direct or ultimate child counts. |
+| `fundLei` + `fundRelationship` | empty | Fund manager, master fund, umbrella fund, sub-fund, feeder fund, or managed fund. |
+| `relationshipType` | `direct-children` | 13 relationship outputs, including parents, children, relationship records, reporting exceptions, branches, and ISINs. |
+| `relationshipDepth` | 1 | Direct-child traversal depth from 1 to 5. |
+| `maxChildrenPerEntity` | 100, prefill 10 | Cap per parent. |
+| Enrichment toggles | false | Relationship details, reporting exceptions, ISINs, branches, field history, managing LOU, associated entity, successor entity, relationship counts. |
+| Enrichment caps | 100 each, prefill 10 | ISINs, branches, and field-history records per entity. |
+| `resolveReferenceLabels` | true, prefill false | Resolves country, legal-form, registration-authority, jurisdiction, and region names with cached requests. |
+| `issuerType` | `leiIssuers` | `leiIssuers` or `vleiIssuers`. |
+| `includeIssuerJurisdictions` | false | Adds accredited and fund jurisdictions for LEI issuers. |
+| `referenceDataType` | `countries` | One of the eight reference lists. |
+| `fuzzyField` / `suggestionType` | `entity.legalName` / `fuzzy` | Suggestion field and typo-tolerant versus prefix behavior. |
+| `enrichFuzzyMatches` | false | Replaces suggestion records with full entity records for suggested LEIs. |
 
-## Input
+### Date, count, and enrichment inputs
 
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `mode` | string | `searchEntities` | `searchEntities`, `byLEI`, `relationships`, or `managingOrganizations` |
-| `query` | string | `Apple` | Legal entity name or keyword to search for, used in `searchEntities` mode |
-| `lei` | string | – | 20-character LEI code, used in `byLEI` and `relationships` modes |
-| `country` | string | – | ISO 3166-1 alpha-2 country code to filter search results, e.g. `US`, `GB`, `DE` |
-| `status` | string | – | Filter search results by LEI record status: `ISSUED`, `LAPSED`, `PENDING_TRANSFER`, `PENDING_ARCHIVAL`, `ANNULLED`, `DUPLICATE`, `MERGED`, or `RETIRED` |
-| `relationshipType` | string | `direct-children` | `direct-children`, `direct-parent`, or `ultimate-parent`, used in `relationships` mode |
-| `maxItems` | integer | `20` | Maximum number of records to return (1–500) |
+| Input | Default | Description |
+|---|---|---|
+| `creationDateFrom` | – | ISO date lower bound for entity creation date. |
+| `creationDateTo` | – | ISO date upper bound for entity creation date. |
+| `initialRegistrationDateFrom` | – | ISO date lower bound for the initial LEI registration. |
+| `initialRegistrationDateTo` | – | ISO date upper bound for the initial LEI registration. |
+| `lastUpdateDateFrom` | – | ISO date lower bound for the last LEI update. |
+| `lastUpdateDateTo` | – | ISO date upper bound for the last LEI update. |
+| `nextRenewalDateFrom` | – | ISO date lower bound for the next LEI renewal. |
+| `nextRenewalDateTo` | – | ISO date upper bound for the next LEI renewal. |
+| `expirationDateFrom` | – | ISO date lower bound for entity expiration. |
+| `expirationDateTo` | – | ISO date upper bound for entity expiration. |
+| `minDirectChildren` | – | Lower bound for direct-child count. |
+| `maxDirectChildren` | – | Upper bound for direct-child count. |
+| `minUltimateChildren` | – | Lower bound for ultimate-child count. |
+| `maxUltimateChildren` | – | Upper bound for ultimate-child count. |
+| `includeRelationshipDetails` | false | Also emit relationship records for child relationships. |
+| `includeBranches` | false | Emit branch entity records in `entityDetails` mode. |
+| `maxBranchesPerEntity` | 100 | Cap on branch records per entity. |
+| `includeFieldHistory` | false | Emit field-modification records in `entityDetails` mode. |
+| `maxFieldHistoryPerEntity` | 100 | Cap on field-modification records per entity. |
+| `includeManagingLou` | false | Add the managing LOU / LEI issuer name and website in `entityDetails` mode. |
+| `includeAssociatedEntity` | false | Resolve the associated-entity endpoint in `entityDetails` mode. |
+| `includeSuccessorEntity` | false | Resolve the successor-entity endpoint in `entityDetails` mode. |
+| `includeRelationshipCounts` | false | Add direct-child, ultimate-child, and branch counts in `entityDetails` mode. |
 
-### Example: search active entities named Apple in the US
+## Output fields
+
+Every record has `recordType`, `goldenCopyDate` when GLEIF publishes one, and `scrapedAt`. Empty values are omitted at every depth: you will not see `null`, `""`, `[]`, or `{}` in a record.
+
+### Legal entity records (`recordType: legalEntity`)
+
+Core: `lei`, `legalName`, `legalNameLanguage`, `otherNames`, `otherNameDetails`, `transliteratedOtherNames`, `transliteratedOtherNameDetails`, `legalJurisdiction`, `category`, `entitySubCategory`, `legalForm`, `legalFormCode`, `legalFormOther`, `legalFormName` (when labels are resolved), `status`, `registeredAs`, `registeredAt`, `registeredAtId`, `registeredAtOther`, `registeredAtName` (when resolved).
+
+Addresses: `country`, `city`, `postalCode`, `region`, `addressLines`, `addressLanguage`, `addressNumber`, `addressNumberWithinBuilding`, `mailRouting`, `hqCountry`, `hqCity`, `hqCountryCode`, `hqAddressLines`, `hqRegion`, `hqPostalCode`, `hqAddressNumber`, `hqAddressNumberWithinBuilding`, `hqMailRouting`, `hqAddressLanguage`, `hqDiffersFromLegal`, `otherAddresses`.
+
+Registration: `registrationDate`, `lastUpdateDate`, `nextRenewalDate`, `registrationStatus`, `corroborationLevel`, `managingLouLei`, `leiIssuerName` (when requested), `validatedAt`, `validatedAtId`, `validatedAtOther`, `validatedAs`, `otherValidationAuthorities`.
+
+Identifiers: `bic`, `mic`, `ocid`, `qcc`, `gem`, `permid`, `openSupplyHub`, `spglobal`, `conformityFlag`.
+
+Lifecycle: `creationDate`, `expirationDate`, `expirationReason`, `successorLei`, `successorName`, `successorEntities`, `parentLei`, `associatedEntityLei`, `associatedEntityName`, `eventGroups`, `eventCount`.
+
+Derived, deterministic fields: `entityAgeDays`, `daysSinceLastUpdate`, `daysUntilNextRenewal`, `renewalOverdue`, `isLapsed`, `dataQualityFlags`. Flags are factual, not a risk score: `MISSING_NATIONAL_ID`, `MISSING_BIC`, `LAPSED`, `RENEWAL_OVERDUE`, `STALE_RECORD`, `NON_CONFORMING`.
+
+Provenance: `searchQuery`, `matchType`, `rank` for searches; `sourceIdentifier`, `sourceIdentifierType` for lookups; `seedLei`, `relationToSeed`, `depth` for relationships and enrichment records.
+
+### Other record types
+
+- `relationship`: `relationshipId`, `seedLei`, `relationToSeed`, `depth`, `startNodeLei`, `endNodeLei`, `relationshipType`, `relationshipStatus`, `validFrom`, `validTo`, `periods`, registration dates/times, `corroborationDocuments`, `corroborationReference`, `deletedAt`.
+- `reportingException`: `lei`, `exceptionCategory`, `exceptionReason`, `exceptionReference`, `exceptionValidFrom`, `exceptionValidTo`, `relatedParentType`, `seedLei`, `gleifUrl`.
+- `isin`: `lei`, `isin`, `seedLei`, `gleifUrl`.
+- `branch`: the full entity record plus `seedLei`, `relationToSeed: branch`, and `depth`.
+- `fieldModification`: `lei`, `sourceRecordType`, `modificationType`, `field`, `date`, `valueOld`, `valueNew`, `context`, `seedLei`.
+- `managingOrganization`: `louLei`, `name`, `marketingName`, `website`, `accreditationDate` or `qualificationDate`, `leiIssuerType`, `jurisdictions`, `fundJurisdictions`, `gleifUrl`.
+- `referenceData`: `referenceDataType` plus the source list fields, such as `code`, `name`, `names`, `countryCode`, `website`, or `jurisdictions`.
+- `suggestion`: `value`, `highlightedValue`, `suggestionType`, `matchField`, `lei`, and `legalName` when enrichment is enabled.
+
+The `parentLei` field keeps its original meaning: the LEI of an associated entity published on the record. It is not the GLEIF direct parent. Use relationships mode or `associatedEntityLei` and the parent fields when you need explicit ownership.
+
+## Examples
+
+Search by legal name:
 
 ```json
 {
   "mode": "searchEntities",
-  "query": "Apple",
-  "country": "US",
-  "status": "ISSUED",
+  "searchQueries": ["Apple Inc."],
+  "maxItems": 3
+}
+```
+
+Search with filters and sort:
+
+```json
+{
+  "mode": "searchEntities",
+  "searchMode": "name",
+  "searchQueries": ["Deutsche Bank"],
+  "country": "DE",
+  "registrationStatus": "ISSUED",
+  "sortBy": "lastUpdateDate",
+  "sortOrder": "desc",
   "maxItems": 10
 }
 ```
 
-### Example: fetch one entity by its LEI
+Look up by LEI, URL, BIC, or ISIN:
 
 ```json
 {
-  "mode": "byLEI",
-  "lei": "7LTWFZYICNSX8D621K86"
+  "mode": "lookupEntities",
+  "identifierType": "auto",
+  "identifiers": [
+    "HWUPKR0MPOU8FGXBT394",
+    "https://www.gleif.org/lei/7LTWFZYICNSX8D621K86",
+    "APLEUS66XXX",
+    "US0378331005"
+  ]
 }
 ```
 
-### Example: list a company's direct subsidiaries
+Fetch an entity with optional extras:
+
+```json
+{
+  "mode": "entityDetails",
+  "leis": ["HWUPKR0MPOU8FGXBT394"],
+  "includeIsins": true,
+  "maxIsinsPerEntity": 5,
+  "includeFieldHistory": true,
+  "maxFieldHistoryPerEntity": 5,
+  "includeRelationshipCounts": true
+}
+```
+
+Walk direct subsidiaries two levels deep:
 
 ```json
 {
   "mode": "relationships",
-  "lei": "7LTWFZYICNSX8D621K86",
+  "leis": ["HWUPKR0MPOU8FGXBT394"],
   "relationshipType": "direct-children",
-  "maxItems": 50
+  "relationshipDepth": 2,
+  "maxChildrenPerEntity": 25,
+  "includeRelationshipDetails": true,
+  "maxItems": 100
 }
 ```
 
-### Example: list organizations that issue LEI codes
+Read a reporting exception:
+
+```json
+{
+  "mode": "relationships",
+  "leis": ["HWUPKR0MPOU8FGXBT394"],
+  "relationshipType": "direct-parent-reporting-exception"
+}
+```
+
+List LEI issuers with their accredited jurisdictions:
 
 ```json
 {
   "mode": "managingOrganizations",
-  "maxItems": 30
+  "issuerType": "leiIssuers",
+  "includeIssuerJurisdictions": true,
+  "maxItems": 5
 }
 ```
 
-## Use cases
+Bulk pull a filtered slice:
 
-- **KYC/AML onboarding** — confirm a counterparty's legal name, jurisdiction and LEI status before onboarding
-- **Corporate structure mapping** — walk a group's ownership tree from ultimate parent down to subsidiaries
-- **Regulatory reporting** — attach standardized LEI identifiers to entities for MiFID II, EMIR or Dodd-Frank style reporting
-- **Vendor and counterparty due diligence** — check whether an LEI record is current (`ISSUED`) or overdue for renewal (`LAPSED`)
-- **Registry research** — identify which Local Operating Unit manages a given company's LEI
+```json
+{
+  "mode": "bulkRegistry",
+  "countries": ["DE"],
+  "registrationStatus": "ISSUED",
+  "entityCategory": "GENERAL",
+  "maxItems": 1000
+}
+```
+
+Export reference countries:
+
+```json
+{
+  "mode": "referenceData",
+  "referenceDataType": "countries",
+  "maxItems": 250
+}
+```
+
+## Data freshness, limits, and edge cases
+
+- GLEIF publishes a daily golden copy. Records carry `goldenCopyDate` from the API response so you can see which copy a record belongs to.
+- The public API allows about 60 requests per minute per user. This actor caps itself at 50 requests per minute, honors `Retry-After` on 429 responses, retries 5xx and transport failures with exponential backoff, and stops enrichment after repeated failures instead of retrying forever.
+- Page-based GLEIF pagination stops at 10,000 results. Bulk mode uses cursor pagination and follows `links.next`, so it can pass that ceiling.
+- The full registry has about 3.5 million LEIs. A single run is capped at 500,000 records. For larger exports, split by country, registration status, category, or creation-date range and combine the datasets.
+- Search candidate pools are bounded. Very broad searches may return fewer than `maxItems` even when the API reports more matches; use `bulkRegistry` for exhaustive pulls.
+- Relationship endpoints return `404` when a parent does not exist and an empty `200` list when there are no children. Both are normal outcomes, not errors.
+- `filter[entity.legalAddress.city]` is not supported by GLEIF; city and postal-code filters use `entity.addresses.*`.
+- An 8-character BIC is expanded to its 11-character form automatically. An exact 8-character query alone does not match in GLEIF.
+- Name queries are normalized: commas and semicolons become spaces. Without that step, GLEIF treats a comma as an OR operator and a query such as `Apple, Inc.` expands to tens of thousands of unrelated records.
+- Many fields are conditional by design: BIC, MIC, PermID, QCC, OCID, GEM, Open Supply Hub IDs, S&P Global IDs, conformity flags, successors, expiration dates, and other addresses appear only when GLEIF has them. They are omitted, never blank or invented.
+- `status` is the entity's own status. `registrationStatus` is the status of the LEI record. The same distinction applies to filters: `entityStatus` versus `registrationStatus`.
+- `resolveReferenceLabels` adds extra cached requests. It is off in the daily prefill and on by default for normal runs.
+- No risk score, decision band, or subjective compliance label is produced. The only derived flags are deterministic calculations from published dates and identifiers.
 
 ## FAQ
 
-**Do I need an account or API key?**
-No. The GLEIF registry is public and this actor reads it without any authentication.
+**Do I need an API key or an account?**
+No. GLEIF exposes this registry publicly and the actor reads it anonymously.
 
-**What's the difference between `status` and `registrationStatus` in the output?**
-`status` is the legal entity's own status as GLEIF records it; `registrationStatus` is the status of the LEI record itself (for example `ISSUED` for an active code or `LAPSED` when renewal is overdue). The `status` input filter narrows search results by `registrationStatus`.
+**Why did a name search return a different company first?**
+`searchEntities` with `searchMode: name` ranks candidates by exact normalized name, prefix, word-prefix, then contains, with active and issued records preferred. If you need GLEIF's own ordering, set `sortBy` to a server field such as `legalName` or `lastUpdateDate`.
 
-**Why do some entities have no `parentLei`?**
-Not every entity has a disclosed parent in the GLEIF registry — a `parentLei` only appears when the entity has filed an associated-entity relationship.
+**Why is a field missing from one record but present on another?**
+GLEIF only publishes identifiers, addresses, events, successors, and cross-references when the reporting entity supplied them. Empty values are stripped from the record.
 
-**How do I find a company's ultimate parent instead of its immediate parent?**
-Use `relationships` mode with `relationshipType` set to `ultimate-parent` instead of `direct-parent`.
+**How do I get the direct parent instead of the associated entity?**
+Use `relationships` mode with `relationshipType: direct-parent`. The `parentLei` output field is the legacy associated-entity field.
 
-**Why did a search return no results?**
-Either no registered entity matches the name/country/status combination you searched for, or the name needs to be closer to the entity's official registered legal name — try a shorter or more exact fragment of the name.
+**How do I see reporting exceptions?**
+Use `relationshipType: direct-parent-reporting-exception` or `ultimate-parent-reporting-exception`, or enable `includeReportingExceptions` in `entityDetails`. A `404` means a parent record exists, so no exception is published.
 
-**How current is this data?**
-Each run queries the registry live, so results reflect the entity's current LEI record, including its most recent renewal or status change.
+**How do I get ISINs for an LEI?**
+Use `relationshipType: isins`, or enable `includeIsins` in `entityDetails` and set `maxIsinsPerEntity`.
+
+**How do I fetch more than 10,000 records?**
+Use `bulkRegistry`, which follows GLEIF cursor links. Keep `maxItems` within the 500,000 per-run cap and partition very large exports by country or status.
+
+**Can I paste GLEIF URLs instead of LEIs?**
+Yes. `leis` and `identifiers` accept `https://www.gleif.org/lei/...` and `https://search.gleif.org/#/record/...` URLs and extract the LEI.
+
+**Does the actor retry rate limits?**
+Yes. It waits for the `Retry-After` period, then retries with exponential backoff. The internal 50-requests-per-minute limiter avoids most 429 responses in the first place.
 
 **Is this affiliated with GLEIF?**
-No. This actor reads GLEIF's publicly available LEI registry and is not affiliated with or endorsed by the Global Legal Entity Identifier Foundation.
+No. It is an independent reader of GLEIF's public registry and is not endorsed by the Global Legal Entity Identifier Foundation.
