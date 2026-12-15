@@ -4,68 +4,152 @@
 
 # NHL Teams, Player Search & Game Results Finder
 
-Pull National Hockey League team directories, player search results, and season game results in one actor. Each run focuses on a single data type — franchise info, a player you search for by name, or a season's schedule and scores — and returns it as flat, ready-to-use records.
+Collect official National Hockey League data in one run — team profiles, player search results and profiles, season schedules and scores, league standings, team rosters, statistical reports, and playoff brackets. Every record is a flat JSON object with real values from the league's public data feeds, alongside team, venue, logo, and profile links. No account, API key, cookie, or proxy setup is needed.
 
 ## What this actor does
 
-- Lists every current NHL team with its arena, founding year and official website
-- Searches for a specific player by name and returns their team, position, physical stats and a short biography
-- Returns a chosen NHL season's games with home/away teams, scores, venue and status
-- Caps output at a configurable number of records per run
-- Fields that aren't available for a given team, player or game are left out of the record instead of being filled with placeholder text
+- **Seven modes:** `teams`, `players`, `games`, `standings`, `rosters`, `stats`, `playoffs`
+- **Current and historical seasons:** 109 season ranges from 1917-1918 through 2026-2027 plus `current`
+- **Flexible player lookup:** search by full or partial name, or submit numeric player IDs and nhl.com player URLs
+- **Team, date, conference, division, and game-type filters:** narrow any result set before records are returned
+- **Rich hockey data:** standings splits, rosters by position group, skater/goalie/team reports, leaderboards, and playoff series results
+- **Clean output:** empty values are omitted at every depth, so records never contain `null`, empty strings, empty arrays, or empty objects
 
-## Output per team (mode `teams`)
+## Output fields
 
-- `teamId` — unique team identifier
-- `teamName`, `shortName` — full and short team names
-- `city` — team's home city/location
-- `arena` — home arena/stadium name
-- `formedYear` — year the franchise was founded
-- `website` — official team website
-- `logoUrl` — team logo image
-- `teamUrl` — reference page for the team
-- `recordType` — always `"nhl_team"`
-- `scrapedAt` — UTC timestamp of when the record was collected
+Every record includes `recordType`, `scrapedAt` (UTC timestamp), and `sourceUrl` (the official page or feed for that record). Conditional fields appear only when the league feed provides a value.
 
-## Output per player (mode `players`)
+### Teams — mode `teams` (`recordType: "nhl_team"`)
 
-- `playerId` — unique player identifier
-- `playerName` — player's full name
-- `team` — current team, when known
-- `nationality` — player's nationality
-- `position` — playing position
-- `height`, `weight` — physical stats as published
-- `birthDate` — date of birth
-- `description` — short biography (truncated to 300 characters)
-- `imageUrl` — player photo
-- `profileUrl` — reference page for the player
-- `recordType` — always `"nhl_player"`
-- `scrapedAt` — UTC timestamp of when the record was collected
+- `teamId` — team identifier as a string (e.g. `"10"`)
+- `teamName`, `shortName`, `city` — full name, common name, and place name
+- `teamAbbrev`, `teamCommonName`, `placeName` — three-letter code and display-name parts
+- `conference`, `conferenceAbbrev`, `division`, `divisionAbbrev` — league alignment
+- `arena`, `venueTimezone` — home arena and its time zone
+- `firstSeasonYear` — first season played under the current team identity (not a franchise founding year)
+- `logoUrl`, `logoDarkUrl` — light and dark SVG logos
+- `website`, `teamUrl`, `sourceUrl` — official team page
+- `primaryColor`, `secondaryColor` — six-character hex team colors when available
+- `recordType`, `scrapedAt`
 
-## Output per game (mode `games`)
+### Players — mode `players` (`recordType: "nhl_player"`)
 
-- `eventId` — unique game identifier
-- `eventName` — game title (e.g. team vs. team)
-- `homeTeam`, `awayTeam` — the two teams that played
-- `homeScore`, `awayScore` — final or current score, when available
-- `season` — season the game belongs to
-- `matchDate` — date the game was played
-- `venue` — arena where the game took place
-- `status` — game status as published (e.g. finished)
-- `eventUrl` — reference page for the game
-- `recordType` — always `"nhl_game"`
-- `scrapedAt` — UTC timestamp of when the record was collected
+- `playerId` — numeric identifier as a string
+- `playerName`, `firstName`, `lastName`
+- `team`, `teamId`, `teamAbbrev`, `teamLogo` — current team details when known
+- `nationality`, `birthCountry` — country name and three-letter code
+- `position`, `positionCode` — full position label and code (`C`, `L`, `R`, `D`, `G`)
+- `height`, `weight` — legacy-formatted strings (e.g. `6'2"`, `190 lb`)
+- `heightInInches`, `heightInCentimeters`, `weightInPounds`, `weightInKilograms`
+- `birthDate`, `birthCity`, `birthStateProvince`
+- `sweaterNumber`, `shootsCatches`, `isActive`
+- `draftYear`, `draftTeamAbbrev`, `draftRound`, `draftPickInRound`, `draftOverallPick`
+- `playerSlug`, `profileUrl` — official nhl.com player page
+- `imageUrl`, `headshot`, `heroImage` — headshot and action images
+- `inTop100AllTime`, `inHHOF` — booleans
+- `featuredStats` — season and regular-season sub-season/career statistics (skater or goalie shape)
+- `careerTotals` — regular-season and playoff career totals
+- `last5Games` — most recent game log entries
+- `seasonTotals` — season-by-season junior, international, and professional totals
+- `awards` — trophies and the seasons they were won
+- `lastTeamAbbrev`, `lastSeasonId` — present for name-search results when the feed provides them
+- `recordType`, `scrapedAt`, `sourceUrl`
+
+Search results can return either active or historical players. If a full profile is unavailable for a matched player, the record is built from the search result fields that are available. `description` is not present because the official feed does not publish biography text.
+
+### Games — mode `games` (`recordType: "nhl_game"`)
+
+- `eventId` — game identifier as a string
+- `eventName` — `"Home Team vs Away Team"`
+- `homeTeam`, `awayTeam` — full team names
+- `homeScore`, `awayScore` — score strings when the game has started or finished
+- `season` — season range (e.g. `2024-2025`)
+- `matchDate` — game date in `YYYY-MM-DD`
+- `venue`, `venueTimezone` — arena and time zone
+- `status`, `gameState`, `gameScheduleState` — league status values (e.g. `OFF`, `FINAL`, `LIVE`, `FUT`)
+- `eventUrl`, `gameCenterLink`, `sourceUrl` — official game page
+- `seasonId`, `gameTypeId`, `gameType` — season code, numeric game type, and `preseason` / `regular` / `playoffs`
+- `startTimeUTC`, `neutralSite`
+- `homeTeamId`, `homeTeamAbbrev`, `homeTeamLogoUrl`
+- `awayTeamId`, `awayTeamAbbrev`, `awayTeamLogoUrl`
+- `period`, `periodType`, `lastPeriodType`
+- `tvBroadcasts` — broadcast network entries
+- `winningGoalie`, `winningGoalieId`, `winningGoalScorer`, `winningGoalScorerId` — present once decided
+- `recapUrl`, `condensedGameUrl` — video links when published
+- `recordType`, `scrapedAt`
+
+Future games omit scores, period, outcome, and winning-player fields rather than filling them with zeros.
+
+### Standings — mode `standings` (`recordType: "nhl_standing"`)
+
+- `teamAbbrev`, `teamName`, `teamCommonName`, `placeName`, `teamId`
+- `conference`, `conferenceAbbrev`, `conferenceName`, `division`, `divisionAbbrev`, `divisionName`
+- `date`, `seasonId`, `gameTypeId`
+- `gamesPlayed`, `wins`, `losses`, `otLosses`, `ties`, `points`, `pointPctg`, `winPctg`
+- `goalFor`, `goalAgainst`, `goalDifferential`, `goalsForPctg`, `goalDifferentialPctg`
+- `regulationWins`, `regulationPlusOtWins`, `regulationWinPctg`, `regulationPlusOtWinPctg`, `shootoutWins`, `shootoutLosses`
+- `streakCode`, `streakCount`
+- `leagueSequence`, `conferenceSequence`, `divisionSequence`, `wildcardSequence`, `waiversSequence`
+- `clinchIndicator` — present for clinched teams
+- Home splits: `homeGamesPlayed`, `homeGoalsFor`, `homeGoalsAgainst`, `homeGoalDifferential`, `homeWins`, `homeLosses`, `homeOtLosses`, `homeTies`, `homePoints`, `homeRegulationWins`, `homeRegulationPlusOtWins`, `conferenceHomeSequence`, `divisionHomeSequence`, `leagueHomeSequence`
+- Road splits: `roadGamesPlayed`, `roadGoalsFor`, `roadGoalsAgainst`, `roadGoalDifferential`, `roadWins`, `roadLosses`, `roadOtLosses`, `roadTies`, `roadPoints`, `roadRegulationWins`, `roadRegulationPlusOtWins`, `conferenceRoadSequence`, `divisionRoadSequence`, `leagueRoadSequence`
+- Last-10 splits: `l10GamesPlayed`, `l10GoalsFor`, `l10GoalsAgainst`, `l10GoalDifferential`, `l10Wins`, `l10Losses`, `l10OtLosses`, `l10Ties`, `l10Points`, `l10RegulationWins`, `l10RegulationPlusOtWins`, `conferenceL10Sequence`, `divisionL10Sequence`, `leagueL10Sequence`
+- `teamLogo`, `teamLogoDark`
+- `recordType`, `scrapedAt`, `sourceUrl`
+
+### Rosters — mode `rosters` (`recordType: "nhl_roster_player"`)
+
+- `playerId`, `playerName`, `firstName`, `lastName`
+- `team`, `teamAbbrev`, `teamName`, `group` — `forwards`, `defensemen`, or `goalies`
+- `nationality`, `birthCountry`, `birthCity`, `birthStateProvince`, `birthDate`
+- `position`, `positionCode`, `shootsCatches`, `sweaterNumber`
+- `height`, `weight`, `heightInInches`, `heightInCentimeters`, `weightInPounds`, `weightInKilograms`
+- `imageUrl`, `headshot`, `profileUrl`, `playerSlug`
+- `season`, `seasonId`
+- `recordType`, `scrapedAt`, `sourceUrl`
+
+### Statistics — mode `stats`
+
+The selected report's columns are kept with their original camelCase names, plus `seasonId`, `gameTypeId`, joined team fields when available, `sourceUrl`, `recordType`, and `scrapedAt`.
+
+- `skaterSummary` (`nhl_skater_stats`): `assists`, `evGoals`, `evPoints`, `faceoffWinPct`, `gameWinningGoals`, `gamesPlayed`, `goals`, `lastName`, `otGoals`, `penaltyMinutes`, `playerId`, `plusMinus`, `points`, `pointsPerGame`, `positionCode`, `ppGoals`, `ppPoints`, `seasonId`, `shGoals`, `shPoints`, `shootingPct`, `shootsCatches`, `shots`, `skaterFullName`, `teamAbbrevs`, `timeOnIcePerGame`, plus `teamAbbrev`, `teamName`, `teamLogo`
+- `goalieSummary` (`nhl_goalie_stats`): `assists`, `gamesPlayed`, `gamesStarted`, `goalieFullName`, `goals`, `goalsAgainst`, `goalsAgainstAverage`, `lastName`, `losses`, `otLosses`, `penaltyMinutes`, `playerId`, `points`, `savePct`, `saves`, `seasonId`, `shootsCatches`, `shotsAgainst`, `shutouts`, `teamAbbrevs`, `ties`, `timeOnIce`, `wins`, plus `teamAbbrev`, `teamName`, `teamLogo`
+- `teamSummary` (`nhl_team_stats`): `faceoffWinPct`, `gamesPlayed`, `goalsAgainst`, `goalsAgainstPerGame`, `goalsFor`, `goalsForPerGame`, `losses`, `otLosses`, `penaltyKillNetPct`, `penaltyKillPct`, `pointPct`, `points`, `powerPlayNetPct`, `powerPlayPct`, `regulationAndOtWins`, `seasonId`, `shotsAgainstPerGame`, `shotsForPerGame`, `teamFullName`, `teamId`, `teamShutouts`, `ties`, `wins`, `winsInRegulation`, `winsInShootout`, plus `teamAbbrev`, `teamName`, `teamLogo`
+- `skaterBios` (`nhl_skater_bio`): `assists`, `birthCity`, `birthCountryCode`, `birthDate`, `birthStateProvinceCode`, `currentTeamAbbrev`, `currentTeamName`, `draftOverall`, `draftRound`, `draftYear`, `firstSeasonForGameType`, `gamesPlayed`, `goals`, `height`, `isInHallOfFameYn`, `lastName`, `nationalityCode`, `playerId`, `points`, `positionCode`, `shootsCatches`, `skaterFullName`, `weight`, plus `teamAbbrev`, `teamName`, `teamLogo`
+- `goalieBios` (`nhl_goalie_bio`): `birthCity`, `birthCountryCode`, `birthDate`, `birthStateProvinceCode`, `currentTeamAbbrev`, `currentTeamName`, `draftOverall`, `draftRound`, `draftYear`, `firstSeasonForGameType`, `gamesPlayed`, `goalieFullName`, `height`, `isInHallOfFameYn`, `lastName`, `losses`, `nationalityCode`, `otLosses`, `playerId`, `shootsCatches`, `shutouts`, `ties`, `weight`, `wins`, plus `teamAbbrev`, `teamName`, `teamLogo`
+- `skaterLeaders` and `goalieLeaders` (`nhl_leader`): `rank`, `category`, `statValue`, `playerId`, `playerName`, `firstName`, `lastName`, `sweaterNumber`, `headshot`, `teamAbbrev`, `teamName`, `teamLogo`, `positionCode`, `position`, `seasonId`, `gameTypeId`, `sourceUrl`, `recordType`, `scrapedAt`
+
+### Playoffs — mode `playoffs` (`recordType: "nhl_playoff_series"`)
+
+- `seasonId`, `season`, `seriesLetter`, `seriesTitle`, `seriesAbbrev`, `playoffRound`
+- `seriesUrl` — relative league series page path
+- `topSeedRank`, `topSeedRankAbbrev`, `topSeedWins`, `topSeedTeam` (`id`, `abbrev`, `name`, `commonName`, `placeName`, `logo`, `darkLogo`)
+- `bottomSeedRank`, `bottomSeedRankAbbrev`, `bottomSeedWins`, `bottomSeedTeam` (same nested fields)
+- `neededToWin` — wins required to take the series
+- `winningTeamId`, `losingTeamId`, `winnerAbbrev` — present once the series is decided
+- `recordType`, `scrapedAt`, `sourceUrl` — official nhl.com series page
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `teams` | `teams`, `players`, or `games` |
-| `searchQuery` | string | `Connor McDavid` | Player name to search for, used in `players` mode |
-| `season` | string | `2024-2025` | NHL season to fetch games for: `2022-2023`, `2023-2024`, or `2024-2025`, used in `games` mode |
-| `maxItems` | integer | `20` | Maximum number of records to return (1–200) |
+| `mode` | string | `teams` | `teams`, `players`, `games`, `standings`, `rosters`, `stats`, or `playoffs` |
+| `teamAbbrev` | string | – | One of the 32 current team abbreviations (e.g. `TOR`). Used by `teams`, `games`, `rosters`, `stats`, `playoffs`. Leave blank for all teams |
+| `searchQuery` | string | `Connor McDavid` | Player name to search for (mode=players) |
+| `playerIds` | array | – | Numeric player IDs or nhl.com player URLs to look up directly (mode=players). Takes precedence over `searchQuery`; duplicates are removed |
+| `season` | string | `2024-2025` | `current` or a season range from `1917-1918` to `2026-2027` (mode=games, rosters, stats, playoffs) |
+| `date` | string | – | `YYYY-MM-DD`. In `games` mode returns that day's games; in `standings` mode returns the snapshot for that date (mode=games, standings) |
+| `gameType` | string | `all` | `all`, `preseason`, `regular`, or `playoffs` (mode=games, stats). In stats mode, `all` uses the regular season |
+| `conference` | string | `all` | `all`, `Eastern`, or `Western` (mode=teams, standings) |
+| `division` | string | `all` | `all`, `Atlantic`, `Metropolitan`, `Central`, or `Pacific` (mode=teams, standings) |
+| `statType` | string | `skaterSummary` | `skaterSummary`, `goalieSummary`, `teamSummary`, `skaterBios`, `goalieBios`, `skaterLeaders`, or `goalieLeaders` (mode=stats) |
+| `leaderCategory` | string | `points` | `points`, `goals`, `assists`, `plusMinus`, `toi`, `wins`, `shutouts`, `savePctg`, or `goalsAgainstAverage` (mode=stats with leader reports) |
+| `activeOnly` | boolean | `false` | Only return active players in name search results (mode=players) |
+| `maxItems` | integer | `20` | Maximum number of records to return (1–2000). The daily prefill uses `1` |
 
-### Example: list all current NHL teams
+## Examples
+
+### Example: all current team profiles
 
 ```json
 {
@@ -74,48 +158,166 @@ Pull National Hockey League team directories, player search results, and season 
 }
 ```
 
-### Example: search for a specific player
+### Example: one team, filtered by conference and division
+
+```json
+{
+  "mode": "teams",
+  "conference": "Western",
+  "division": "Pacific",
+  "maxItems": 10
+}
+```
+
+### Example: search for an active player
 
 ```json
 {
   "mode": "players",
-  "searchQuery": "Sidney Crosby"
+  "searchQuery": "Connor McDavid",
+  "activeOnly": true,
+  "maxItems": 5
 }
 ```
 
-### Example: fetch a season's games
+### Example: look up players by ID and URL
+
+```json
+{
+  "mode": "players",
+  "playerIds": [
+    "8478402",
+    "8471675",
+    "https://www.nhl.com/player/connor-mcdavid-8478402"
+  ],
+  "maxItems": 10
+}
+```
+
+### Example: a season's regular-season games
 
 ```json
 {
   "mode": "games",
-  "season": "2023-2024",
+  "season": "2024-2025",
+  "gameType": "regular",
+  "maxItems": 2000
+}
+```
+
+### Example: games on a single date
+
+```json
+{
+  "mode": "games",
+  "date": "2025-01-15",
+  "gameType": "regular"
+}
+```
+
+### Example: historical standings snapshot
+
+```json
+{
+  "mode": "standings",
+  "date": "2025-04-17",
+  "conference": "Eastern",
+  "maxItems": 40
+}
+```
+
+### Example: one team's roster for a chosen season
+
+```json
+{
+  "mode": "rosters",
+  "teamAbbrev": "TOR",
+  "season": "2024-2025",
   "maxItems": 100
+}
+```
+
+### Example: skater points leaders
+
+```json
+{
+  "mode": "stats",
+  "season": "2024-2025",
+  "gameType": "regular",
+  "statType": "skaterLeaders",
+  "leaderCategory": "points",
+  "maxItems": 10
+}
+```
+
+### Example: a season's playoff series
+
+```json
+{
+  "mode": "playoffs",
+  "season": "2024-2025",
+  "teamAbbrev": "TOR",
+  "maxItems": 20
 }
 ```
 
 ## Use cases
 
-- **Fan sites and apps** — show team directories and player bios without maintaining your own database
-- **Season recap research** — pull a full season's game results for analysis or visualization
-- **Fantasy hockey tools** — look up a player's team, position and physical profile before a draft
-- **Sports content writing** — quickly reference team founding years, arenas and official sites
+- **Fantasy hockey analysis** — pull player profiles, season leaders, roster composition, and score results into a draft or waiver board
+- **Sports dashboards and widgets** — feed live standings splits, game cards, team logos, and playoff brackets into a website
+- **Season retrospectives** — export every game of a historical season, including preseason, regular season, and playoff game types
+- **Roster research** — compare positional groups and player birthplaces across teams or seasons
+- **Betting and prediction models** — gather standings sequences, home/road splits, and last-10 form as structured inputs
+- **Data journalism** — verify team identities, venues, and series outcomes with links back to official pages
+
+## Limitations
+
+- **No founding year or biography text:** `formedYear` and `description` are not available from the league's public feeds and are omitted rather than guessed. Team records instead provide `firstSeasonYear`, which reflects the first season with the current team identity; player records include profile, draft, and statistical data without a written bio.
+- **Venue detail:** `arena` and `venueTimezone` are included, but arena addresses, capacities, and seating maps are not published by the team and game feeds.
+- **Historical rosters:** some early-season rosters are not available from the league feed. Those requests return zero records with a status message instead of failing the run.
+- **Standings snapshots:** a standings date after a season's official standings end date returns an empty snapshot. Use a date on or before the season's standings end date, or leave `date` blank for current standings.
+- **Playoff games:** the `playoffs` mode returns series records. To fetch the individual playoff games of a season, use `games` with `gameType=playoffs` (optionally with a `teamAbbrev`).
+- **Player search ceiling:** name search is limited to the top results returned by the search feed (up to 1,000 candidates per query) and has no page cursor. For exact or bulk lookups use `playerIds`.
+- **Statistics scope:** seven core reports are available (skater summary, goalie summary, team summary, skater bios, goalie bios, skater leaders, goalie leaders). Other advanced league reports are not exposed.
+- **Optional team colors:** `primaryColor` and `secondaryColor` come from an additional public league source and are omitted if that source is unavailable. Team logos and names are always taken from the league feed.
+- **Scores and IDs in legacy fields:** `teamId`, `playerId`, `eventId`, `homeScore`, and `awayScore` are strings for compatibility with earlier task integrations.
+- **Future seasons:** a playoff bracket for a season whose playoffs have not started can contain unplayed series with zero wins and no winner fields. Those records are returned only as published by the league.
+- **Unofficial feed:** the league does not publish a formal API contract, so response shapes can change without notice. Fields missing from a response are omitted from the output.
 
 ## FAQ
 
-**Does this cover every NHL player and game in detail?**
-No. Team, player and game data comes from a free, community-maintained sports database rather than the league's own official statistics feed, so it covers core identity and schedule information (names, teams, scores, venues) rather than advanced play-by-play stats.
+**Do I need an API key, login, cookies, or a proxy?**
+No. All data comes from public league feeds and the actor works out of the box without credentials or proxy configuration.
 
-**Why does `players` mode need a search query instead of listing all players?**
-Players are looked up one search at a time by name, which keeps results focused on the person you're actually looking for instead of returning the entire league's roster.
+**How does the actor choose between `searchQuery` and `playerIds` in `players` mode?**
+If `playerIds` contains at least one entry, those IDs and URLs are looked up directly and `searchQuery` is ignored. Otherwise the actor searches by player name. Blank or invalid IDs are skipped without failing the run.
 
-**Why do some players or teams have fewer fields than others?**
-Not every field is filled in for every record in the underlying database — a player without a listed birth date or a team without a listed website simply won't have that key in the output.
+**Can I paste an nhl.com player URL into `playerIds`?**
+Yes. Numeric IDs, full nhl.com player profile URLs, and API player URLs are all accepted and normalized to a numeric player ID. Duplicate IDs are returned once.
 
-**Which seasons can I fetch with `games` mode?**
-`2022-2023`, `2023-2024`, and `2024-2025` are the seasons currently selectable.
+**Why are `formedYear` and `description` missing?**
+The official league feeds do not publish a franchise founding year or player biography text. Rather than invent values, the actor omits those keys and provides `firstSeasonYear` plus structured profile, draft, and statistics fields.
 
-**How current is the data?**
-Each run fetches live from the underlying database at the moment it runs, so results reflect whatever is currently published there.
+**Why did a standings date return zero records?**
+The league feed stops serving a standings snapshot after that season's standings end date and during the off-season. Try an in-season date such as the season's final day, or omit `date` for the current standings.
 
-**Is this affiliated with the NHL?**
-No. This actor reads publicly available hockey data and is not affiliated with or endorsed by the National Hockey League.
+**How do I get a team's games for a specific season?**
+Set `mode=games`, provide `teamAbbrev` and `season`, and optionally filter with `gameType`. Without `teamAbbrev`, `games` mode walks the league schedule for the selected season and game type.
+
+**How do I get the games inside a playoff series?**
+Use `mode=games` with `gameType=playoffs`, your `season`, and optionally the `teamAbbrev` for one series participant. The `playoffs` mode returns series summaries, seeds, wins, and winners.
+
+**Why does the search return inactive players before active players?**
+Name search includes both active and historical players. The actor ranks exact-name matches first, then active players before inactive players. Set `activeOnly=true` to exclude inactive players entirely.
+
+**Are roster players different from player search results?**
+Roster records are scoped to one team and season and include `group` (`forwards`, `defensemen`, `goalies`), `teamAbbrev`, `season`, and `seasonId`. Player search records include the full profile stats and draft details when the profile is available.
+
+**How fresh is the data?**
+Records are fetched live when the actor runs, so scores, standings, rosters, and leaders reflect the league's data at that moment.
+
+**Why do some records have fewer fields than others?**
+Values that are not present for a particular team, player, game, or season are left out of the record. Empty strings, nulls, and empty collections are never included.
+
+**Is this actor affiliated with or endorsed by the NHL?**
+No. This is an independent third-party tool that reads publicly available league data. All team names, logos, and marks belong to their respective owners.

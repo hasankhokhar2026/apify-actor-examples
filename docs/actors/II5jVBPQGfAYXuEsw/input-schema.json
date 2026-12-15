@@ -1,0 +1,121 @@
+{
+  "description": "Track a live/scheduled flight, pull recent flight history, fetch an airport's live board, or pull a flight's waypoint-by-waypoint track log from FlightAware.",
+  "properties": {
+    "aircraftType": {
+      "description": "Only keep rows for a specific ICAO aircraft type code, e.g. `B738`, `A321`, `B789` (mode=flightHistory, mode=airportBoard).",
+      "editor": "textfield",
+      "title": "Aircraft type filter",
+      "type": "string"
+    },
+    "airlineIcao": {
+      "description": "Only keep board rows operated by this airline's ICAO code, e.g. `AAL`, `DAL`, `UAL`, `BAW` (mode=airportBoard).",
+      "editor": "textfield",
+      "title": "Airline filter",
+      "type": "string"
+    },
+    "airportCode": {
+      "default": "KJFK",
+      "description": "ICAO (4-letter, e.g. `KJFK`) or IATA (3-letter, e.g. `JFK`) airport code. Used by mode=airportBoard.",
+      "editor": "textfield",
+      "prefill": "KJFK",
+      "title": "Airport code",
+      "type": "string"
+    },
+    "boardType": {
+      "default": "all",
+      "description": "Which section(s) of the airport board to scrape (mode=airportBoard).",
+      "editor": "select",
+      "enum": [
+        "all",
+        "arrivals",
+        "departures",
+        "enroute",
+        "scheduled"
+      ],
+      "enumTitles": [
+        "All sections",
+        "Arrivals only",
+        "Departures only",
+        "En route/inbound only",
+        "Scheduled departures only"
+      ],
+      "prefill": "all",
+      "title": "Board section",
+      "type": "string"
+    },
+    "destinationIcao": {
+      "description": "Only keep rows arriving at this ICAO airport code, e.g. `EGLL` (mode=flightHistory, mode=airportBoard).",
+      "editor": "textfield",
+      "title": "Destination airport filter",
+      "type": "string"
+    },
+    "flightIdent": {
+      "default": "AAL100",
+      "description": "Flight number (e.g. `AAL100`, `UAL1`) or aircraft tail/N-number (e.g. `N12345`). Used by mode=flightStatus, mode=flightHistory, and mode=flightTrackLog.",
+      "editor": "textfield",
+      "prefill": "AAL100",
+      "title": "Flight number or tail number",
+      "type": "string"
+    },
+    "includeCancelled": {
+      "default": true,
+      "description": "When off, drop history rows whose status is `Cancelled` (mode=flightHistory).",
+      "prefill": true,
+      "title": "Include cancelled flights",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 10,
+      "description": "Hard cap on emitted records.",
+      "maximum": 200,
+      "minimum": 1,
+      "prefill": 10,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "flightStatus",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "flightStatus",
+        "flightHistory",
+        "airportBoard",
+        "flightTrackLog"
+      ],
+      "enumTitles": [
+        "Track a flight (live/scheduled status)",
+        "Flight history (recent past instances)",
+        "Airport board (arrivals/departures/en route/scheduled)",
+        "Flight track log (waypoint-by-waypoint position history)"
+      ],
+      "prefill": "flightStatus",
+      "title": "Mode",
+      "type": "string"
+    },
+    "originIcao": {
+      "description": "Only keep rows departing from this ICAO airport code, e.g. `KJFK` (mode=flightHistory, mode=airportBoard).",
+      "editor": "textfield",
+      "title": "Origin airport filter",
+      "type": "string"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "useApifyProxy": true
+      },
+      "description": "FlightAware occasionally rate-limits or blocks direct datacenter requests. Kept as a free Apify (AUTO / datacenter) fallback the actor auto-escalates to on a 402/403/429 response.",
+      "editor": "proxy",
+      "prefill": {
+        "useApifyProxy": true
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "FlightAware Flight Tracking Scraper Input",
+  "type": "object"
+}

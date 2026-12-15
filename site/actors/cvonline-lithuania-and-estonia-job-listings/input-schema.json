@@ -1,0 +1,68 @@
+{
+  "description": "Scrape Baltic job listings from cvonline.lt (Lithuania) or cv.ee (Estonia).",
+  "properties": {
+    "country": {
+      "default": "lt",
+      "description": "Which CvOnline portal to scrape.",
+      "editor": "select",
+      "enum": [
+        "lt",
+        "ee"
+      ],
+      "enumTitles": [
+        "Lithuania (cvonline.lt)",
+        "Estonia (cv.ee)"
+      ],
+      "prefill": "lt",
+      "title": "Country / Portal",
+      "type": "string"
+    },
+    "jobUrls": {
+      "default": [],
+      "description": "List of CvOnline job page URLs to scrape.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Job URLs (mode=byUrl)",
+      "type": "array"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Maximum number of job records to emit.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 5,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "Operating mode.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byUrl"
+      ],
+      "enumTitles": [
+        "Search jobs by keyword (default)",
+        "Scrape specific job URLs"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "python developer",
+      "description": "Job keyword or title to search for (mode=search).",
+      "editor": "textfield",
+      "prefill": "python developer",
+      "title": "Search query",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "CvOnline Job Scraper Input",
+  "type": "object"
+}

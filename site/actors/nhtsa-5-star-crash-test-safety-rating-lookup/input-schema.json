@@ -1,48 +1,184 @@
 {
-  "description": "Fetch NHTSA 5-Star Safety Ratings for any vehicle make, model, and year. No API key required.",
+  "description": "Look up NHTSA 5-Star Safety Ratings, full vehicle safety profiles, catalog entries, or vPIC VIN decodes. No API key, login, or proxy is required.",
   "properties": {
+    "catalogLevel": {
+      "default": "modelYears",
+      "description": "What to browse in catalog mode. makes requires modelYear; models requires modelYear and make.",
+      "editor": "select",
+      "enum": [
+        "modelYears",
+        "makes",
+        "models"
+      ],
+      "enumTitles": [
+        "Model years",
+        "Makes for a model year",
+        "Models for a make and model year"
+      ],
+      "prefill": "modelYears",
+      "title": "Catalog Level",
+      "type": "string"
+    },
+    "configurationQuery": {
+      "description": "Case-insensitive substring match on vehicleDescription (e.g. AWD, 4 DR, Early Release). Leave blank for no filter.",
+      "editor": "textfield",
+      "title": "Configuration Text Filter",
+      "type": "string"
+    },
+    "includeSafetyIssues": {
+      "default": false,
+      "description": "vehicleProfile only: attach full complaints, recalls, investigations and manufacturer communications from NHTSA. Counts are always included when available.",
+      "prefill": false,
+      "sectionCaption": "Profile and output options",
+      "sectionDescription": "Controls for vehicleProfile enrichment and the global record limit.",
+      "title": "Include Safety Issues",
+      "type": "boolean"
+    },
     "make": {
-      "description": "Vehicle manufacturer (e.g. TOYOTA, FORD, CHEVROLET, HONDA, BMW). Use uppercase.",
+      "description": "Vehicle manufacturer, case-insensitive (e.g. TOYOTA, FORD, HONDA, BMW). Used by makeModel and vehicleProfile; a blank value defaults to TOYOTA in makeModel only.",
       "editor": "textfield",
       "prefill": "TOYOTA",
       "title": "Vehicle Make",
       "type": "string"
     },
+    "maxIssuesPerVariant": {
+      "default": 100,
+      "description": "vehicleProfile with includeSafetyIssues: maximum items per issue list (complaints, recalls, investigations, manufacturer communications).",
+      "maximum": 5000,
+      "minimum": 1,
+      "prefill": 100,
+      "title": "Max Issues per List",
+      "type": "integer"
+    },
     "maxItems": {
       "default": 50,
-      "description": "Maximum number of safety rating records to return.",
+      "description": "Maximum number of records to return across all modes (1–500).",
       "maximum": 500,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 1,
       "title": "Max Items",
       "type": "integer"
     },
-    "minOverallRating": {
-      "description": "Filter by minimum overall NHTSA 5-star rating (1-5 stars). Leave blank for no filter.",
+    "minFrontCrashRating": {
+      "description": "Keep only records with an overall frontal crash rating at or above this (1–5 stars).",
       "editor": "number",
       "maximum": 5,
       "minimum": 1,
+      "title": "Minimum Front Crash Rating",
+      "type": "integer"
+    },
+    "minOverallRating": {
+      "description": "Keep only records with an overall rating at or above this (1–5 stars).",
+      "editor": "number",
+      "maximum": 5,
+      "minimum": 1,
+      "sectionCaption": "Rating filters",
+      "sectionDescription": "Optional filters applied to makeModel, vehicleIds and vehicleProfile records. Unrated values and \"Not Rated\" fail when a minimum is set.",
       "title": "Minimum Overall Rating",
       "type": "integer"
     },
+    "minRolloverRating": {
+      "description": "Keep only records with a rollover rating at or above this (1–5 stars).",
+      "editor": "number",
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Minimum Rollover Rating",
+      "type": "integer"
+    },
+    "minSideCrashRating": {
+      "description": "Keep only records with an overall side crash rating at or above this (1–5 stars).",
+      "editor": "number",
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Minimum Side Crash Rating",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "makeModel",
+      "description": "What to fetch. makeModel is the legacy-compatible default and returns one record per rated variant.",
+      "editor": "select",
+      "enum": [
+        "makeModel",
+        "vehicleIds",
+        "vehicleProfile",
+        "catalog",
+        "decodeVin"
+      ],
+      "enumTitles": [
+        "Look up ratings by make, model and year (default)",
+        "Look up ratings by NHTSA vehicle IDs",
+        "Get full vehicle safety profiles",
+        "Browse the NHTSA safety ratings catalog",
+        "Decode VINs into vehicle specifications"
+      ],
+      "prefill": "makeModel",
+      "title": "Mode",
+      "type": "string"
+    },
     "model": {
-      "description": "Vehicle model name (e.g. CAMRY, F-150, ACCORD). Use uppercase.",
+      "description": "Vehicle model name (e.g. CAMRY, F-150, CR-V, DISCOVERY SPORT (5 SEAT)). Spelling, spacing and punctuation variants are resolved against NHTSA's model catalog for makeModel and vehicleProfile; a blank value defaults to CAMRY in makeModel only.",
       "editor": "textfield",
       "prefill": "CAMRY",
       "title": "Vehicle Model",
       "type": "string"
     },
     "modelYear": {
-      "description": "Vehicle model year (2011–2025).",
-      "maximum": 2025,
-      "minimum": 2011,
+      "description": "Vehicle model year (1990–2027). Used by makeModel, vehicleProfile and catalog makes/models. A blank value defaults to 2023 in makeModel only.",
+      "maximum": 2027,
+      "minimum": 1990,
       "prefill": 2023,
       "title": "Model Year",
       "type": "integer"
+    },
+    "modelYears": {
+      "default": [],
+      "description": "Additional model years (1990–2027) for makeModel and vehicleProfile. Combined with modelYear and de-duplicated; results are capped by maxItems.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Additional Model Years",
+      "type": "array"
+    },
+    "ratedOnly": {
+      "default": false,
+      "description": "Drop records whose overallRating is not a numeric 1–5 star value.",
+      "prefill": false,
+      "title": "Rated Vehicles Only",
+      "type": "boolean"
+    },
+    "vehicleIds": {
+      "default": [],
+      "description": "Positive integer NHTSA SafetyRatings VehicleIds for vehicleIds mode (e.g. 18580). Duplicates are removed and invalid IDs are skipped.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "NHTSA Vehicle IDs",
+      "type": "array"
+    },
+    "vin": {
+      "description": "Single 17-character VIN (makeModel, vehicleProfile, decodeVin). In makeModel and vehicleProfile it supplies missing make/model/year and adds queriedVin; in decodeVin it decodes the VIN.",
+      "editor": "textfield",
+      "title": "VIN",
+      "type": "string"
+    },
+    "vins": {
+      "default": [],
+      "description": "Batch of VINs for decodeVin mode. Takes precedence over vin; duplicates are removed and invalid entries produce validation-error rows.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "VIN List",
+      "type": "array"
     }
   },
   "required": [],
   "schemaVersion": 1,
-  "title": "NHTSA Vehicle Safety Ratings Scraper Input",
+  "title": "NHTSA Vehicle Safety Ratings Input",
   "type": "object"
 }

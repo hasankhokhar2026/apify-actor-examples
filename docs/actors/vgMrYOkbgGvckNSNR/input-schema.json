@@ -1,0 +1,262 @@
+{
+  "description": "Search USPTO trademark registrations by wordmark, owner, goods/services, serial number, or registration number.",
+  "properties": {
+    "goodsAndServicesQuery": {
+      "description": "Free-text keyword to search within the goods & services description, e.g. `coffee`.",
+      "editor": "textfield",
+      "title": "Goods & services keyword (mode=byGoodsServices)",
+      "type": "string"
+    },
+    "internationalClass": {
+      "default": "any",
+      "description": "Restrict results to a single Nice Classification international class.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "001",
+        "002",
+        "003",
+        "004",
+        "005",
+        "006",
+        "007",
+        "008",
+        "009",
+        "010",
+        "011",
+        "012",
+        "013",
+        "014",
+        "015",
+        "016",
+        "017",
+        "018",
+        "019",
+        "020",
+        "021",
+        "022",
+        "023",
+        "024",
+        "025",
+        "026",
+        "027",
+        "028",
+        "029",
+        "030",
+        "031",
+        "032",
+        "033",
+        "034",
+        "035",
+        "036",
+        "037",
+        "038",
+        "039",
+        "040",
+        "041",
+        "042",
+        "043",
+        "044",
+        "045",
+        "A",
+        "B",
+        "200"
+      ],
+      "enumTitles": [
+        "Any class",
+        "001 - Chemicals",
+        "002 - Paints",
+        "003 - Cosmetics and cleaning preparations",
+        "004 - Lubricants and fuels",
+        "005 - Pharmaceuticals",
+        "006 - Metal goods",
+        "007 - Machinery",
+        "008 - Hand tools",
+        "009 - Electrical and scientific apparatus",
+        "010 - Medical apparatus",
+        "011 - Environmental control apparatus",
+        "012 - Vehicles",
+        "013 - Firearms",
+        "014 - Jewelry",
+        "015 - Musical instruments",
+        "016 - Paper goods and printed matter",
+        "017 - Rubber goods",
+        "018 - Leather goods",
+        "019 - Non-metallic building materials",
+        "020 - Furniture and articles not otherwise classified",
+        "021 - Housewares and glass",
+        "022 - Cordage and fibers",
+        "023 - Yarns and threads",
+        "024 - Fabrics",
+        "025 - Clothing",
+        "026 - Fancy goods",
+        "027 - Floor coverings",
+        "028 - Toys and sporting goods",
+        "029 - Meats and processed foods",
+        "030 - Staple foods",
+        "031 - Natural agricultural products",
+        "032 - Light beverages",
+        "033 - Wines and spirits",
+        "034 - Smokers' articles",
+        "035 - Advertising and business",
+        "036 - Insurance and financial",
+        "037 - Building construction and repair",
+        "038 - Telecommunication",
+        "039 - Transportation and storage",
+        "040 - Treatment of materials",
+        "041 - Education and entertainment",
+        "042 - Computer and scientific",
+        "043 - Hotels and restaurants",
+        "044 - Medical, beauty and agricultural",
+        "045 - Personal and legal",
+        "A - Certification mark for goods",
+        "B - Certification mark for services",
+        "200 - Collective membership"
+      ],
+      "prefill": "any",
+      "title": "International (Nice) class filter",
+      "type": "string"
+    },
+    "internationalRegistrationNumbers": {
+      "default": [],
+      "description": "WIPO Madrid Protocol international registration numbers, e.g. `0870749`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Madrid international registration numbers (mode=byInternationalRegistrationNumber)",
+      "type": "array"
+    },
+    "markType": {
+      "default": "any",
+      "description": "Restrict results to a specific mark type.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "TRADEMARK",
+        "SERVICE MARK",
+        "COLLECTIVE MARK",
+        "COLLECTIVE MEMBERSHIP MARK",
+        "CERTIFICATION MARK"
+      ],
+      "enumTitles": [
+        "Any type",
+        "Trademark",
+        "Service mark",
+        "Collective mark",
+        "Collective membership mark",
+        "Certification mark"
+      ],
+      "prefill": "any",
+      "title": "Mark type filter",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Hard cap on emitted records.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to search.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "bySerialNumber",
+        "byRegistrationNumber",
+        "byOwner",
+        "byGoodsServices",
+        "byProceedingNumber",
+        "byInternationalRegistrationNumber"
+      ],
+      "enumTitles": [
+        "Search by mark/keyword",
+        "Lookup by serial number(s)",
+        "Lookup by registration number(s)",
+        "Search by owner/applicant name",
+        "Search by goods & services description",
+        "Lookup by TTAB proceeding number(s)",
+        "Lookup by Madrid international registration number(s)"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "ownerName": {
+      "description": "Free-text owner/applicant name query, e.g. `nike inc`.",
+      "editor": "textfield",
+      "title": "Owner / applicant name (mode=byOwner)",
+      "type": "string"
+    },
+    "proceedingNumbers": {
+      "default": [],
+      "description": "USPTO Trademark Trial and Appeal Board proceeding numbers (opposition/cancellation), e.g. `91177505`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "TTAB proceeding numbers (mode=byProceedingNumber)",
+      "type": "array"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "useApifyProxy": true
+      },
+      "description": "Optional Apify Proxy (free AUTO datacenter group). The USPTO search API is public and does not require proxy, but this can help if datacenter IPs get rate-limited.",
+      "editor": "proxy",
+      "prefill": {
+        "useApifyProxy": true
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "registrationNumbers": {
+      "default": [],
+      "description": "USPTO registration numbers, e.g. `2005764`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Registration numbers (mode=byRegistrationNumber)",
+      "type": "array"
+    },
+    "searchQuery": {
+      "default": "apple",
+      "description": "Free-text trademark/wordmark query (mode=search), e.g. `apple` or `nike air`.",
+      "editor": "textfield",
+      "prefill": "apple",
+      "title": "Mark / keyword",
+      "type": "string"
+    },
+    "serialNumbers": {
+      "default": [],
+      "description": "USPTO application serial numbers, e.g. `74683130`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Serial numbers (mode=bySerialNumber)",
+      "type": "array"
+    },
+    "status": {
+      "default": "any",
+      "description": "Restrict results to live (active) or dead (abandoned/cancelled/expired) trademark filings.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "live",
+        "dead"
+      ],
+      "enumTitles": [
+        "Any status",
+        "Live only",
+        "Dead only"
+      ],
+      "prefill": "any",
+      "title": "Status filter",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "USPTO Trademark Search Scraper Input",
+  "type": "object"
+}

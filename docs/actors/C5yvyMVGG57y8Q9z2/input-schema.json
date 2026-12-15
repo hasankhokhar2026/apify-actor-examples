@@ -1,0 +1,118 @@
+{
+  "description": "Pull records from the U.S. Treasury Fiscal Data API — pick a dataset, optionally filter by date range or a custom field filter, choose sort order and how many records to return.",
+  "properties": {
+    "dataset": {
+      "default": "debtToPenny",
+      "description": "Which Treasury Fiscal Data dataset to scrape.",
+      "editor": "select",
+      "enum": [
+        "debtToPenny",
+        "exchangeRates",
+        "avgInterestRates",
+        "mspd",
+        "giftContributions",
+        "dailyTreasuryStatement",
+        "interestExpense",
+        "goldReserve"
+      ],
+      "enumTitles": [
+        "Debt to the Penny (total public debt outstanding)",
+        "Treasury Reporting Rates of Exchange",
+        "Average Interest Rates on U.S. Treasury Securities",
+        "Monthly Statement of the Public Debt (Table 1)",
+        "Gifts to Reduce the Public Debt",
+        "Daily Treasury Statement — Operating Cash Balance",
+        "Interest Expense on the Public Debt Outstanding",
+        "Status Report of U.S. Government Gold Reserve"
+      ],
+      "prefill": "debtToPenny",
+      "title": "Dataset",
+      "type": "string"
+    },
+    "fields": {
+      "description": "Comma-separated list of fields to return, e.g. \"record_date,tot_pub_debt_out_amt\". Leave blank to return every field.",
+      "editor": "textfield",
+      "title": "Fields",
+      "type": "string"
+    },
+    "filterField": {
+      "description": "Advanced: name of a dataset field to filter on, e.g. \"country\" (exchangeRates) or \"security_desc\" (avgInterestRates). Used together with Filter Operator and Filter Value.",
+      "editor": "textfield",
+      "title": "Filter Field",
+      "type": "string"
+    },
+    "filterOp": {
+      "default": "eq",
+      "description": "Comparison operator applied to Filter Field/Filter Value.",
+      "editor": "select",
+      "enum": [
+        "eq",
+        "gt",
+        "gte",
+        "lt",
+        "lte",
+        "in"
+      ],
+      "enumTitles": [
+        "Equals",
+        "Greater than",
+        "Greater than or equal to",
+        "Less than",
+        "Less than or equal to",
+        "In (comma-separated list of values)"
+      ],
+      "prefill": "eq",
+      "title": "Filter Operator",
+      "type": "string"
+    },
+    "filterValue": {
+      "description": "Value(s) to compare Filter Field against, e.g. \"Canada\" or, for the \"In\" operator, \"Canada,Mexico\".",
+      "editor": "textfield",
+      "title": "Filter Value",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of records to return.",
+      "maximum": 10000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "recordDateFrom": {
+      "description": "Only return records on/after this date. Format: YYYY-MM-DD, e.g. \"2026-01-01\".",
+      "editor": "textfield",
+      "title": "Record Date From",
+      "type": "string"
+    },
+    "recordDateTo": {
+      "description": "Only return records on/before this date. Format: YYYY-MM-DD, e.g. \"2026-06-30\".",
+      "editor": "textfield",
+      "title": "Record Date To",
+      "type": "string"
+    },
+    "sort": {
+      "default": "-record_date",
+      "description": "Sort order by record date.",
+      "editor": "select",
+      "enum": [
+        "-record_date",
+        "record_date"
+      ],
+      "enumTitles": [
+        "Newest first",
+        "Oldest first"
+      ],
+      "prefill": "-record_date",
+      "title": "Sort",
+      "type": "string"
+    }
+  },
+  "required": [
+    "dataset"
+  ],
+  "schemaVersion": 1,
+  "title": "Treasury Fiscal Data Scraper Input",
+  "type": "object"
+}

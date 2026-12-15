@@ -1,0 +1,123 @@
+{
+  "description": "Search Edmunds inventory, get True Market Value, or fetch vehicle details.",
+  "properties": {
+    "make": {
+      "description": "Vehicle make (e.g. Toyota, Ford, Honda).",
+      "editor": "textfield",
+      "prefill": "Toyota",
+      "title": "Make",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Maximum number of records to return.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxMileage": {
+      "description": "Maximum odometer miles.",
+      "maximum": 500000,
+      "minimum": 0,
+      "title": "Max mileage",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Maximum listing price.",
+      "maximum": 500000,
+      "minimum": 0,
+      "title": "Max price (USD)",
+      "type": "integer"
+    },
+    "maxYear": {
+      "description": "Maximum model year.",
+      "maximum": 2030,
+      "minimum": 1990,
+      "title": "Max year",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Minimum listing price.",
+      "maximum": 500000,
+      "minimum": 0,
+      "title": "Min price (USD)",
+      "type": "integer"
+    },
+    "minYear": {
+      "description": "Minimum model year.",
+      "maximum": 2030,
+      "minimum": 1990,
+      "title": "Min year",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "usedCars",
+      "description": "What to fetch from Edmunds.",
+      "editor": "select",
+      "enum": [
+        "usedCars",
+        "newCars",
+        "searchInventory",
+        "vehicleDetails",
+        "trueMarketValue"
+      ],
+      "enumTitles": [
+        "Used cars search",
+        "New cars search",
+        "Search all inventory (new + used)",
+        "Vehicle details by VIN",
+        "True Market Value pricing"
+      ],
+      "prefill": "usedCars",
+      "title": "Mode",
+      "type": "string"
+    },
+    "model": {
+      "description": "Vehicle model (e.g. Camry, F-150).",
+      "editor": "textfield",
+      "prefill": "Camry",
+      "title": "Model",
+      "type": "string"
+    },
+    "radius": {
+      "default": 100,
+      "description": "Dealer search radius in miles.",
+      "maximum": 500,
+      "minimum": 10,
+      "prefill": 100,
+      "title": "Search radius (miles)",
+      "type": "integer"
+    },
+    "vins": {
+      "default": [],
+      "description": "List of VINs for detail lookup.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "VINs (mode=vehicleDetails)",
+      "type": "array"
+    },
+    "year": {
+      "description": "Specific model year filter.",
+      "maximum": 2030,
+      "minimum": 1990,
+      "title": "Year",
+      "type": "integer"
+    },
+    "zipCode": {
+      "default": "90210",
+      "description": "Search center ZIP code (US). Default: 90210 (Beverly Hills, CA).",
+      "editor": "textfield",
+      "prefill": "90210",
+      "title": "ZIP code",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Edmunds Scraper Input",
+  "type": "object"
+}

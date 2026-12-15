@@ -1,8 +1,14 @@
 {
-  "description": "Search Eventim events, browse by city/category, or fetch event series by URL.",
+  "description": "Search event series, individual events, venues and artists across Eventim Germany, oeticket Austria and Ticketcorner Switzerland, or fetch exact Eventim URLs and IDs.",
   "properties": {
+    "artist": {
+      "description": "Artist or attraction name to resolve and filter events by (modes `search`, `browseByCity`, `browseByCategory`, `searchEvents`), or the lookup term in `attractions` mode. Examples: `Tanz der Vampire`, `Helene Fischer`.",
+      "editor": "textfield",
+      "title": "Artist / attraction",
+      "type": "string"
+    },
     "category": {
-      "description": "Category filter / browse axis (16 categories).",
+      "description": "Category filter mapped to each market's top-level shop categories; legacy subcategories are additionally matched against subcategory paths. Required in `browseByCategory`; usable in `search`, `searchEvents` and `byUrl`. Some values exist only in certain markets (for example VIP & Extras in Germany).",
       "editor": "select",
       "enum": [
         "konzerte",
@@ -20,7 +26,16 @@
         "jazz",
         "fussball",
         "eishockey",
-        "handball"
+        "handball",
+        "kultur",
+        "humor",
+        "freizeit",
+        "vip-extras",
+        "ticket-gutschein",
+        "gutscheine",
+        "kabarett-comedy",
+        "musik",
+        "unterhaltung"
       ],
       "enumTitles": [
         "Konzerte",
@@ -38,14 +53,22 @@
         "Jazz",
         "Fussball",
         "Eishockey",
-        "Handball"
+        "Handball",
+        "Kultur",
+        "Humor / Comedy",
+        "Freizeit",
+        "VIP & Extras",
+        "Ticket Vouchers",
+        "Vouchers",
+        "Kabarett & Comedy",
+        "Music",
+        "Entertainment"
       ],
-      "prefill": "konzerte",
       "title": "Category",
       "type": "string"
     },
     "city": {
-      "description": "City to browse (mode=browseByCity), also usable as a scope for search.",
+      "description": "City filter mapped to the local city name per market. Used in `browseByCity` (required), `search`, `browseByCategory`, `searchEvents` and as a filter in `venues`.",
       "editor": "select",
       "enum": [
         "berlin",
@@ -76,7 +99,23 @@
         "vienna",
         "salzburg",
         "basel",
-        "zurich"
+        "zurich",
+        "innsbruck",
+        "graz",
+        "linz",
+        "klagenfurt",
+        "bregenz",
+        "st-poelten",
+        "bern",
+        "geneva",
+        "lausanne",
+        "lucerne",
+        "st-gallen",
+        "winterthur",
+        "lugano",
+        "zug",
+        "schaffhausen",
+        "chur"
       ],
       "enumTitles": [
         "Berlin",
@@ -107,43 +146,133 @@
         "Vienna",
         "Salzburg",
         "Basel",
-        "Zurich"
+        "Zurich",
+        "Innsbruck",
+        "Graz",
+        "Linz",
+        "Klagenfurt",
+        "Bregenz",
+        "St. Pölten",
+        "Bern",
+        "Geneva (Genf)",
+        "Lausanne",
+        "Lucerne (Luzern)",
+        "St. Gallen",
+        "Winterthur",
+        "Lugano",
+        "Zug",
+        "Schaffhausen",
+        "Chur"
       ],
-      "prefill": "berlin",
       "title": "City",
+      "type": "string"
+    },
+    "dateFrom": {
+      "description": "Inclusive start date in `YYYY-MM-DD` format. Applied to event start dates in event modes and series expansions.",
+      "editor": "textfield",
+      "title": "Date from",
+      "type": "string"
+    },
+    "dateTo": {
+      "description": "Inclusive end date in `YYYY-MM-DD` format. Must not be earlier than `dateFrom`.",
+      "editor": "textfield",
+      "title": "Date to",
+      "type": "string"
+    },
+    "distanceKm": {
+      "description": "Search radius in kilometres around `postalCode`. Must be used together with `postalCode`.",
+      "maximum": 300,
+      "minimum": 1,
+      "title": "Radius (km)",
+      "type": "integer"
+    },
+    "eventIds": {
+      "default": [],
+      "description": "Exact Eventim product IDs or event URLs to fetch (market-specific IDs; for Germany use `market=de`, for Austria `at`, for Switzerland `ch`). A leading `#` is ignored.",
+      "editor": "stringList",
+      "title": "Event IDs (mode=byUrl)",
+      "type": "array"
+    },
+    "includePastEvents": {
+      "default": false,
+      "description": "When false, events whose end date (or start date when no end date is present) is before today are excluded. Explicit event URLs/IDs in `byUrl` still resolve even when past.",
+      "prefill": false,
+      "title": "Include past events",
+      "type": "boolean"
+    },
+    "market": {
+      "default": "de",
+      "description": "Eventim shop market: Germany (eventim.de), Austria (oeticket.com) or Switzerland (ticketcorner.ch). Determines shop domain, categories, currency and available event IDs. In `byUrl` mode the URL domain selects the market for that target.",
+      "editor": "select",
+      "enum": [
+        "de",
+        "at",
+        "ch"
+      ],
+      "enumTitles": [
+        "Germany (eventim.de, EUR)",
+        "Austria (oeticket.com, EUR)",
+        "Switzerland (ticketcorner.ch, CHF)"
+      ],
+      "prefill": "de",
+      "title": "Market",
       "type": "string"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
-      "maximum": 1000,
+      "description": "Hard cap on emitted records. Eventim returns at most 10,000 results per single query; split broad queries by city, date or category for more.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "mode": {
-      "default": "search",
-      "description": "What to fetch.",
+      "default": "searchEvents",
+      "description": "What to fetch. `searchEvents` returns individual dated events with prices and availability; `search`, `browseByCity` and `browseByCategory` return event series plus preview events; `byUrl` resolves exact URLs or IDs; `venues` and `attractions` look up venue and artist records.",
       "editor": "select",
       "enum": [
         "search",
         "browseByCity",
         "browseByCategory",
-        "byUrl"
+        "byUrl",
+        "searchEvents",
+        "venues",
+        "attractions"
       ],
       "enumTitles": [
-        "Search events",
-        "Browse events by city",
-        "Browse events by category",
-        "Fetch events by URL"
+        "Search event series (legacy)",
+        "Browse events by city (legacy)",
+        "Browse events by category (legacy)",
+        "Fetch by URL or event ID",
+        "Search individual events",
+        "Search venues",
+        "Search artists & attractions"
       ],
-      "prefill": "search",
+      "prefill": "searchEvents",
       "title": "Mode",
       "type": "string"
     },
+    "postalCode": {
+      "description": "Postal code for a radius search around that location. Must be used together with `distanceKm` (modes `search`, `browseByCity`, `browseByCategory`, `searchEvents`). Example: `10115`.",
+      "editor": "textfield",
+      "title": "Postal code",
+      "type": "string"
+    },
+    "priceMax": {
+      "description": "Maximum ticket price in the market's local currency. Must not be lower than `priceMin`.",
+      "minimum": 0,
+      "title": "Maximum price",
+      "type": "number"
+    },
+    "priceMin": {
+      "description": "Minimum ticket price in the market's local currency (EUR for Germany/Austria, CHF for Switzerland). Applicable in `searchEvents` and `byUrl` event/series lookups; records without a price are excluded while this filter is active.",
+      "minimum": 0,
+      "title": "Minimum price",
+      "type": "number"
+    },
     "proxyConfiguration": {
-      "description": "Optional Apify proxy. The actor fetches directly first; only on HTTP 403/429 does it retry through the proxy.",
+      "description": "Optional Apify proxy. The actor requests directly first and only switches to a working connection if access is blocked.",
       "editor": "proxy",
       "prefill": {
         "useApifyProxy": false
@@ -153,7 +282,7 @@
     },
     "searchQuery": {
       "default": "musical",
-      "description": "Free-text query (mode=search), e.g. `helene fischer`, `musical`, `rolle roland kaiser`.",
+      "description": "Keyword query. Required in `search`; used in `searchEvents`, `venues` and `attractions` (legacy `browseByCity` and `browseByCategory` list their full city/category streams instead). Examples: `musical`, `helene fischer`, `tanz der vampire`.",
       "editor": "textfield",
       "prefill": "musical",
       "title": "Search query",
@@ -161,20 +290,24 @@
     },
     "sortBy": {
       "default": "recommendation",
-      "description": "Result ordering.",
+      "description": "Result ordering. Price sorting is done client-side over the accessible result window in `searchEvents` and series expansions; legacy series-browsing modes use recommendation order for `price-asc`.",
       "editor": "select",
       "enum": [
         "recommendation",
         "date",
+        "date-desc",
         "rating",
         "name",
+        "name-desc",
         "price-asc"
       ],
       "enumTitles": [
         "Recommendation",
-        "Date",
+        "Date (soonest first)",
+        "Date (latest first)",
         "Rating",
         "Name (A-Z)",
+        "Name (Z-A)",
         "Price (low to high)"
       ],
       "prefill": "recommendation",
@@ -183,28 +316,45 @@
     },
     "startUrls": {
       "default": [],
-      "description": "Eventim event/eventseries URLs, e.g. `https://www.eventim.de/event/open-air-event-21394361/`.",
-      "editor": "stringList",
-      "prefill": [],
-      "title": "Event URLs (mode=byUrl)",
+      "description": "Eventim event, series/artist, venue, city or search URLs from eventim.de, oeticket.com or ticketcorner.ch. The shop market is taken from the URL domain. Both `{ \"url\": \"...\" }` objects and plain URL strings are accepted.",
+      "editor": "requestListSources",
+      "items": {
+        "properties": {
+          "url": {
+            "description": "Eventim event, series, venue, city or search URL.",
+            "title": "URL",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "title": "Start URLs (mode=byUrl)",
       "type": "array"
     },
     "status": {
       "default": "any",
-      "description": "Only emit records with this availability status.",
+      "description": "Only emit records with this availability status. `available` keeps bookable events; `sold-out` and `cancelled` scan the non-bookable candidate pool and keep matching statuses.",
       "editor": "select",
       "enum": [
         "any",
         "available",
-        "sold-out"
+        "sold-out",
+        "cancelled"
       ],
       "enumTitles": [
         "Any",
         "Available",
-        "Sold out"
+        "Sold out",
+        "Cancelled"
       ],
       "prefill": "any",
       "title": "Availability status",
+      "type": "string"
+    },
+    "venue": {
+      "description": "Venue name to resolve and filter by (modes `search`, `browseByCity`, `browseByCategory`, `searchEvents`). Examples: `Tempodrom`, `Wiener Stadthalle`.",
+      "editor": "textfield",
+      "title": "Venue",
       "type": "string"
     }
   },
@@ -212,6 +362,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Eventim Scraper Input",
+  "title": "Eventim DACH Scraper Input",
   "type": "object"
 }

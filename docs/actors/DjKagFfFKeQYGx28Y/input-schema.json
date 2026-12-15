@@ -1,0 +1,193 @@
+{
+  "properties": {
+    "datePostedDays": {
+      "description": "Only include jobs posted within the last N days.",
+      "editor": "number",
+      "maximum": 365,
+      "minimum": 1,
+      "title": "Posted Within (days)",
+      "type": "integer"
+    },
+    "easyApply": {
+      "default": false,
+      "description": "Only include jobs with Dice's one-click Easy Apply.",
+      "title": "Easy Apply Only",
+      "type": "boolean"
+    },
+    "employerType": {
+      "default": "any",
+      "description": "Filter by whether the job was posted by the direct employer, a recruiter/staffing agency, or other.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "Direct Hire",
+        "Recruiter",
+        "Other"
+      ],
+      "enumTitles": [
+        "Any",
+        "Direct Hire",
+        "Recruiter",
+        "Other"
+      ],
+      "title": "Employer Type",
+      "type": "string"
+    },
+    "employmentType": {
+      "default": "any",
+      "description": "Filter by employment type: full-time, part-time, contract, or third-party/staffing.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "FULL_TIME",
+        "PART_TIME",
+        "CONTRACTS",
+        "THIRD_PARTY"
+      ],
+      "enumTitles": [
+        "Any",
+        "Full-Time",
+        "Part-Time",
+        "Contract",
+        "Third-Party"
+      ],
+      "title": "Employment Type",
+      "type": "string"
+    },
+    "excludeKeywords": {
+      "default": [],
+      "description": "Drop jobs where title or description contains any of these keywords (case-insensitive).",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Exclude Keywords",
+      "type": "array"
+    },
+    "includeJobDetails": {
+      "default": true,
+      "description": "When on (default), include each job's full description and a structured salary breakdown. When off, return only the data already shown on the search-results page — faster, but without the full description.",
+      "title": "Fetch Full Job Details",
+      "type": "boolean"
+    },
+    "includeKeywords": {
+      "default": [],
+      "description": "Job must contain at least one of these keywords in title or description (case-insensitive).",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Include Keywords",
+      "type": "array"
+    },
+    "location": {
+      "description": "City / ZIP used as the `location` query param when building a URL from searchTerm.",
+      "editor": "textfield",
+      "title": "Location",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 3,
+      "description": "Maximum jobs per run.",
+      "editor": "number",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 3,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "maxPages": {
+      "default": 3,
+      "description": "How many pages of search results (≈30 jobs/page) to collect per search, in addition to the Max Items cap.",
+      "editor": "number",
+      "maximum": 25,
+      "minimum": 1,
+      "prefill": 3,
+      "title": "Max Search Pages Per Query",
+      "type": "integer"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "useApifyProxy": true
+      },
+      "description": "Apify proxy (free datacenter group), required for reliable access to Dice.com and enabled automatically on every run. Optionally choose a proxy country here.",
+      "editor": "proxy",
+      "prefill": {
+        "useApifyProxy": true
+      },
+      "title": "Proxy Configuration",
+      "type": "object"
+    },
+    "radius": {
+      "description": "Distance from Location to search within. Only applied when Location is also set.",
+      "editor": "number",
+      "minimum": 1,
+      "title": "Search Radius",
+      "type": "integer"
+    },
+    "radiusUnit": {
+      "default": "mi",
+      "description": "Unit for the Search Radius field.",
+      "editor": "select",
+      "enum": [
+        "mi",
+        "km"
+      ],
+      "enumTitles": [
+        "Miles",
+        "Kilometers"
+      ],
+      "title": "Radius Unit",
+      "type": "string"
+    },
+    "salaryMin": {
+      "description": "Only include jobs with a published salary at or above this amount. Jobs without a published salary are still included.",
+      "editor": "number",
+      "minimum": 0,
+      "title": "Minimum Salary",
+      "type": "integer"
+    },
+    "searchTerm": {
+      "description": "Keyword used when no startUrls are supplied. Builds https://www.dice.com/jobs?q=<term>.",
+      "editor": "textfield",
+      "title": "Search Term",
+      "type": "string"
+    },
+    "startUrls": {
+      "default": [
+        "https://www.dice.com/jobs?q=python"
+      ],
+      "description": "Dice search or job-detail URLs. Examples: https://www.dice.com/jobs?q=python, https://www.dice.com/jobs?q=react&location=New+York",
+      "editor": "stringList",
+      "prefill": [
+        "https://www.dice.com/jobs?q=python"
+      ],
+      "title": "Start URLs",
+      "type": "array"
+    },
+    "willingToSponsor": {
+      "default": false,
+      "description": "Only include jobs where the employer is open to sponsoring a work visa.",
+      "title": "Visa Sponsorship Only",
+      "type": "boolean"
+    },
+    "workType": {
+      "default": "any",
+      "description": "Filter by on-site, hybrid, or remote work arrangement.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "remote",
+        "hybrid",
+        "on-site"
+      ],
+      "enumTitles": [
+        "Any",
+        "Remote",
+        "Hybrid",
+        "On-Site"
+      ],
+      "title": "Work Type",
+      "type": "string"
+    }
+  },
+  "schemaVersion": 1,
+  "title": "Dice.com Jobs Scraper Input",
+  "type": "object"
+}

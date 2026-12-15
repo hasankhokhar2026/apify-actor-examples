@@ -1,58 +1,122 @@
 {
-  "description": "Search FlixBus journeys by route and date, look up cities/stations, or fetch popular routes.",
+  "description": "Search FlixBus and FlixTrain journeys, build a price calendar, inspect a route page, explore reachable destinations from a city, look up stations and cities, browse the global city catalog, or fetch popular routes for a country.",
   "properties": {
     "arriveBy": {
       "description": "Only emit journeys arriving at or before this local time, `HH:MM`.",
       "editor": "textfield",
       "prefill": "",
-      "title": "Arrive by (mode=search)",
+      "title": "Arrive by (search, priceCalendar)",
       "type": "string"
+    },
+    "availableOnly": {
+      "default": false,
+      "description": "Emit only journeys whose status is `available`, excluding sold-out and partially available journeys.",
+      "prefill": false,
+      "title": "Available journeys only (search, priceCalendar)",
+      "type": "boolean"
+    },
+    "bikes": {
+      "default": 0,
+      "description": "Number of bike slots to include (0–9). Some journeys are returned as partially available when bike capacity is insufficient.",
+      "maximum": 9,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Bikes",
+      "type": "integer"
+    },
+    "children0to5": {
+      "default": 0,
+      "description": "Number of children aged 0–5 (0–9).",
+      "maximum": 9,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Children 0–5",
+      "type": "integer"
+    },
+    "children6to14": {
+      "default": 0,
+      "description": "Number of children aged 6–14 (0–9).",
+      "maximum": 9,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Children 6–14",
+      "type": "integer"
     },
     "country": {
       "default": "us",
-      "description": "Country used for city resolution and popular-route homepages (mode=popularRoutes).",
+      "description": "Market used for city resolution hints, popular-route homepages, and the city catalog country filter. Use `all` to skip the country filter in cityCatalog; popularRoutes requires a specific country.",
       "editor": "select",
       "enum": [
         "us",
         "gb",
+        "ie",
         "de",
-        "fr",
-        "es",
-        "it",
-        "nl",
-        "pl",
         "at",
         "ch",
+        "fr",
+        "be",
+        "nl",
+        "it",
+        "es",
+        "pt",
+        "pl",
         "cz",
+        "sk",
         "hu",
         "ro",
-        "se",
-        "dk",
-        "pt",
-        "hr",
         "bg",
-        "sk"
+        "hr",
+        "si",
+        "rs",
+        "ba",
+        "mk",
+        "al",
+        "se",
+        "no",
+        "dk",
+        "fi",
+        "ee",
+        "lv",
+        "lt",
+        "ua",
+        "ca",
+        "all"
       ],
       "enumTitles": [
         "United States",
         "United Kingdom",
+        "Ireland",
         "Germany",
-        "France",
-        "Spain",
-        "Italy",
-        "Netherlands",
-        "Poland",
         "Austria",
         "Switzerland",
+        "France",
+        "Belgium",
+        "Netherlands",
+        "Italy",
+        "Spain",
+        "Portugal",
+        "Poland",
         "Czech Republic",
+        "Slovakia",
         "Hungary",
         "Romania",
-        "Sweden",
-        "Denmark",
-        "Portugal",
-        "Croatia",
         "Bulgaria",
-        "Slovakia"
+        "Croatia",
+        "Slovenia",
+        "Serbia",
+        "Bosnia and Herzegovina",
+        "North Macedonia",
+        "Albania",
+        "Sweden",
+        "Norway",
+        "Denmark",
+        "Finland",
+        "Estonia",
+        "Latvia",
+        "Lithuania",
+        "Ukraine",
+        "Canada",
+        "All countries"
       ],
       "prefill": "us",
       "title": "Country",
@@ -71,12 +135,22 @@
         "PLN",
         "HUF",
         "RON",
-        "BGN",
         "DKK",
         "SEK",
         "NOK",
         "RSD",
-        "HRK"
+        "CAD",
+        "BRL",
+        "MXN",
+        "TRY",
+        "BAM",
+        "MKD",
+        "ALL",
+        "UAH",
+        "AUD",
+        "INR",
+        "CLP",
+        "PEN"
       ],
       "enumTitles": [
         "EUR – Euro",
@@ -87,12 +161,22 @@
         "PLN – Polish Zloty",
         "HUF – Hungarian Forint",
         "RON – Romanian Leu",
-        "BGN – Bulgarian Lev",
         "DKK – Danish Krone",
         "SEK – Swedish Krona",
         "NOK – Norwegian Krone",
         "RSD – Serbian Dinar",
-        "HRK – Croatian Kuna"
+        "CAD – Canadian Dollar",
+        "BRL – Brazilian Real",
+        "MXN – Mexican Peso",
+        "TRY – Turkish Lira",
+        "BAM – Bosnia-Herzegovina Mark",
+        "MKD – North Macedonian Denar",
+        "ALL – Albanian Lek",
+        "UAH – Ukrainian Hryvnia",
+        "AUD – Australian Dollar",
+        "INR – Indian Rupee",
+        "CLP – Chilean Peso",
+        "PEN – Peruvian Sol"
       ],
       "prefill": "EUR",
       "title": "Currency",
@@ -102,20 +186,34 @@
       "description": "Only emit journeys departing at or after this local time, `HH:MM`.",
       "editor": "textfield",
       "prefill": "",
-      "title": "Depart after (mode=search)",
+      "title": "Depart after (search, priceCalendar)",
       "type": "string"
     },
     "destinationQuery": {
       "default": "Hamburg",
-      "description": "Arrival city name, e.g. `Hamburg`, `Boston`, `Amsterdam`.",
+      "description": "Arrival city name, `City, CC` (for example `Hamburg, DE`), or city UUID. Used in search and priceCalendar.",
       "editor": "textfield",
       "prefill": "Hamburg",
-      "title": "Destination city (mode=search)",
+      "title": "Destination city (search, priceCalendar)",
       "type": "string"
+    },
+    "includeCities": {
+      "default": false,
+      "description": "In stationLookup, also return city records with nested stations. In popularRoutes, also return the homepage city links.",
+      "prefill": false,
+      "title": "Include cities (stationLookup, popularRoutes)",
+      "type": "boolean"
+    },
+    "includeTripDetails": {
+      "default": false,
+      "description": "Fetch itinerary, line, carrier and stop details for each emitted journey. Adds one extra request per journey.",
+      "prefill": false,
+      "title": "Include trip details (search)",
+      "type": "boolean"
     },
     "language": {
       "default": "en",
-      "description": "Language code for autocomplete labels (ISO 639-1, e.g. `en`, `de`, `fr`).",
+      "description": "Language code for labels, localized city information, and route pages. Some languages may fall back to English source text.",
       "editor": "select",
       "enum": [
         "en",
@@ -123,8 +221,8 @@
         "fr",
         "es",
         "it",
-        "pl",
         "nl",
+        "pl",
         "pt",
         "cs",
         "hu",
@@ -133,7 +231,22 @@
         "da",
         "hr",
         "bg",
-        "sk"
+        "sk",
+        "sl",
+        "sr",
+        "bs",
+        "mk",
+        "sq",
+        "el",
+        "tr",
+        "nb",
+        "fi",
+        "et",
+        "lv",
+        "lt",
+        "uk",
+        "ca",
+        "zh"
       ],
       "enumTitles": [
         "English",
@@ -141,8 +254,8 @@
         "French",
         "Spanish",
         "Italian",
-        "Polish",
         "Dutch",
+        "Polish",
         "Portuguese",
         "Czech",
         "Hungarian",
@@ -151,33 +264,55 @@
         "Danish",
         "Croatian",
         "Bulgarian",
-        "Slovak"
+        "Slovak",
+        "Slovenian",
+        "Serbian",
+        "Bosnian",
+        "Macedonian",
+        "Albanian",
+        "Greek",
+        "Turkish",
+        "Norwegian Bokmål",
+        "Finnish",
+        "Estonian",
+        "Latvian",
+        "Lithuanian",
+        "Ukrainian",
+        "Catalan",
+        "Chinese"
       ],
       "prefill": "en",
       "title": "Locale language",
       "type": "string"
     },
+    "maxDurationMinutes": {
+      "description": "Only emit journeys whose total duration is at or below this many minutes (1–10080).",
+      "maximum": 10080,
+      "minimum": 1,
+      "title": "Max duration in minutes (search, priceCalendar)",
+      "type": "integer"
+    },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
-      "maximum": 1000,
+      "description": "Hard cap on emitted records across all routes, dates, and directions (1–10000).",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 10,
+      "prefill": 1,
       "title": "Max items",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Only emit journeys whose total price is at or below this amount.",
+      "description": "In search and priceCalendar, only journeys whose total price for the selected party is at or below this amount. In explore, caps the destination's cheapest or minimum price.",
       "maximum": 100000,
       "minimum": 1,
-      "title": "Max price (mode=search)",
+      "title": "Max price (search, explore, priceCalendar)",
       "type": "number"
     },
     "maxTransfers": {
       "description": "Only emit journeys with at most this many transfers (0 = direct only).",
       "maximum": 10,
       "minimum": 0,
-      "title": "Max transfers (mode=search)",
+      "title": "Max transfers (search, priceCalendar)",
       "type": "integer"
     },
     "mode": {
@@ -187,12 +322,20 @@
       "enum": [
         "search",
         "stationLookup",
-        "popularRoutes"
+        "popularRoutes",
+        "cityCatalog",
+        "explore",
+        "priceCalendar",
+        "routeInfo"
       ],
       "enumTitles": [
         "Search bus & train journeys",
-        "Look up stations by name",
-        "Fetch popular routes for a country"
+        "Look up stations and cities",
+        "Fetch popular routes for a country",
+        "Browse the global city catalog",
+        "Explore reachable destinations from a city",
+        "Price calendar for a route",
+        "Read FlixBus route page details"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -200,23 +343,41 @@
     },
     "originQuery": {
       "default": "Berlin",
-      "description": "Departure city name, e.g. `Berlin`, `New York`, `Paris`. Resolved to a FlixBus city automatically.",
+      "description": "Departure city name, `City, CC` (for example `Berlin, DE`), or city UUID. Used as the starting city in search and priceCalendar and as the origin in explore.",
       "editor": "textfield",
       "prefill": "Berlin",
-      "title": "Origin city (mode=search)",
+      "title": "Origin city (search, explore, priceCalendar)",
       "type": "string"
     },
     "passengers": {
       "default": 1,
-      "description": "Number of adult passengers (1–4).",
-      "maximum": 4,
+      "description": "Number of adults (1–9).",
+      "maximum": 9,
       "minimum": 1,
       "prefill": 1,
-      "title": "Passengers",
+      "title": "Adult passengers",
       "type": "integer"
     },
+    "returnDate": {
+      "description": "Return date in `YYYY-MM-DD` for round trips in search mode. Emits outbound and return journeys with direction labels. Mutually exclusive with a search date range.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Return date (search)",
+      "type": "string"
+    },
+    "routes": {
+      "default": [],
+      "description": "Route items for search: `Origin -> Destination`, `Origin, CC -> Destination`, optional `@ YYYY-MM-DD`, FlixBus shop search links, or localized FlixBus route page links. For routeInfo, supply localized FlixBus route page URLs. Overrides origin/destination inputs when non-empty.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Routes or links (search, routeInfo)",
+      "type": "array"
+    },
     "serviceType": {
-      "description": "Only emit journeys operated with this transport mode.",
+      "description": "Only emit journeys operated with this transport mode. In explore with a date window, selects train or bus pricing.",
       "editor": "select",
       "enum": [
         "bus",
@@ -226,20 +387,52 @@
         "Bus",
         "Train"
       ],
-      "title": "Service type (mode=search)",
+      "title": "Service type (search, priceCalendar, explore)",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "departure",
+      "description": "Order of emitted journey records. Unpriced journeys are placed last when sorting by price.",
+      "editor": "select",
+      "enum": [
+        "departure",
+        "price",
+        "duration"
+      ],
+      "enumTitles": [
+        "Departure time",
+        "Price",
+        "Duration"
+      ],
+      "prefill": "departure",
+      "title": "Sort results by (search)",
       "type": "string"
     },
     "stationQuery": {
-      "description": "Station name or partial name, e.g. `Berlin central`, `Port Authority`.",
+      "description": "Station name, partial name, city name, or UUID, for example `Berlin central` or `Port Authority`.",
       "editor": "textfield",
-      "title": "Station query (mode=stationLookup)",
+      "title": "Station or city query (stationLookup)",
       "type": "string"
     },
+    "trainOnly": {
+      "default": false,
+      "description": "In stationLookup, keep only train stations and cities with a train station.",
+      "prefill": false,
+      "title": "Train only (stationLookup)",
+      "type": "boolean"
+    },
     "travelDate": {
-      "description": "Departure date in `YYYY-MM-DD` (e.g. `2026-08-20`). Defaults to tomorrow when empty.",
+      "description": "Departure date in `YYYY-MM-DD` (for example `2026-08-20`). Defaults to tomorrow when empty. In explore it starts the optional date window for cheapest prices. Invalid dates are rejected with a clear message.",
       "editor": "textfield",
       "prefill": "",
-      "title": "Travel date (mode=search)",
+      "title": "Travel date (search, priceCalendar, explore)",
+      "type": "string"
+    },
+    "travelDateEnd": {
+      "description": "Inclusive end date in `YYYY-MM-DD` for a date range of up to 120 days. Used in search and priceCalendar; in explore it ends the optional price window. Ignored in search when `returnDate` is set.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Travel date range end (search, priceCalendar, explore)",
       "type": "string"
     }
   },

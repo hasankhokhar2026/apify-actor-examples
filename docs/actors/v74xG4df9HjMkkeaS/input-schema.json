@@ -1,0 +1,285 @@
+{
+  "description": "Search Washington State's Corporations & Charities Filing System (ccfs.sos.wa.gov) for registered business entities.",
+  "properties": {
+    "businessName": {
+      "description": "Business name to search for, e.g. \"Microsoft\". Used with `mode=byBusinessName` (required) or as an optional filter in `advancedSearch`.",
+      "editor": "textfield",
+      "prefill": "Microsoft",
+      "title": "Business name (mode=byBusinessName, advancedSearch)",
+      "type": "string"
+    },
+    "businessStatus": {
+      "description": "Filter results to a single business/entity status.",
+      "editor": "select",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "15"
+      ],
+      "enumTitles": [
+        "Active",
+        "Delinquent",
+        "Administratively Dissolved",
+        "Withdrawn",
+        "Merged",
+        "Consolidated",
+        "Inactive",
+        "Expired",
+        "Converted",
+        "Active Pending",
+        "Terminated",
+        "Judicially Dissolved",
+        "Voluntarily Dissolved",
+        "Domesticated"
+      ],
+      "title": "Business status (mode=advancedSearch)",
+      "type": "string"
+    },
+    "businessType": {
+      "description": "Filter results to a single registered business/entity type.",
+      "editor": "select",
+      "enum": [
+        "14",
+        "15",
+        "16",
+        "17",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "33",
+        "35",
+        "37",
+        "38",
+        "39",
+        "40",
+        "43",
+        "44",
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64",
+        "65",
+        "67",
+        "68",
+        "69",
+        "71",
+        "72",
+        "73",
+        "74",
+        "76",
+        "79",
+        "85",
+        "86",
+        "88",
+        "89",
+        "90"
+      ],
+      "enumTitles": [
+        "Foreign Bank Corporation",
+        "Foreign Bank Limited Liability Company",
+        "Foreign Cooperative Association",
+        "Foreign Credit Union",
+        "Foreign Insurance Company",
+        "Foreign Limited Liability Company",
+        "Foreign Limited Liability Limited Partnership",
+        "Foreign Limited Liability Partnership",
+        "Foreign Limited Partnership",
+        "Foreign Massachusetts Trust",
+        "Foreign Name Registration",
+        "Foreign Nonprofit Corporation",
+        "Foreign Nonprofit Professional Service Corporation",
+        "Foreign Professional Limited Liability Company",
+        "Foreign Professional Limited Liability Partnership",
+        "Foreign Professional Service Corporation",
+        "Foreign Profit Corporation",
+        "Foreign Public Utility Corporation",
+        "Foreign Savings And Loan Association",
+        "Joint Municipal Utility Service",
+        "Military Corporation",
+        "WA Association Under Fish Marketing Act",
+        "WA Bank Corporation",
+        "WA Bank Limited Liability Company",
+        "WA Building Society Composed Of Fraternal Members",
+        "WA Cooperative Association",
+        "WA Corp Sole",
+        "WA Credit Union",
+        "WA Employee Cooperative",
+        "WA Fraternal Society",
+        "WA Grange",
+        "WA Insurance Company",
+        "WA Limited Liability Company",
+        "WA Limited Liability Limited Partnership",
+        "WA Limited Liability Partnership",
+        "WA Limited Partnership",
+        "WA Massachusetts Trust",
+        "WA Miscellaneous And Mutual Corporation",
+        "WA Nonprofit Corporation",
+        "WA Nonprofit Professional Service Corporation",
+        "WA Professional Limited Liability Partnership",
+        "WA Professional Limited Liability Company",
+        "WA Professional Service Corporation",
+        "WA Profit Corporation",
+        "WA Public Utility Corporation",
+        "WA Savings And Loan Association",
+        "WA Social Purpose Corporation"
+      ],
+      "title": "Business type (mode=advancedSearch)",
+      "type": "string"
+    },
+    "expirationDate": {
+      "description": "Entity expiration date to filter on, format MM/DD/YYYY.",
+      "editor": "textfield",
+      "title": "Expiration date (mode=advancedSearch)",
+      "type": "string"
+    },
+    "feinNumber": {
+      "description": "Federal Employer Identification Number of a registered nonprofit corporation, e.g. \"91-1234567\". Matches the Secretary of State's own Advanced Search \"Nonprofit EIN Provided\" filter.",
+      "editor": "textfield",
+      "title": "Nonprofit Federal EIN (mode=advancedSearch)",
+      "type": "string"
+    },
+    "fetchDetails": {
+      "default": false,
+      "description": "When enabled, opens each search result's detail page to collect registered agent addresses, formation/expiration dates, and governors. This requires the site's anti-bot check to re-verify on every detail page, which can add significant time per record. When disabled (default), only the summary fields visible in the search results table are returned -- fast and highly reliable.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Fetch full entity details (slower)",
+      "type": "boolean"
+    },
+    "formationDateFrom": {
+      "description": "Earliest date of incorporation/formation/registration, format MM/DD/YYYY.",
+      "editor": "textfield",
+      "title": "Formation date from (mode=advancedSearch)",
+      "type": "string"
+    },
+    "formationDateTo": {
+      "description": "Latest date of incorporation/formation/registration, format MM/DD/YYYY.",
+      "editor": "textfield",
+      "title": "Formation date to (mode=advancedSearch)",
+      "type": "string"
+    },
+    "governorName": {
+      "description": "Search by governor (officer/director/member/manager) name. Mutually exclusive with `registeredAgentName` (set `searchBy=Principal`).",
+      "editor": "textfield",
+      "title": "Governor name (mode=advancedSearch)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 25,
+      "description": "Maximum number of business records to return.",
+      "editor": "number",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 25,
+      "title": "Max results",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "byBusinessName",
+      "description": "How to search the Washington business registry.",
+      "editor": "select",
+      "enum": [
+        "byBusinessName",
+        "byUBINumber",
+        "advancedSearch"
+      ],
+      "enumTitles": [
+        "Search by Business Name",
+        "Search by UBI Number",
+        "Advanced Search (type, status, agent, governor, dates)"
+      ],
+      "prefill": "byBusinessName",
+      "title": "Search mode",
+      "type": "string"
+    },
+    "nameMatchType": {
+      "default": "Contains",
+      "description": "How `businessName` should be matched against registered entity names.",
+      "editor": "select",
+      "enum": [
+        "Contains",
+        "StartsWith",
+        "ExactMatch"
+      ],
+      "enumTitles": [
+        "Contains",
+        "Starts With",
+        "Exact Match"
+      ],
+      "prefill": "Contains",
+      "title": "Name match type (mode=byBusinessName)",
+      "type": "string"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "useApifyProxy": true
+      },
+      "description": "Washington's CCFS site is protected by a Cloudflare Turnstile challenge; Apify's free AUTO datacenter proxy group is used to render the page reliably.",
+      "editor": "proxy",
+      "prefill": {
+        "useApifyProxy": true
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "registeredAgentName": {
+      "description": "Search by registered agent name. Mutually exclusive with `governorName` (set `searchBy=Agent`).",
+      "editor": "textfield",
+      "title": "Registered agent name (mode=advancedSearch)",
+      "type": "string"
+    },
+    "searchBy": {
+      "default": "Agent",
+      "description": "Whether `registeredAgentName` or `governorName` should be used for the person-name search in Advanced Search.",
+      "editor": "select",
+      "enum": [
+        "Agent",
+        "Principal"
+      ],
+      "enumTitles": [
+        "Registered Agent",
+        "Governor"
+      ],
+      "prefill": "Agent",
+      "title": "Person search target (mode=advancedSearch)",
+      "type": "string"
+    },
+    "ubiNumber": {
+      "description": "Washington Unified Business Identifier (UBI) number, e.g. \"600413485\" (Microsoft Corporation). Required for `mode=byUBINumber`.",
+      "editor": "textfield",
+      "prefill": "600413485",
+      "title": "UBI number (mode=byUBINumber)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Washington SOS Business Search Scraper",
+  "type": "object"
+}

@@ -1,0 +1,68 @@
+{
+  "description": "Search sports events, leagues, teams, and players on TheSportsDB.",
+  "properties": {
+    "leagueId": {
+      "default": 4328,
+      "description": "TheSportsDB league ID (e.g. 4328 = English Premier League, 4335 = Bundesliga, 4424 = NBA, 4424 = NFL).",
+      "prefill": 4328,
+      "title": "League ID",
+      "type": "integer"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum records to return.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "leagueEvents",
+      "description": "What data to retrieve.",
+      "editor": "select",
+      "enum": [
+        "leagueEvents",
+        "teamEvents",
+        "searchPlayers",
+        "searchTeams",
+        "leagueDetails"
+      ],
+      "enumTitles": [
+        "Past league events/matches",
+        "Past events for a team",
+        "Search for players by name",
+        "Search for teams by name",
+        "League details and info"
+      ],
+      "prefill": "leagueEvents",
+      "title": "Mode",
+      "type": "string"
+    },
+    "query": {
+      "description": "Player or team name to search (mode=searchPlayers or searchTeams).",
+      "editor": "textfield",
+      "title": "Search Query",
+      "type": "string"
+    },
+    "season": {
+      "default": "2023-2024",
+      "description": "Season string (e.g. '2023-2024' for soccer, '2023' for US sports).",
+      "editor": "textfield",
+      "prefill": "2023-2024",
+      "title": "Season",
+      "type": "string"
+    },
+    "teamId": {
+      "description": "TheSportsDB team ID.",
+      "title": "Team ID (mode=teamEvents)",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "TheSportsDB Scraper Input",
+  "type": "object"
+}

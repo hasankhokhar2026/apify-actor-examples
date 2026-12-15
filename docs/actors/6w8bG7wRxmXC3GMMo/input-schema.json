@@ -1,0 +1,50 @@
+{
+  "description": "Scrape apps from the Wix App Market. Search by keyword, browse by category, or get trending/collection apps.",
+  "properties": {
+    "category": {
+      "description": "Category to browse (used in 'byCategory' mode). Accepts human-readable names or slugs. E.g. 'Marketing', 'Online Store', 'Events', 'Communication', 'Design', 'Photography'. Valid slugs: marketing, ecommerce, booking--events, media--content, design-elements, communication.",
+      "editor": "textfield",
+      "prefill": "marketing",
+      "title": "Category",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Maximum number of apps to scrape.",
+      "editor": "number",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "Select scraping mode: search by keyword, browse by category, or get trending apps.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory",
+        "trending"
+      ],
+      "enumTitles": [
+        "Search by keyword",
+        "Browse by category",
+        "Trending apps"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "description": "Keyword to search for (used in 'search' mode). E.g. 'ecommerce', 'booking', 'chat'.",
+      "editor": "textfield",
+      "prefill": "ecommerce",
+      "title": "Search Query",
+      "type": "string"
+    }
+  },
+  "schemaVersion": 1,
+  "title": "Wix App Market Scraper",
+  "type": "object"
+}

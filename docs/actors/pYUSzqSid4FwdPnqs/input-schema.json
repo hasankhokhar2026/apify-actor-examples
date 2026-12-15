@@ -1,0 +1,44 @@
+{
+  "description": "Fetch real-time airport weather (METAR) or forecasts (TAF) for ICAO airport codes.",
+  "properties": {
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of records to return.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "metar",
+      "description": "METAR = current conditions; TAF = forecast.",
+      "editor": "select",
+      "enum": [
+        "metar",
+        "taf"
+      ],
+      "enumTitles": [
+        "METAR (current weather observations)",
+        "TAF (terminal aerodrome forecasts)"
+      ],
+      "prefill": "metar",
+      "title": "Mode",
+      "type": "string"
+    },
+    "stationIds": {
+      "default": "KJFK,KLAX,KORD,KATL,KDFW,KDEN,KSFO,KMIA,KBOS,KSEA",
+      "description": "Comma-separated ICAO airport codes (e.g. KJFK,KLAX,EGLL,LFPG). ICAO codes are 4 letters, typically starting with K (USA), E (Europe), L (Europe), Y (Australia).",
+      "editor": "textfield",
+      "prefill": "KJFK,KLAX,KORD,KATL,KDFW,KDEN,KSFO,KMIA,KBOS,KSEA",
+      "title": "Station IDs (ICAO)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Airport Weather & METAR Scraper Input",
+  "type": "object"
+}

@@ -1,0 +1,181 @@
+{
+  "description": "Search venues and places by keyword, category, and location. Supports name search, category browsing, and coordinate-based radius search.",
+  "properties": {
+    "includeNodes": {
+      "default": true,
+      "description": "Include point-geometry features (individual venue markers). Default true.",
+      "prefill": true,
+      "title": "Include nodes (point features)",
+      "type": "boolean"
+    },
+    "includeWays": {
+      "default": false,
+      "description": "Include polygon-geometry features (buildings mapped as areas). Default false for faster results.",
+      "prefill": false,
+      "title": "Include ways (building footprints)",
+      "type": "boolean"
+    },
+    "latitude": {
+      "description": "Latitude for coordinate-based search (use instead of `near`). Example: 40.7128.",
+      "maximum": 90,
+      "minimum": -90,
+      "title": "Latitude",
+      "type": "number"
+    },
+    "longitude": {
+      "description": "Longitude for coordinate-based search (use instead of `near`). Example: -74.0060.",
+      "maximum": 180,
+      "minimum": -180,
+      "title": "Longitude",
+      "type": "number"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of venues to return.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory",
+        "trending"
+      ],
+      "enumTitles": [
+        "Search venues by keyword + location",
+        "Browse venues by category near a location",
+        "Trending / popular venues in an area"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "near": {
+      "default": "New York",
+      "description": "Location to search near, e.g. \"New York\", \"London\", \"Tokyo\". Alternatively use latitude+longitude.",
+      "editor": "textfield",
+      "prefill": "New York",
+      "title": "Location (city or place name)",
+      "type": "string"
+    },
+    "radius": {
+      "default": 5000,
+      "description": "Search radius from the center point in meters. Default 5000 (5 km).",
+      "maximum": 50000,
+      "minimum": 100,
+      "prefill": 5000,
+      "title": "Search radius (meters)",
+      "type": "integer"
+    },
+    "searchQuery": {
+      "default": "coffee shop",
+      "description": "Free-text keyword to search for (e.g. \"coffee shop\", \"Italian restaurant\", \"Starbucks\"), used with mode=search. Optional — if left blank, mode=search returns all named venues near the location.",
+      "editor": "textfield",
+      "prefill": "coffee shop",
+      "title": "Search query",
+      "type": "string"
+    },
+    "venueCategory": {
+      "default": "cafe",
+      "description": "Filter or browse by category. Use with mode=byCategory to browse all venues of that type.",
+      "editor": "select",
+      "enum": [
+        "cafe",
+        "restaurant",
+        "bar",
+        "nightclub",
+        "hotel",
+        "shop",
+        "supermarket",
+        "pharmacy",
+        "bank",
+        "atm",
+        "hospital",
+        "cinema",
+        "theatre",
+        "museum",
+        "library",
+        "place_of_worship",
+        "school",
+        "university",
+        "fuel",
+        "parking",
+        "gym",
+        "spa",
+        "beauty_salon",
+        "fast_food",
+        "pub",
+        "food_court",
+        "ice_cream",
+        "bakery",
+        "bicycle_rental",
+        "car_rental",
+        "taxi",
+        "bus_station",
+        "train_station",
+        "airport",
+        "ferry_terminal",
+        "post_office",
+        "police",
+        "fire_station",
+        "embassy"
+      ],
+      "enumTitles": [
+        "Cafe / Coffee shop",
+        "Restaurant",
+        "Bar",
+        "Nightclub",
+        "Hotel",
+        "Shop / Retail store",
+        "Supermarket",
+        "Pharmacy",
+        "Bank",
+        "ATM",
+        "Hospital",
+        "Cinema",
+        "Theatre",
+        "Museum",
+        "Library",
+        "Place of worship",
+        "School",
+        "University",
+        "Fuel station",
+        "Parking",
+        "Gym / Fitness center",
+        "Spa",
+        "Beauty salon",
+        "Fast food",
+        "Pub",
+        "Food court",
+        "Ice cream",
+        "Bakery",
+        "Bicycle rental",
+        "Car rental",
+        "Taxi",
+        "Bus station",
+        "Train station",
+        "Airport",
+        "Ferry terminal",
+        "Post office",
+        "Police station",
+        "Fire station",
+        "Embassy"
+      ],
+      "prefill": "cafe",
+      "title": "Venue category",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Foursquare Scraper Input",
+  "type": "object"
+}

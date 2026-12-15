@@ -4,127 +4,239 @@
 
 # Eventim DACH Live Event & Ticket Availability Finder
 
-Pull live concert, musical, theatre and sports listings from Eventim across Germany, Austria and Switzerland. Search by keyword, browse a specific city or category, or hand it exact event URLs, and get back structured event-series and event records with dates, venues and ticket availability.
+Collect live event listings, prices and ticket availability from the Eventim shops in Germany, Austria and Switzerland. Query individual dated events, browse series and city/category pages, resolve pasted event or venue links and IDs, and look up venues and artists — all without an account, cookies or API keys.
 
 ## What this actor does
 
-- Four ways to collect events: free-text search, browse by city, browse by category, or fetch specific event/event-series URLs directly
-- Covers 29 curated DACH-region cities (Berlin, Munich, Vienna, Zurich and more) and 16 event categories (concerts, musicals, theatre, sport, festivals and more)
-- Returns both event-series records (a tour or production grouped across multiple dates/venues) and individual event records (a single date at a single venue)
-- Lets you sort results by recommendation, date, rating, name, or price, and filter to only available or only sold-out listings
-- Fields that Eventim doesn't publish for a given listing are left out of the record entirely rather than returned empty
-
-## Output per event series
-
-- `productGroupId` — numeric event-series identifier
-- `title`, `description` — series name and description text
-- `startDate`, `endDate` — date range the series spans
-- `productCount` — number of individual events/dates in the series
-- `currency` — pricing currency for the series
-- `status` — availability status of the series
-- `imageUrl` — promotional image
-- `categories[]`, `primaryCategory` — category path (up to 5 levels) and its top-level category
-- `sourceUrl` — canonical Eventim URL for the series
-- `recordType` — always `"eventGroup"`
-- `scrapedAt` — UTC timestamp of when the record was collected
+- **Seven ways to collect data:** individual event search (`searchEvents`), legacy series search (`search`), city browse (`browseByCity`), category browse (`browseByCategory`), URL/ID fetch (`byUrl`), venue lookup (`venues`) and artist/attraction lookup (`attractions`)
+- **Three DACH markets:** Germany (`eventim.de`, EUR), Austria (`oeticket.com`, EUR) and Switzerland (`ticketcorner.ch`, CHF), each with its own shop categories, domains and event IDs
+- **Ticket details on event records:** starting price, currency, availability status, `inStock`, description, image, ratings, promoter, attraction names, coordinates, end date and market
+- **Real filters:** city, category, date range, price range, availability status, venue, artist, postal-code radius, past-event toggle, sorting and exact event IDs
+- **Series expansion:** pasting a tour or series URL/ID returns the series record plus every dated event in that series, not just a preview
+- **Clean records:** empty, null, blank and zero-length fields are omitted at every depth instead of being returned as placeholders
 
 ## Output per event
 
-- `productId` — numeric event identifier
-- `title` — event name
-- `type` — Eventim's product type for the listing
-- `status` — availability status (e.g. available, sold out)
-- `startDate` — date/time of this specific event
-- `venueName`, `venueCity`, `venuePostalCode`, `venueCountryCode`, `venueCountryName` — venue location
-- `tags[]` — up to 8 descriptive tags Eventim attaches to the listing
-- `categories[]`, `primaryCategory` — category path and top-level category, inherited from the parent series
-- `sourceUrl` — canonical Eventim URL for the event
-- `recordType` — always `"event"`
-- `scrapedAt` — UTC timestamp of when the record was collected
+- `productId`, `productGroupId` — numeric event and parent-series identifiers
+- `title`, `type`, `description`, `imageUrl` — event name, Eventim listing type, description and promotional image
+- `status`, `inStock` — raw upstream status (for example `Available`, `SoldOut`, `Cancelled`) and bookability flag
+- `price`, `currency` — starting price and local currency when the event is priced
+- `startDate`, `endDate` — event start and, for multi-day or pass products, end date/time
+- `venueName`, `venueCity`, `venuePostalCode`, `venueState`, `venueCountryCode`, `venueCountryName`, `venueLatitude`, `venueLongitude` — venue details as published by the source
+- `tags[]` — up to 8 listing tags
+- `categories[]`, `primaryCategory` — category path and its first top-level category
+- `attractions[]`, `mainAttraction` — performing artists/attractions
+- `ratingAverage`, `ratingCount` — rating when at least one rating exists
+- `promoterId`, `promoterName` — organiser/promoter details
+- `sourceUrl` — canonical shop page URL for the event
+- `market` — `de`, `at` or `ch`
+- `recordType: "event"`, `scrapedAt` — record marker and collection timestamp
+
+## Output per event series
+
+- `productGroupId` — numeric series identifier
+- `title`, `description`, `imageUrl` — series name, description and promotional image
+- `startDate`, `endDate`, `productCount` — series span and number of dated events
+- `currency`, `status`, `price` — series-level pricing/availability when supplied by the source
+- `categories[]`, `primaryCategory`, `mainAttraction`, `tags[]`
+- `ratingAverage`, `ratingCount` — series rating when ratings exist
+- `sourceUrl`, `market` — canonical series URL and shop market
+- `recordType: "eventGroup"`, `scrapedAt`
+
+## Output per venue
+
+- `locationId` — venue identifier
+- `title`, `description`, `imageUrl`
+- `venueCity`, `venueState` — venue location when provided
+- `ratingAverage`, `ratingCount`
+- `sourceUrl`, `market`
+- `recordType: "venue"`, `scrapedAt`
+
+## Output per attraction
+
+- `attractionId` — artist or attraction identifier
+- `title`, `description`, `imageUrl`
+- `ratingAverage`, `ratingCount`
+- `sourceUrl`, `market`
+- `recordType: "attraction"`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search`, `browseByCity`, `browseByCategory`, or `byUrl` |
-| `searchQuery` | string | `musical` | Free-text query, used in `search` mode |
-| `city` | string | – | City to browse, used in `browseByCity` mode (also scopes `search`) |
-| `category` | string | – | Category to browse, used in `browseByCategory` mode (also scopes `search`) |
-| `sortBy` | string | `recommendation` | `recommendation`, `date`, `rating`, `name`, or `price-asc` |
-| `status` | string | `any` | Only keep records matching this availability: `any`, `available`, or `sold-out` |
-| `startUrls` | array | – | Exact Eventim event or event-series URLs to fetch, used in `byUrl` mode |
-| `maxItems` | integer | `50` | Maximum number of records to return (1–1000) |
-| `proxyConfiguration` | object | off | Optional Apify proxy configuration |
+| `mode` | string | `searchEvents` | `search`, `browseByCity`, `browseByCategory`, `byUrl`, `searchEvents`, `venues`, or `attractions` |
+| `searchQuery` | string | `musical` | Keyword query; required in `search`, used in `searchEvents`, `venues` and `attractions`; legacy city/category browse modes list their full streams |
+| `startUrls` | array | – | Event, series/artist, venue, city or search URLs for `byUrl`, supplied as `{ "url": "..." }` objects |
+| `eventIds` | array | – | Exact event IDs or event URLs for `byUrl` (market-specific; leading `#` ignored) |
+| `market` | string | `de` | `de` (Germany/EUR), `at` (Austria/EUR), or `ch` (Switzerland/CHF) |
+| `city` | string | – | City filter; required in `browseByCity`; uses native city names internally |
+| `category` | string | – | Category filter; required in `browseByCategory`; mapped per market with local subcategory matching |
+| `sortBy` | string | `recommendation` | `recommendation`, `date`, `date-desc`, `rating`, `name`, `name-desc`, or `price-asc` |
+| `status` | string | `any` | `any`, `available`, `sold-out`, or `cancelled` |
+| `dateFrom` | string | – | Inclusive start date, `YYYY-MM-DD` |
+| `dateTo` | string | – | Inclusive end date, `YYYY-MM-DD` |
+| `priceMin` | number | – | Minimum price in local currency (`searchEvents` and `byUrl` lookups) |
+| `priceMax` | number | – | Maximum price in local currency (`searchEvents` and `byUrl` lookups) |
+| `includePastEvents` | boolean | `false` | Include events that already ended; explicit event URLs/IDs in `byUrl` still resolve when past |
+| `venue` | string | – | Venue name to resolve and filter event searches |
+| `artist` | string | – | Artist/attraction name to resolve and filter event searches, or lookup term in `attractions` mode |
+| `postalCode` | string | – | Postal code for radius search; use together with `distanceKm` |
+| `distanceKm` | integer | – | Radius around `postalCode`, 1–300 km |
+| `maxItems` | integer | `50` | Hard cap on emitted records, 1–10,000 |
+| `proxyConfiguration` | object | off | Optional Apify proxy; the actor works without setting one |
 
-### Example: search for an artist's tour dates
+## Modes
+
+| Mode | What happens | Record types |
+|---|---|---|
+| `searchEvents` | Searches individual dated events with server-side date, price, availability, city, category, venue, artist and radius filters, then validates results client-side | `event` |
+| `search` | Legacy keyword search over event series and their preview events, with relevance handling for phonetic fallbacks | `eventGroup`, `event` |
+| `browseByCity` | Series and preview events for a city, optionally narrowed by category, dates, status, venue, artist or radius | `eventGroup`, `event` |
+| `browseByCategory` | Series and preview events for a category, optionally narrowed by city, dates, status, venue, artist or radius | `eventGroup`, `event` |
+| `byUrl` | Resolves event, series/artist, venue, city and search URLs plus `eventIds`; validates event URLs exactly, expands series with all dated events, and resolves artist/venue URLs through venue and artist lookups | `event`, `eventGroup` |
+| `venues` | Searches venue records by query (or city name); optional city filter is applied locally | `venue` |
+| `attractions` | Searches artist/attraction records by query or `artist` | `attraction` |
+
+## Examples
+
+### Example: priced upcoming musicals in Berlin
 
 ```json
 {
-  "mode": "search",
-  "searchQuery": "helene fischer",
+  "mode": "searchEvents",
+  "searchQuery": "musical",
+  "market": "de",
+  "city": "berlin",
+  "dateFrom": "2027-01-01",
+  "dateTo": "2027-06-30",
+  "priceMin": 20,
+  "priceMax": 120,
+  "status": "available",
+  "sortBy": "date",
+  "maxItems": 100
+}
+```
+
+### Example: Austrian concerts by category, cheapest first
+
+```json
+{
+  "mode": "searchEvents",
+  "searchQuery": "konzert",
+  "market": "at",
+  "category": "konzerte",
+  "sortBy": "price-asc",
+  "maxItems": 50
+}
+```
+
+### Example: expand a tour by URL or ID
+
+```json
+{
+  "mode": "byUrl",
+  "startUrls": [
+    { "url": "https://www.eventim.de/artist/tanz-der-vampire-das-musical/" },
+    { "url": "https://www.eventim.de/event/holiday-on-ice-mirage-messe-erfurt-21518357/" }
+  ],
+  "eventIds": ["21390401"],
+  "market": "de",
+  "maxItems": 300
+}
+```
+
+### Example: venues and artists around a postcode
+
+```json
+{
+  "mode": "venues",
+  "searchQuery": "Tempodrom",
+  "market": "de",
   "maxItems": 20
 }
 ```
 
-### Example: browse musicals in Hamburg, soonest first
+```json
+{
+  "mode": "searchEvents",
+  "searchQuery": "tanz der vampire",
+  "artist": "Tanz der Vampire",
+  "postalCode": "70173",
+  "distanceKm": 50,
+  "status": "available",
+  "maxItems": 50
+}
+```
+
+### Example: legacy series browse by city
 
 ```json
 {
   "mode": "browseByCity",
   "city": "hamburg",
   "category": "musicals",
-  "sortBy": "date"
-}
-```
-
-### Example: only available sports events
-
-```json
-{
-  "mode": "browseByCategory",
-  "category": "sport",
-  "status": "available"
-}
-```
-
-### Example: fetch a specific event by URL
-
-```json
-{
-  "mode": "byUrl",
-  "startUrls": [
-    "https://www.eventim.de/event/tanz-der-vampire-das-musical-stage-apollo-theater-stuttgart-21983051/"
-  ]
+  "sortBy": "date",
+  "maxItems": 100
 }
 ```
 
 ## Use cases
 
-- **Tour tracking** — follow an artist's or musical's dates and availability across every city on Eventim
-- **Venue research** — see which venues in a city are hosting what, and when
-- **Ticket availability monitoring** — rerun a search or browse on a schedule to catch when sold-out shows reopen or new dates go on sale
-- **Category trend analysis** — compare how many listings and what status exist across concerts, sport, theatre and other categories
-- **Event aggregation** — feed structured DACH-region event data into a listings site or comparison tool
+- **Tour and series monitoring** — follow an artist, musical or festival across cities and dates
+- **Price and availability tracking** — compare starting prices and find bookable or sold-out performances
+- **Venue research** — collect venues in a city and the events happening at each one
+- **Travel and local discovery** — query events near a postcode within a chosen radius, or by city and date range
+- **Listings and calendars** — feed structured DACH event records with coordinates, categories and images into a site or app
+- **Market comparison** — compare inventory across Eventim's German, Austrian and Swiss shops with local currencies
+
+## Limitations
+
+- **10,000-result window:** one query returns at most 10,000 events. Split broad searches by city, month, category or market to collect more.
+- **Public listing data only:** event detail pages are not scraped, so street addresses, per-category price breakdowns, localised checkout messages, crossed-out prices and live offer/inventory lists are not included. The actor emits only fields present in public listings.
+- **Client-side price sorting:** `price-asc` in `searchEvents` and series expansions sorts the accessible result window locally, so broad queries scan more pages. Legacy series-browsing modes use recommendation order for `price-asc` and do not support price filters; use `searchEvents` or `byUrl` for price filtering.
+- **Subcategory approximation:** Eventim's public search accepts top-level category names, so legacy subcategories are mapped to a top-level category and then narrowed by matching subcategory names locally. Some niche subcategories may return fewer records than the total shown on the website.
+- **Sold-out and cancelled scans:** these statuses are found by scanning non-bookable candidates and filtering by normalised status, so results are bounded by the accessible result window.
+- **Missing fields are omitted:** some events have no price (for example sold-out, cancelled or unpriced add-ons), no coordinates, no rating, no description or no image. Those keys are left out; no placeholder or fabricated value is inserted.
+- **Country fields are conditional:** `venueCountryCode` and `venueCountryName` are included only when the source supplies them; otherwise use `market` and coordinates.
+- **Market-specific IDs:** event and series IDs, category names and currencies differ by shop. Use the matching `market` for ID lookups and paste a URL from the corresponding domain when possible.
+- **Artist page ambiguity:** an `/artist/<slug>/` URL can refer to a series or a single attraction; the actor resolves it through search matches and may return multiple matching series.
+- **City coverage:** the city dropdown lists major DACH cities; a curated city can legitimately have no current listings.
+- **Source pages:** canonical `sourceUrl` links point to public shop pages, but automated access to some Eventim HTML pages may be challenged by the site; images and JSON data used for records are not fabricated.
 
 ## FAQ
 
-**Do I need an Eventim account or cookies to use this?**
-No. Every mode works against Eventim's public listings without logging in.
+**Do I need an Eventim account, cookies or an API key?**
+No. Every mode reads public Eventim listing data and works without logging in or supplying credentials.
 
-**Why does a search or browse return both event-series and event records?**
-Eventim groups many listings (a touring show, a multi-date production) into a series. The actor returns the series record (`recordType: "eventGroup"`) plus each individual event under it (`recordType: "event"`) so you get both the overview and the per-date detail.
+**Do I need to configure a proxy?**
+No. The actor tries a direct connection first and selects a working connection automatically if access is blocked. Just choose your mode and filters and run it.
 
-**What currency are prices shown in?**
-Eventim prices on the series record use whatever currency Eventim itself reports for that listing (typically EUR for the DACH region); the actor doesn't convert it.
+**What is the difference between an event and an event series?**
+A series (`recordType: "eventGroup"`) groups a tour or production across venues and dates and includes `productCount`. Each dated performance is an event (`recordType: "event"`) with its own `productId`, start time, venue, price and availability. Use `searchEvents` when you want individual performances; `search`, `browseByCity` and `browseByCategory` return both series and preview events.
 
-**Why are some fields missing from certain records?**
-Eventim doesn't fill in every field for every listing — a series without a description, or an event without a venue postal code, simply won't have that key in the record.
+**Which currency are prices in?**
+Prices use the local shop currency: EUR for Germany and Austria, CHF for Switzerland. No currency conversion is applied.
 
-**How current is the data?**
-Each run reads Eventim's listings live, so results reflect what's bookable at the time the run executes.
+**Why is a price or other field missing from some events?**
+Eventim omits prices for sold-out, cancelled and some unpriced add-on listings, and does not publish every field for every event. Missing values are omitted from the record rather than returned as `null` or an empty string.
 
-**Does the `status` filter remove sold-out shows by default?**
-No — the default is `any`, which returns everything regardless of availability. Set `status` to `available` or `sold-out` to narrow the results.
+**How do sold-out and cancelled filters work?**
+`status: "sold-out"` and `status: "cancelled"` scan non-bookable listings and keep records whose status normalises to the requested value. `available` keeps bookable listings. The default `any` includes all statuses.
 
-**Is this tool affiliated with CTS Eventim?**
-No. This is an independent tool that reads Eventim's public listings; it is not affiliated with or endorsed by CTS Eventim.
+**How do I get past events?**
+Past events are excluded by default. Set `includePastEvents: true` to keep them. An explicit event URL or `eventId` in `byUrl` always resolves even if the event is in the past.
+
+**How do I get more than 10,000 events?**
+Split the query into smaller slices, for example one city, one month or one category per run, and combine the datasets.
+
+**Does a series URL return every date?**
+Yes. A series or tour URL/ID returns the series record followed by all dated events in that series (subject to `maxItems`, filters and `includePastEvents`). An artist URL without an ID is resolved by matching series or attraction search results.
+
+**Why did a category return no events in Austria or Switzerland?**
+Shop categories differ by market. Some categories exist only in certain shops (for example `vip-extras` in Germany); unsupported combinations return zero records with an explanatory status message instead of a crash.
+
+**Is the data live?**
+Yes. Each run reads the current Eventim listings at execution time.
+
+**Is this actor affiliated with Eventim?**
+No. This is an independent third-party tool that reads publicly available event listings; it is not affiliated with or endorsed by Eventim.

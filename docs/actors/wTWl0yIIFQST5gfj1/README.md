@@ -4,85 +4,150 @@
 
 # FlixBus Bus & Train Route Fare Finder
 
-Find FlixBus and FlixTrain journeys between any two cities, look up stations by name, or pull the most popular routes for a country. Built for travel planning and fare-tracking use cases that need structured departure, price and seat-availability data rather than a booking page to click through.
+Collect structured FlixBus and FlixTrain travel data without a browser, login, or API key. Search one-way, date-range, and round-trip journeys; build a daily price calendar; compare reachable destinations and cheapest travel dates; inspect route-page price offers and stops; look up stations and cities; browse the global city catalog; or pull the popular routes promoted in each country market.
+
+Every record is real source data with empty fields omitted, so downstream tables receive clean camelCase columns instead of nulls, blank strings, or empty containers.
 
 ## What this actor does
 
-- Searches journeys between an origin and destination city on a chosen date, for 1–4 passengers
-- Filters search results by earliest departure time, latest arrival time, maximum price, maximum number of transfers, and service type (bus or train)
-- Looks up stations by name or partial name, returning each station's coordinates, city and country
-- Fetches the most popular routes shown on a country's FlixBus homepage
-- Fields a journey, station or route doesn't actually have are left out of the record rather than returned as a blank value
+- **Seven modes:** `search`, `stationLookup`, `popularRoutes`, `cityCatalog`, `explore`, `priceCalendar`, `routeInfo`
+- **Journey search:** city names, `City, CC` disambiguation, city UUIDs, multi-route lists, pasted shop search links, and localized route-page links
+- **Trip options:** adults, children aged 0–5 and 6–14, bike slots, round trips, date ranges up to 120 days, direct/available filters, price, duration, local-time, and service filters, sorting, and optional per-journey itinerary details
+- **Fare intelligence:** per-day price calendar, cheapest-date pricing for reachable destinations, and route-page lowest price with offer counts
+- **Travel inventory:** station and city lookup with nested stations, all-country city catalog, popular routes and city links for 33 country markets, and route-page departure/arrival stops with addresses and coordinates
+- **Clean output:** every record has `recordType` and `scrapedAt`; empty values are omitted at every depth while zero and `false` are preserved
+
+## Modes
+
+| Mode | What it returns | `recordType` |
+|---|---|---|
+| `search` | Journeys for one route, several routes, a date range, or outbound + return | `journey` |
+| `stationLookup` | Matching stations and, with `includeCities`, matching cities with nested stations | `station`, `city` |
+| `popularRoutes` | Popular route links for a country and, with `includeCities`, homepage city links | `route`, `city` |
+| `cityCatalog` | Cities from the global catalog, optionally filtered by country | `city` |
+| `explore` | Reachable destinations from an origin with price statistics, durations, popularity, and optional cheapest-date prices | `destination` |
+| `priceCalendar` | One summary row per date with trip counts and the cheapest available journey | `calendarDay` |
+| `routeInfo` | Structured metadata from a FlixBus route page: lowest price, offer count, stops, and FAQs | `routeInfo` |
 
 ## Output per journey (mode `search`)
 
-- `journeyId`, `status` — journey identifier and availability
-- `transferType`, `transferTypeKey` — FlixBus's own connection-type label and key (e.g. direct vs. connecting)
-- `provider` — journey provider key (e.g. `flixbus`)
-- `origin`, `destination` — resolved city names
-- `departureCity`, `arrivalCity`, `departureStation`, `arrivalStation`
-- `departureCityId`, `arrivalCityId`, `departureStationId`, `arrivalStationId`
+- `journeyId`, `status` — journey identifier and availability status (`available`, `full`, `partially`, and other source values)
+- `transferType`, `transferTypeKey`, `provider` — connection label, connection key, and operator provider
+- `origin`, `destination` — resolved trip cities
+- `departureCity`, `arrivalCity`, `departureStation`, `arrivalStation` — city and station names for both ends
+- `departureCityId`, `arrivalCityId`, `departureStationId`, `arrivalStationId` — city and station identifiers
 - `departureTime`, `arrivalTime` — ISO 8601 UTC timestamps
-- `durationMinutes` — total journey time
-- `transfers` — number of connections (0 = direct)
-- `intermediateStationsCount` — stops between origin and destination
-- `legCount`, `serviceType` — number of legs and `bus` / `train` / mixed
-- `serviceTypes[]`, `amenities[]` — e.g. `WIFI`, `POWER_SOCKETS`, `TOILET`
-- `operators[]` — operating companies (e.g. `FlixBus DACH GmbH`, `FlixTrain`)
-- `rideIds[]`, `brandIds[]`, `seatTypes[]`, `cheapestSeat` — per-leg ride details
-- `isMarketplace` — true when a partner operator sells the leg
-- `bikesAllowed`, `wheelchairStatus` — accessibility flags, when reported
-- `notices[]` — informational messages attached to the journey
-- `price`, `originalPrice`, `pricePerPassenger`, `totalWithPlatformFee`, `currency`
-- `availableSeats`, `capacity`, `seatsLeftAtPrice`
-- `sourceUrl` — booking page for this route and date
-- `recordType` — always `"journey"`
-- `scrapedAt` — UTC timestamp of when the record was collected
+- `departureLocalTime`, `arrivalLocalTime` — source timestamps with the local UTC offset, used by the local-time filters
+- `durationMinutes`, `transfers`, `intermediateStationsCount`, `legCount` — total duration, connection count (0 = direct), intermediate stop count, and number of legs
+- `serviceType`, `serviceTypes[]` — primary transport mode and all modes used; mixed bus/train journeys report `serviceType: "train"` while `serviceTypes` and `legs` expose the full mix
+- `amenities`, `operators`, `operatorIds`, `brandIds`, `brandNames` — arrays of onboard amenities, operating companies, operator IDs, brand IDs, and brand names
+- `rideIds`, `seatTypes`, `cheapestSeat`, `isMarketplace`, `bikesAllowed`, `wheelchairStatus`, `notices` — arrays of ride identifiers, seat classes, notices, partner-operator flag, and accessibility fields when reported
+- `legs[]` — per-leg details: `rideId`, departure and arrival endpoints (`date`, `cityId`, `cityName`, `stationId`, `stationName`), `meansOfTransport`, `amenities[]`, `operatorId`, `operatorName`, `brandId`, `brandName`, `subBrandId`, `isMarketplace`, `seatTypes[]`, `cheapestSeat`, and `layoutConfiguration[]` (`columnLayout`, `deck`)
+- `price`, `originalPrice`, `pricePerPassenger`, `totalWithPlatformFee`, `averageWithPlatformFee`, `platformFee`, `currency` — fares for the selected party; the price block is omitted when the source reports no price (for example sold-out journeys)
+- `availableSeats`, `availableBikeSlots`, `remainingSeats`, `capacity`, `seatsLeftAtPrice` — availability and capacity details when reported
+- `saleRestriction`, `infoTitle`, `infoHint`, `infoMessage` — restriction and fare-message fields when present
+- `searchDate` — the date loop context (`YYYY-MM-DD`) that produced the record
+- `direction` — `outbound` or `return` for round-trip runs
+- `tripDetails` — present when `includeTripDetails` is true: `uid`, `originStation`, `finalStation`, `departure` and `arrival` station details (`stationName`, `address`, `zipCode`, `cityName`, `countryCode`, `latitude`, `longitude`, `description`), and `itinerary[]` with `type`, `line` (`code`, `destination`, `lineId`, `lineVariationId`), `brand`, `subBrand`, `segments[]` (`name`, `date`, `arrivalDate`, `departureDate`), `messages`, `warningMessages[]`, and `carriers` (`operators[]`, `contractPartners[]`, `display`)
+- `sourceUrl` — booking-page link for the row's route, date, stops, party, currency, and locale
+- `recordType` — `"journey"`
+- `scrapedAt` — UTC timestamp when the record was collected
 
 ## Output per station (mode `stationLookup`)
 
 - `stationId`, `stationName`, `slug`, `address`, `zipcode`
-- `cityId`, `cityName`, `citySlug`, `countryCode`, `countryName`
+- `cityId`, `cityName`, `citySlug`, `cityLegacyId`, `countryCode`, `countryName`
 - `latitude`, `longitude`, `isTrain`, `legacyId`, `importanceOrder`
-- `searchQuery` — the query that matched this station
-- `sourceUrl` — the lookup result the record came from (stations don't have their own public page)
-- `recordType` — always `"station"`
-- `scrapedAt` — UTC timestamp of when the record was collected
+- `searchQuery` — the query that matched this record
+- `sourceUrl` — the lookup result that produced the record
+- `recordType` — `"station"`
+- `scrapedAt` — UTC collection timestamp
+
+## Output per city (modes `stationLookup`, `cityCatalog`, `popularRoutes`)
+
+- `cityId` — city UUID for lookup/catalog records
+- `legacyId` — source numeric city identifier when present
+- `cityName`, `slug`, `district`, `countryCode`, `countryName`, `subdivisionCode`
+- `timezoneOffsetSeconds`, `latitude`, `longitude`, `hasTrainStation`, `isFlixBusCity`
+- `stations[]` — nested station references for city lookup (`stationId`, `stationName`, `legacyId`, `importanceOrder`, `isTrain`)
+- `transportationCategories[]`, `description`, `activities[]`, `searchVolume` — catalog and destination enrichment when the source has it
+- `searchQuery` — lookup query for city lookup records
+- `citySlug`, `cityUrl` — homepage city link slug and URL for popular-route city records
+- `sourceUrl`, `recordType: "city"`, `scrapedAt`
+
+## Output per destination (mode `explore`)
+
+- `destinationCityId`, `legacyId`, `destinationCity`, `destinationSlug`, `countryCode`, `countryName`
+- `latitude`, `longitude`
+- `minPrice`, `avgPrice`, `maxPrice`, `priceCurrency`
+- `minDurationMinutes`, `avgDurationMinutes`
+- `routePopularity`, `searchVolume`, `interconnection`
+- `transportationCategories[]`, `description`, `activities[]`
+- `cheapestDate`, `cheapestPrice`, `cheapestLegs`, `tripType` — present when the origin request includes a date window
+- `sourceUrl`, `recordType: "destination"`, `scrapedAt`
+
+## Output per calendar day (mode `priceCalendar`)
+
+- `date`, `origin`, `destination`, `originCityId`, `destinationCityId`, `currency`
+- `tripCount`, `availableTripCount`, `directTripCount` — counts after active journey filters; zero values are kept
+- `fastestDurationMinutes`
+- `cheapestPrice`, `cheapestPriceWithFee`, `cheapestOriginalPrice`, `cheapestJourneyId`, `cheapestDepartureTime`, `cheapestArrivalTime`, `cheapestDurationMinutes` — omitted when the day has no available priced journey
+- `sourceUrl`, `recordType: "calendarDay"`, `scrapedAt`
 
 ## Output per popular route (mode `popularRoutes`)
 
-- `origin`, `destination` — city pair shown on the country's homepage
-- `routeUrl` — canonical route page URL
-- `sourceUrl` — same as `routeUrl`
-- `recordType` — always `"route"`
-- `scrapedAt` — UTC timestamp of when the record was collected
+- `origin`, `destination`
+- `routeUrl`, `sourceUrl`
+- `countryCode`, `countryDomain`
+- `recordType` — `"route"`
+- `scrapedAt`
+
+## Output per route page (mode `routeInfo`)
+
+- `origin`, `destination`, `countryCode`, `routeName`
+- `lowestPrice`, `priceCurrency`, `offerCount`
+- `departureStops[]`, `arrivalStops[]` — each stop has `name`, `streetAddress`, `city`, `zip`, `country`, `latitude`, `longitude` when available
+- `faqs[]` — localized route questions and answers (`question`, `answer`) when the page publishes them
+- `routeUrl`, `sourceUrl`, `recordType: "routeInfo"`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search`, `stationLookup`, or `popularRoutes` |
-| `originQuery` | string | `Berlin` | Departure city, used in `search` mode |
-| `destinationQuery` | string | `Hamburg` | Arrival city, used in `search` mode |
-| `travelDate` | string | – | Departure date as `YYYY-MM-DD`, used in `search` mode; the actor falls back to tomorrow's date when left empty |
-| `passengers` | integer | `1` | Adult passengers (1–4) |
-| `departAfter` | string | – | Only journeys departing at or after this local time, `HH:MM` |
-| `arriveBy` | string | – | Only journeys arriving at or before this local time, `HH:MM` |
-| `maxPrice` | number | – | Only journeys priced at or below this amount |
-| `maxTransfers` | integer | – | Only journeys with at most this many transfers (0 = direct only) |
-| `serviceType` | string | – | `bus` or `train` |
-| `currency` | string | `EUR` | ISO 4217 currency code for prices |
-| `country` | string | `us` | Country used for city resolution and for `popularRoutes` |
-| `stationQuery` | string | – | Station name or partial name, used in `stationLookup` mode |
-| `language` | string | `en` | Locale for city/station labels (ISO 639-1) |
-| `maxItems` | integer | `50` | Maximum number of records to return (1–1000) |
+| `mode` | string | `search` | `search` / `stationLookup` / `popularRoutes` / `cityCatalog` / `explore` / `priceCalendar` / `routeInfo` |
+| `originQuery` | string | `Berlin` | Origin city name, `City, CC`, or city UUID (modes `search`, `priceCalendar`, `explore`) |
+| `destinationQuery` | string | `Hamburg` | Destination city name, `City, CC`, or city UUID (modes `search`, `priceCalendar`) |
+| `travelDate` | string | – | Start date as `YYYY-MM-DD`; invalid dates are rejected; optional price window start in `explore`. The daily prefill uses `tomorrow`. |
+| `travelDateEnd` | string | – | Inclusive end date `YYYY-MM-DD`; date range up to 120 days (`search`, `priceCalendar`, optional `explore` window); ignored in `search` when `returnDate` is set |
+| `returnDate` | string | – | Return date `YYYY-MM-DD` for round trips (`search`); emits both directions |
+| `passengers` | integer | `1` | Adult passengers, 1–9 |
+| `children0to5` | integer | `0` | Children aged 0–5, 0–9 |
+| `children6to14` | integer | `0` | Children aged 6–14, 0–9 |
+| `bikes` | integer | `0` | Bike slots, 0–9 |
+| `departAfter` | string | – | Keep journeys departing at or after this local time `HH:MM` (`search`, `priceCalendar`) |
+| `arriveBy` | string | – | Keep journeys arriving at or before this local time `HH:MM` (`search`, `priceCalendar`) |
+| `maxPrice` | number | – | Maximum total price for the selected party (`search`, `priceCalendar`); caps minimum/cheapest price in `explore` |
+| `maxTransfers` | integer | – | Maximum transfers; `0` means direct only (`search`, `priceCalendar`) |
+| `serviceType` | string | – | `bus` or `train` (`search`, `priceCalendar`; selects vehicle pricing in `explore` date windows) |
+| `availableOnly` | boolean | `false` | Emit only `available` journeys (`search`, `priceCalendar`) |
+| `maxDurationMinutes` | integer | – | Keep journeys with duration at or below this many minutes, 1–10080 (`search`, `priceCalendar`) |
+| `sortBy` | string | `departure` | `departure` / `price` / `duration`; unpriced journeys sort last for price (`search`) |
+| `includeTripDetails` | boolean | `false` | Attach `tripDetails` to each emitted journey (`search`); one extra request per journey |
+| `includeCities` | boolean | `false` | Add city records in `stationLookup` or homepage city links in `popularRoutes` |
+| `trainOnly` | boolean | `false` | Keep only train stations and train-served cities (`stationLookup`) |
+| `routes` | array of strings | `[]` | Route lines, shop search links, or route page links (`search`); localized route page URLs (`routeInfo`) |
+| `currency` | string | `EUR` | One of 24 supported currency codes |
+| `country` | string | `us` | One of 33 supported country markets or `all`; used for city resolution hints, `popularRoutes`, and `cityCatalog` country filtering |
+| `stationQuery` | string | – | Station name, partial name, city name, or UUID (`stationLookup`) |
+| `language` | string | `en` | One of 31 supported language codes |
+| `maxItems` | integer | `50` | Hard cap across all records, routes, dates, and directions (1–10000) |
 
 ### Example: Berlin to Hamburg, direct and under €25
 
 ```json
 {
   "mode": "search",
-  "originQuery": "Berlin",
+  "originQuery": "Berlin, DE",
   "destinationQuery": "Hamburg",
   "passengers": 2,
   "departAfter": "08:00",
@@ -90,75 +155,205 @@ Find FlixBus and FlixTrain journeys between any two cities, look up stations by 
   "maxPrice": 25,
   "maxTransfers": 0,
   "currency": "EUR",
-  "country": "de"
-}
-```
-
-### Example: a US route priced in dollars
-
-```json
-{
-  "mode": "search",
-  "originQuery": "New York",
-  "destinationQuery": "Boston",
-  "travelDate": "2026-08-20",
-  "currency": "USD",
-  "country": "us",
-  "maxItems": 20
-}
-```
-
-### Example: looking up a station by name
-
-```json
-{
-  "mode": "stationLookup",
-  "stationQuery": "Berlin central",
   "country": "de",
   "maxItems": 20
 }
 ```
 
-### Example: popular routes departing the UK
+### Example: round trip with children and bikes
+
+```json
+{
+  "mode": "search",
+  "originQuery": "Berlin",
+  "destinationQuery": "Hamburg",
+  "travelDate": "2026-12-22",
+  "returnDate": "2026-12-28",
+  "passengers": 2,
+  "children6to14": 1,
+  "bikes": 1,
+  "sortBy": "price",
+  "currency": "EUR",
+  "country": "de",
+  "maxItems": 30
+}
+```
+
+### Example: date range with trip details
+
+```json
+{
+  "mode": "search",
+  "originQuery": "Paris",
+  "destinationQuery": "Amsterdam",
+  "travelDateEnd": "2026-12-24",
+  "availableOnly": true,
+  "includeTripDetails": true,
+  "currency": "EUR",
+  "country": "fr",
+  "maxItems": 15
+}
+```
+
+### Example: multiple routes and pasted links
+
+```json
+{
+  "mode": "search",
+  "routes": [
+    "Berlin -> Hamburg @ 2026-12-22",
+    "New York, US -> Boston, US",
+    "https://shop.flixbus.com/search?departureCity=40d8f682-8646-11e6-9066-549f350fcb0c&arrivalCity=40d91e53-8646-11e6-9066-549f350fcb0c&rideDate=22.12.2026&adult=1&currency=EUR&_locale=en",
+    "https://www.flixbus.de/busverbindung/fernbus-berlin-dresden"
+  ],
+  "currency": "EUR",
+  "country": "de",
+  "maxItems": 25
+}
+```
+
+### Example: station and city lookup
+
+```json
+{
+  "mode": "stationLookup",
+  "stationQuery": "Berlin central",
+  "includeCities": true,
+  "trainOnly": true,
+  "country": "de",
+  "language": "en",
+  "maxItems": 20
+}
+```
+
+### Example: popular routes and homepage cities for France
 
 ```json
 {
   "mode": "popularRoutes",
-  "country": "gb",
-  "maxItems": 20
+  "country": "fr",
+  "includeCities": true,
+  "maxItems": 40
+}
+```
+
+### Example: global city catalog filtered to Germany
+
+```json
+{
+  "mode": "cityCatalog",
+  "country": "de",
+  "language": "en",
+  "maxItems": 100
+}
+```
+
+### Example: explore destinations with cheapest dates
+
+```json
+{
+  "mode": "explore",
+  "originQuery": "Berlin",
+  "travelDate": "2026-12-22",
+  "travelDateEnd": "2026-12-29",
+  "currency": "EUR",
+  "language": "en",
+  "maxPrice": 60,
+  "maxItems": 50
+}
+```
+
+### Example: seven-day price calendar
+
+```json
+{
+  "mode": "priceCalendar",
+  "originQuery": "Berlin",
+  "destinationQuery": "Hamburg",
+  "travelDate": "2026-12-22",
+  "travelDateEnd": "2026-12-28",
+  "passengers": 1,
+  "currency": "EUR",
+  "language": "en",
+  "maxItems": 7
+}
+```
+
+### Example: route-page details for US and German routes
+
+```json
+{
+  "mode": "routeInfo",
+  "routes": [
+    "https://www.flixbus.com/bus-routes/bus-new-york-ny-boston-ma",
+    "https://www.flixbus.de/busverbindung/fernbus-berlin-hamburg"
+  ],
+  "language": "en",
+  "maxItems": 5
 }
 ```
 
 ## Use cases
 
-- **Fare tracking** — rerun the same route and date to watch prices and seat counts change as departure approaches
-- **Trip planning** — compare direct versus connecting journeys by price, duration and amenities
-- **Travel apps** — feed live FlixBus/FlixTrain schedules into a trip-planning or comparison tool
-- **Station data** — resolve a city or address into the nearest FlixBus stop with coordinates
-- **Market research** — see which routes a country's FlixBus network promotes as its most popular
+- **Fare monitoring** — schedule a daily search or price calendar and compare datasets to spot price drops and seat changes
+- **Flexible-date planning** — scan a week or up to 120 days, deduplicate overlapping after-midnight departures, and pick the cheapest available day
+- **Family and group travel** — price adults, both child age bands, and bike slots together for one-way or round-trip travel
+- **Travel marketplaces** — populate route, schedule, station, and city inventories with coordinates, stop addresses, and route-page metadata
+- **Destination discovery** — find where travelers can go from a city, with minimum/average/maximum prices, travel durations, popularity, and cheapest dates
+- **Market research** — export the global FlixBus city catalog or a country's promoted routes for coverage analysis
+
+## Limitations
+
+- **Independent data source.** This actor reads publicly available FlixBus and FlixTrain pages and data. It is not affiliated with, endorsed by, or operated by FlixBus or FlixTrain, and it does not book, hold, or pay for tickets.
+- **Prices and availability change.** Results reflect the source at run time. Always confirm the fare and schedule before purchase.
+- **No booking, seat maps, live delays, or tracking.** Checkout, reservations, real-time delays, cancellations, and vehicle tracking require partner or logged-in access and are not provided.
+- **Sold-out and partially available journeys.** When the source reports no price or a zero price for a journey, price fields are omitted and `status` still shows `full` or `partially`. Set `availableOnly` to drop non-available rows; bike requests can return partially available journeys when capacity is insufficient.
+- **Conditional fields are omitted.** Accessibility, notices, seat availability, descriptions, activities, and trip details appear only when the source provides them. Empty values are never emitted as null, blank strings, or empty containers.
+- **Date ranges are capped at 120 days.** Longer requested ranges are clamped to the first 120 days and the run reports a status message. Adjacent dates are deduplicated by journey ID and direction so after-midnight journeys are not repeated.
+- **Explore reachable destinations are capped at 500 per origin.** The source returns up to 500 reachable destinations for one origin; larger `maxItems` requests emit up to 500 and note the cap. The optional cheapest-date window also has a 120-day cap.
+- **Round-trip and range are mutually exclusive in `search`.** When `returnDate` is set, `travelDateEnd` is ignored and a status message notes it.
+- **`routeInfo` requires localized route-page URLs.** Shop search links and plain route strings are skipped in this mode; use `search` for those inputs. `lowestPrice`, `priceCurrency`, and `offerCount` are present only when the route page publishes structured offer data; some pages (for example some US routes) omit the offer block, while stops and FAQs are still returned.
+- **Locale fallback.** Some supported languages may show English labels or descriptions when the source has no localized text. The actor does not translate source text.
+- **City ambiguity.** Plain names can match several places. Use `City, CC` (for example `Berlin, DE`), a city UUID, or the `country` hint to disambiguate.
+- **Market coverage.** Popular routes and route pages cover 33 verified country markets (`country=all` is available only for the city catalog and is rejected by `popularRoutes`). The global city catalog may include additional countries from the source's catalog.
+- **Schedule horizon and empty routes.** Searches outside the source schedule can return no journeys; the run succeeds with a status message and, when available, suggests the next available date or nearby cities.
+- **Trip-detail expiry.** `includeTripDetails` enriches freshly searched journeys in the same run. If a detail request fails, the journey is still emitted without `tripDetails`, and the status message reports how many details were unavailable.
+- **No built-in alerting.** The actor is stateless. For price-drop notifications, schedule runs and compare datasets in your own workflow.
 
 ## FAQ
 
-**Does this need a FlixBus account or login?**
-No. Journey search, station lookup and popular routes are all read from FlixBus's public pages without logging in.
+**Do I need a FlixBus account, cookies, API key, or proxy configuration?**
+No. All modes work without login, cookies, API keys, or proxy settings. Just choose a mode and run.
 
-**Which countries and services are covered?**
-Any FlixBus-operated market reachable from the city/country you search, including FlixTrain rail journeys where they appear alongside bus journeys in the same search.
+**What is the difference between `departureTime` and `departureLocalTime`?**
+`departureTime` is the UTC timestamp. `departureLocalTime` keeps the source's local timestamp and UTC offset. `departAfter` and `arriveBy` compare the local wall time, so a 00:10+01:00 departure satisfies `departAfter: "00:00"` even though its UTC time is 23:10 on the previous day.
 
-**Why do I sometimes see more than one journey for what looks like the same ride?**
-A single ride can be bookable from more than one station in the same city (for example, two different Berlin stops). Each station pairing is returned as its own journey record.
+**Why is `serviceType` `train` when a journey has both a bus and a train leg?**
+`serviceType` keeps a train-precedence rule for mixed journeys so existing filters remain stable. `serviceTypes[]` and `legs[]` show every transport mode used.
 
-**What does the `transfers` field mean?**
-`0` means a direct journey. For connecting journeys it's the number of legs minus one — a bus-then-train connection, for instance, has 1 transfer.
+**Why are some fields missing from a journey?**
+Fields the source does not report for that journey are omitted. For example, `wheelchairStatus` only appears when it is more specific than `unknown`, and `seatsLeftAtPrice` is published only for some fares. Zero values such as `transfers: 0`, `availableBikeSlots: 0`, or `tripCount: 0` are kept.
 
-**Why is `travelDate` optional?**
-When left empty it defaults to tomorrow, so a run always returns a live, bookable schedule.
+**Why do some journeys have no price?**
+A sold-out journey (`status: "full"`) or an unavailable bike configuration (`status: "partially"`) can include a zero price in the source. The price block is omitted rather than emitting a misleading zero fare. Use `availableOnly: true` to remove those rows entirely.
 
-**Why are `price` and `originalPrice` sometimes identical?**
-`originalPrice` is the pre-discount fare. When no discount currently applies to the journey, it equals `price`.
+**How do date ranges avoid duplicate journeys?**
+After-midnight journeys can appear both at the end of one day's results and near the start of the next day's results. The actor deduplicates by journey ID and direction across the whole run and keeps the first occurrence with its `searchDate`.
 
-**What happens if a route has no matching journeys on the chosen date?**
-The run simply returns no journey records for that search rather than an error — try a different date or a nearby city.
+**What happens if I enter an invalid or past date?**
+Invalid dates and past dates are rejected with an explicit status message rather than silently switching to another date. Today is accepted.
+
+**How do I filter to direct journeys only?**
+Set `maxTransfers: 0`. Combine it with `serviceType` to choose bus or train and with `maxPrice`, `departAfter`, `arriveBy`, `maxDurationMinutes`, and `availableOnly` for narrower results.
+
+**Why does `explore` return at most 500 destinations?**
+The source caps reachable destinations per origin at 500. The actor requests the maximum and reports a status warning if you ask for more.
+
+**How do I get the cheapest travel date from my city?**
+Use `mode: "explore"` with `travelDate` and `travelDateEnd`; each destination gains `cheapestDate`, `cheapestPrice`, `cheapestLegs`, and `tripType`. Alternatively use `mode: "priceCalendar"` for one fixed route to get a summary row per day.
+
+**How do I resolve an ambiguous city name?**
+Use `City, CC` such as `Paris, US` versus `Paris, FR`, pass a city UUID from `stationLookup` or `cityCatalog`, or set the `country` hint.
 
 **Is this affiliated with FlixBus?**
-No. This is an independent tool that reads FlixBus's public journey, station and route data; it is not affiliated with or endorsed by FlixBus.
+No. This is an independent data tool that reads publicly available FlixBus and FlixTrain information. It is not affiliated with or endorsed by FlixBus or FlixTrain.

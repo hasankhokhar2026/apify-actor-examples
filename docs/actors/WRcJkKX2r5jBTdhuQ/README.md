@@ -4,66 +4,150 @@
 
 # NHTSA 5-Star Crash Test Safety Rating Lookup
 
-Look up official US government 5-Star Safety Ratings for any vehicle by make, model and year — overall, front-crash, side-crash and rollover scores, plus the safety-feature availability and complaint/recall counts that come attached to each rated variant.
+Query the official US National Highway Traffic Safety Administration (NHTSA) 5-Star Safety Ratings program without an API key, login, cookie, or proxy. Look up every rated variant of a vehicle by make, model and year, fetch ratings by NHTSA vehicle ID, pull a complete safety profile with crash-test components, safety features, recommended ADAS features, test reports and optional complaints/recalls, browse the ratings catalog, or decode VINs with NHTSA vPIC.
+
+Ratings, catalog and VIN data come directly from NHTSA's public JSON endpoints. Every record type uses the same omit-empty contract: absent values are left out at every depth rather than emitted as `null`, `""`, `[]`, or `{}`.
 
 ## What this actor does
 
-- Fetches crash-test star ratings for a specific make, model and model year (2011 onward)
-- Returns one record per rated variant (trim, drivetrain, body style) when a vehicle has more than one
-- Filters out variants below a minimum overall star rating when you only want 4- or 5-star vehicles
-- Reports complaint, recall and investigation counts alongside the rating for quick risk context
-- Leaves out any rating category, safety feature, or count that the agency hasn't published for a given variant, instead of filling it with a placeholder
-
-## Output per rated vehicle
-
-- `vehicleId` — unique identifier for this rated variant
-- `vehicleDescription` — full description (e.g. `"2023 Toyota Camry FWD"`)
-- `modelYear`, `make`, `model`
-- `overallRating` — overall star rating (`1`–`5`, or `"Not Rated"`)
-- `overallFrontCrashRating`, `frontCrashDriversideRating`, `frontCrashPassengersideRating`
-- `overallSideCrashRating`, `sideCrashDriversideRating`, `sideCrashPassengersideRating`
-- `rolloverRating`, `sidePoleCrashRating`
-- `electronicStabilityControl`, `forwardCollisionWarning`, `laneDepartureWarning` — safety-feature availability (e.g. `Standard`, `Optional`)
-- `complaintsCount`, `recallsCount`, `investigationCount`
-- `frontCrashPicture`, `sideCrashPicture` — crash-test photo URLs
-- `sourceUrl` — the official record this row was built from
-- `recordType` — always `"vehicleSafetyRating"`
-- `scrapedAt` — ISO 8601 timestamp of when the record was collected
+- **Five modes:** `makeModel` (default, legacy-compatible), `vehicleIds`, `vehicleProfile`, `catalog`, and `decodeVin`
+- **Model-year coverage:** 1990 through 2027, matching NHTSA's live SafetyRatings model-year list
+- **Model-name resolution:** case, spacing and punctuation variants resolve against NHTSA's own model catalog, so names like `F-150`, `RX 350`, `C-Class`, `3 Series` and `CR-V` find their variants
+- **All raw rating fields:** nine core star ratings plus side-barrier, combined barrier/pole, secondary rollover rating, rollover possibility and dynamic tip result, feature availability strings, counts, pictures, and live-verified crash-test videos
+- **Filters:** minimum overall, frontal, side and rollover star ratings, rated-only, case-insensitive configuration text, and a global `maxItems` cap
+- **Multi-year and VIN entry:** pass several model years at once, or supply a 17-character VIN to fill missing make/model/year in `makeModel` and `vehicleProfile`
+- **Rich profiles:** trim, series, class, manufacturer, vehicle picture, structured safety features, recommended ADAS features, crash-test ratings with nested positions, media links, test numbers and PDF report links, plus counts for complaints, recalls, investigations and manufacturer communications
+- **Optional safety issues:** attach mapped complaints, recalls, investigations and manufacturer communications to profile records with `includeSafetyIssues`, bounded by `maxIssuesPerVariant`
+- **VIN decoding:** single VIN or batch of up to 500 VINs decoded with vPIC; invalid VINs produce explicit error rows instead of fabricated specifications
+- **Omit-empty output:** unavailable fields, media and nested objects are omitted rather than filled with placeholders
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `make` | string | – | Vehicle manufacturer, uppercase (e.g. `FORD`, `HONDA`, `BMW`); falls back to `TOYOTA` when left empty |
-| `model` | string | – | Vehicle model name, uppercase (e.g. `F-150`, `ACCORD`); falls back to `CAMRY` when left empty |
-| `modelYear` | integer | – | Model year (2011–2025); falls back to `2023` when left empty |
-| `minOverallRating` | integer | – | Only keep vehicles with an overall rating at or above this (1–5 stars) |
-| `maxItems` | integer | `50` | Maximum number of rating records to return (1–500) |
+| `mode` | string | `makeModel` | `makeModel`, `vehicleIds`, `vehicleProfile`, `catalog`, or `decodeVin` |
+| `make` | string | `TOYOTA` in `makeModel` when blank | Vehicle manufacturer, case-insensitive (e.g. `TOYOTA`, `FORD`, `HONDA`, `BMW`) |
+| `model` | string | `CAMRY` in `makeModel` when blank | Vehicle model name; spacing and punctuation variants are resolved against NHTSA's catalog |
+| `modelYear` | integer | `2023` in `makeModel` when blank | Model year from 1990 to 2027 |
+| `modelYears` | array of strings | `[]` | Extra model years for `makeModel` and `vehicleProfile`; combined with `modelYear` and de-duplicated |
+| `vin` | string | – | One 17-character VIN for `makeModel`, `vehicleProfile`, or `decodeVin` |
+| `vins` | array of strings | `[]` | Batch VIN list for `decodeVin`; takes precedence over `vin` |
+| `vehicleIds` | array of strings | `[]` | Positive integer NHTSA SafetyRatings VehicleIds for `vehicleIds` mode |
+| `catalogLevel` | string | `modelYears` | `modelYears`, `makes`, or `models` for `catalog` mode |
+| `minOverallRating` | integer | – | Minimum overall star rating (1–5) |
+| `minFrontCrashRating` | integer | – | Minimum overall frontal crash star rating (1–5) |
+| `minSideCrashRating` | integer | – | Minimum overall side crash star rating (1–5) |
+| `minRolloverRating` | integer | – | Minimum rollover star rating (1–5) |
+| `ratedOnly` | boolean | `false` | Drop records without a numeric 1–5 overall rating |
+| `configurationQuery` | string | – | Case-insensitive substring filter on `vehicleDescription` (e.g. `AWD`, `4 DR`, `Early Release`) |
+| `includeSafetyIssues` | boolean | `false` | `vehicleProfile` only: attach complaints, recalls, investigations and manufacturer communications |
+| `maxIssuesPerVariant` | integer | `100` | Maximum items per issue list when `includeSafetyIssues` is on (1–5000) |
+| `maxItems` | integer | `50` | Maximum records returned across all modes (1–500); the UI prefill uses 1 for a minimal daily test |
 
-### Example: top-rated Camrys only
+Legacy saved tasks that omit `mode` continue to run as `makeModel` with the original blank-input fallbacks for `make`, `model` and `modelYear`. Malformed values such as a non-numeric or out-of-range year return a clear status message instead of silently querying 2023.
+
+## Modes
+
+### `makeModel` (default)
+
+Returns one `vehicleSafetyRating` record per distinct NHTSA variant. Supply `make`, `model` and one or more years, or supply `vin`. The actor fetches the NHTSA model list for each year and make, resolves the requested model name, lists variants for every matched sub-model, then fetches each variant's detail record. Duplicate vehicle IDs across resolved sub-models or years are emitted once.
+
+Examples of resolution: `F-150` resolves the 2022 F-150 sub-models; `RX 350` matches `RX350`; `C-Class` matches `C CLASS`; `CR-V` matches `CRV`; names with parentheses, commas and double spaces are URL-encoded safely.
+
+### `vehicleIds`
+
+Looks up one or more NHTSA SafetyRatings VehicleIds directly. Supplies the same rating fields and filters as `makeModel`. Only positive integers are queried; entries like `abc`, `0` or `-1` are skipped and never sent to the API. Duplicates are removed in input order.
+
+### `vehicleProfile`
+
+Returns one `vehicleSafetyProfile` record per product variant from NHTSA's vehicle profile endpoint, merged with the SafetyRatings detail record when an NCAP vehicle ID exists. Top-level fields include identity, trim, series, class, manufacturer, picture, counts and the same flat rating fields as `makeModel`, plus nested:
+
+- `crashTests` — crash-test types and positions with ratings, notes, safety concerns, nested child ratings, `testNo`, `testedWith`, curb weight, media links and PDF report links
+- `safetyFeatures` — feature categories with notes and label/value pairs
+- `recommendedFeatures` — ADAS recommendation keys, labels, types, NHTSA evaluations, descriptions and live-verified icon/video links
+- `safetyIssues` — only when `includeSafetyIssues` is `true`: mapped `complaints`, `recalls`, `investigations` and `manufacturerCommunications`, each capped by `maxIssuesPerVariant`
+
+When byYmmt issue data is unavailable for a variant, profiles fall back to NHTSA's dedicated complaints and recalls endpoints. Issue lists that exceed `maxIssuesPerVariant` are truncated and the run status notes the truncation.
+
+### `catalog`
+
+Browses NHTSA's SafetyRatings catalog and returns `catalogEntry` records:
+
+- `catalogLevel: "modelYears"` — every available model year
+- `catalogLevel: "makes"` — makes for the supplied `modelYear`
+- `catalogLevel: "models"` — models for the supplied `modelYear` and `make`
+
+Dummy `VehicleId: 0` values from the upstream list endpoints are never emitted.
+
+### `decodeVin`
+
+Decodes one VIN (`vin`) or a batch (`vins`) through NHTSA vPIC. Returns one `vinDecode` record per unique input VIN, in input order. Batch calls use form-encoded requests in chunks of 50 VINs. Every non-empty decoded specification is emitted in lowerCamelCase alongside the core identity fields, `errorCode`, `errorText`, `suggestedVin` when present, and a vPIC source link. Inputs that fail client-side validation (not 17 characters, invalid characters, or containing I/O/Q) produce a row with `validationError` and no invented specs.
+
+## Output per `vehicleSafetyRating` (`makeModel` and `vehicleIds`)
+
+- `vehicleId` — NHTSA SafetyRatings variant ID
+- `vehicleDescription` — variant description (e.g. `"2023 Toyota CAMRY Later Release 4 DR AWD"`)
+- `modelYear`, `make`, `model` — canonical NHTSA values
+- `overallRating`, `overallFrontCrashRating`, `frontCrashDriversideRating`, `frontCrashPassengersideRating`
+- `overallSideCrashRating`, `sideCrashDriversideRating`, `sideCrashPassengersideRating`
+- `rolloverRating`, `sidePoleCrashRating`
+- `sideBarrierRating`, `combinedSideBarrierAndPoleRatingFront`, `combinedSideBarrierAndPoleRatingRear`, `rolloverRating2`
+- `rolloverPossibility` — fraction 0–1 when meaningful; the source 0.0 sentinel on unrated vehicles is omitted
+- `rolloverPossibilityPercent` — arithmetic percent derived only when `rolloverPossibility` is emitted
+- `rolloverPossibility2`, `rolloverPossibility2Percent` — same rules for the secondary rollover rating when present
+- `dynamicTipResult` — trimmed source text such as `"No Tip"`; whitespace-only values are omitted
+- `electronicStabilityControl`, `forwardCollisionWarning`, `laneDepartureWarning` — raw source availability strings
+- `complaintsCount`, `recallsCount`, `investigationCount` — real counts including 0
+- `frontCrashPicture`, `sideCrashPicture`, `sidePolePicture` — crash-test photo URLs
+- `frontCrashVideo`, `sideCrashVideo`, `sidePoleVideo` — emitted only when a live URL check confirms HTTP 200 and non-empty content
+- `queriedVin` — added when a lookup was driven by `vin` in `makeModel` or `vehicleProfile`
+- `sourceUrl` — `https://api.nhtsa.gov/SafetyRatings/VehicleId/{vehicleId}`
+- `recordType: "vehicleSafetyRating"`, `scrapedAt` — UTC ISO 8601 timestamp
+
+## Output per `vehicleSafetyProfile` (`vehicleProfile`)
+
+Top-level identity and counts: `vehicleId` (NCAP ID when present), `profileVehicleId` (byYmmt product ID), `vehicleDescription`, `modelYear`, `make`, `model`, `trim`, `series`, `vehicleClass`, `electricVehicleType`, `vehicleType`, `manufacturer`, `vehiclePicture`, `ncapRated`, `parkIt`, `parkOutSide`, `overTheAirUpdate`, `ratingLastUpdatedDate`, `complaintsCount`, `recallsCount`, `investigationCount`, `manufacturerCommunicationsCount`, `sourceUrl`, `recordType: "vehicleSafetyProfile"`, `scrapedAt`, and any available flat rating fields listed above, plus `queriedVin` for VIN-driven lookups.
+
+Nested fields:
+
+- `crashTests[]` — `type`, `display`, `mmy`, `ncapVehicleId`, `testNo`, `testedWith`, `curbWeight`, `ratings[]` (position, display, rating, notes, safetyConcerns, tip, possibility, nested `ratings[]`), `media[]` (image links kept; video links live-verified), `reports[]` (type, number, fileName, url, fileSize — links only, never downloaded)
+- `safetyFeatures[]` — `category`, `notes`, `features[]` with `label`, `value`, `notes`
+- `recommendedFeatures[]` — `key`, `label`, `type`, `nhtsaEvaluation`, `nhtsaComments`, `description`, live-verified `video` and `icon`
+- `safetyIssues` — when enabled: `complaints[]` (`odiNumber`, `dateFiled`, `dateOfIncident`, `description`, `components[]`, `crash`, `fire`, `numberOfInjuries`, `numberOfDeaths`, `vin` partial prefix, `consumerLocation`, associated counts), `recalls[]` (`nhtsaCampaignNumber`, `mfrCampaignNumber`, `manufacturer`, `subject`, `summary`, `consequence`, `correctiveAction`, `reportReceivedDate`, `parkIt`, `parkOutSide`, `overTheAirUpdate`, `potentialNumberOfUnitsAffected`, `notes`, `components[]`, associated counts), `investigations[]` (`nhtsaActionNumber`, `subject`, `summary`, `dateOpened`, `dateClosed`, `type`, `components[]`, associated counts), and `manufacturerCommunications[]` (`manufacturerCommunicationNumber`, `nhtsaIdNumber`, `subject`, `summary`, `communicationDate`, `components[]`, associated counts). Dates are normalized to `YYYY-MM-DD`; empty lists are omitted.
+
+## Output per `catalogEntry` (`catalog`)
+
+- `modelYears` — `modelYear`
+- `makes` — `modelYear`, `make`
+- `models` — `modelYear`, `make`, `model`
+- `sourceUrl` — the NHTSA list endpoint used
+- `recordType: "catalogEntry"`, `scrapedAt`
+
+## Output per `vinDecode` (`decodeVin`)
+
+- `vin` — normalized 17-character VIN (or original invalid input for error rows)
+- Core decoded fields when present: `make`, `model`, `modelYear` (integer when parseable), `series`, `trim`, `bodyClass`, `vehicleType`, `driveType`, `fuelTypePrimary`, `engineDisplacementCc`, `engineDisplacementL`, `engineDisplacementCi`, `engineCylinders`, `engineConfiguration`, `engineHp`, `engineKw`, `transmissionStyle`, `transmissionSpeeds`, `doors`, `gvwr`, `plantCity`, `plantState`, `plantCountry`, `manufacturer`
+- All other non-empty vPIC specifications normalized to lowerCamelCase (air bags, ADAS/safety systems, EV/battery fields, dimensions, plant and manufacturer details, and more)
+- `errorCode`, `errorText`, `suggestedVin` when returned by vPIC
+- `validationError` on client-side validation failures, or `errorText` when no decode result is available
+- `sourceUrl` — the vPIC decode URL for that VIN
+- `recordType: "vinDecode"`, `scrapedAt`
+
+## Examples
+
+### Default daily lookup: one 2023 Camry variant
 
 ```json
 {
+  "mode": "makeModel",
   "make": "TOYOTA",
   "model": "CAMRY",
   "modelYear": 2023,
-  "minOverallRating": 4,
-  "maxItems": 10
+  "maxItems": 1
 }
 ```
 
-### Example: every rated variant of a truck
-
-```json
-{
-  "make": "FORD",
-  "model": "F-150",
-  "modelYear": 2022,
-  "maxItems": 50
-}
-```
-
-### Example: no star-rating filter
+### Legacy task with no mode field
 
 ```json
 {
@@ -73,35 +157,136 @@ Look up official US government 5-Star Safety Ratings for any vehicle by make, mo
 }
 ```
 
+### Resolve a truck model name and apply category filters
+
+```json
+{
+  "mode": "makeModel",
+  "make": "FORD",
+  "model": "F-150",
+  "modelYear": 2022,
+  "minOverallRating": 5,
+  "minFrontCrashRating": 4,
+  "ratedOnly": true,
+  "maxItems": 20
+}
+```
+
+### Multi-year comparison with configuration text filter
+
+```json
+{
+  "mode": "makeModel",
+  "make": "TOYOTA",
+  "model": "CAMRY",
+  "modelYears": ["2020", "2023"],
+  "configurationQuery": "AWD"
+}
+```
+
+### Ratings by NHTSA vehicle IDs
+
+```json
+{
+  "mode": "vehicleIds",
+  "vehicleIds": ["18580", "18955", "not-an-id"]
+}
+```
+
+### Full vehicle profile with capped safety issues
+
+```json
+{
+  "mode": "vehicleProfile",
+  "make": "TOYOTA",
+  "model": "CAMRY",
+  "modelYear": 2023,
+  "includeSafetyIssues": true,
+  "maxIssuesPerVariant": 25,
+  "maxItems": 1
+}
+```
+
+### VIN-driven ratings lookup
+
+```json
+{
+  "mode": "makeModel",
+  "vin": "1HGCM82633A004352",
+  "maxItems": 5
+}
+```
+
+### Browse models in the catalog
+
+```json
+{
+  "mode": "catalog",
+  "catalogLevel": "models",
+  "modelYear": 2023,
+  "make": "TOYOTA",
+  "maxItems": 50
+}
+```
+
+### Decode a batch of VINs
+
+```json
+{
+  "mode": "decodeVin",
+  "vins": ["1HGCM82633A004352", "4T1G11AK7PU123456", "ABC"]
+}
+```
+
 ## Use cases
 
-- **Vehicle safety comparison** — compare overall, front, side and rollover scores across trims of the same model
-- **Fleet and insurance screening** — filter to vehicles meeting a minimum star rating before adding them to a fleet
-- **Car-buying research** — check safety-feature availability (ESC, forward collision warning, lane departure warning) before purchase
-- **Automotive content and journalism** — pull official rating data to back up vehicle comparison articles
+- **Vehicle safety research** — compare star ratings across trims, drivetrains and model years
+- **Fleet and insurance screening** — filter to vehicles meeting minimum overall, frontal, side or rollover thresholds
+- **Dealer and marketplace enrichment** — attach ratings, features, crash-test details and complaint/recall context to inventory records
+- **VIN-driven workflows** — decode a VIN to specs and automatically locate matching NHTSA ratings and profiles
+- **Automotive journalism and analysis** — verify claims against the agency's published ratings, test reports and safety features
+- **Catalog tooling** — enumerate valid makes and models by year before issuing batch lookups
+
+## Limitations and data notes
+
+- **Model years 1990–2027:** NHTSA's live ratings list currently covers 1990 through 2027. When the agency adds a new model year, this actor's input schema upper bound must be bumped; requests outside the bounds return no records with a status message.
+- **Coverage is uneven:** many variants are `"Not Rated"` in some or all categories, especially older model years; 2025–2027 coverage is sparse. Use `ratedOnly` or the minimum-rating filters to exclude unrated variants.
+- **Videos are flaky upstream:** NHTSA's crash-test video URLs include 404s and empty 0-byte WMV responses. The actor checks video URLs (and recommended-feature video/icon URLs) before emitting them and omits any that fail or are empty. Photos and report PDFs are emitted as links; report PDFs can be tens of MB and are never downloaded.
+- **No HTML page URLs:** `www.nhtsa.gov` vehicle pages reject non-browser clients with 403 responses, so `sourceUrl` always points to the accessible public API endpoint instead.
+- **One naming source per mode:** model names differ slightly between NHTSA's SafetyRatings catalog, byYmmt product catalog and vPIC. Resolution is case-, spacing- and punctuation-insensitive with sub-model matching; unresolved names produce zero records and a status message naming the query.
+- **Safety issues are optional and capped:** full complaints, recalls, investigations and manufacturer communications live inside `vehicleProfile` when `includeSafetyIssues` is enabled. Very large payloads are capped by `maxIssuesPerVariant` and the run status notes truncation. Counts remain available on all rating and profile records.
+- **VIN-specific open recall/repair status is not available:** NHTSA's per-VIN recall endpoints are captcha-gated or return empty bodies. This actor decodes VINs and looks up ratings by decoded year/make/model, but does not report open-recall repair status. For that, use NHTSA's VIN recall lookup on nhtsa.gov/recalls.
+- **API pacing:** requests are paced and retried with backoff on transient 429/5xx responses. There is no bulk VIN abuse or proxy requirement; the actor runs cookieless from a clean connection.
+- **Generic `/vehicles` search is not used:** NHTSA's generic vehicle search ignores make/model filters, so lookups use the SafetyRatings, byYmmt, products and vPIC endpoints instead.
 
 ## FAQ
 
-**Do I need an account or API key?**
-No. Safety rating lookups are public US government data and require no login or key.
+**Do I need an API key or account?**
+No. All source endpoints are public US government JSON APIs and work without a key, login, cookie, or proxy.
 
-**What years does this cover?**
-Model years 2011 through 2025, matching the range the rating program's modern dataset covers.
+**What is the difference between `makeModel` and `vehicleProfile`?**
+`makeModel` returns one flat safety-rating record per NCAP variant. `vehicleProfile` returns one richer record per product variant, merging ratings with trim/series/class identity, structured crash tests, safety features, recommended ADAS features, pictures, test report links and optional safety issues.
 
-**Why does a vehicle show "Not Rated" for some categories?**
-The agency only tests vehicles that manufacturers submit or that it selects for testing in a given year — not every variant of every model gets tested in every category.
+**Why does `F-150` now return data when older tasks returned zero?**
+NHTSA files 2022 F-150 ratings under sub-model names such as `F-150  REGULAR CAB` and `F-150 SUPER CREW`. The actor resolves the requested model name against NHTSA's catalog and queries all matching sub-models, de-duplicating vehicle IDs.
 
-**Why do I get more than one record for the same make/model/year?**
-Many vehicles have multiple tested variants — different drivetrains (FWD vs. AWD) or body styles each carry their own separate rating record.
+**Why do I get several rows for one make, model and year?**
+Vehicles are tested per variant — different body styles, drivetrains, releases or sub-models each have their own rating record. Use `configurationQuery` (for example `AWD` or `Early Release`) or `maxItems` to narrow the result.
 
-**What happens if my make/model/year combination has no rated vehicle?**
-The run finishes with zero records and a status message saying nothing was found — try a different year or double-check the model name's exact spelling.
+**Why is `overallRating` "Not Rated" on some records?**
+NHTSA only publishes star ratings for variants it has tested in a category. Unrated records are real source records; omit-empty applies only to missing fields, not to the agency's `"Not Rated"` strings.
 
-**Can I filter to only highly-rated vehicles?**
-Yes — set `minOverallRating` to `4` or `5` to drop anything below that overall star threshold.
+**Why are some video or recommended-feature links missing?**
+Video links on the agency's static host are intermittently broken or empty. The actor verifies those URLs before emitting them and leaves out anything that does not return a non-empty response.
 
-**Is this the same as vehicle recalls or owner complaints?**
-No — this actor returns crash-test star ratings specifically. `complaintsCount` and `recallsCount` are included for context, but this isn't a full recall or complaint-detail feed.
+**How do I attach complaints and recalls?**
+Use `mode: "vehicleProfile"` with `includeSafetyIssues: true`, and optionally set `maxIssuesPerVariant` to bound each list. Ratings-only modes keep complaint, recall and investigation counts but do not embed the full lists.
+
+**Can I look up ratings from a VIN?**
+Yes. Set `mode: "makeModel"` or `mode: "vehicleProfile"` with a 17-character `vin`; vPIC supplies missing year/make/model values, and emitted records carry `queriedVin`. For pure specification decoding, use `mode: "decodeVin"` with `vin` or `vins`.
+
+**Can I check whether a specific VIN has an open safety recall?**
+No. NHTSA's VIN-level recall service is captcha-backed and not usable as a cookieless API. This actor decodes the VIN and returns ratings, profiles and recall details by vehicle year/make/model; for open recalls tied to a specific VIN, use NHTSA's official VIN recall tool at nhtsa.gov/recalls.
 
 **Is this affiliated with NHTSA?**
-No. This actor reads NHTSA's publicly published vehicle safety ratings and is not affiliated with or endorsed by the National Highway Traffic Safety Administration.
+No. This is an independent third-party actor that reads NHTSA's publicly published safety ratings, vehicle profile, catalog and vPIC endpoints. It is not affiliated with or endorsed by the National Highway Traffic Safety Administration.

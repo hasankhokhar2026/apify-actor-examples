@@ -1,0 +1,78 @@
+{
+  "description": "Scrape free games, search the catalog, or get featured games from the Epic Games Store.",
+  "properties": {
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records (1–1000).",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "freeGames",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "freeGames",
+        "search",
+        "featured"
+      ],
+      "enumTitles": [
+        "Free Games (current + upcoming)",
+        "Search Catalog",
+        "Featured Games"
+      ],
+      "prefill": "freeGames",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "description": "Text search query (mode=search only).",
+      "editor": "textfield",
+      "title": "Search query",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "releaseDate",
+      "description": "Sort order for catalog search results.",
+      "editor": "select",
+      "enum": [
+        "releaseDate",
+        "title",
+        "price"
+      ],
+      "enumTitles": [
+        "Release Date",
+        "Title",
+        "Price"
+      ],
+      "prefill": "releaseDate",
+      "title": "Sort by",
+      "type": "string"
+    },
+    "sortDir": {
+      "default": "DESC",
+      "description": "Sort direction.",
+      "editor": "select",
+      "enum": [
+        "DESC",
+        "ASC"
+      ],
+      "enumTitles": [
+        "Newest / Highest First",
+        "Oldest / Lowest First"
+      ],
+      "prefill": "DESC",
+      "title": "Sort direction",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Epic Games Store Scraper Input",
+  "type": "object"
+}
