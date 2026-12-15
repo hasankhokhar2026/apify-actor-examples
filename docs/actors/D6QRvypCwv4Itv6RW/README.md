@@ -4,89 +4,118 @@
 
 # Decathlon US Catalog Explorer: Price, Stock & Variants
 
-Decathlon's US storefront carries its own in-house gear brands across
-200+ categories, from tents to running shoes to bikes. This actor
-searches that catalog by keyword, browses any category, looks up
-specific products by handle or URL, or finds products similar to one you
-already have, returning pricing, discounts, stock status, colors, sizes,
-and full descriptions.
+Scrape **Decathlon's US storefront (decathlon.com)** for sporting goods priced in USD. Search with the same keyword search the site itself uses, browse curated categories, look up exact products, find related items, list every collection, or export the full catalog — with variants, pricing, discounts, stock, images, and optional ratings, reviews, features and specifications. No account, cookies, API key or proxy setup is required.
 
 ## What this actor does
 
-- **Five modes:** `search`, `byCollection`, `byProductHandles`, `byRelatedProducts`, `browseCollections`
-- **Full category taxonomy:** 200+ curated Decathlon categories (tents, hiking boots, road bikes, cycling apparel, ski gear, and more)
-- **Filters:** brand, product type/category, gender (Men's/Women's/Unisex/Boys'/Girls'), price range, in-stock only, on-sale only
-- **Sorting:** relevance, price (low/high), title (A-Z/Z-A), newest first
-- **Rich product data:** brand, category, price + discount %, colors, sizes, per-variant SKUs, images, description
-- **Empty fields are omitted** — every record only contains fields that were actually populated
+- **Six modes:** `search`, `byCollection`, `byProductHandles`, `byRelatedProducts`, `browseCollections`, `allProducts`
+- **Real site search:** server-side relevance plus category, brand, price, color, size and stock facets, not a client-side title filter
+- **Multiple queries and collections:** every query/collection is merged and de-duplicated before `maxItems`
+- **Full catalog:** 570+ real products and about 230 curated collections (internal demo products excluded by default)
+- **Variant-level detail:** per-variant price, compare-at price, availability, weight, SKU, barcode and exact inventory quantity
+- **Optional enrichment:** product-page features, specifications, composition, origin, care instructions, aggregate rating and the latest reviews
+- **Filters and sorting:** brand, product type, gender, age group, sport, colors, sizes, price range, in stock, on sale, demo products; sort by relevance, price, title, newest or discount
+- **Empty fields are omitted** — every record contains only fields that were actually populated
 
 ## Output per product
 
-- `productId`, `title`, `handle`, `productUrl`
-- `vendor` — Decathlon in-house brand (Quechua, Kiprun, Forclaz, Van Rysel, Simond, Wedze, Rockrider, Itiwit, Riverside, Decathlon)
-- `productType` — category (Tent, Shoes, Backpack, Sleeping bag, etc.)
-- `gender` — Men's / Women's / Unisex / Boys' / Girls', only present when the product is gender-labeled
-- `description` — plain-text product description
-- `tags[]`
+- `productId`, `title`, `handle`, `productUrl`, `sourceUrl`
+- `vendor` — Decathlon in-house brand
+- `productType` — product category (Tent, Shoes, Backpack, Sleeping bag, …)
+- `description` — plain-text description
+- `tags[]`, `sports[]`
+- `gender` — Men's / Women's / Unisex / Boys' / Girls' when the catalog labels it
+- `ageGroup` — Adult / Kids when the catalog labels it
 - `priceMin`, `priceMax`, `currency`
-- `onSale`, `compareAtPriceMax`, `discountPercentage` — only present when the product is discounted
-- `inStock`, `variantCount`
-- `colors[]`, `sizes[]` — only present when the product has that option
-- `variants[]` — per-variant `title`, `sku`, `price`, `compareAtPrice`, `available`, `weightGrams`, `barcode`, `inventoryQuantity`
+- `onSale`, `compareAtPriceMax`, `discountPercentage` — when discounted
+- `inStock`, `availability` (`InStock` / `OutOfStock`), `variantCount`
+- `variants[]` — per-variant `title`, `sku`, `price`, `compareAtPrice`, `priceCurrency`, `available`, `weightGrams`, `barcode`, `inventoryQuantity`
+- `colors[]`, `sizes[]` — all option values; `availableColors[]`, `availableSizes[]` — values with at least one in-stock variant
 - `images[]`, `mainImageUrl`, `imageCount`
-- `collectionHandle` — present when fetched via `byCollection`
-- `relatedToHandle` — present when fetched via `byRelatedProducts` (the seed product's handle)
+- `collectionHandle` — the source collection (mode=`byCollection`)
+- `collectionHandles[]` — requested collections when several are processed
+- `relatedToHandle` — seed product (mode=`byRelatedProducts`)
+- `searchQuery`, `searchRank` — which query matched and its site order (mode=`search`)
+- `rating`, `reviewCount`, `ratingDistribution` (`"5"`…`"1"` counts), `reviews[]` — `id`, `rating`, `title`, `comment`, `author`, `country`, `countryCode`, `date`, `language`, `verifiedBuyer` (latest 15; mode enrichment)
+- `features[]` — `title`, `text`, `iconUrl` (mode enrichment)
+- `specifications[]` — `name`, `description`; plus `composition`, `origin`, `careInstructions` (mode enrichment)
 - `createdAt`, `updatedAt`, `publishedAt`
-- `sourceUrl`, `recordType: "product"`, `scrapedAt`
+- `demoProduct` — present only on included demo/test products
+- `recordType: "product"`, `scrapedAt`
 
-## Output per category (mode=browseCollections)
+## Output per collection (mode=browseCollections)
 
-- `collectionId`, `title`, `handle`, `collectionUrl`
+- `collectionId`, `title`, `handle`, `collectionUrl`, `sourceUrl`
 - `description`, `productsCount`, `imageUrl`
 - `publishedAt`, `updatedAt`
-- `sourceUrl`, `recordType: "collection"`, `scrapedAt`
+- `recordType: "collection"`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | select | `search` | `search` / `byCollection` / `byProductHandles` / `byRelatedProducts` / `browseCollections` |
-| `searchQuery` | string | `tent` | Free-text keyword (mode=search) — matched against title, description, brand, category, tags |
-| `collectionHandle` | select | – | One of 200+ categories to browse (mode=byCollection) |
-| `productIdentifiers` | array | – | Exact product handles or full product URLs (mode=byProductHandles) |
-| `relatedToProduct` | string | – | A product handle or URL to find related/similar products for (mode=byRelatedProducts) — returns up to 10 items Decathlon itself recommends |
-| `vendor` | select | any | Filter to one Decathlon brand |
-| `productType` | select | any | Filter to one exact product type/category |
-| `gender` | select | any | Filter to Men's / Women's / Unisex / Boys' / Girls' (applies to search, byCollection, byRelatedProducts) |
-| `minPrice` / `maxPrice` | int | 0 / 12000 | Price range in USD |
-| `inStockOnly` | bool | `false` | Only in-stock products |
+| `mode` | string | `search` | `search` / `byCollection` / `byProductHandles` / `byRelatedProducts` / `browseCollections` / `allProducts` |
+| `searchQueries` | array | `["tent"]` | Keywords for site search (mode=search). Several queries are merged and de-duplicated |
+| `collectionHandles` | array | – | Collection handles or URLs (mode=byCollection). Use this for several collections or a pasted URL |
+| `collectionHandle` | string | – | Curated single-category picker (mode=byCollection) |
+| `productIdentifiers` | array | – | Product handles or full URLs (mode=byProductHandles) |
+| `relatedToProduct` | string | – | Seed product handle or URL (mode=byRelatedProducts) — up to 10 recommendations |
+| `vendor` | string | any | Keep one Decathlon brand; picking a DEMO brand includes test products |
+| `productType` | string | any | Keep one exact product type/category |
+| `gender` | string | any | Men's / Women's / Unisex / Boys' / Girls' |
+| `ageGroup` | string | any | Adult / Kids |
+| `sport` | string | any | Curated sport/activity filter (case-insensitive tag match) |
+| `colors` | array | – | Keep products whose color options match any value (case-insensitive) |
+| `sizes` | array | – | Keep products whose size options match any value (case-insensitive) |
+| `minPrice` / `maxPrice` | int | 0 / 12000 | Price range in USD (lowest variant price) |
+| `inStockOnly` | bool | `false` | Only products with at least one purchasable variant |
 | `onSaleOnly` | bool | `false` | Only discounted products |
-| `sortBy` | select | `relevance` | `relevance` / `priceLowToHigh` / `priceHighToLow` / `titleAZ` / `titleZA` / `newest` |
+| `includeDemoProducts` | bool | `false` | Include Decathlon's `$1.00` internal demo/test products |
+| `includeVariantStock` | bool | `false` | Add exact `inventoryQuantity` and `barcode` per variant (one detail request per emitted product) |
+| `includeDetails` | bool | `false` | Add features, specifications, composition, origin and care instructions |
+| `includeReviews` | bool | `false` | Add the aggregate rating, review count, distribution and up to 15 latest reviews |
+| `sortBy` | string | `relevance` | `relevance` / `priceLowToHigh` / `priceHighToLow` / `titleAZ` / `titleZA` / `newest` / `discountHighToLow` |
 | `maxItems` | int | `20` | Hard cap on emitted records (1–1000) |
 
-### Example: search for waterproof jackets under $150, in stock
+### Example: keyword search matching the Decathlon site
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "rain jacket",
+  "searchQueries": ["waterproof jacket", "rain jacket"],
+  "vendor": "Forclaz",
   "maxPrice": 150,
   "inStockOnly": true,
-  "sortBy": "priceLowToHigh"
+  "sortBy": "priceLowToHigh",
+  "maxItems": 50
 }
 ```
 
-### Example: browse all 2-person tents on sale
+### Example: full catalog, on sale, with exact stock
+
+```json
+{
+  "mode": "allProducts",
+  "onSaleOnly": true,
+  "includeVariantStock": true,
+  "sortBy": "discountHighToLow",
+  "maxItems": 1000
+}
+```
+
+### Example: several collections with ratings and specifications
 
 ```json
 {
   "mode": "byCollection",
-  "collectionHandle": "camping-tents-2-3-person",
-  "onSaleOnly": true
+  "collectionHandles": ["camping-tents-2-3-person", "deals"],
+  "includeDetails": true,
+  "includeReviews": true,
+  "maxItems": 40
 }
 ```
 
-### Example: fetch specific products by URL
+### Example: look up products by URL with exact per-size stock
 
 ```json
 {
@@ -94,7 +123,8 @@ and full descriptions.
   "productIdentifiers": [
     "https://www.decathlon.com/products/women-s-trekking-backpack-45-10-l-mt500-air",
     "kiprun-kipstorm-lab-mens-carbon-plate-running-shoes-369831"
-  ]
+  ],
+  "includeVariantStock": true
 }
 ```
 
@@ -103,41 +133,54 @@ and full descriptions.
 ```json
 {
   "mode": "byRelatedProducts",
-  "relatedToProduct": "quechua-2-second-fresh-black-waterproof-pop-up-camping-tent-3-person"
-}
-```
-
-### Example: list every available category
-
-```json
-{
-  "mode": "browseCollections",
-  "maxItems": 250
+  "relatedToProduct": "quechua-2-second-fresh-black-waterproof-pop-up-camping-tent-3-person",
+  "maxItems": 10
 }
 ```
 
 ## Use cases
 
-- **Price monitoring** — track Decathlon's own-brand gear pricing and discounts over time
-- **Competitor research** — compare sporting-goods pricing/assortment against other retailers
-- **Product feeds** — build a comparison-shopping or affiliate feed from Decathlon's catalog
-- **Inventory intelligence** — monitor stock status and new arrivals across categories
-- **Market research** — analyze category breadth, brand mix, and pricing by sport/activity
+- **Price monitoring** — track Decathlon's own-brand pricing, discounts and compare-at prices over time
+- **Assortment research** — compare category breadth, brands and price bands across collections
+- **Product feeds** — build a comparison-shopping or affiliate feed from the US catalog
+- **Inventory intelligence** — monitor stock status and exact per-size quantities
+- **Review and content analysis** — collect ratings, latest reviews, features and specifications
+- **Market research** — study sport, gender, age-group and seasonal assortment mixes
+
+## Limits and notes
+
+- **US storefront only.** Prices are USD and the catalog is decathlon.com's US assortment.
+- **Catalog size changes.** At the time of writing the store has about 572 real products and 230 collections; the current run always reflects the live catalog.
+- **Demo products are excluded by default.** Decathlon keeps about 25 internal `$1.00` test products in its JSON APIs. Turn on `includeDemoProducts` to include them.
+- **Reviews are the latest 15, not full history.** The product page exposes the aggregate rating, distribution and up to 15 embedded reviews. Full review history is behind a Decathlon login, so it is not scraped.
+- **Exact stock is per variant.** `available` is always present. Exact `inventoryQuantity` and `barcode` come from product detail data: search and handle lookups already use it; other modes add it with `includeVariantStock`.
+- **Collection `productsCount` is upstream metadata** and can overstate the number of unique products. The actor pages until the collection is exhausted.
+- **Search sorting** uses Decathlon's server-side price sort. Title, newest and discount sorts are applied after fetching results.
+- **Empty fields are omitted** at every depth — records never contain `null`, `""`, `[]` or `{}` placeholders.
+- **Daily prefill** uses `allProducts` with `maxItems: 3` for one cheap, reliable catalog request.
 
 ## FAQ
 
-**Is login or a cookie required?** No — decathlon.com's product and category data is publicly accessible, no account needed.
+**Is a login, cookie or API key required?** No. All data is public and the actor needs no account, cookie or key.
 
-**What brands are covered?** Decathlon's US store currently carries its own in-house brands: Quechua (camping/hiking), Kiprun (running), Forclaz (trekking), Van Rysel (cycling), Simond (climbing), Wedze (winter sports), Rockrider (mountain biking), Itiwit (watersports), Riverside (bikes), and the Decathlon house brand.
+**Do I need to configure a proxy?** No. The actor connects to Decathlon automatically. Just fill in the input and run it.
 
-**Why is `colors` or `sizes` sometimes missing?** Not every product has that variant option — a one-size backpack has no `colors`/`sizes` field, per the "no null fields" policy.
+**What is the difference between `search` and `allProducts`?** `search` uses Decathlon's own site search, so it honours relevance and search facets. `allProducts` reads the full catalog in bulk, which is the cheaper path for a complete export.
 
-**How does `search` work?** It scans the current product catalog and matches your keyword against the title, description, brand, category and tags — no exact-phrase requirement.
+**Why does search return fewer products than the full catalog?** Search matches your keyword and facets to the live site. Use `allProducts` when you want everything.
 
-**How many products/categories does the store have?** decathlon.com's US storefront currently lists roughly 500 products across 200+ categories. `browseCollections` with a high `maxItems` returns the full category list in one run.
+**Why are some products missing after filtering?** Filters are combined with AND. Products that have no value for the filtered field (for example, no gender tag or no color option) pass through rather than being dropped; products with a conflicting labeled value are excluded.
 
-**How does `byRelatedProducts` work?** It calls the same product-recommendation widget that powers the "You may also like" section on a Decathlon product page, then fetches full details for each recommended product — capped at 10 results (Decathlon's own limit, regardless of `maxItems`).
+**Why is `rating` missing on some products?** That product has no published reviews. Empty values are omitted rather than emitted as zero or null.
 
-**Can I combine filters?** Yes — `vendor`, `productType`, `gender`, `minPrice`/`maxPrice`, `inStockOnly` and `onSaleOnly` all combine (AND logic) on top of `search` or `byCollection`.
+**Why are there only 15 reviews per product?** The product page embeds the aggregate plus the latest 15 reviews; the full history requires a Decathlon account.
 
-**What currency are prices in?** USD — this actor targets the US storefront (decathlon.com).
+**How accurate is stock?** `available` reflects purchasability. With `includeVariantStock` (or in search/handle modes), `inventoryQuantity` is the exact per-variant quantity and `barcode` is present when the catalog provides it.
+
+**Can I use product or collection URLs instead of handles?** Yes. `productIdentifiers`, `relatedToProduct` and `collectionHandles` accept full decathlon.com URLs as well as bare handles.
+
+**Can I search several keywords or collections at once?** Yes. Results are merged, ordered by query/collection order, and de-duplicated before `maxItems` is applied.
+
+**What happens to saved tasks that use the old `searchQuery` field?** They keep working: the old single-query key is mapped to `searchQueries` automatically.
+
+**Is this affiliated with Decathlon?** No. This is a third-party actor that reads publicly available data from decathlon.com.

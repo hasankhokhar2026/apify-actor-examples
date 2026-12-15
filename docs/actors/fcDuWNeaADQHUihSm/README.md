@@ -4,36 +4,76 @@
 
 # Grailed Streetwear Resale Listing Search
 
-Grailed is the peer-to-peer resale marketplace streetwear and designer fashion collectors use to buy and sell brands like Supreme, Off-White, Rick Owens and Yeezy. This actor searches its listings by keyword, brand, category, size, condition and price so you can see what's currently for sale and at what price.
+Grailed is the peer-to-peer marketplace for streetwear, archive fashion and designer resale. This actor searches live Grailed listings or the sold archive by keyword, designer, seller, category, subcategory, department, size, condition, colour, location, market tier, staff picks and price, then enriches records with full descriptions, complete photo galleries, measurements, shipping costs and seller reputation. It works without a Grailed account, cookies, login or proxy configuration.
 
 ## What this actor does
 
-- Searches listings by free-text keyword, such as a model name or drop.
-- Filters by designer/brand name, clothing category, size, condition and a min/max price range, any combination at once.
-- Returns each listing's photos, description, seller username and location.
-- Flags listings that have already sold with a `soldAt` timestamp, alongside active ones.
-- Omits any field a listing doesn't have — a record never carries an empty placeholder.
+- Searches active listings or the sold archive with real sold prices, sold dates and sold-price sorting.
+- Filters across all 14 menswear and womenswear categories, 128 subcategory paths, department, designer, seller, size, condition, colour, location, market tier, staff picks and price range.
+- Sorts active listings by live-site relevance, newest, price, popularity, trending, follower count or recently updated; sold listings support sold date and sold price.
+- Enriches each listing with a detail record: description, full photo gallery, measurements in inches and centimetres, size label, shipping by region, price-drop history, badges and seller rating/tags/trust.
+- Accepts listing URLs or IDs directly, plus best-effort designer and shop URLs, and skips invalid entries without failing the run.
+- Empty fields are omitted at every depth — records never contain null, blank strings, empty arrays or empty objects.
 
 ## Output per listing
 
 | Field | Description |
 |---|---|
-| `listingId` | Grailed's unique listing ID. |
+| `listingId` | Grailed's unique listing ID (string). |
 | `title` | Listing title. |
-| `designerNames` | Designer/brand name(s) tagged on the listing. |
-| `category` | Top-level category (e.g. `tops`). |
-| `subCategory` | More specific subcategory (e.g. `hoodies`). |
-| `size` | Item size. |
-| `condition` | Condition code: `is_new`, `is_gently_used`, `is_used`, or `is_worn`. |
-| `price` | Listing price. |
-| `currency` | Currency code (typically `USD`). |
-| `description` | Seller's listing description. |
-| `photoUrls` | Listing photo URLs. |
+| `designerNames` | Designer/brand names tagged on the listing. |
+| `category` | Top-level category such as `tops` or `womens_outerwear`. |
+| `subCategory` | Leaf subcategory slug from the category path. |
+| `categoryPath` | Full category path such as `tops.sweatshirts_hoodies`. |
+| `department` | `menswear` or `womenswear`. |
+| `size` | Normalised listing size as stored by Grailed. |
+| `sizeLabel` | Human-readable size label from the listing detail, e.g. `US M / EU 48-50 / 2`. |
+| `exactSize` | Exact size code when the seller provides one. |
+| `condition` | Raw condition code: `is_new`, `is_gently_used`, `is_used`, `is_worn` or `is_not_specified`. |
+| `conditionLabel` | Friendly condition label such as `Gently used`. |
+| `price` | Asking price in USD. |
+| `currency` | Currency code, `USD`. |
+| `originalPrice` | Highest price in the listing's price-drop history (including current price), when drops exist. |
+| `priceDrops` | Previous asking prices recorded for the listing. |
+| `isSold` | Whether the listing is sold. |
+| `soldPrice` | Final sale price in USD on sold listings. |
+| `soldShippingPrice` | Shipping amount paid on sold listings when greater than zero. |
+| `soldPriceIncludesShipping` | Whether the sold price included shipping. |
+| `description` | Full seller description from the listing detail. |
+| `photoUrls` | Full ordered photo gallery; falls back to the cover photo when details are off. |
+| `photoCount` | Number of photos on the listing. |
+| `color` | Primary item colour. |
+| `styles` | Style tags such as `streetwear`, `luxury` or `workwear`. |
+| `market` | Market tier: `grailed`, `hype`, `sartorial` or `basic`. |
+| `buyNow` | Whether Buy Now is enabled. |
+| `makeOffer` | Whether offers are enabled. |
+| `heatScore` | Popularity/heat score from Grailed's listing data. |
+| `followerCount` | Number of users following the listing. |
+| `badges` | Listing badges such as `staff_pick`. |
+| `measurements` | Measurement object keyed by type (e.g. `chest`, `length`, `sleeveLength`) in inches. |
+| `measurementsCm` | The same measurements converted to centimetres, rounded to one decimal. |
+| `measurementCount` | Number of measurement entries on the listing detail. |
+| `shippingCosts` | Regional shipping amounts keyed by `us`, `ca`, `uk`, `eu`, `asia`, `au` and `other`; disabled or zero entries are omitted. |
 | `sellerUsername` | Seller's Grailed username. |
-| `sellerLocation` | Seller's stated location. |
-| `soldAt` | When the item sold, present only on sold listings. |
-| `listedAt` | When the listing was created. |
+| `sellerId` | Seller's numeric Grailed user ID. |
+| `sellerProfileUrl` | Seller profile URL on Grailed. |
+| `sellerLocation` | Seller's region, e.g. `United States` or `Europe`. |
+| `sellerCountryCode` | Seller's country code from the listing detail. |
+| `sellerRating` | Seller's average rating when rated. |
+| `sellerRatingCount` | Number of seller ratings when greater than zero. |
+| `sellerFeedbackTags` | Seller feedback tags such as `fast-shipper` or `item-as-described`. |
+| `sellerBoughtAndSold` | Total items the seller has bought and sold. |
+| `sellerTrusted` | Whether the seller is marked trusted. |
+| `sellerVerified` | Whether the seller is verified. |
+| `sellerPowerSellerGroup` | Power-seller tier when present. |
+| `sellerAvatarUrl` | Seller avatar URL when present. |
+| `digitalAuthentication` | Present and `true` only when the item was digitally authenticated. |
+| `originCountry` | Country of origin from listing traits when available. |
+| `soldAt` | ISO 8601 timestamp of when the item sold. |
+| `listedAt` | ISO 8601 timestamp of when the listing was created. |
 | `sourceUrl` | Direct link to the listing on Grailed. |
+| `searchQuery` | Search keyword that produced the record in search mode. |
+| `detailsFetched` | Whether the listing detail record was fetched successfully. |
 | `recordType` | Always `listing`. |
 | `scrapedAt` | ISO 8601 timestamp of when the record was collected. |
 
@@ -41,78 +81,131 @@ Grailed is the peer-to-peer resale marketplace streetwear and designer fashion c
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `searchQuery` | String | – | Keyword to search for, e.g. "Supreme hoodie" or "Yeezy 350". |
-| `category` | String (select) | – | `tops`, `bottoms`, `footwear`, `outerwear`, `tailoring`, or `accessories`. |
-| `designerName` | String | – | Designer or brand name to filter by, e.g. "Off-White". |
-| `minPrice` | Integer | – | Minimum price in USD (0–100000). |
-| `maxPrice` | Integer | – | Maximum price in USD (0–100000). |
-| `size` | String | – | Size to filter by, e.g. "M", "L", "32", "10". |
-| `condition` | String (select) | – | `is_new`, `is_gently_used`, `is_used`, or `is_worn`. |
-| `maxItems` | Integer | `20` | Maximum number of listings to return (1–500). |
+| `searchQuery` | String | – | Keyword phrase. Leave empty to browse with filters. The daily prefill uses `supreme`. |
+| `listingUrls` | Array of strings | `[]` | Grailed listing URLs or numeric IDs (`/listings/{id}`, slug links, `/api/listings/{id}`). Designer and `/shop` URLs work best-effort. When listing URLs/IDs are present, URL mode returns those listings and ignores search filters. |
+| `designerName` | String | – | Brand or designer name, resolved against Grailed's designer list (alternate spellings work). |
+| `sellerUsername` | String | – | Seller username, resolved to their numeric Grailed user ID. |
+| `category` | String (select) | – | One of the 14 top-level categories, including all womenswear categories. |
+| `subcategory` | String (select) | – | One of 128 category paths such as `footwear.lowtop_sneakers`; takes precedence over `category`. |
+| `department` | String (select) | – | `menswear` or `womenswear`. |
+| `condition` | String (select) | – | `is_new`, `is_gently_used`, `is_used`, `is_worn` or `is_not_specified`. |
+| `size` | String | – | US-based/normalised size such as `M`, `Medium`, `US 10`, `10.5`, `44R` or `one size`; EU sizes are not converted. |
+| `color` | String (select) | – | `black`, `blue`, `multi`, `white`, `gray`, `brown`, `beige`, `green`, `red`, `pink`, `yellow`, `purple`, `silver`, `orange` or `gold`. |
+| `location` | String (select) | – | `United States`, `Canada`, `United Kingdom`, `Europe`, `Asia`, `Australia/NZ` or `Other`. |
+| `market` | String (select) | – | `grailed` (Grails), `hype`, `sartorial` or `basic` (Core). |
+| `staffPicksOnly` | Boolean | `false` | Only return staff-pick listings. |
+| `minPrice` | Integer | – | Minimum price in USD (0–250000); applies to final sold price in sold mode. |
+| `maxPrice` | Integer | – | Maximum price in USD (0–250000); inverted ranges are swapped automatically. |
+| `sortBy` | String (select) | `relevance` | `relevance`, `newest`, `priceLowToHigh`, `priceHighToLow`, `mostPopular`, `trending`, `mostFollowed` or `recentlyUpdated`. Sold mode supports sold date and sold price sorts. |
+| `listingStatus` | String (select) | `active` | `active` for live listings or `sold` for the sold archive. |
+| `includeDetails` | Boolean | `true` | Fetch each listing's detail record for description, full photos, measurements, shipping, seller reputation and origin. |
+| `maxItems` | Integer | `20` | Maximum listings to return (1–1000). |
 
-### Example: keyword and condition filter
+### Example: keyword search with condition and price filters
 
 ```json
 {
   "searchQuery": "Supreme Box Logo Hoodie",
   "category": "tops",
   "condition": "is_gently_used",
+  "color": "black",
+  "department": "menswear",
   "minPrice": 200,
   "maxPrice": 800,
+  "sortBy": "newest",
   "maxItems": 10
 }
 ```
 
-### Example: brand-only filter
+### Example: brand-only search with size and location
 
 ```json
 {
   "designerName": "Rick Owens",
   "category": "outerwear",
   "size": "L",
+  "location": "United States",
+  "market": "grailed",
+  "includeDetails": true,
   "maxItems": 30
 }
 ```
 
-### Example: broad keyword search
+### Example: sold price comparisons
 
 ```json
 {
-  "searchQuery": "Yeezy 350",
+  "designerName": "Supreme",
+  "condition": "is_used",
+  "listingStatus": "sold",
+  "minPrice": 100,
+  "maxPrice": 500,
+  "sortBy": "priceHighToLow",
+  "includeDetails": true,
   "maxItems": 50
+}
+```
+
+### Example: listing URLs and IDs
+
+```json
+{
+  "listingUrls": [
+    "https://www.grailed.com/listings/115214438",
+    "115217918",
+    "https://www.grailed.com/listings/105189565-supreme-supreme-mlk-dream-tee?g_aidx=listing_quality"
+  ],
+  "maxItems": 3
 }
 ```
 
 ## Use cases
 
-- **Price tracking** — watch what a specific item or drop is currently listed for.
-- **Resale market research** — compare asking prices for a brand or category across sellers.
-- **Deal hunting** — scan fresh listings for underpriced pieces before they sell.
-- **Size-specific monitoring** — track availability of a particular size for an item you want.
-- **Seller/listing analytics** — build datasets of listing patterns for a brand or category.
+- **Resale price research** — compare current asking prices across sizes, colours and market tiers for a brand.
+- **Sold comps and valuation** — pull actual sold prices and dates to benchmark what items really sell for.
+- **Deal hunting** — sort fresh listings by newest or low price and inspect price-drop histories.
+- **Inventory monitoring** — track specific sellers, sizes or categories with scheduled runs and deduplicate by `listingId`.
+- **Resale analytics** — build datasets of designer, category, size, condition and shipping patterns.
+- **Listing QA and cataloguing** — look up pasted listing URLs or IDs and capture full descriptions, galleries and measurements.
+
+## Limitations
+
+- Grailed's search surface caps any single query at 1,000 results. Use narrower keywords or additional filters to retrieve more; runs honestly report when the ceiling is reached.
+- Measurement, seller-rating, exact-size, origin-country, digital-authentication and feedback-tag fields are conditional on what the listing has filled in. Missing fields are omitted rather than fabricated.
+- Some very old sold listings no longer have a readable detail record. Those records are still emitted from search data with `detailsFetched: false` and without detail-only fields.
+- In URL mode, only Grailed listing URLs and numeric IDs are guaranteed. Designer pages and `/shop` links are parsed best-effort, and other URLs or redirect links are skipped when no listing ID can be resolved.
+- Style tags are returned in `styles` but cannot be used as a server-side filter; Grailed does not expose style filtering on its search surface.
+- All prices are USD. The actor does not convert currencies or provide original retail prices.
+- Monitoring alerts, webhooks, change tracking (`NEW`/`UPDATED`/`EXPIRED`), full seller review text and a live standby API are not part of this actor; schedules plus `listingId` deduplication cover routine monitoring.
 
 ## FAQ
 
-**What kinds of items are on Grailed?**
-Men's streetwear, designer clothing, vintage pieces and accessories — tops, bottoms, footwear, outerwear, tailoring, and accessories.
+**What data does this actor use?**
+It reads Grailed's public listing search data and public listing detail records. No Grailed account, cookies, login or proxy setup is needed.
 
-**Can I combine a keyword search with a brand filter?**
-Yes, `searchQuery` and `designerName` apply together, so you can search "hoodie" and filter to `designerName: "Supreme"` at once.
+**What is the difference between `price` and `soldPrice`?**
+`price` is the asking price shown on the listing. On sold listings `soldPrice` is the final sale price, with `soldShippingPrice` and `soldPriceIncludesShipping` describing shipping when available.
 
-**Are sold listings included, or only active ones?**
-Both can appear. Sold listings carry a `soldAt` timestamp; active listings simply don't have that field.
+**How does the sold archive work?**
+Set `listingStatus` to `sold`. Price filters then apply to the final sold price, and `sortBy` supports sold date (`relevance` or `newest`) plus sold price (`priceLowToHigh` / `priceHighToLow`). Other sort choices fall back to sold date.
 
-**What do the condition codes mean?**
-`is_new` is unworn/deadstock, `is_gently_used` has light wear, `is_used` has moderate wear, and `is_worn` is heavily worn or distressed.
+**How do designer filters resolve names?**
+Enter a designer or brand name such as `Saint Laurent`, `Comme des Garcons` or `Supreme`. The actor resolves it to Grailed's designer record so alternate spellings and punctuation still match. If nothing resolves, the run finishes with a clear status message and zero rows.
 
-**Why do some listings have no `sellerLocation` or `photoUrls`?**
-Those depend on what the seller filled in; the actor leaves the field out when Grailed doesn't show it rather than returning an empty value.
+**What sizes can I filter by?**
+Use US/normalised values such as `M`, `XL`, `32`, `10.5`, `44R`, `one size` or aliases like `Medium` and `US 10`. Letters are normalised to lowercase and the `US ` prefix is removed. EU sizes are not converted, so `EU 44` will return no matches.
 
-**How many listings can I get per run?**
-Up to `maxItems`, capped at 500. For larger pulls, run the actor again with a different query or filter combination.
+**Why are some fields missing from a record?**
+Fields such as `measurements`, `sellerRating`, `exactSize`, `originCountry` or `digitalAuthentication` exist only when the listing provides them, and are omitted otherwise. `includeDetails: false` skips detail-only fields for faster metadata-only runs.
 
-**Do I need a Grailed account to use this?**
-No, search results are read from publicly accessible listing data.
+**Why does `detailsFetched` say false?**
+Either details were turned off, or the listing detail record could not be fetched (for example, some very old sold listings no longer have one). Search-mode runs still emit the basic listing record instead of dropping it.
 
-**Is this affiliated with Grailed?**
-No. This actor is an independent tool and is not affiliated with, endorsed by, or sponsored by Grailed.
+**Can I pass listing URLs instead of a search query?**
+Yes. Put listing links or numeric IDs in `listingUrls`; valid entries are deduplicated and emitted in input order up to `maxItems`. Invalid or unsupported entries are skipped and counted in the run status.
+
+**How many listings can one run return?**
+Up to `maxItems`, capped at 1,000 because Grailed's search returns at most 1,000 results per query. Split broad searches by category, price band or keyword when you need more.
+
+**Is this actor affiliated with Grailed?**
+No. This is an independent third-party tool and is not affiliated with, endorsed by or sponsored by Grailed.

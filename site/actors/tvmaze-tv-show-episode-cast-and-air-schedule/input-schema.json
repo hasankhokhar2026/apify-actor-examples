@@ -1,0 +1,169 @@
+{
+  "description": "Search and scrape TV show data from TVmaze — ratings, episodes, cast, and schedules.",
+  "properties": {
+    "genreFilter": {
+      "default": "",
+      "description": "Filter shows by genre (e.g. Drama, Comedy, Thriller).",
+      "editor": "select",
+      "enum": [
+        "",
+        "Drama",
+        "Comedy",
+        "Crime",
+        "Action",
+        "Thriller",
+        "Science-Fiction",
+        "Horror",
+        "Romance",
+        "Adventure",
+        "Fantasy",
+        "Anime",
+        "Family",
+        "Children",
+        "Documentary",
+        "News",
+        "Sports",
+        "Reality",
+        "Game Show",
+        "Talk Show"
+      ],
+      "enumTitles": [
+        "All genres",
+        "Drama",
+        "Comedy",
+        "Crime",
+        "Action",
+        "Thriller",
+        "Science-Fiction",
+        "Horror",
+        "Romance",
+        "Adventure",
+        "Fantasy",
+        "Anime",
+        "Family",
+        "Children",
+        "Documentary",
+        "News",
+        "Sports",
+        "Reality",
+        "Game Show",
+        "Talk Show"
+      ],
+      "prefill": "",
+      "title": "Genre filter (mode=browseShows)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of records to emit.",
+      "maximum": 5000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "searchShows",
+      "description": "What to scrape from TVmaze.",
+      "editor": "select",
+      "enum": [
+        "searchShows",
+        "browseShows",
+        "episodes",
+        "schedule",
+        "people"
+      ],
+      "enumTitles": [
+        "Search shows by name or keyword",
+        "Browse all shows (paginated)",
+        "Episodes for a specific show",
+        "Tonight's TV schedule by country",
+        "Browse people (actors/directors)"
+      ],
+      "prefill": "searchShows",
+      "title": "Mode",
+      "type": "string"
+    },
+    "query": {
+      "description": "TV show title or keyword to search for.",
+      "editor": "textfield",
+      "prefill": "breaking bad",
+      "title": "Search query (mode=searchShows)",
+      "type": "string"
+    },
+    "scheduleCountry": {
+      "default": "US",
+      "description": "Country code for TV schedule (e.g. US, GB, AU, DE, FR).",
+      "editor": "select",
+      "enum": [
+        "US",
+        "GB",
+        "AU",
+        "DE",
+        "FR",
+        "CA",
+        "NL",
+        "JP",
+        "IT",
+        "ES",
+        "BR"
+      ],
+      "enumTitles": [
+        "United States",
+        "United Kingdom",
+        "Australia",
+        "Germany",
+        "France",
+        "Canada",
+        "Netherlands",
+        "Japan",
+        "Italy",
+        "Spain",
+        "Brazil"
+      ],
+      "prefill": "US",
+      "title": "Schedule country (mode=schedule)",
+      "type": "string"
+    },
+    "scheduleDate": {
+      "description": "Date for TV schedule in YYYY-MM-DD format. Leave empty for today.",
+      "editor": "textfield",
+      "title": "Schedule date (mode=schedule)",
+      "type": "string"
+    },
+    "showId": {
+      "description": "TVmaze show ID to fetch episodes for. Find IDs via searchShows or browseShows mode.",
+      "minimum": 1,
+      "title": "Show ID (mode=episodes)",
+      "type": "integer"
+    },
+    "statusFilter": {
+      "default": "",
+      "description": "Filter shows by airing status.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Running",
+        "Ended",
+        "To Be Determined",
+        "In Development"
+      ],
+      "enumTitles": [
+        "All statuses",
+        "Currently running",
+        "Ended",
+        "To be determined",
+        "In development"
+      ],
+      "prefill": "",
+      "title": "Status filter (mode=browseShows)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "TVmaze Scraper Input",
+  "type": "object"
+}

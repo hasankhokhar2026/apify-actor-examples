@@ -1,9 +1,17 @@
 {
-  "description": "Search or browse n8n workflow templates (publicly accessible automation marketplace). The Dropbox App Center requires authentication, so this actor uses the n8n template library as a freely accessible equivalent.",
+  "description": "Search, browse, look up, or browse curated collections of n8n workflow templates. Filter by category, app, views, pricing, and verified creators, with optional detail enrichment and full workflow JSON.",
   "properties": {
+    "apps": {
+      "default": [],
+      "description": "Filter to templates that use every listed n8n app display name (case-insensitive, AND across values). Use exact display names such as Slack, Google Sheets, or OpenAI; internal node types are not accepted.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Apps",
+      "type": "array"
+    },
     "category": {
       "default": "",
-      "description": "Browse templates by category (mode=browse).",
+      "description": "Filter templates to one of the 31 n8n categories. Works in search, browse, getByIds, and collection modes.",
       "editor": "select",
       "enum": [
         "",
@@ -74,55 +82,169 @@
         "Ticket Management"
       ],
       "prefill": "",
+      "sectionCaption": "Filters",
+      "sectionDescription": "Server-side filters run before results are returned; local filters apply to fetched records.",
       "title": "Category",
       "type": "string"
     },
+    "collection": {
+      "default": "",
+      "description": "Choose one of the eight public n8n template collections. Each collection returns full template detail with pricing.",
+      "editor": "select",
+      "enum": [
+        "",
+        "n8n Key Concepts",
+        "Advanced AI",
+        "Cybersecurity",
+        "eCommerce Starter Pack",
+        "Invoicing and Accounting Starter Pack",
+        "Managed Service Provider Starter Pack",
+        "Marketing/Growth Starter Pack",
+        "Teamwork Starter Pack"
+      ],
+      "enumTitles": [
+        "None",
+        "n8n Key Concepts",
+        "Advanced AI",
+        "Cybersecurity",
+        "eCommerce Starter Pack",
+        "Invoicing and Accounting Starter Pack",
+        "Managed Service Provider Starter Pack",
+        "Marketing/Growth Starter Pack",
+        "Teamwork Starter Pack"
+      ],
+      "prefill": "",
+      "title": "Curated collection (mode=collection)",
+      "type": "string"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "Fetch per-template detail for search and browse results to add categories, recent views, all nodes, node counts, and validated preview images. No effect in getByIds or collection mode, which already return detail.",
+      "prefill": false,
+      "sectionCaption": "Detail enrichment",
+      "sectionDescription": "Add fields that require a detail request per template.",
+      "title": "Include details (mode=search or browse)",
+      "type": "boolean"
+    },
+    "includeWorkflowJson": {
+      "default": false,
+      "description": "Include the full importable n8n workflow JSON as workflowJson. In search and browse modes this also triggers the detail fetch. Records can grow large when enabled.",
+      "prefill": false,
+      "title": "Include workflow JSON",
+      "type": "boolean"
+    },
     "maxItems": {
       "default": 100,
-      "description": "Maximum number of template records to emit.",
-      "maximum": 10000,
+      "description": "Maximum number of template records to emit across all pages, queries, IDs, or collection entries.",
+      "maximum": 20000,
       "minimum": 1,
-      "prefill": 100,
+      "prefill": 3,
+      "sectionCaption": "Results",
+      "sectionDescription": "Cap the total number of emitted records.",
       "title": "Max items",
+      "type": "integer"
+    },
+    "minViews": {
+      "default": 0,
+      "description": "Exclude templates with fewer than this total view count. Set 0 to disable.",
+      "maximum": 100000000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum views",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch. 'search' finds templates by keyword. 'browse' lists templates by category. 'getByIds' fetches specific templates by their numeric IDs.",
+      "description": "What to fetch. search finds templates by keyword; browse lists the catalog with optional filters; getByIds fetches templates by numeric ID or n8n.io workflow URL; collection returns a curated set of full template records.",
       "editor": "select",
       "enum": [
         "search",
         "browse",
-        "getByIds"
+        "getByIds",
+        "collection"
       ],
       "enumTitles": [
         "Search templates by keyword",
-        "Browse templates by category",
-        "Get specific templates by ID"
+        "Browse template catalog",
+        "Get templates by ID or URL",
+        "Browse a curated collection"
       ],
       "prefill": "search",
+      "sectionCaption": "What to scrape",
+      "sectionDescription": "Choose a mode and optionally provide search queries, template IDs or URLs, or a collection.",
       "title": "Mode",
       "type": "string"
     },
-    "query": {
-      "description": "Keyword search term (mode=search). Examples: 'backup', 'google drive', 'dropbox', 'slack'.",
-      "editor": "textfield",
-      "prefill": "backup",
-      "title": "Search query",
+    "pricingFilter": {
+      "default": "all",
+      "description": "Keep all templates, only free templates, or only paid templates.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "free",
+        "paid"
+      ],
+      "enumTitles": [
+        "All templates",
+        "Free only",
+        "Paid only"
+      ],
+      "prefill": "all",
+      "title": "Pricing filter",
       "type": "string"
     },
-    "slugs": {
-      "description": "List of numeric template IDs to fetch (mode=getByIds). Example: [1234, 5678].",
+    "searchQueries": {
+      "default": [],
+      "description": "One or more keyword searches run in order. Leave empty in search mode (or browse mode) to browse the whole catalog. Multiple queries are deduplicated across results.",
+      "editor": "stringList",
+      "prefill": [
+        "backup"
+      ],
+      "title": "Search queries (mode=search or browse)",
+      "type": "array"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "Order templates by API relevance, newest or oldest creation date, most viewed, or least viewed. relevance preserves the API ranking (or input/collection order in getByIds and collection modes).",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "newest",
+        "oldest",
+        "mostViewed",
+        "leastViewed"
+      ],
+      "enumTitles": [
+        "Relevance",
+        "Newest first",
+        "Oldest first",
+        "Most viewed",
+        "Least viewed"
+      ],
+      "prefill": "relevance",
+      "title": "Sort by",
+      "type": "string"
+    },
+    "templateIds": {
+      "default": [],
+      "description": "Template IDs (numbers or numeric strings) or full n8n.io workflow URLs such as https://n8n.io/workflows/11807 or https://n8n.io/workflows/11807-answer-multi-channel/.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Template IDs (mode=getByIds)",
+      "title": "Template IDs or URLs (mode=getByIds)",
       "type": "array"
+    },
+    "verifiedCreatorsOnly": {
+      "default": false,
+      "description": "When enabled, keep only templates whose creator is marked verified.",
+      "prefill": false,
+      "title": "Verified creators only",
+      "type": "boolean"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Dropbox App Center Scraper Input",
+  "title": "n8n Workflow Template Library Input",
   "type": "object"
 }

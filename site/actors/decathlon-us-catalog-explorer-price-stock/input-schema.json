@@ -1,9 +1,27 @@
 {
-  "description": "Search Decathlon US (decathlon.com), browse by category/collection, or fetch specific products by handle/URL.",
+  "description": "Search Decathlon US, browse categories, look up specific products, find related items, or export the full US catalog, with optional exact stock, ratings, reviews, features and specifications.",
   "properties": {
+    "ageGroup": {
+      "default": "",
+      "description": "Filter by age group when the catalog labels a product as adult or child specific.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Adult",
+        "Kids"
+      ],
+      "enumTitles": [
+        "(any age group)",
+        "Adult",
+        "Kids"
+      ],
+      "prefill": "",
+      "title": "Age group",
+      "type": "string"
+    },
     "collectionHandle": {
       "default": "",
-      "description": "Pick one Decathlon category to browse all products in it.",
+      "description": "Pick one curated Decathlon category. For several categories or arbitrary collection URLs, use `collectionHandles` above.",
       "editor": "select",
       "enum": [
         "",
@@ -234,7 +252,11 @@
         "womens-shirts",
         "womens-tops",
         "womens-windbreaker-jackets",
-        "womens-winter-jackets"
+        "womens-winter-jackets",
+        "black-friday-cyber-monday",
+        "labor-day-sale-up-to-40-off",
+        "mens-fleece-jackets",
+        "ss27-kiprun-demo-shoes"
       ],
       "enumTitles": [
         "(none — required for byCollection mode)",
@@ -465,15 +487,36 @@
         "Women's T-Shirts",
         "Women's Tops",
         "Women's Windbreaker Jackets",
-        "Women's Winter Jackets"
+        "Women's Winter Jackets",
+        "Black Friday Cyber Monday",
+        "Labor Day Sale: Up to 40% Off",
+        "Men's Fleece Jackets",
+        "SS27 Kiprun Demo Shoes"
       ],
       "prefill": "camping-tents-2-3-person",
-      "title": "Category / collection (mode=byCollection)",
+      "title": "Single category / collection (mode=byCollection)",
       "type": "string"
+    },
+    "collectionHandles": {
+      "default": [],
+      "description": "One or more Decathlon collection handles or collection URLs, e.g. `camping-tents-2-3-person` or `https://www.decathlon.com/collections/deals`. Products from all collections are merged and de-duplicated.",
+      "editor": "stringList",
+      "prefill": [],
+      "sectionCaption": "Collections",
+      "title": "Category handles or URLs (mode=byCollection)",
+      "type": "array"
+    },
+    "colors": {
+      "default": [],
+      "description": "Only keep products whose color options match any of these values (case-insensitive). Leave empty for any color.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Colors",
+      "type": "array"
     },
     "gender": {
       "default": "",
-      "description": "Only keep products for this gender/age group (applies to search, byCollection, and byRelatedProducts modes). Absent on unisex-labeled or ungendered products.",
+      "description": "Filter by normalized gender. Products tagged with both adult genders are labeled Unisex; adult/child-only tags are exposed as ageGroup instead.",
       "editor": "select",
       "enum": [
         "",
@@ -502,12 +545,41 @@
       "title": "In stock only",
       "type": "boolean"
     },
+    "includeDemoProducts": {
+      "default": false,
+      "description": "Decathlon's $1.00 internal demo products are excluded by default. Enable to include them.",
+      "prefill": false,
+      "title": "Include demo / test products",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "Fetch the product page to add feature bullets, specifications, composition, origin and care instructions. Adds one request per emitted product.",
+      "prefill": false,
+      "title": "Product details (features, specs, composition, origin)",
+      "type": "boolean"
+    },
+    "includeReviews": {
+      "default": false,
+      "description": "Fetch the product page to add the aggregate rating, review count, rating distribution and up to 15 latest reviews. Adds one request per emitted product.",
+      "prefill": false,
+      "title": "Ratings and latest reviews",
+      "type": "boolean"
+    },
+    "includeVariantStock": {
+      "default": false,
+      "description": "Fetch each product's detail data to add exact inventoryQuantity and barcode per variant. Adds one request per emitted product; search and handle lookups already use detail data.",
+      "prefill": false,
+      "sectionCaption": "Optional enrichment",
+      "title": "Exact per-variant stock and barcodes",
+      "type": "boolean"
+    },
     "maxItems": {
       "default": 20,
-      "description": "Hard cap on emitted records.",
+      "description": "Hard cap on emitted records (1-1000).",
       "maximum": 1000,
       "minimum": 1,
-      "prefill": 20,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
@@ -531,23 +603,26 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch. Keyword search uses Decathlon's own site search; the other modes browse collections, look up products, or return the full US catalog.",
       "editor": "select",
       "enum": [
         "search",
         "byCollection",
         "byProductHandles",
         "byRelatedProducts",
-        "browseCollections"
+        "browseCollections",
+        "allProducts"
       ],
       "enumTitles": [
-        "Search products (by keyword)",
-        "Browse a category / collection",
+        "Search products (matches decathlon.com site search)",
+        "Browse one or more categories / collections",
         "Lookup specific products (handle or URL)",
         "Find related / similar products",
-        "List all categories / collections"
+        "List all categories / collections",
+        "Full catalog (all products)"
       ],
-      "prefill": "search",
+      "prefill": "allProducts",
+      "sectionCaption": "Mode",
       "title": "Mode",
       "type": "string"
     },
@@ -560,17 +635,18 @@
     },
     "productIdentifiers": {
       "default": [],
-      "description": "Exact Decathlon product handles (e.g. quechua-2-second-fresh-black-waterproof-pop-up-camping-tent-3-person) or full product URLs.",
+      "description": "Exact Decathlon product handles or full product URLs. Each product is fetched with its detail data, including exact per-variant stock and barcodes.",
       "editor": "stringList",
       "prefill": [
         "quechua-2-second-fresh-black-waterproof-pop-up-camping-tent-3-person"
       ],
+      "sectionCaption": "Product lookup",
       "title": "Product handles or URLs (mode=byProductHandles)",
       "type": "array"
     },
     "productType": {
       "default": "",
-      "description": "Only keep products of this exact product type (applies to search and byCollection modes).",
+      "description": "Only keep products of this exact product type (category).",
       "editor": "select",
       "enum": [
         "",
@@ -674,7 +750,10 @@
         "Windbreaker",
         "Zip Slider",
         "Zip-Off Pants",
-        "zip puller"
+        "zip puller",
+        "Long running tights",
+        "Scarf",
+        "Sensor"
       ],
       "enumTitles": [
         "(any category)",
@@ -778,7 +857,10 @@
         "Windbreaker",
         "Zip Slider",
         "Zip-Off Pants",
-        "zip puller"
+        "zip puller",
+        "Long running tights",
+        "Scarf",
+        "Sensor"
       ],
       "prefill": "",
       "title": "Category / product-type filter",
@@ -786,23 +868,34 @@
     },
     "relatedToProduct": {
       "default": "",
-      "description": "A Decathlon product handle or URL. Returns up to 10 related/similar products Decathlon itself recommends for this item.",
+      "description": "A Decathlon product handle or URL. Returns up to 10 related products that Decathlon itself recommends for this item.",
       "editor": "textfield",
       "prefill": "quechua-2-second-fresh-black-waterproof-pop-up-camping-tent-3-person",
       "title": "Product to find related items for (mode=byRelatedProducts)",
       "type": "string"
     },
-    "searchQuery": {
-      "default": "tent",
-      "description": "Free-text keyword matched against product title, description, brand, category and tags.",
-      "editor": "textfield",
-      "prefill": "tent",
-      "title": "Search query (mode=search)",
-      "type": "string"
+    "searchQueries": {
+      "default": [
+        "tent"
+      ],
+      "description": "One or more keywords. Each query uses Decathlon's own site search (relevance, category, brand, price, color, size and stock facets). Results from all queries are merged and de-duplicated.",
+      "editor": "stringList",
+      "prefill": [],
+      "sectionCaption": "Search",
+      "title": "Search queries (mode=search)",
+      "type": "array"
+    },
+    "sizes": {
+      "default": [],
+      "description": "Only keep products whose size options match any of these values (case-insensitive). Leave empty for any size.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Sizes",
+      "type": "array"
     },
     "sortBy": {
       "default": "relevance",
-      "description": "How to order results (applied after filtering).",
+      "description": "How to order results. Price sorts use Decathlon's server-side search sort where available; the rest are applied after filtering.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -810,7 +903,8 @@
         "priceHighToLow",
         "titleAZ",
         "titleZA",
-        "newest"
+        "newest",
+        "discountHighToLow"
       ],
       "enumTitles": [
         "Relevance / default order",
@@ -818,15 +912,87 @@
         "Price: high to low",
         "Title: A to Z",
         "Title: Z to A",
-        "Newest first"
+        "Newest first",
+        "Discount: high to low"
       ],
       "prefill": "relevance",
+      "sectionCaption": "Output",
       "title": "Sort order",
+      "type": "string"
+    },
+    "sport": {
+      "default": "",
+      "description": "Filter by sport or activity. Matches Decathlon's sport tags case-insensitively, including compound labels such as Road Running.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Hiking",
+        "Trekking",
+        "Backpacking",
+        "Camping",
+        "Mountaineering",
+        "Running",
+        "Trail Running",
+        "Road Running",
+        "Cycling",
+        "Road Cycling",
+        "Mountain Biking",
+        "Gravel",
+        "Skiing",
+        "Snowboarding",
+        "Sledding",
+        "Climbing",
+        "Swimming",
+        "Water Sports",
+        "Kayaking",
+        "Tennis",
+        "Badminton",
+        "Squash",
+        "Table Tennis",
+        "Golf",
+        "Fitness",
+        "Walking",
+        "Fishing",
+        "Multi-sport"
+      ],
+      "enumTitles": [
+        "(any sport)",
+        "Hiking",
+        "Trekking",
+        "Backpacking",
+        "Camping",
+        "Mountaineering",
+        "Running",
+        "Trail Running",
+        "Road Running",
+        "Cycling",
+        "Road Cycling",
+        "Mountain Biking",
+        "Gravel",
+        "Skiing",
+        "Snowboarding",
+        "Sledding",
+        "Climbing",
+        "Swimming",
+        "Water Sports",
+        "Kayaking",
+        "Tennis",
+        "Badminton",
+        "Squash",
+        "Table Tennis",
+        "Golf",
+        "Fitness",
+        "Walking",
+        "Fishing",
+        "Multi-sport"
+      ],
+      "prefill": "",
+      "title": "Sport",
       "type": "string"
     },
     "vendor": {
       "default": "",
-      "description": "Only keep products from this Decathlon in-house brand (applies to search and byCollection modes).",
+      "description": "Only keep products from this Decathlon in-house brand. Picking a DEMO brand automatically includes test products.",
       "editor": "select",
       "enum": [
         "",
@@ -840,7 +1006,8 @@
         "Shopify Gift Card",
         "Simond",
         "Van Rysel",
-        "Wedze"
+        "Wedze",
+        "DEMO: Kiprun"
       ],
       "enumTitles": [
         "(any brand)",
@@ -854,9 +1021,11 @@
         "Shopify Gift Card",
         "Simond",
         "Van Rysel",
-        "Wedze"
+        "Wedze",
+        "DEMO: Kiprun (test products)"
       ],
       "prefill": "",
+      "sectionCaption": "Filters",
       "title": "Brand filter",
       "type": "string"
     }

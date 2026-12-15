@@ -4,187 +4,219 @@
 
 # n8n Workflow Template Library: Search, Browse & Lookup
 
-n8n's public template library lists thousands of ready-made automation
-workflows contributed by its community, each describing which apps it
-connects, who built it, and how many people have viewed it. This actor
-searches that library by keyword, browses it by category, or fetches
-specific templates by their numeric ID, returning the full template
-record including its integration nodes, creator profile, and pricing.
-
-> **Note:** this actor was built to cover automation-template discovery
-> for cloud-storage integrations such as Dropbox; the Dropbox App Center
-> itself has no publicly accessible listing to read, so this actor reads
-> n8n's open template marketplace instead, which covers Dropbox-related
-> automations alongside every other integration in its catalog.
+Explore n8n's public workflow template library — 14,000+ community-built automations with creator profiles, integration nodes, view counts, categories, and pricing. Run keyword searches, browse the catalog by category or app, look up templates by numeric ID or n8n.io workflow URL, or pull one of eight curated collections. Optional detail enrichment adds full node lists, recent views, node counts, preview images, and the complete importable workflow JSON. The source is a public read-only API: no login, API key, cookies, or proxy configuration is required.
 
 ## What this actor does
 
-- Searches template names and descriptions by free-text keyword.
-- Browses the full template catalog, optionally filtered to one of 31
-  categories (AI, CRM, DevOps, Marketing, and more).
-- Looks up specific templates by their numeric ID.
-- Reports every integration node a template uses, plus its creator's
-  profile and view count.
-- Fields a template doesn't have (for example a missing price or bio) are
-  omitted from the record rather than written as null.
+- **Four modes:** `search` for keyword discovery, `browse` for the full catalog, `getByIds` for exact template IDs or n8n.io URLs, and `collection` for curated starter packs.
+- **Complete filters:** all 31 n8n categories, an exact-display-name `apps` filter with AND semantics, five sort orders, plus local `minViews`, `pricingFilter`, and `verifiedCreatorsOnly` filters.
+- **Reliable pagination:** pages through the full result set with `maxItems` up to 20,000, deduplicates by template ID across pages and queries, and never turns a short page into a premature stop.
+- **On-demand depth:** `includeDetails` fetches per-template detail (categories, recent views, all graph nodes, node counts, validated images); `includeWorkflowJson` adds the full importable n8n workflow object.
+- **Real data only:** empty fields are omitted at every depth — no `null`, blank strings, or placeholder rows. Invalid template IDs are skipped, and zero results return zero records.
+- **Backward compatible:** the original output fields are preserved, and saved tasks using the legacy `query` and `slugs` input keys are mapped in code to `searchQueries` and `templateIds`.
 
 ## Output per template
 
 | Field | Description |
 |---|---|
-| `id` | Numeric template ID |
-| `name` | Template name |
-| `description` | Full description, often with use cases and setup steps |
-| `category` | Category assigned during browse (e.g. `File Management`, `AI`) |
-| `creatorName` | Display name of the template creator |
-| `creator` | `{id, name, username, bio, verified, links, avatarUrl}` |
-| `totalViews` | Public view count |
-| `price` | Price in USD, when the template is paid |
-| `isFree` | `true` when the template has no price |
-| `purchaseUrl` | URL to buy the template, when paid |
-| `createdAt` | ISO timestamp of template creation |
-| `nodes` | Array of integration nodes used: `{name, type, categories}` |
-| `nodeNames` | Flat list of integration display names (e.g. `["Dropbox", "Google Drive"]`) |
-| `nodeCategories` | Unique categories across all nodes used |
-| `appUrl` | Direct link to the template on n8n.io |
+| `id` | Numeric n8n template ID |
+| `name` | Template title |
+| `description` | Template description with HTML entities decoded |
+| `category` | Selected category filter when one is set; otherwise the first category on an enriched detail record |
+| `categories` | Full list of category names (detail / collection / `getByIds`; or search/browse with details) |
+| `creatorName` | Creator display name (falls back to username) |
+| `creatorUsername` | Creator username |
+| `creatorVerified` | Boolean verified flag when the API returns one |
+| `creator` | `{id?, name, username, bio?, verified?, links?, avatarUrl?}`; `id` is included when the search record provides it |
+| `totalViews` | All-time view count |
+| `recentViews` | Recent view count (detail / collection / enriched records) |
+| `price` | Price in USD when a price is present |
+| `priceCurrency` | `USD` whenever `price` is present |
+| `isFree` | `true` when the price is zero or absent on free templates; omitted only when pricing could not be resolved for ID/collection lookups |
+| `purchaseUrl` | Checkout link for paid templates |
+| `createdAt` | Template creation timestamp |
+| `updatedAt` | Last update timestamp from the generic workflow endpoint (detail / collection / `getByIds`) |
+| `publishedAt` | Publishing timestamp from the generic workflow endpoint; may reflect a migration or republish event |
+| `nodes` | `{name, type, categories?}` per unique node; search/browse list records include app nodes only, while detail/collection/workflow lookups include the full unique node list |
+| `nodeNames` | Flat list of unique node display names |
+| `nodeCategories` | Unique node categories across the template |
+| `nodeTypes` | Unique node type identifiers |
+| `nodeCount` | Total graph node count from workflow metadata, or the workflow node list length (detail / enriched records) |
+| `nodeTypeCounts` | Object mapping node type identifiers to counts (detail / enriched records) |
+| `imageUrl` | First detail preview image URL that passes a real `image/*` content-type check; omitted when missing or broken |
+| `workflowJson` | Complete importable workflow object with nodes and connections, only when `includeWorkflowJson` is enabled and detail is available |
+| `sourceQuery` | The search query that produced the record in `search`/`browse` mode |
+| `collectionId` | Numeric collection ID (`collection` mode) |
+| `collectionName` | Collection name (`collection` mode) |
+| `appUrl` | Canonical template page: `https://n8n.io/workflows/{id}` |
 | `sourceUrl` | Same as `appUrl` |
 | `recordType` | Always `workflow` |
-| `scrapedAt` | UTC ISO timestamp |
+| `scrapedAt` | UTC ISO timestamp of the run |
+
+Fields the source does not provide for a particular template (for example a creator bio, a paid purchase URL, or a preview image) are omitted rather than written as null or empty values.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | select | `search` | `search`, `browse`, or `getByIds` |
-| `query` | string | – | Keyword search (mode=search) |
-| `category` | select | – | Category filter (mode=browse), one of 31 categories |
-| `slugs` | array | – | Numeric template IDs (mode=getByIds) |
-| `maxItems` | integer | `100` | Max records to emit (1–10000) |
+| `mode` | select | `search` | `search`, `browse`, `getByIds`, or `collection` |
+| `searchQueries` | array | `[]` | One or more keyword searches (`mode=search` or `browse`); multiple queries are deduplicated |
+| `templateIds` | array | `[]` | Numeric IDs, numeric strings, or `https://n8n.io/workflows/<id>[-slug]/` URLs (`mode=getByIds`) |
+| `collection` | select | none | One of eight curated collections (`mode=collection`) |
+| `category` | select | all | One of 31 categories; applies server-side in search/browse and locally in getByIds/collection |
+| `apps` | array | `[]` | Exact n8n app display names (e.g. `Slack`, `Google Sheets`, `OpenAI`); all listed apps must be used by the template |
+| `sortBy` | select | `relevance` | `relevance`, `newest`, `oldest`, `mostViewed`, or `leastViewed` |
+| `minViews` | integer | `0` | Minimum `totalViews`; `0` disables the filter |
+| `pricingFilter` | select | `all` | `all`, `free`, or `paid` |
+| `verifiedCreatorsOnly` | boolean | `false` | Keep only templates with a verified creator |
+| `maxItems` | integer | `100` | Global cap on emitted records (1–20,000); the daily test prefill uses `3` |
+| `includeDetails` | boolean | `false` | Enrich search/browse results with detail fields; `getByIds` and `collection` are already detailed |
+| `includeWorkflowJson` | boolean | `false` | Add the full importable workflow JSON; in search/browse this also triggers the detail fetch |
 
 ### Modes
 
-**`search`** — Full-text search across template names and descriptions. Leave `query` empty to get the latest templates.
-
-**`browse`** — Browse all templates optionally filtered by category. Use the `category` dropdown to select one of 31 categories.
-
-**`getByIds`** — Fetch specific templates by their numeric ID. Provide IDs in the `slugs` field.
+- **`search`** — Keyword search across the template library. Provide one or more `searchQueries`; leave them empty to browse everything. Combine with `category`, `apps`, `sortBy`, and local filters.
+- **`browse`** — Walk the catalog with optional `category`, `apps`, `sortBy`, and local filters. If `searchQueries` is provided, each query is searched in order.
+- **`getByIds`** — Fetch rich detail for specific templates by ID or URL. Input IDs are deduplicated; invalid or removed IDs are skipped individually while valid IDs still emit. Pricing and update dates are resolved per template; if pricing cannot be fetched, `price` and `isFree` are omitted for that record.
+- **`collection`** — Fetch one of the eight curated collections: `n8n Key Concepts`, `Advanced AI`, `Cybersecurity`, `eCommerce Starter Pack`, `Invoicing and Accounting Starter Pack`, `Managed Service Provider Starter Pack`, `Marketing/Growth Starter Pack`, and `Teamwork Starter Pack`. Each entry is a full detail record with pricing enrichment and `collectionId` / `collectionName`.
 
 ## Examples
 
-### Search for backup workflows
+### Keyword search for backup templates
+
 ```json
 {
   "mode": "search",
-  "query": "backup",
+  "searchQueries": ["backup"],
   "maxItems": 20
 }
 ```
 
-### Browse AI templates
+### Browse AI templates that use two specific apps
+
 ```json
 {
   "mode": "browse",
   "category": "AI",
+  "apps": ["OpenAI", "Slack"],
+  "sortBy": "mostViewed",
   "maxItems": 50
 }
 ```
 
-### Fetch specific templates by ID
+### Newest paid templates with details
+
+```json
+{
+  "mode": "browse",
+  "sortBy": "newest",
+  "pricingFilter": "paid",
+  "includeDetails": true,
+  "maxItems": 25
+}
+```
+
+### Look up templates by ID and URL
+
 ```json
 {
   "mode": "getByIds",
-  "slugs": ["1234", "5678"],
+  "templateIds": [
+    11807,
+    "https://n8n.io/workflows/2209-ai-powered-automated-stock-analysis/",
+    "3886"
+  ],
+  "includeWorkflowJson": true
+}
+```
+
+### Browse a curated collection
+
+```json
+{
+  "mode": "collection",
+  "collection": "Advanced AI",
+  "maxItems": 30
+}
+```
+
+### Search with full workflow JSON
+
+```json
+{
+  "mode": "search",
+  "searchQueries": ["invoice ocr"],
+  "includeDetails": true,
+  "includeWorkflowJson": true,
+  "maxItems": 5
+}
+```
+
+### Legacy-style saved task input
+
+```json
+{
+  "mode": "search",
+  "query": "backup",
   "maxItems": 10
 }
 ```
 
-### Get all Dropbox-related workflows
-```json
-{
-  "mode": "search",
-  "query": "dropbox",
-  "maxItems": 100
-}
-```
-
-## Sample output
-
-```json
-{
-  "id": 1234,
-  "name": "Backup files from Dropbox to Google Drive",
-  "description": "Automatically backup all your Dropbox files to Google Drive on a schedule...",
-  "category": "File Management",
-  "creatorName": "Jane Smith",
-  "creator": {
-    "id": 42,
-    "name": "Jane Smith",
-    "username": "janesmith",
-    "bio": "Automation enthusiast",
-    "verified": true,
-    "links": ["https://janesmith.dev"],
-    "avatarUrl": "https://gravatar.com/avatar/abc123?size=200"
-  },
-  "totalViews": 5420,
-  "isFree": true,
-  "createdAt": "2025-03-15T10:00:00.000Z",
-  "nodes": [
-    {"name": "Dropbox", "type": "n8n-nodes-base.dropbox", "categories": ["Data & Storage"]},
-    {"name": "Google Drive", "type": "n8n-nodes-base.googleDrive", "categories": ["Data & Storage", "Productivity"]},
-    {"name": "Schedule Trigger", "type": "n8n-nodes-base.scheduleTrigger", "categories": ["Core Nodes"]}
-  ],
-  "nodeNames": ["Dropbox", "Google Drive", "Schedule Trigger"],
-  "nodeCategories": ["Data & Storage", "Productivity", "Core Nodes"],
-  "appUrl": "https://n8n.io/workflows/1234",
-  "sourceUrl": "https://n8n.io/workflows/1234",
-  "recordType": "workflow",
-  "scrapedAt": "2026-05-30T12:00:00+00:00"
-}
-```
+The legacy `query` and `slugs` keys are still accepted from saved tasks and mapped internally to `searchQueries` and `templateIds`.
 
 ## Use cases
 
-- **Dropbox integration discovery**: Find workflows that automate Dropbox syncing, backups, and file operations
-- **Automation research**: Explore how teams use n8n to connect cloud storage with productivity tools
-- **Template market analysis**: Analyze what workflow templates are popular by view count and category
-- **Integration mapping**: Discover which SaaS tools are most commonly integrated together
-- **AI workflow trends**: Browse the AI category to see the latest LLM/agent automation patterns
-- **Creator profiles**: Research automation creators by verified status, view counts, and pricing
+- **Automation discovery** — find ready-made templates for invoicing, lead generation, support triage, AI agents, and internal tooling.
+- **Integration mapping** — see which SaaS apps appear together by filtering with `apps` and comparing node lists.
+- **Template market analysis** — track view counts, pricing, creator verification, categories, and publish dates across the catalog.
+- **AI and automation research** — browse all 31 categories or the `Advanced AI` collection to study current agent and RAG patterns.
+- **Importable workflow library** — pull complete workflow JSON for templates you want to inspect or adapt in your own n8n instance.
+- **Curated onboarding packs** — export the eight starter collections with names, categories, nodes, and purchase links.
 
-## Available categories
+## Limitations
 
-31 categories covering the full automation landscape:
-
-**AI & ML**: AI, AI Chatbot, AI RAG, AI Summarization, Multimodal AI
-
-**Business**: CRM, HR, Sales, Lead Generation, Lead Nurturing, Marketing, Market Research
-
-**Development & IT**: DevOps, Engineering, IT Ops, SecOps
-
-**Documents & Content**: Content Creation, Document Extraction, Document Ops, Internal Wiki, Invoice Processing
-
-**Productivity**: File Management, Personal Productivity, Project Management, Ticket Management
-
-**Support**: Support, Support Chatbot
-
-**Other**: Social Media, Crypto Trading, Miscellaneous, Other
+- **No creator search.** The public API has no username, author, or creator filter axis; creator metadata is returned per template but cannot be used as a search filter.
+- **`apps` uses display names, not internal node types.** Use exact n8n app names such as `Slack` or `Google Sheets`; internal type strings like `n8n-nodes-base.slack` return no matches. Values are combined with AND.
+- **List records are lighter than detail records.** Search and browse list responses include app nodes only (trigger, core, and sticky-note nodes can be absent) and omit per-record categories, recent views, and node counts. The server-side `apps` filter matches app families including trigger variants, so an app may be matched through its trigger node even when the lighter list node list does not repeat it. Use `includeDetails: true` or `includeWorkflowJson: true` when you need the full graph and categories.
+- **Preview images are partial.** Only a minority of templates have preview images, and some source image URLs return HTML or JSON instead of an image. The actor validates the content type and omits images that are not real images.
+- **Curated collections are limited to the eight public sets** listed above; custom collections are not exposed by the source.
+- **Catalog counts drift and pages are short.** The live template catalog changes continuously and API pages can contain fewer rows than requested. Pagination stops on an empty page and deduplicates by template ID so short pages do not truncate results.
+- **Prices are USD.** Paid templates include `price`, `purchaseUrl`, and `priceCurrency: "USD"`. Free templates omit `price` or report zero with `isFree: true`.
+- **Full workflow JSON is large.** Individual workflow objects can exceed 100 KB, so `includeWorkflowJson` is opt-in.
+- **API cache freshness.** Template updates can lag by up to about four hours in the public API cache.
+- **Not returned:** per-template ratings, difficulty, and creator contact details are not reliable public fields and are intentionally excluded.
 
 ## FAQ
 
-**Does this require any API key or credentials?**
-No. The n8n template API is fully public and does not require authentication.
+**Do I need an account, cookie, or API key?**
+No. The n8n template API is public and read-only, and every mode works without authentication.
 
-**Why isn't this scraping the actual Dropbox App Center?**
-The Dropbox App Center requires a logged-in session and has no publicly browsable listing. The n8n template library covers the same use case — discovering automation and app integrations, including Dropbox-related ones — without requiring any login.
+**Do I need to configure a proxy?**
+No. The actor connects directly to the public API with no proxy input or setup.
 
-**How many templates are available?**
-The n8n library has 9,800+ templates as of May 2026, growing continuously as the community contributes.
+**Why are `categories`, `recentViews`, or `nodeCount` missing from my search results?**
+Those fields appear in the per-template detail response, not the search list. Set `includeDetails: true` (or `includeWorkflowJson: true`) to fetch them for search and browse records. `getByIds` and `collection` always return detail fields.
 
-**Can I search for Dropbox-specific workflows?**
-Yes — use `mode=search` with `query="dropbox"` to find all workflows that reference Dropbox.
+**Why does `nodes` look shorter in search results than on the template page?**
+Search list records expose app/integration nodes only. Detail enrichment and workflow JSON add the full unique node list, including core, trigger, and sticky-note node types. The complete graph is in `workflowJson` when enabled.
 
-**What does the `isFree` field mean?**
-`isFree=true` means the template is available at no cost. Some creators offer premium templates via Gumroad or similar platforms — those have a `price` (in USD) and a `purchaseUrl`.
+**Why do some templates have no `imageUrl`?**
+Most templates have no preview image in the source, and some stored image URLs are broken. The actor checks the response content type and only emits URLs that return a real `image/*` response.
 
-**What are `nodes` and `nodeNames`?**
-Nodes are the integration building blocks in n8n workflows. `nodes` contains full metadata per integration, `nodeNames` is a flat list of display names for easy filtering (e.g. `["Slack", "Gmail", "OpenAI"]`).
+**Can I filter by creator username?**
+No. The public API accepts a creator username in neither search nor a dedicated filter. Creator fields are included on every record for downstream analysis, but there is no server-side creator filter.
+
+**Why can I not filter by internal node type?**
+The API's `apps` filter matches n8n app display names only. Internal type identifiers such as `n8n-nodes-base.httpRequest` return zero results, so a local node-type filter is not exposed; use `apps` with display names or inspect `nodeTypes` after enrichment.
+
+**What does `isFree` mean, and when is `price` omitted?**
+A template with price `0` or no price on a free record is marked `isFree: true`. Paid templates include a numeric `price`, `priceCurrency: "USD"`, and usually a `purchaseUrl`. If the pricing endpoint cannot be reached during an ID or collection lookup, both `price` and `isFree` are omitted rather than guessed.
+
+**Why can `publishedAt` look newer than `createdAt`?**
+The generic workflow endpoint can return a migration or republish timestamp in `publishedAt`. Use `createdAt` for the original creation date and `updatedAt` for the last update.
+
+**Are ratings or difficulty included?**
+No. The n8n page shows site-wide template artifacts for ratings, and `difficulty` is empty across the API, so neither is emitted.
+
+**Is this actor affiliated with n8n?**
+No. It is an independent third-party actor that reads n8n's public workflow template API.
