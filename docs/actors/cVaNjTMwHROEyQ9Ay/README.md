@@ -4,175 +4,271 @@
 
 # KHL Season Standings, Stats & Schedule Lookup
 
-Pull data from the Kontinental Hockey League — Eurasia's top ice hockey competition. Search player profiles, browse the full season calendar, pull league standings for any season back to 2008/09, fetch team or player season statistics, or look up a specific game, player, or club by ID.
+Collect structured Kontinental Hockey League data from the league's public English website: player profiles and directories, season schedules with results, regular-season tables and playoff brackets from 2008/09 onward, team and player statistics, stat leaders, game details and protocols, and club profiles.
 
-## What this actor does
+## Modes
 
-- **Five modes:** `search`, `browseBySeason`, `standings`, `statistics`, `byId`
-- **Player search:** by name via the KHL name index — full profiles with team, position, born, age, country, nation, height, weight, shoots and contract
-- **Season calendar:** the complete current-season schedule with dates, teams, cities and face-off times
-- **Standings:** league tables for every season since 2008/09, regular season and playoffs, labelled by division
-- **Season statistics:** team tables (wins, points, goals, penalties, takeaways, time-on-ice…) and player tables (skaters / goalies / defensemen / forwards) for every season
-- **ID lookup:** game previews (`seasonId/gameId`), player profiles and club pages
-- **Empty fields are omitted**
+| Mode | What it returns | Record type |
+|---|---|---|
+| `search` | Player profiles matched by a Latin-transliterated name query | `player` |
+| `browseBySeason` | Full season schedule with dates, teams, scores, period scores and overtime/shootout markers | `game` |
+| `standings` | Regular-season league table (with division and conference) or playoff series bracket | `teamStanding` / `playoffSeries` |
+| `statistics` | Team tables for 17 sections, player tables for skaters/goalies/defensemen/forwards, or top-5 stat leaders across 21 categories | `teamStat` / `playerStat` / `leader` |
+| `byId` | Games by `seasonId/gameId`, players by numeric ID, or clubs by slug, with optional protocol/career/roster enrichment | `game` / `player` / `club` |
+| `browsePlayers` | Season player directory with team, position, jersey number, age, country and contract | `player` |
+| `clubs` | Current club directory with optional roster and arena details | `club` |
 
-## Output per player
+## Input fields and defaults
 
-- `playerId`, `name`, `team`, `teamSlug`, `position`
-- `birthDate`, `age`, `country`, `nation`
-- `heightCm`, `weightKg`, `shoots`, `contractTo`
-- `photoUrl` — official KHL player photo
-- `sourceUrl`, `recordType: "player"`, `scrapedAt`
+| Field | Type | Default | Prefill | Used by | Notes |
+|---|---|---|---|---|---|
+| `mode` | string | `search` | `search` | all | `search`, `browseBySeason`, `standings`, `statistics`, `byId`, `browsePlayers`, `clubs` |
+| `searchQuery` | string | `barabanov` | `barabanov` | `search` | Latin transliteration only; required for `search`; trimmed automatically |
+| `position` | string | – | – | `search`, `browsePlayers`, `statistics` | `forward`, `defenseman`, `goalie` |
+| `season` | string | `current` | `current` | `standings`, `statistics`, `browseBySeason`, `browsePlayers` | `current` (2026/27), `2025` through `2009`, and `2008` (2008/09) |
+| `stage` | string | `regular` | `regular` | `standings`, `statistics`, `browseBySeason`, `browsePlayers` | `regular` or `playoffs`; current season has no playoff bracket yet |
+| `statView` | string | `teams` | `teams` | `statistics` | `teams`, `players`, `leaders` |
+| `section` | string | `all` | `all` | `statistics` (`players`) | `all`, `skaters`, `goalies`, `defenses`, `forwards` |
+| `teamSection` | string | `standings` | `standings` | `statistics` (`teams`) | `standings`, `home`, `road`, `first-period`, `second-period`, `two-periods`, `third-period`, `three-periods`, `overtime`, `goals-for`, `goals-against`, `shootouts`, `shots`, `games-actions`, `powerplay-gf`, `powerplay-ga`, `foules` |
+| `leaderCategory` | string | `all` | `all` | `statistics` (`leaders`) | `all` or one of `pts`, `pts_def`, `sv_pct`, `g`, `g_def`, `gaa`, `a`, `a_def`, `a1`, `so`, `pm`, `gwg`, `pim`, `toi_avg_fwd`, `toi_avg_def`, `hits`, `bls`, `fow`, `fo_pct`, `tka`, `p_intc` |
+| `month` | string | – | – | `browseBySeason` | `1`–`12` or empty for all months |
+| `team` | string | – | – | `browseBySeason`, `search`, `browsePlayers`, `standings`, `statistics` | Exact match by slug, club ID or name (for example `cska`, `2`, `CSKA`); no substring matching |
+| `ids` | array | `[]` | `[]` | `byId` | Game pairs `seasonId/gameId` (e.g. `1436/901977`), player IDs, or club slugs; full KHL URLs and comma/space separators accepted |
+| `idType` | string | `game` | `game` | `byId` | `game`, `player`, `club` |
+| `includeGameProtocol` | boolean | `false` | `false` | `byId` (`game`) | Adds goals, penalties, ranking, shootout, team and player protocol stats |
+| `includeCareerStats` | boolean | `false` | `false` | `byId` (`player`) | Adds season-by-season and split career statistics |
+| `includeClubRoster` | boolean | `false` | `false` | `byId` (`club`), `clubs` | Adds roster grouped by position and full club/arena profile |
+| `maxItems` | integer | `50` | `3` | all | Hard cap 1–1000; stops fetching further entities once reached |
 
-## Output per game
+Required field: `mode`. No login, cookie, API key or proxy setup is needed.
 
-- `seasonId`, `gameId`, `gameDate`, `startTimeMsk`
-- `homeTeam`, `homeCity`, `homeTeamSlug`, `awayTeam`, `awayCity`, `awayTeamSlug`
-- `venue`, `venueCity` (from game preview pages)
-- `sourceUrl`, `recordType: "game"`, `scrapedAt`
+## Output fields
 
-## Output per team standing
+Every record includes `recordType`, `sourceUrl` and `scrapedAt` (UTC ISO timestamp). Empty, null and blank fields are omitted at every depth, so optional fields appear only when the league publishes them.
 
-- `place`, `team`, `teamSlug`, `division`
-- `gp`, `w` (regulation wins), `otw`, `sow`, `sol`, `otl`, `l`, `gf`, `pts`
-- `sourceUrl`, `recordType: "teamStanding"`, `scrapedAt`
+### `player`
 
-## Output per club
+`playerId`, `name`, `firstName`, `lastName`, `team`, `teamSlug`, `teamLogo`, `clubId`, `position` (`forward` / `defenseman` / `goalie`), `birthDate` (e.g. `17 June 1994`), `birthDateIso`, `age`, `country`, `countryFlag`, `nation`, `nationFlag`, `heightCm`, `weightKg`, `shoots`, `contractTo` (`31.05.2028` format), `contractType`, `jerseyNo`, `photoUrl`, `careerStats`, `sourceUrl`, `recordType`, `scrapedAt`. Profile records from `byId` can also include `careerStatsBySplit`, `careerStatsBySeason`, `deathDate` and `deathDateIso` when published. Directory records from `browsePlayers` include the identity, team, position, jersey, country, age, contract and photo fields available in the directory.
 
-- `clubSlug`, `name`, `title`
-- `sourceUrl`, `recordType: "club"`, `scrapedAt`
+### `game`
 
-## Output per team statistic
+`seasonId`, `gameId`, `gameDate`, `startTimeMsk`, `season`, `stage`, `homeTeam`, `homeCity`, `homeTeamSlug`, `homeClubId`, `homeLogo`, `awayTeam`, `awayCity`, `awayTeamSlug`, `awayClubId`, `awayLogo`, `gameNumber`, `round`, `roundName`, `venue`, `venueCity`, `arenaId`, `status` (`finished` / `scheduled`), `score`, `homeScore`, `awayScore`, `overtime` (`OT` / `SO`), `periodScores`, `winner` (`home` / `away`), `attendance`, `hasProtocol`, `phase`, `sourceUrl`, `recordType`, `scrapedAt`. With `includeGameProtocol`, game records also include `goals`, `penalties`, and `protocol` (`ranking`, `shootout`, `teamStats`, `playerStats`).
 
-- `place`, `team`, `teamSlug`
-- `gp`, `w`, `otw`, `sow`, `sol`, `otl`, `l`, `pts`
-- `soa`, `so`, `gf`, `ga`, `pim`, `pima`
-- `takeaways`, `interceptions`, `giveaways`, `toiEs`, `toiEsPerGame`, `toiEn`, `toiEnPerGame`
-- `sourceUrl`, `recordType: "teamStat"`, `scrapedAt`
+### `teamStanding`
 
-## Output per player statistic
+`place`, `team`, `teamSlug`, `division`, `conference`, `clubId`, `teamLogo`, `gp`, `w`, `otw`, `sow`, `sol`, `otl`, `otlEn`, `l`, `gf`, `ga`, `pts`, `isOutPlayoff` (when flagged), `season`, `stage`, `tournamentId`, `sourceUrl`, `recordType`, `scrapedAt`.
 
-- `playerName`, `playerId`, `jerseyNo`, `team`, `teamSlug`, `position`
-- Skaters: `gp`, `g`, `assists`, `pts`, `plusMinus`, `plus`, `minus`, `pim`, `esg`, `ppg`, `shg`, `otg`, `gwg`, `sds`, `sog`, `sogPct`, `sogPerGame`, `fo`, `fow`, `foPct`, `toiPerGame`, `shiftsPerGame`, `toiEsPerGame`, `shiftsEsPerGame`, `toiPpPerGame`, `shiftsPpPerGame`, `toiShPerGame`, `shiftsShPerGame`, `hits`, `blocks`, `takeaways`, `interceptions`, `passes`, `passesSuccessful`, `passesPct`
-- Goalies: `gp`, `w`, `l`, `shootoutsPlayed`, `sog`, `ga`, `saves`, `savePct`, `gaa`, `g`, `assists`, `shutouts`, `pim`, `toi`
-- `sourceUrl`, `recordType: "playerStat"`, `scrapedAt`
+### `playoffSeries`
 
-## Input
+`season`, `stage`, `seasonId`, `tournamentId`, `round`, `roundName`, `seriesNumber`, `teamA`, `teamAClubId`, `teamASlug`, `teamALogo`, `teamASeed`, `teamAConference`, `teamB`, `teamBClubId`, `teamBSlug`, `teamBLogo`, `teamBSeed`, `teamBConference`, `teamAWins`, `teamBWins`, `winnerTeam` (when decided), `games` (deduplicated list with `gameId`, `date`, `homeTeam`, `awayTeam`, `homeScore`, `awayScore`, `overtime`, `links`), `sourceUrl`, `recordType`, `scrapedAt`.
 
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `mode` | string | `search` | `search` / `browseBySeason` / `standings` / `statistics` / `byId` |
-| `searchQuery` | string | `barabanov` | Player name query (mode=search) |
-| `position` | string | – | `forward` / `defenseman` / `goalie` (mode=search) |
-| `season` | string | `current` | Season selector for standings & statistics (2009/10 … 2026/27) |
-| `stage` | string | `regular` | `regular` or `playoffs` (mode=standings/statistics) |
-| `statView` | string | `teams` | `teams` or `players` (mode=statistics) |
-| `section` | string | `all` | `all` / `skaters` / `goalies` / `defenses` / `forwards` (mode=statistics players) |
-| `month` | string | – | Month filter 1–12 for the calendar (mode=browseBySeason) |
-| `team` | string | – | Team slug filter (e.g. `cska`, `ska`) (mode=browseBySeason) |
-| `ids` | array | – | `seasonId/gameId` pairs, player IDs or club slugs (mode=byId) |
-| `idType` | string | `game` | `game` / `player` / `club` (mode=byId) |
-| `maxItems` | int | `50` | Hard cap (1–1000) |
+### `teamStat`
+
+`place` (on ranked tables), `team`, `teamSlug`, `teamLogo`, `clubId`, `gp`, `w`, `otw`, `sow`, `sol`, `otl`, `otlEn`, `l`, `pts`, `soa`, `so`, `gf`, `ga`, `pim`, `pima`, optional `takeaways`, `interceptions`, `giveaways`, `toiEs`, `toiEsPerGame`, `toiEn`, `toiEnPerGame`, `teamSection`, `sectionStats` (additional section columns such as goal-margin buckets), `season`, `stage`, `tournamentId`, `sourceUrl`, `recordType`, `scrapedAt`.
+
+### `playerStat`
+
+`playerName`, `playerId`, `rank`, `photoUrl`, `jerseyNo`, `team`, `teamSlug`, `teamLogo`, `teamId`, `position`, `section`, `country`, `age`, `contractTo`, `season`, `stage`, `tournamentId`, `sourceUrl`, `recordType`, `scrapedAt`.
+
+Skaters: `gp`, `g`, `assists`, `pts`, `plusMinus`, `plus`, `minus`, `pim`, `esg`, `ppg`, `shg`, `otg`, `gwg`, `sds`, `sog`, `sogPct`, `sogPerGame`, `fo`, `fow`, `foPct`, `toiPerGame`, `shiftsPerGame`, `toiEsPerGame`, `shiftsEsPerGame`, `toiPpPerGame`, `shiftsPpPerGame`, `toiShPerGame`, `shiftsShPerGame`, `hits`, `blocks`, plus `takeaways`/`interceptions` when present.
+
+Goalies: `gp`, `w`, `l`, `shootoutsPlayed`, `sog`, `ga`, `saves`, `savePct`, `gaa`, `g`, `assists`, `shutouts`, `pim`, `toi`.
+
+### `leader`
+
+`category`, `categoryTitle`, `categoryDescription`, `rank`, `playerId`, `playerName`, `team`, `teamSlug`, `teamLogo`, `teamId`, `position`, `jerseyNo`, `imageUrl`, `statKey`, `statLabel`, `value`, `season`, `stage`, `tournamentId`, `sourceUrl`, `recordType`, `scrapedAt`.
+
+### `club`
+
+`clubSlug`, `clubId`, `name`, `title`, `town`, `city`, `conference`, `conferenceCode`, `division`, `arena`, `arenaCity`, `foundedYear`, `coachName`, `coachLink`, `coachPhotoUrl`, `logoUrl`, `website`, `socialLinks`, `tournamentId`, `ticketsLink`, `arenaCapacity`, `arenaAddress`, `arenaWebsite`, `arenaPhone`, `arenaLatitude`, `arenaLongitude`, `arenaPhotos`, `roster` (when `includeClubRoster` is enabled; grouped as `goalkeepers`, `defenders`, `forwards`, `injured`), `sourceUrl`, `recordType`, `scrapedAt`.
 
 ## Examples
 
-### Example: search a player
+Daily default (search a player):
 
 ```json
 {
   "mode": "search",
   "searchQuery": "barabanov",
-  "position": "forward"
+  "maxItems": 3
 }
 ```
 
-### Example: current-season standings
+Filter player search by position and team:
 
 ```json
 {
-  "mode": "standings",
-  "season": "current",
-  "stage": "regular",
-  "maxItems": 66
+  "mode": "search",
+  "searchQuery": "barabanov",
+  "position": "forward",
+  "team": "avtomobilist"
 }
 ```
 
-### Example: playoff standings of a past season
-
-```json
-{
-  "mode": "standings",
-  "season": "2024",
-  "stage": "playoffs"
-}
-```
-
-### Example: September games
+Browse a past season's completed games:
 
 ```json
 {
   "mode": "browseBySeason",
+  "season": "2025",
+  "stage": "regular",
   "month": "9",
   "maxItems": 100
 }
 ```
 
-### Example: game preview by ID
+Current season schedule and results with upcoming games:
 
 ```json
 {
-  "mode": "byId",
-  "idType": "game",
-  "ids": ["1436/901977"]
+  "mode": "browseBySeason",
+  "season": "current",
+  "stage": "regular",
+  "team": "cska",
+  "maxItems": 100
 }
 ```
 
-### Example: current-season team statistics
+Regular-season standings for 2008/09:
+
+```json
+{
+  "mode": "standings",
+  "season": "2008",
+  "stage": "regular",
+  "maxItems": 50
+}
+```
+
+Playoff bracket for 2025/26:
+
+```json
+{
+  "mode": "standings",
+  "season": "2025",
+  "stage": "playoffs"
+}
+```
+
+Team statistics, goals-for section:
 
 ```json
 {
   "mode": "statistics",
   "statView": "teams",
-  "season": "current",
-  "stage": "regular"
+  "season": "2025",
+  "teamSection": "goals-for"
 }
 ```
 
-### Example: skaters statistics of a past season
+Skater statistics for 2025/26:
 
 ```json
 {
   "mode": "statistics",
   "statView": "players",
   "section": "skaters",
-  "season": "2025"
+  "season": "2025",
+  "maxItems": 100
 }
 ```
 
-## Use cases
+Goalie stat leaders for one category:
 
-- **Sports data products** — KHL rosters, standings and schedules for hockey apps
-- **Fantasy hockey** — player profiles with positions and physical stats
-- **Betting platforms** — game fixtures, face-off times and standings context
-- **Media & journalism** — league tables and game schedules for coverage
-- **Historical research** — standings archives back to the 2008/09 season
+```json
+{
+  "mode": "statistics",
+  "statView": "leaders",
+  "season": "2025",
+  "leaderCategory": "sv_pct"
+}
+```
+
+Game by ID with protocol details:
+
+```json
+{
+  "mode": "byId",
+  "idType": "game",
+  "ids": ["1369/897491"],
+  "includeGameProtocol": true
+}
+```
+
+Player by ID with career splits:
+
+```json
+{
+  "mode": "byId",
+  "idType": "player",
+  "ids": ["17210"],
+  "includeCareerStats": true
+}
+```
+
+Club by slug with roster:
+
+```json
+{
+  "mode": "byId",
+  "idType": "club",
+  "ids": ["cska"],
+  "includeClubRoster": true
+}
+```
+
+Player directory for a season and team:
+
+```json
+{
+  "mode": "browsePlayers",
+  "season": "2025",
+  "team": "cska",
+  "position": "forward",
+  "maxItems": 50
+}
+```
+
+All current clubs:
+
+```json
+{
+  "mode": "clubs",
+  "maxItems": 50
+}
+```
+
+## Limits and data notes
+
+- **Seasons:** regular-season data covers 19 seasons from 2008/09 through 2026/27. Playoff brackets are available for the 18 completed seasons that had playoffs; the current season's bracket appears only after the playoffs begin.
+- **Nadezhda Cup:** the secondary 2012/13 and 2013/14 Nadezhda Cup bracket is not exposed because the league feed returns no usable bracket for it.
+- **Player search:** the name index matches Latin transliterations only. Cyrillic queries return no matches cleanly; use the Latin spelling.
+- **Retired and free-agent players:** some profiles have no current club, contract or jersey number. Those fields are omitted instead of filled with placeholders.
+- **Historical schedules:** older seasons may lack team city/slug values for defunct clubs, and the schedule feed does not include game numbers. Game details by ID supply game numbers, cities and slugs where the league publishes them.
+- **Player statistics:** the league's season table no longer publishes takeaways, interceptions or passing counts. They are omitted from `playerStat`; takeaways and interceptions are available in `careerStatsBySplit`/`careerStatsBySeason` when `includeCareerStats` is enabled.
+- **Team statistics:** stat sections change columns by season; section-specific columns are returned in `sectionStats`.
+- **Status:** `finished` and `scheduled` are derived from the league feed. In-progress live scoring is not guaranteed.
+- **Caps:** `maxItems` accepts 1–1000 and applies to every mode.
+- **Empty fields:** no record contains null, empty string, empty list or empty object values.
 
 ## FAQ
 
-**Does this need a login or API key?** No. Every mode reads the KHL's own public pages, which require no account or key.
+**Do I need a login, cookie or API key?** No. All data comes from the league's public English website with no account or credentials.
 
-**Why are team names sometimes in Russian?** The KHL publishes some content (e.g. standings team names) in Russian even on the English site — these are the league's official names and are kept as-is.
+**Why does a Cyrillic name return nothing?** The league's English name search indexes Latin transliterations. Search `svechnikov` instead of `свечников`.
 
-**Why do Cyrillic player searches return nothing?** The English site's player name index only matches Latin transliterations (e.g. `svechnikov`, not `свечников`) — searches in Cyrillic return an empty result cleanly. Use the Latin spelling.
+**Why are some player fields missing?** Injured, retired or free-agent players may have no club, contract, jersey number or national-team entry. The actor omits missing fields rather than inventing zeroes or placeholders.
 
-**Why are all standings values zero in August?** The KHL regular season starts in September; before that the league publishes the new season's table with zeroed statistics — that is real upstream data, and rows still appear.
+**Why is the current playoff bracket empty?** The current season only publishes a playoff tournament after the playoffs start. Pick a completed season such as `2025` or `2024` for playoff series.
 
-**Why is the current-season player statistics table empty before September?** Statistics tables only populate once regular-season games are played; during pre-season the tables render headers only. Past seasons always return full rows.
+**Why do some team tables show fewer columns than the season table?** Each team section reports its own columns; `sectionStats` carries the extra columns for sections such as goals-for or first-period tables.
 
-**Why are some game previews thin?** Previews are the league's own match-prediction pages; completed-game details are not published on those pages.
+**Why do old schedule games miss team cities or slugs?** Some clubs from earlier seasons no longer exist in the current club directory. Those values are omitted, while team names, scores, dates, period scores and venues remain available.
 
-**How fresh is the data?** Standings and the calendar update in real time on the KHL site; the actor reads the live pages.
+**Can I get game goal scorers and penalties?** Yes. Set `includeGameProtocol: true` with `mode=byId` and `idType=game` to add goals, penalties, shot/shootout details, team stats and player protocol stats.
 
-**Is this affiliated with the KHL?** No — this is an independent actor that reads the KHL's public website; it is not affiliated with or endorsed by the Kontinental Hockey League.
+**How fresh is the data?** Standings, schedules, statistics, rosters and profiles are read live from the league's public data each run.
 
-**Is there a limit on how many records I can get per run?** Yes, `maxItems` caps each run at up to 1000 records regardless of mode.
+**Is there a maximum number of records?** Yes, `maxItems` caps each run at 1–1000 records.
+
+**Is this actor affiliated with the KHL?** No. It is an independent actor that reads the league's public website and is not affiliated with or endorsed by the Kontinental Hockey League.

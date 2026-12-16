@@ -1,16 +1,16 @@
 {
-  "description": "Search Manta's premium manhwa catalog, browse categories, trending and new series, or fetch series by URL.",
+  "description": "Search Manta's manhwa, manga and webnovel catalog by title, browse curated categories and tags, pull trending or most-read series, or fetch exact series by ID or URL. Optional detail enrichment adds creators, descriptions, related titles, seasons and episode metadata.",
   "properties": {
     "category": {
-      "default": "",
-      "description": "Manta category to browse.",
+      "default": "Romance",
+      "description": "Curated Manta category to browse. Ignored when `tagId` is set.",
       "editor": "select",
       "enum": [
-        "",
         "Unlimited",
         "New",
         "Exclusive",
         "Completed",
+        "Novel",
         "Event",
         "Romantasy",
         "Romance",
@@ -28,11 +28,11 @@
         "Sports"
       ],
       "enumTitles": [
-        "Any category",
         "Unlimited",
         "New",
         "Exclusive",
         "Completed",
+        "Novel",
         "Event",
         "Romantasy",
         "Romance",
@@ -49,29 +49,79 @@
         "Slice of life",
         "Sports"
       ],
-      "prefill": "",
+      "prefill": "Romance",
       "title": "Category (mode=browseByCategory)",
       "type": "string"
     },
     "completedOnly": {
       "default": false,
-      "description": "Only emit series marked as completed.",
+      "description": "Only emit series marked completed, including records completed by Manta's release state.",
       "prefill": false,
       "title": "Completed series only",
       "type": "boolean"
     },
     "containsKeyword": {
-      "description": "Only emit records whose title, creators or tags contain this substring (case-insensitive).",
+      "description": "Case-insensitive substring filter across title, creators, contributors, tags, series name and credits.",
       "editor": "textfield",
       "title": "Keyword filter",
       "type": "string"
     },
+    "contentType": {
+      "default": "",
+      "description": "Filter records by format.",
+      "editor": "select",
+      "enum": [
+        "",
+        "webcomic",
+        "manga",
+        "webnovel"
+      ],
+      "enumTitles": [
+        "All content types",
+        "Webcomic",
+        "Manga",
+        "Webnovel"
+      ],
+      "prefill": "",
+      "title": "Content type",
+      "type": "string"
+    },
+    "fetchDetails": {
+      "default": false,
+      "description": "For list modes, fetch full series details for each emitted record: creators with roles, descriptions, copyright, related titles and season info. Adds one request per record.",
+      "prefill": false,
+      "title": "Enrich with series details",
+      "type": "boolean"
+    },
+    "includeEpisodes": {
+      "default": false,
+      "description": "Add the episode metadata list to detailed records: episode ID, number, title, release date, state, preview flag and thumbnail URL. Metadata only, never episode images or content.",
+      "prefill": false,
+      "title": "Include episode metadata",
+      "type": "boolean"
+    },
+    "language": {
+      "default": "en",
+      "description": "Catalogue language for search, browse, trending and title/tag name selection.",
+      "editor": "select",
+      "enum": [
+        "en",
+        "es"
+      ],
+      "enumTitles": [
+        "English",
+        "Spanish"
+      ],
+      "prefill": "en",
+      "title": "Language",
+      "type": "string"
+    },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
-      "maximum": 1000,
+      "description": "Hard cap on emitted series records. Manta list endpoints return complete sets without pagination.",
+      "maximum": 5000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
@@ -82,14 +132,18 @@
       "enum": [
         "search",
         "browseByCategory",
+        "byId",
         "byUrl",
-        "trending"
+        "trending",
+        "popular"
       ],
       "enumTitles": [
         "Search series",
         "Browse by category",
-        "Fetch by URL",
-        "Trending series"
+        "Look up by series IDs",
+        "Fetch by series URLs",
+        "Trending series",
+        "Most-read ranking"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -97,18 +151,53 @@
     },
     "searchQuery": {
       "default": "romance",
-      "description": "Free-text query (mode=search).",
+      "description": "Title search query, at least 2 characters. Manta matches series titles only.",
       "editor": "textfield",
       "prefill": "romance",
-      "title": "Search query",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    },
+    "seriesIds": {
+      "default": [],
+      "description": "Numeric Manta series IDs or Manta series URLs to fetch. Duplicates are collapsed.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Series IDs or URLs (mode=byId)",
+      "type": "array"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "Client-side ordering applied before `maxItems`. In category browsing, Best match orders by popularity because source order varies.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "popularity",
+        "latestRelease",
+        "title"
+      ],
+      "enumTitles": [
+        "Best match",
+        "Most popular",
+        "Latest release",
+        "Title A-Z"
+      ],
+      "prefill": "relevance",
+      "title": "Sort by",
       "type": "string"
     },
     "startUrls": {
-      "description": "Manta series URLs, e.g. https://manta.net/en/series/necromancer?seriesId=1310",
+      "description": "Manta series URLs in English or Spanish, either slug with `seriesId` or numeric path form.",
       "editor": "requestListSources",
       "prefill": [],
       "title": "Series URLs (mode=byUrl)",
       "type": "array"
+    },
+    "tagId": {
+      "description": "Advanced: browse any numeric Manta tag ID from a record's `tags[].id`. Overrides `category` when set.",
+      "maximum": 100000,
+      "minimum": 1,
+      "title": "Tag ID override (mode=browseByCategory)",
+      "type": "integer"
     }
   },
   "required": [

@@ -4,105 +4,300 @@
 
 # Cleveland Museum of Art Open Access Collection Scraper
 
-The Cleveland Museum of Art publishes its entire collection — more than 65,000 objects spanning 6,000 years — as an open-access dataset under CC0, free of copyright restrictions where the museum holds rights. This actor queries that collection by keyword, artwork type or department and returns structured records with artist, medium, dimensions and a high-resolution image link for each piece.
+Explore the Cleveland Museum of Art's public open-access catalog through a single actor that covers artworks, creators, and exhibitions. Search one or many keywords, browse by classification or curatorial department, pull exact records from an Athena ID, accession number, or clevelandart.org URL, sample a random slice of matching works, and export rich metadata including rights status, image renditions, provenance, exhibition history, and linked creator records.
+
+No account, cookie, API key, or proxy setup is needed, and empty values are left out of every record instead of being written as null or blank placeholders.
+
+## Modes
+
+| Mode | What it returns | Required inputs |
+|---|---|---|
+| `search` | Artworks matching one or more keyword queries, with deduplication across queries | `searchQueries` |
+| `byType` | Artworks filtered by an exact museum artwork type | `artworkType` |
+| `byDepartment` | Artworks filtered by an exact curatorial department | `department` |
+| `browse` | Artworks from the collection without a keyword, optionally narrowed by filters | none |
+| `byIds` | Exact artwork lookups from numeric Athena IDs, accession numbers, or clevelandart.org artwork URLs | `artworkIds` |
+| `creators` | Creator records with nationality, biography, birth/death years, and artwork stubs; use `creatorId` for one creator | none |
+| `exhibitions` | Exhibition records with dates, venues, organizer, URLs, and optional artwork stubs; use `exhibitionId` for one exhibition | none |
+| `random` | A random selection of artworks that satisfy the active filters | none |
+
+Filters available to artwork list modes include artist, culture, medium, collection, gallery, creation-year bounds, license, on-view/on-loan/recently-acquired/highlight/3D flags, identity and provenance tags, part hiding, and sorting by accession number or date. In `byIds`, the image, license, type, department, and creation-year filters are also checked against each retrieved artwork.
 
 ## What this actor does
 
-- Searches the collection by any keyword, e.g. `landscape`, `portrait`, `ancient Egypt`
-- Browses by artwork type — Painting, Sculpture, Photograph, Textile, Ceramic and 11 more
-- Browses by museum department — European Painting and Sculpture, Asian Art, Egyptian and Ancient Near Eastern Art, Photography and 16 more
-- Optionally restricts results to artworks that have an available image
-- Empty fields are omitted from records
+- Finds works by multiple keywords in a single run and avoids duplicate artwork IDs across queries and pages.
+- Supports all 20 live museum departments and all 66 live artwork classifications as dropdowns.
+- Exposes the museum's full license split with `shareLicenseStatus`, so CC0 and copyrighted records can be filtered or exported separately.
+- Returns all three image renditions supplied for CC0 works (`web`, `print`, and `full`) plus alternate images, while never inventing images for copyrighted records.
+- Adds creators and exhibitions as first-class record types alongside the legacy artwork fields.
+- Omits empty values at every nesting depth, including inside nested creator, venue, provenance, and citation objects.
+- Includes the legacy flat artwork fields from earlier versions unchanged in name, while fixing artist-name parsing and populated dimensions.
 
-## Output per artwork
+## Output per artwork (`recordType: "artwork"`)
 
-- `id` — Cleveland Museum of Art object ID
-- `title` — artwork title
-- `type` — artwork type (Painting, Sculpture, etc.)
-- `department` — museum department
-- `culture` — cultural origin, when catalogued
-- `technique`, `medium` — creation technique and materials
-- `artistName`, `artistRole` — primary creator and their role (e.g. "artist", "designer")
-- `dateCreated`, `dateRange` — creation date or date range
-- `dynasty`, `period`, `collection` — further art-historical classification, when catalogued
-- `dimensions` — physical dimensions as published by the museum
-- `creditLine` — acquisition credit
-- `copyrightLine` — copyright/rights statement for the work, when one applies
-- `accessionNumber` — museum accession number
-- `imageUrl` — high-resolution image URL
-- `sourceUrl` — the artwork's page on clevelandart.org
-- `recordType: "artwork"`, `scrapedAt`
+Identity and classification:
+
+- `id` — Cleveland Museum of Art Athena object ID
+- `title`, `titleInOriginalLanguage`, `alternateTitles`, `series`, `seriesInOriginalLanguage`, `tombstone`
+- `type` — artwork classification
+- `department` — curatorial department
+- `collection`, `collectionMapped`
+- `mediumMapped`
+- `shareLicenseStatus` — `CC0`, `Copyrighted`, or another museum value
+- `legalStatus`
+- `isHighlight`, `recentlyAcquired`, `onLoan`, `isNaziEraProvenance`
+- `currentLocation`, `detailedLocation`, `galleryDonorText`, `findSpot`
+- `culture` — raw museum value, normally a list of cultures or places
+- `technique`, `medium` — `medium` is a backward-compatible alias of `technique`
+- `artistName`, `artistRole` — primary creator name and role
+- `creators` — array of creator objects with `id`, `name`, `description`, `role`, `biography`, `birthYear`, `deathYear`, `origin`, `gender`, `qualifier`, `extent`, `nameInOriginalLanguage`, `weight`, `useInCaption`, and `includeExtent` when present
+
+Dates and classification details:
+
+- `dateCreated`, `dateText`, `dateEarliest`, `dateLatest`, `sortableDate`
+- `dateRange` — backward-compatible integer containing the earliest creation year
+- `accessionDate`, `dateAddedToOa`, `updatedAt`
+- `dynasty`, `period` — emitted only if the museum data contains those legacy classifications
+
+Physical description:
+
+- `dimensions` — display text from museum measurements, or a readable fallback built from structured dimensions
+- `measurements`, `dimensionsStructured`
+- `edition`, `stateOfTheWork`, `supportMaterials`, `impression`
+- `inscriptions`
+
+Narrative and research:
+
+- `description`, `didYouKnow`, `catalogueRaisonne`
+- `provenance` — array of provenance entries
+- `citations` — array of citation entries
+- `exhibitions` — object with `current` and `legacy` exhibition lists
+- `currentExhibition`, `relatedWorks`, `externalResources`
+
+Media and 3D:
+
+- `imageUrl` — preferred web image, with print/full fallback when a web rendition is unavailable
+- `imageUrls` — object with present `web`, `print`, and `full` tiers; each tier has `url`, `width`, `height`, `filesize`, and `filename`
+- `alternateImages` — array of alternate renditions with image tiers, `dateCreated`, and `annotation` when present
+- `imageAnnotation`, `imageCredit`
+- `sketchfabId`, `sketchfabUrl`, `models`
+
+Legacy and record fields:
+
+- `creditLine`, `copyrightLine`, `accessionNumber`, `sourceUrl`
+- `scrapedAt`, `recordType`
+
+## Output per creator (`recordType: "creator"`)
+
+- `id` — numeric creator ID
+- `name`, `nationality`, `description`, `biography`, `birthYear`, `deathYear`
+- `artworks` — array of artwork stubs (`id`, `accessionNumber`, `title`, `tombstone`, `sourceUrl`)
+- `artworkCount` — count of returned artwork stubs
+- `sourceUrl` — API detail URL for the creator
+- `scrapedAt`, `recordType`
+
+## Output per exhibition (`recordType: "exhibition"`)
+
+- `id` — numeric exhibition ID
+- `title`, `organizer`, `openingDate`, `closingDate`
+- `venues` — array of venues with `venueId`, `name`, `startDate`, and `endDate`
+- `galleries` — gallery codes when supplied by the museum
+- `artworks` — array of artwork stubs when `includeExhibitionArtworks` is enabled; omitted otherwise
+- `galleryViewsUrls`, `pressReleaseUrls`, `catalogUrls`
+- `isMayShow`, `isVenueCma`
+- `updatedAt`
+- `sourceUrl` — API detail URL for the exhibition
+- `scrapedAt`, `recordType`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` / `byType` / `byDepartment` |
-| `searchQuery` | string | `landscape` | Keyword to search artworks (mode=search) |
-| `artworkType` | string | `Painting` | Artwork type, e.g. `Sculpture`, `Photograph`, `Textile` (mode=byType) |
-| `department` | string | `Photography` | Museum department, e.g. `Asian Art`, `Medieval Art` (mode=byDepartment) |
-| `hasImage` | boolean | `true` | Only return artworks with an available image |
-| `maxItems` | integer | `50` | Maximum number of artworks to return (1-1000) |
+| `mode` | select | `search` | `search` / `byType` / `byDepartment` / `browse` / `byIds` / `creators` / `exhibitions` / `random` |
+| `searchQueries` | string list | `[]` | One keyword query per line; used in `mode=search`. The UI prefill starts with `["landscape"]`. |
+| `artworkType` | select | – | Required for `byType`; optional exact type filter for `search`, `browse`, and `random`. All 66 live values are listed. |
+| `department` | select | – | Required for `byDepartment`; optional exact department filter for `search`, `browse`, and `random`. All 20 live values are listed. |
+| `hasImage` | boolean | `true` | Restrict artwork modes to works with a web image; in `byIds`, works without a web image are skipped. |
+| `artist` | text | – | Full-text artist-name filter. |
+| `culture` | text | – | Free-text culture or place filter. |
+| `medium` | text | – | Free-text medium or technique filter, e.g. `oil on canvas`. |
+| `collection` | select | – | One of 20 common museum collection values; overridden by `collectionCustom`. |
+| `collectionCustom` | text | – | Exact controlled collection value, e.g. `African Art`; takes precedence over `collection`. |
+| `gallery` | text | – | Gallery keyword, e.g. `204 Colonial American`. |
+| `createdAfter` | integer | – | Inclusive earliest creation year; negative values represent BCE years. |
+| `createdBefore` | integer | – | Inclusive latest creation year; negative values represent BCE years. |
+| `license` | select | `any` | `any` / `cc0` / `copyrighted`. |
+| `currentlyOnView` | boolean | `false` | Only works currently on view. |
+| `currentlyOnLoan` | boolean | `false` | Only works currently on loan. |
+| `recentlyAcquired` | boolean | `false` | Only recently acquired works. |
+| `highlight` | boolean | `false` | Only museum highlight works. |
+| `is3D` | boolean | `false` | Only works with 3D models. |
+| `femaleArtists` | boolean | `false` | Only works tagged for female artists. |
+| `africanAmericanArtists` | boolean | `false` | Only works tagged for African American artists. |
+| `asianAmericanArtists` | boolean | `false` | Only works tagged for Asian American artists. |
+| `lgbtqArtists` | boolean | `false` | Only works tagged for LGBTQ artists. |
+| `clevelandSchoolArtists` | boolean | `false` | Only works tagged for Cleveland Institute of Art alumni / May Show artists. |
+| `naziEraProvenance` | boolean | `false` | Only works flagged for Nazi-era provenance. |
+| `hideParts` | boolean | `false` | Hide part/component rows whose cover appears in the first 1,000 rows. |
+| `sortBy` | select | `default` | `default` / `accessionAsc` / `accessionDesc` / `dateAsc` / `dateDesc`. |
+| `artworkIds` | string list | `[]` | Required for `byIds`; numeric IDs, accession numbers, or clevelandart.org artwork URLs. A single comma- or newline-separated string is also accepted. |
+| `creatorId` | text | – | Numeric creator ID for a single-creator lookup in `mode=creators`. |
+| `creatorName` | text | – | Partial creator-name filter in `mode=creators`. |
+| `creatorNationality` | text | – | Creator nationality filter in `mode=creators`. |
+| `creatorBiographyKeyword` | text | – | Keyword searched in creator biographies in `mode=creators`. |
+| `creatorBirthYearAfter` | integer | – | Earliest creator birth year in `mode=creators`. |
+| `creatorBirthYearBefore` | integer | – | Latest creator birth year in `mode=creators`. |
+| `creatorDeathYearAfter` | integer | – | Earliest creator death year in `mode=creators`. |
+| `creatorDeathYearBefore` | integer | – | Latest creator death year in `mode=creators`. |
+| `exhibitionId` | text | – | Numeric exhibition ID for a single-exhibition lookup in `mode=exhibitions`. |
+| `exhibitionTitle` | text | – | Partial exhibition-title filter in `mode=exhibitions`. |
+| `exhibitionVenue` | text | – | Venue keyword filter in `mode=exhibitions`. |
+| `exhibitionOrganizer` | text | – | Organizer keyword filter in `mode=exhibitions`. |
+| `openedAfter` | text | – | Earliest opening date as `YYYY-MM-DD` in `mode=exhibitions`. |
+| `openedBefore` | text | – | Latest opening date as `YYYY-MM-DD` in `mode=exhibitions`. |
+| `closedAfter` | text | – | Earliest closing date as `YYYY-MM-DD` in `mode=exhibitions`. |
+| `closedBefore` | text | – | Latest closing date as `YYYY-MM-DD` in `mode=exhibitions`. |
+| `includeExhibitionArtworks` | boolean | `false` | Include artwork stubs on exhibition records in `mode=exhibitions`. |
+| `maxItems` | integer | `50` | Record cap for all modes (`1`–`100000`). The UI prefill uses `3` for a minimal daily test run. |
 
-### Example: search for Impressionist landscapes
+## Examples
+
+### Example: daily-test sized keyword search
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "impressionist landscape",
+  "searchQueries": ["landscape"],
   "hasImage": true,
-  "maxItems": 50
+  "maxItems": 3
 }
 ```
 
-### Example: browse every sculpture
+### Example: multiple queries with CC0 public-domain paintings
 
 ```json
 {
-  "mode": "byType",
-  "artworkType": "Sculpture",
-  "maxItems": 100
+  "mode": "search",
+  "searchQueries": ["Claude Monet", "impressionist landscape"],
+  "artworkType": "Painting",
+  "license": "cc0",
+  "hasImage": true,
+  "sortBy": "dateAsc",
+  "maxItems": 40
 }
 ```
 
-### Example: browse one department including unillustrated records
+### Example: browse one department with public-domain works
 
 ```json
 {
   "mode": "byDepartment",
-  "department": "Egyptian and Ancient Near Eastern Art",
-  "hasImage": false,
-  "maxItems": 200
+  "department": "Photography",
+  "license": "cc0",
+  "hasImage": true,
+  "maxItems": 100
+}
+```
+
+### Example: exact artwork lookups from mixed identifiers
+
+```json
+{
+  "mode": "byIds",
+  "artworkIds": [
+    "94979",
+    "1915.534",
+    "https://clevelandart.org/art/135382"
+  ],
+  "hasImage": false
+}
+```
+
+### Example: creators matching a name
+
+```json
+{
+  "mode": "creators",
+  "creatorName": "Monet",
+  "maxItems": 5
+}
+```
+
+### Example: exhibition lookup with artwork list
+
+```json
+{
+  "mode": "exhibitions",
+  "exhibitionId": "453138",
+  "includeExhibitionArtworks": true,
+  "maxItems": 1
+}
+```
+
+### Example: random sample of CC0 sculptures on view
+
+```json
+{
+  "mode": "random",
+  "artworkType": "Sculpture",
+  "license": "cc0",
+  "currentlyOnView": true,
+  "maxItems": 10
 }
 ```
 
 ## Use cases
 
-- **Digital humanities projects** — build a labeled image dataset for art-history research or machine learning
-- **Museum and gallery research** — survey a department's holdings by period, culture or artist
-- **Educational content** — source public-domain artwork images and metadata for courseware or exhibits
-- **Design and editorial work** — find high-resolution reference images by subject or technique
-- **Collection comparison** — cross-reference artwork counts and coverage across departments or types
+- Art-history and digital-humanities teams assembling analysis-ready datasets with provenance, exhibition histories, citations, and creator biographies.
+- Computer-vision and machine-learning groups selecting CC0 works and pulling web or print image URLs at known resolutions.
+- Rights and licensing reviewers checking `shareLicenseStatus`, copyright lines, and image availability before reuse.
+- Museum educators and publishers finding public-domain works by culture, date, department, or gallery.
+- Collection analysts comparing holdings by department, artwork type, acquisition history, or on-view status.
+- Developers building gallery apps, search experiences, or recommendation models around creators and exhibitions.
+
+## Limits and notes
+
+- The API exposes three fixed image sizes per CC0 work: web JPEG, print JPEG, and full TIFF. There is no IIIF service or arbitrary image-resizing endpoint.
+- Full TIFF files can be very large (tens to hundreds of megabytes). The actor returns their URLs only and never downloads image files.
+- Copyrighted works do not include public image URLs; those records simply omit image fields.
+- The catalog contains roughly 68,000 artworks, 9,000 creators, and 5,000 exhibitions. Requesting more than the available matches returns all available matches cleanly.
+- The museum provides 194 collection values. The input offers 20 common ones in the dropdown and accepts any exact value through `collectionCustom`.
+- Creator and exhibition records use the public API detail URL as `sourceUrl` because the museum website does not provide standalone public pages for those record types.
+- Conditional fields (provenance, citations, inscriptions, did-you-know notes, alternate titles, and similar fields) only appear when the museum has data for that object.
+- The museum API exposes artwork modifications per record; the actor does not offer a paginated "updated since" filter because the upstream filter is not reliable across pages. Client-side filtering on each record's `updatedAt` works as expected.
+- Sort order is honored by the museum API when a keyword search query is present. Requests without a query (such as `browse`, `byType`, and `byDepartment`) are shuffled upstream regardless of `sortBy`, so sorted output is only guaranteed for keyword searches.
+- `culture` remains the museum's raw value, which is usually a list of strings, and `dateRange` remains an integer earliest year for compatibility with older datasets; use `dateText`, `dateEarliest`, `dateLatest`, and `sortableDate` for richer date handling.
+- `medium` is an alias of `technique` because the current museum API does not have a separate medium field.
+- The Cleveland School / May Show flag corresponds to the museum's CIA alumni tag; the upstream API treats the two tags as identical.
 
 ## FAQ
 
-**Is there a cost or API key needed to use this?**
-No. The Cleveland Museum of Art's Open Access collection is published for free public use with no authentication required.
-
-**Can I use the images commercially?**
-Many works are released under CC0 (public domain) and have no copyright restrictions; some carry a rights holder's copyright line instead. Check each artwork's `copyrightLine` field before reuse.
-
-**How large is the collection?**
-Over 65,000 catalogued artworks spanning roughly 6,000 years of art history.
-
-**Why do some artworks have no `imageUrl`?**
-Not every catalogued object has a digitized image available; set `hasImage` to `true` (the default) to only return artworks that do.
-
-**Why are fields like `dynasty` or `culture` sometimes missing?**
-Those fields only apply to certain object types and periods — a modern painting has no dynasty, for instance — and are left out of the record when the museum hasn't catalogued a value.
-
-**What's the difference between `byType` and `byDepartment`?**
-`byType` filters by the physical medium of the work (painting, sculpture, print, etc.), while `byDepartment` filters by the museum's curatorial department, which can span multiple types.
-
 **Is this affiliated with the Cleveland Museum of Art?**
-No. This is an independent, third-party actor that reads the museum's public Open Access data; it is not operated by or affiliated with the Cleveland Museum of Art.
+No. This is an independent third-party actor reading the museum's public open-access API. It is not operated by or endorsed by the museum.
+
+**Do I need an API key or proxy?**
+No. The open-access catalog is public and works directly from a normal internet connection without credentials or proxy configuration.
+
+**How can I tell whether an artwork image is safe for reuse?**
+Check `shareLicenseStatus`. Works marked `CC0` are released under the museum's open-access policy and can include image URLs. Works marked `Copyrighted` do not include public image URLs; review `copyrightLine` and contact the rights holder for those works.
+
+**Why does an artwork have no image fields?**
+Either the museum does not provide public images for that rights status or the object has not been photographed for open access. Set `hasImage` to `false` if you want to include records without web images.
+
+**Why are some fields missing from a record?**
+The actor only writes fields the museum actually supplies. Fields such as `dynasty`, `period`, `provenance`, `citations`, `didYouKnow`, or `sketchfabUrl` are omitted when the catalog has no value for them rather than emitting placeholders.
+
+**What is the difference between `byType` and `byDepartment`?**
+`byType` filters on the physical or conceptual classification of the work (for example, Painting, Print, or Photograph). `byDepartment` filters on the museum's curatorial department, which can contain many different artwork types.
+
+**Why is `culture` sometimes an array and `dateRange` a number?**
+Older versions of this actor returned the museum's raw culture value and the earliest creation year in `dateRange`; both are preserved for compatibility with existing datasets. Use `dateText`, `dateEarliest`, `dateLatest`, and `sortableDate` when you need complete date information.
+
+**Why is there no IIIF or custom image-resizing option?**
+The Cleveland Museum of Art open-access API does not publish a IIIF service. It provides fixed web, print, and full-file renditions, which are exposed in `imageUrls` and as `imageUrl`.
+
+**Can I export the entire collection?**
+Yes. Use `mode=browse` with `hasImage` set to `false`, `maxItems` up to `100000`, and optional filters or sorting. The run stops automatically when the museum has no more matching records, with a status note if the requested cap exceeds the available total.
+
+**Why do creator and exhibition links point to the API rather than clevelandart.org?**
+The museum's website does not have standalone public pages for creator or exhibition API records, so `sourceUrl` for those record types is the canonical API detail URL.

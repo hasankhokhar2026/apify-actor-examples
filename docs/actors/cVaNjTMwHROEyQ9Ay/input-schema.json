@@ -1,5 +1,5 @@
 {
-  "description": "Search KHL players by name, browse the season calendar, pull league standings, or fetch games/players/clubs by ID.",
+  "description": "Search KHL players, browse season schedules and results, pull regular-season standings or playoff series, fetch team/player statistics and stat leaders, list clubs and player directories, or look up games, players and clubs by ID.",
   "properties": {
     "idType": {
       "default": "game",
@@ -21,45 +21,126 @@
     },
     "ids": {
       "default": [],
-      "description": "Game IDs as `seasonId/gameId` (e.g. `1436/901977`), player IDs (e.g. `17210`) or club slugs (e.g. `cska`).",
+      "description": "IDs to look up: games as `seasonId/gameId` (e.g. `1436/901977`), player IDs (e.g. `17210`) or club slugs (e.g. `cska`). Full KHL URLs and comma/space separators are also accepted.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Game/player IDs (mode=byId)",
+      "title": "IDs (mode=byId)",
       "type": "array"
+    },
+    "includeCareerStats": {
+      "default": false,
+      "description": "Add season-by-season and split career statistics from the player stats page.",
+      "prefill": false,
+      "title": "Include career stats (mode=byId, idType=player)",
+      "type": "boolean"
+    },
+    "includeClubRoster": {
+      "default": false,
+      "description": "Add the club roster grouped by position and full club/arena profile details.",
+      "prefill": false,
+      "title": "Include club roster (mode=byId idType=club or mode=clubs)",
+      "type": "boolean"
+    },
+    "includeGameProtocol": {
+      "default": false,
+      "description": "Add goals, penalties, shot/shootout details and player/team protocol statistics to game records.",
+      "prefill": false,
+      "title": "Include game protocol (mode=byId, idType=game)",
+      "type": "boolean"
+    },
+    "leaderCategory": {
+      "default": "all",
+      "description": "Stat category to emit. `all` returns every category.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "pts",
+        "pts_def",
+        "sv_pct",
+        "g",
+        "g_def",
+        "gaa",
+        "a",
+        "a_def",
+        "a1",
+        "so",
+        "pm",
+        "gwg",
+        "pim",
+        "toi_avg_fwd",
+        "toi_avg_def",
+        "hits",
+        "bls",
+        "fow",
+        "fo_pct",
+        "tka",
+        "p_intc"
+      ],
+      "enumTitles": [
+        "All categories",
+        "Points",
+        "Points (defensemen)",
+        "Save percentage",
+        "Goals",
+        "Goals (defensemen)",
+        "Goals against average",
+        "Assists",
+        "Assists (defensemen)",
+        "Primary assists",
+        "Shutouts",
+        "Plus/minus",
+        "Game-winning goals",
+        "Penalty minutes",
+        "Time on ice (forwards)",
+        "Time on ice (defensemen)",
+        "Hits",
+        "Blocked shots",
+        "Faceoffs won",
+        "Faceoffs won percentage",
+        "Takeaways",
+        "Pass interceptions"
+      ],
+      "prefill": "all",
+      "title": "Leader category (mode=statistics, statView=leaders)",
+      "type": "string"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
+      "description": "Hard cap on emitted records (1-1000).",
       "maximum": 1000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch: player search, season schedule, standings, statistics, ID lookup, player directory or club directory.",
       "editor": "select",
       "enum": [
         "search",
         "browseBySeason",
         "standings",
         "statistics",
-        "byId"
+        "byId",
+        "browsePlayers",
+        "clubs"
       ],
       "enumTitles": [
-        "Search players",
-        "Browse season calendar",
-        "League standings",
-        "Season statistics (teams / players)",
-        "Lookup by game/player/club ID"
+        "Search players by name",
+        "Browse season schedule and results",
+        "Standings and playoff series",
+        "Season statistics and leaders",
+        "Lookup by game, player or club ID",
+        "Browse player directory",
+        "Browse club directory"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
     "month": {
-      "description": "Only emit calendar games in this month (1-12). Empty = all months.",
+      "description": "Only emit schedule games in this month (1-12). Empty = all months.",
       "editor": "select",
       "enum": [
         "",
@@ -95,7 +176,7 @@
       "type": "string"
     },
     "position": {
-      "description": "Only emit players at this position.",
+      "description": "Only emit players at this position in search, player directory and player statistics.",
       "editor": "select",
       "enum": [
         "forward",
@@ -107,20 +188,20 @@
         "Defenseman",
         "Goalie"
       ],
-      "title": "Position (mode=search)",
+      "title": "Position filter (mode=search|browsePlayers)",
       "type": "string"
     },
     "searchQuery": {
       "default": "barabanov",
-      "description": "Player name to search, e.g. `barabanov` (mode=search).",
+      "description": "Latin-transliterated player name to search, e.g. `barabanov`. Required for mode=search.",
       "editor": "textfield",
       "prefill": "barabanov",
-      "title": "Player name query",
+      "title": "Player name query (mode=search)",
       "type": "string"
     },
     "season": {
       "default": "current",
-      "description": "Season for the standings table or statistics pages.",
+      "description": "Season to query, from 2008/09 through the current season.",
       "editor": "select",
       "enum": [
         "current",
@@ -140,7 +221,8 @@
         "2012",
         "2011",
         "2010",
-        "2009"
+        "2009",
+        "2008"
       ],
       "enumTitles": [
         "2026/27 (current)",
@@ -160,10 +242,11 @@
         "2012/13",
         "2011/12",
         "2010/11",
-        "2009/10"
+        "2009/10",
+        "2008/09"
       ],
       "prefill": "current",
-      "title": "Season (mode=standings|statistics)",
+      "title": "Season (mode=standings|statistics|browseBySeason|browsePlayers)",
       "type": "string"
     },
     "section": {
@@ -190,7 +273,7 @@
     },
     "stage": {
       "default": "regular",
-      "description": "Regular season or playoffs table.",
+      "description": "Regular season or playoffs. The current season has no playoff bracket until the playoffs begin.",
       "editor": "select",
       "enum": [
         "regular",
@@ -201,29 +284,77 @@
         "Playoffs"
       ],
       "prefill": "regular",
-      "title": "Stage (mode=standings|statistics)",
+      "title": "Stage (mode=standings|statistics|browseBySeason|browsePlayers)",
       "type": "string"
     },
     "statView": {
       "default": "teams",
-      "description": "Team statistics or player statistics table.",
+      "description": "Team statistics tables, player statistics tables or category stat leaders.",
       "editor": "select",
       "enum": [
         "teams",
-        "players"
+        "players",
+        "leaders"
       ],
       "enumTitles": [
         "Team statistics",
-        "Player statistics"
+        "Player statistics",
+        "Stat leaders"
       ],
       "prefill": "teams",
       "title": "Stat view (mode=statistics)",
       "type": "string"
     },
     "team": {
-      "description": "Only emit games involving this club (slug).",
+      "description": "Exact team match by slug, club ID or name (for example `cska`, `2`, `CSKA`). Used by schedule, player search, player directory, standings and statistics modes.",
       "editor": "textfield",
-      "title": "Team (mode=browseBySeason)",
+      "title": "Team filter",
+      "type": "string"
+    },
+    "teamSection": {
+      "default": "standings",
+      "description": "Which team statistics table to pull for the selected season and stage.",
+      "editor": "select",
+      "enum": [
+        "standings",
+        "home",
+        "road",
+        "first-period",
+        "second-period",
+        "two-periods",
+        "third-period",
+        "three-periods",
+        "overtime",
+        "goals-for",
+        "goals-against",
+        "shootouts",
+        "shots",
+        "games-actions",
+        "powerplay-gf",
+        "powerplay-ga",
+        "foules"
+      ],
+      "enumTitles": [
+        "Standings",
+        "Home games",
+        "Road games",
+        "First period",
+        "Second period",
+        "Two periods",
+        "Third period",
+        "Three periods",
+        "Overtime",
+        "Goals for",
+        "Goals against",
+        "Shootouts",
+        "Shots",
+        "Game actions",
+        "Powerplay goals for",
+        "Powerplay goals against",
+        "Penalties (fouls)"
+      ],
+      "prefill": "standings",
+      "title": "Team table section (mode=statistics, statView=teams)",
       "type": "string"
     }
   },
@@ -231,6 +362,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "KHL Scraper Input",
+  "title": "KHL Season Standings, Stats & Schedule Lookup Input",
   "type": "object"
 }

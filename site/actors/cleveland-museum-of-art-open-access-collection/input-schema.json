@@ -1,60 +1,357 @@
 {
-  "description": "Search the Cleveland Museum of Art open-access collection or filter by type/department.",
+  "description": "Search, browse, or look up Cleveland Museum of Art open-access artworks, creators, and exhibitions using filters, exact IDs, or random sampling.",
   "properties": {
-    "artworkType": {
-      "default": "Painting",
-      "description": "Filter by artwork type for mode=byType.",
-      "editor": "select",
-      "enum": [
-        "Painting",
-        "Drawing",
-        "Print",
-        "Sculpture",
-        "Photograph",
-        "Textile",
-        "Ceramic",
-        "Metalwork",
-        "Jewelry",
-        "Arms and Armor",
-        "Musical Instruments",
-        "Coin",
-        "Furniture",
-        "Glass",
-        "Manuscript",
-        "Map"
-      ],
-      "enumTitles": [
-        "Painting",
-        "Drawing",
-        "Print",
-        "Sculpture",
-        "Photograph",
-        "Textile",
-        "Ceramic",
-        "Metalwork",
-        "Jewelry",
-        "Arms and Armor",
-        "Musical Instruments",
-        "Coin",
-        "Furniture",
-        "Glass",
-        "Manuscript",
-        "Map"
-      ],
-      "prefill": "Painting",
-      "title": "Artwork type (mode=byType)",
+    "africanAmericanArtists": {
+      "default": false,
+      "description": "Only works tagged for African American artists (artwork list modes).",
+      "prefill": false,
+      "title": "African American artists only",
+      "type": "boolean"
+    },
+    "artist": {
+      "description": "Full-text match on artist names, origins, and alternate names (mode=search, browse, random; also applied in byIds).",
+      "editor": "textfield",
+      "title": "Artist keyword",
       "type": "string"
     },
+    "artworkIds": {
+      "default": [],
+      "description": "Numeric Athena IDs, accession numbers, or clevelandart.org artwork URLs to look up (mode=byIds).",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Artwork IDs",
+      "type": "array"
+    },
+    "artworkType": {
+      "description": "Required in mode=byType and optional in mode=search, browse, and random. Uses exact museum classification values.",
+      "editor": "select",
+      "enum": [
+        "Print",
+        "Photograph",
+        "Bound Volume",
+        "Painting",
+        "Drawing",
+        "Ceramic",
+        "Textile",
+        "Sculpture",
+        "Metalwork",
+        "Portfolio",
+        "Arms and Armor",
+        "Lace",
+        "Manuscript",
+        "Jewelry",
+        "Glass",
+        "Embroidery",
+        "Coins",
+        "Furniture and woodwork",
+        "Miscellaneous",
+        "Silver",
+        "Enamel",
+        "Mixed Media",
+        "Funerary Equipment",
+        "Velvet",
+        "Garment",
+        "Jade",
+        "Tools and Equipment",
+        "Lacquer",
+        "Portrait Miniature",
+        "Ivory",
+        "Time-based Media",
+        "Spindle Whorl",
+        "Woodblock",
+        "Vessels",
+        "Basketry",
+        "Wood",
+        "Amulets",
+        "Stone",
+        "Sampler",
+        "Musical Instrument",
+        "Plate",
+        "Mask",
+        "Tapestry",
+        "Calligraphy",
+        "Carpet",
+        "Scarabs",
+        "Lamp",
+        "Cosmetic Objects",
+        "Glyptic",
+        "Netsuke",
+        "Leather",
+        "Knitting",
+        "Apparatus",
+        "Mosaic",
+        "Plaque",
+        "Process Print",
+        "Forgery",
+        "Linoleum Block",
+        "Seals",
+        "Timepiece",
+        "Monotype",
+        "Container",
+        "Lithographic Stone",
+        "Frame",
+        "Relief",
+        "Book Binding"
+      ],
+      "enumTitles": [
+        "Print",
+        "Photograph",
+        "Bound Volume",
+        "Painting",
+        "Drawing",
+        "Ceramic",
+        "Textile",
+        "Sculpture",
+        "Metalwork",
+        "Portfolio",
+        "Arms and Armor",
+        "Lace",
+        "Manuscript",
+        "Jewelry",
+        "Glass",
+        "Embroidery",
+        "Coins",
+        "Furniture and woodwork",
+        "Miscellaneous",
+        "Silver",
+        "Enamel",
+        "Mixed Media",
+        "Funerary Equipment",
+        "Velvet",
+        "Garment",
+        "Jade",
+        "Tools and Equipment",
+        "Lacquer",
+        "Portrait Miniature",
+        "Ivory",
+        "Time-based Media",
+        "Spindle Whorl",
+        "Woodblock",
+        "Vessels",
+        "Basketry",
+        "Wood",
+        "Amulets",
+        "Stone",
+        "Sampler",
+        "Musical Instrument",
+        "Plate",
+        "Mask",
+        "Tapestry",
+        "Calligraphy",
+        "Carpet",
+        "Scarabs",
+        "Lamp",
+        "Cosmetic Objects",
+        "Glyptic",
+        "Netsuke",
+        "Leather",
+        "Knitting",
+        "Apparatus",
+        "Mosaic",
+        "Plaque",
+        "Process Print",
+        "Forgery",
+        "Linoleum Block",
+        "Seals",
+        "Timepiece",
+        "Monotype",
+        "Container",
+        "Lithographic Stone",
+        "Frame",
+        "Relief",
+        "Book Binding"
+      ],
+      "sectionCaption": "Artwork filters and lookup",
+      "sectionDescription": "Filters for artwork list modes, plus exact ID lookup inputs for mode=byIds.",
+      "title": "Artwork type",
+      "type": "string"
+    },
+    "asianAmericanArtists": {
+      "default": false,
+      "description": "Only works tagged for Asian American artists (artwork list modes).",
+      "prefill": false,
+      "title": "Asian American artists only",
+      "type": "boolean"
+    },
+    "clevelandSchoolArtists": {
+      "default": false,
+      "description": "Only works tagged for Cleveland Institute of Art alumni / May Show artists (artwork list modes).",
+      "prefill": false,
+      "title": "Cleveland School artists only",
+      "type": "boolean"
+    },
+    "closedAfter": {
+      "description": "Earliest closing date in YYYY-MM-DD format (mode=exhibitions).",
+      "editor": "textfield",
+      "title": "Closed after",
+      "type": "string"
+    },
+    "closedBefore": {
+      "description": "Latest closing date in YYYY-MM-DD format (mode=exhibitions).",
+      "editor": "textfield",
+      "title": "Closed before",
+      "type": "string"
+    },
+    "collection": {
+      "description": "Curated common collection values; collectionCustom overrides this value when set (artwork list modes).",
+      "editor": "select",
+      "enum": [
+        "PR - Etching",
+        "PR - Lithograph",
+        "PH - American 1951-Present",
+        "Decorative Arts",
+        "Japanese Art",
+        "Textiles",
+        "MED - Manuscript Illuminations",
+        "Indian Art",
+        "PR - Woodcut",
+        "PR - Engraving",
+        "DR - American 20th Century",
+        "T - Lace",
+        "PH - Photogravure",
+        "PR - Wood engraving",
+        "Prints",
+        "MED - Byzantine",
+        "DR - French",
+        "DR - American - Cleveland School",
+        "PR - Drypoint",
+        "PH - American 1900-1950"
+      ],
+      "enumTitles": [
+        "PR - Etching",
+        "PR - Lithograph",
+        "PH - American 1951-Present",
+        "Decorative Arts",
+        "Japanese Art",
+        "Textiles",
+        "MED - Manuscript Illuminations",
+        "Indian Art",
+        "PR - Woodcut",
+        "PR - Engraving",
+        "DR - American 20th Century",
+        "T - Lace",
+        "PH - Photogravure",
+        "PR - Wood engraving",
+        "Prints",
+        "MED - Byzantine",
+        "DR - French",
+        "DR - American - Cleveland School",
+        "PR - Drypoint",
+        "PH - American 1900-1950"
+      ],
+      "title": "Collection",
+      "type": "string"
+    },
+    "collectionCustom": {
+      "description": "Exact controlled collection value; wins over collection when provided (e.g. African Art).",
+      "editor": "textfield",
+      "title": "Custom collection value",
+      "type": "string"
+    },
+    "createdAfter": {
+      "description": "Inclusive earliest creation year; use negative values for BCE (artwork list modes and byIds).",
+      "editor": "number",
+      "maximum": 3000,
+      "minimum": -10000,
+      "title": "Created after year",
+      "type": "integer"
+    },
+    "createdBefore": {
+      "description": "Inclusive latest creation year; use negative values for BCE (artwork list modes and byIds).",
+      "editor": "number",
+      "maximum": 3000,
+      "minimum": -10000,
+      "title": "Created before year",
+      "type": "integer"
+    },
+    "creatorBiographyKeyword": {
+      "description": "Keyword that must appear in the creator biography (mode=creators).",
+      "editor": "textfield",
+      "title": "Creator biography keyword",
+      "type": "string"
+    },
+    "creatorBirthYearAfter": {
+      "description": "Earliest birth year filter; negative values allowed (mode=creators).",
+      "editor": "number",
+      "maximum": 2100,
+      "minimum": -3000,
+      "title": "Creator born after",
+      "type": "integer"
+    },
+    "creatorBirthYearBefore": {
+      "description": "Latest birth year filter; negative values allowed (mode=creators).",
+      "editor": "number",
+      "maximum": 2100,
+      "minimum": -3000,
+      "title": "Creator born before",
+      "type": "integer"
+    },
+    "creatorDeathYearAfter": {
+      "description": "Earliest death year filter; negative values allowed (mode=creators).",
+      "editor": "number",
+      "maximum": 2100,
+      "minimum": -3000,
+      "title": "Creator died after",
+      "type": "integer"
+    },
+    "creatorDeathYearBefore": {
+      "description": "Latest death year filter; negative values allowed (mode=creators).",
+      "editor": "number",
+      "maximum": 2100,
+      "minimum": -3000,
+      "title": "Creator died before",
+      "type": "integer"
+    },
+    "creatorId": {
+      "description": "Numeric creator ID for a single-creator lookup (mode=creators).",
+      "editor": "textfield",
+      "sectionCaption": "Creator filters and lookup",
+      "sectionDescription": "Search the creators endpoint or fetch one creator by numeric ID.",
+      "title": "Creator ID",
+      "type": "string"
+    },
+    "creatorName": {
+      "description": "Partial creator name filter (mode=creators).",
+      "editor": "textfield",
+      "title": "Creator name",
+      "type": "string"
+    },
+    "creatorNationality": {
+      "description": "Nationality filter such as French (mode=creators).",
+      "editor": "textfield",
+      "title": "Creator nationality",
+      "type": "string"
+    },
+    "culture": {
+      "description": "Free-text culture or place filter such as Japanese or French (artwork list modes).",
+      "editor": "textfield",
+      "title": "Culture keyword",
+      "type": "string"
+    },
+    "currentlyOnLoan": {
+      "default": false,
+      "description": "Only artworks currently on loan (artwork list modes).",
+      "prefill": false,
+      "title": "Currently on loan",
+      "type": "boolean"
+    },
+    "currentlyOnView": {
+      "default": false,
+      "description": "Only artworks currently on view (artwork list modes).",
+      "prefill": false,
+      "title": "Currently on view",
+      "type": "boolean"
+    },
     "department": {
-      "default": "Photography",
-      "description": "Museum department for mode=byDepartment.",
+      "description": "Required in mode=byDepartment and optional in mode=search, browse, and random. Uses exact museum department values.",
       "editor": "select",
       "enum": [
         "African Art",
         "American Painting and Sculpture",
-        "Ancient Art",
-        "Arms and Armor",
-        "Asian Art",
+        "Art of the Americas",
+        "Chinese Art",
         "Contemporary Art",
         "Decorative Art and Design",
         "Drawings",
@@ -64,9 +361,10 @@
         "Indian and Southeast Asian Art",
         "Islamic Art",
         "Japanese Art",
+        "Korean Art",
         "Medieval Art",
-        "Musical Arts",
-        "Performing Arts",
+        "Modern European Painting and Sculpture",
+        "Oceania",
         "Photography",
         "Prints",
         "Textiles"
@@ -74,9 +372,8 @@
       "enumTitles": [
         "African Art",
         "American Painting and Sculpture",
-        "Ancient Art",
-        "Arms and Armor",
-        "Asian Art",
+        "Art of the Americas",
+        "Chinese Art",
         "Contemporary Art",
         "Decorative Art and Design",
         "Drawings",
@@ -86,57 +383,221 @@
         "Indian and Southeast Asian Art",
         "Islamic Art",
         "Japanese Art",
+        "Korean Art",
         "Medieval Art",
-        "Musical Arts",
-        "Performing Arts",
+        "Modern European Painting and Sculpture",
+        "Oceania",
         "Photography",
         "Prints",
         "Textiles"
       ],
-      "prefill": "Photography",
-      "title": "Department (mode=byDepartment)",
+      "title": "Department",
+      "type": "string"
+    },
+    "exhibitionId": {
+      "description": "Numeric exhibition ID for a single-exhibition lookup (mode=exhibitions).",
+      "editor": "textfield",
+      "sectionCaption": "Exhibition filters and lookup",
+      "sectionDescription": "Search exhibitions or fetch one exhibition by numeric ID.",
+      "title": "Exhibition ID",
+      "type": "string"
+    },
+    "exhibitionOrganizer": {
+      "description": "Organizer keyword filter (mode=exhibitions).",
+      "editor": "textfield",
+      "title": "Exhibition organizer",
+      "type": "string"
+    },
+    "exhibitionTitle": {
+      "description": "Partial exhibition title filter (mode=exhibitions).",
+      "editor": "textfield",
+      "title": "Exhibition title",
+      "type": "string"
+    },
+    "exhibitionVenue": {
+      "description": "Venue keyword filter (mode=exhibitions).",
+      "editor": "textfield",
+      "title": "Exhibition venue",
+      "type": "string"
+    },
+    "femaleArtists": {
+      "default": false,
+      "description": "Only works tagged for female artists (artwork list modes).",
+      "prefill": false,
+      "title": "Female artists only",
+      "type": "boolean"
+    },
+    "gallery": {
+      "description": "Gallery keyword such as 204 Colonial American (artwork list modes).",
+      "editor": "textfield",
+      "title": "Gallery keyword",
       "type": "string"
     },
     "hasImage": {
       "default": true,
-      "description": "Only return artworks with available images.",
+      "description": "Restrict artwork modes to records with an available web image; in byIds this is checked against each artwork.",
       "prefill": true,
       "title": "Images only",
       "type": "boolean"
     },
+    "hideParts": {
+      "default": false,
+      "description": "Hide part/component rows whose cover appears in the first 1,000 rows (artwork list modes).",
+      "prefill": false,
+      "title": "Hide part and component rows",
+      "type": "boolean"
+    },
+    "highlight": {
+      "default": false,
+      "description": "Only museum-highlight artworks (artwork list modes).",
+      "prefill": false,
+      "title": "Highlight artworks",
+      "type": "boolean"
+    },
+    "includeExhibitionArtworks": {
+      "default": false,
+      "description": "Include artwork stubs for each exhibition (mode=exhibitions); adds extra data to each record.",
+      "prefill": false,
+      "title": "Include exhibition artworks",
+      "type": "boolean"
+    },
+    "is3D": {
+      "default": false,
+      "description": "Only artworks with 3D models (artwork list modes).",
+      "prefill": false,
+      "title": "3D models only",
+      "type": "boolean"
+    },
+    "lgbtqArtists": {
+      "default": false,
+      "description": "Only works tagged for LGBTQ artists (artwork list modes).",
+      "prefill": false,
+      "title": "LGBTQ artists only",
+      "type": "boolean"
+    },
+    "license": {
+      "default": "any",
+      "description": "Filter by share license status: any, cc0, or copyrighted (artwork list modes and byIds).",
+      "editor": "select",
+      "enum": [
+        "any",
+        "cc0",
+        "copyrighted"
+      ],
+      "enumTitles": [
+        "Any license",
+        "CC0 public domain only",
+        "Copyrighted (non-CC0) only"
+      ],
+      "prefill": "any",
+      "title": "License filter",
+      "type": "string"
+    },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
-      "maximum": 1000,
+      "description": "Hard cap on emitted records across all modes.",
+      "editor": "number",
+      "maximum": 100000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
+      "sectionCaption": "Output controls",
+      "sectionDescription": "Shared limits for all modes.",
       "title": "Max items",
       "type": "integer"
     },
+    "medium": {
+      "description": "Free-text technique filter such as oil on canvas (artwork list modes).",
+      "editor": "textfield",
+      "title": "Medium or technique keyword",
+      "type": "string"
+    },
     "mode": {
       "default": "search",
-      "description": "What to scrape.",
+      "description": "What to fetch. search requires searchQueries, byType requires artworkType, byDepartment requires department, and byIds requires artworkIds.",
       "editor": "select",
       "enum": [
         "search",
         "byType",
-        "byDepartment"
+        "byDepartment",
+        "browse",
+        "byIds",
+        "creators",
+        "exhibitions",
+        "random"
       ],
       "enumTitles": [
-        "Search artworks by keyword",
-        "Browse artworks by type (painting, sculpture, etc.)",
-        "Browse artworks by museum department"
+        "Search artworks by one or more keywords",
+        "Browse artworks by type",
+        "Browse artworks by museum department",
+        "Browse the collection without a keyword",
+        "Look up artworks by ID, accession number, or URL",
+        "Search or look up creators",
+        "Search or look up exhibitions",
+        "Sample random artworks matching filters"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
-    "searchQuery": {
-      "default": "landscape",
-      "description": "Keyword to search artworks (mode=search). E.g. 'landscape', 'portrait', 'ancient Egypt'.",
+    "naziEraProvenance": {
+      "default": false,
+      "description": "Only works flagged for Nazi-era provenance (artwork list modes).",
+      "prefill": false,
+      "title": "Nazi-era provenance works",
+      "type": "boolean"
+    },
+    "openedAfter": {
+      "description": "Earliest opening date in YYYY-MM-DD format (mode=exhibitions).",
       "editor": "textfield",
-      "prefill": "landscape",
-      "title": "Search query",
+      "title": "Opened after",
+      "type": "string"
+    },
+    "openedBefore": {
+      "description": "Latest opening date in YYYY-MM-DD format (mode=exhibitions).",
+      "editor": "textfield",
+      "title": "Opened before",
+      "type": "string"
+    },
+    "recentlyAcquired": {
+      "default": false,
+      "description": "Only recently acquired artworks (artwork list modes).",
+      "prefill": false,
+      "title": "Recently acquired",
+      "type": "boolean"
+    },
+    "searchQueries": {
+      "default": [],
+      "description": "One keyword query per entry; used in mode=search. Results across queries are deduplicated.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "landscape"
+      ],
+      "title": "Search queries",
+      "type": "array"
+    },
+    "sortBy": {
+      "default": "default",
+      "description": "Sorting is applied by the museum API for keyword searches; unqueried browse results are shuffled upstream regardless of sort order.",
+      "editor": "select",
+      "enum": [
+        "default",
+        "accessionAsc",
+        "accessionDesc",
+        "dateAsc",
+        "dateDesc"
+      ],
+      "enumTitles": [
+        "Default API order",
+        "Accession number ascending",
+        "Accession number descending",
+        "Creation date ascending",
+        "Creation date descending"
+      ],
+      "prefill": "default",
+      "title": "Sort order",
       "type": "string"
     }
   },
@@ -144,6 +605,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Cleveland Museum of Art Scraper Input",
+  "title": "Cleveland Museum of Art Open Access Collection Scraper Input",
   "type": "object"
 }

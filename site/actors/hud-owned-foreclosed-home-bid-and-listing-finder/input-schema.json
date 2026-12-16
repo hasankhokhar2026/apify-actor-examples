@@ -1,8 +1,15 @@
 {
-  "description": "Search HUD foreclosed homes on HUDHomeStore.gov by state, city, ZIP, or address. Filter by price, bedrooms, bathrooms, and property type.",
+  "description": "Search HUD-owned foreclosed home listings by location, state, ZIP or pasted HUD URL, or look up HUD property contacts and accepted bid results. Filter by price, bedrooms, bathrooms, property type, status, financing, listing period, bidder types, amenities, parking and year built.",
   "properties": {
+    "bathroomsMax": {
+      "description": "Only include listings with at most this many bathrooms.",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Maximum bathrooms",
+      "type": "number"
+    },
     "bathroomsMin": {
-      "description": "Only include listings with at least this many bathrooms.",
+      "description": "Only include listings with at least this many bathrooms (HUD decimal counts such as 2.1 or 1.5).",
       "maximum": 20,
       "minimum": 0,
       "title": "Minimum bathrooms",
@@ -22,9 +29,33 @@
       "title": "Minimum bedrooms",
       "type": "integer"
     },
+    "bidderTypes": {
+      "default": [],
+      "description": "Only include listings open to at least one of these bidder types (mode=search/urls). Leave empty for all.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "Owner Occupant",
+          "Investor",
+          "Nonprofit",
+          "Government Agency"
+        ],
+        "enumTitles": [
+          "Owner Occupant",
+          "Investor",
+          "Nonprofit",
+          "Government Agency"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Eligible bidder types",
+      "type": "array",
+      "uniqueItems": true
+    },
     "fhaFinancing": {
       "default": "",
-      "description": "Filter by FHA financing type.",
+      "description": "Only include listings with this FHA financing category (mode=search/urls).",
       "editor": "select",
       "enum": [
         "",
@@ -33,91 +64,395 @@
         "UI (Uninsured)"
       ],
       "enumTitles": [
-        "All",
+        "All financing types",
         "Insured (IN)",
         "Insured Escrow (IE)",
         "Uninsured (UI)"
       ],
       "prefill": "",
-      "title": "FHA Financing",
+      "title": "FHA financing",
       "type": "string"
     },
-    "location": {
-      "default": "TX",
-      "description": "State abbreviation (e.g. TX), city + state (e.g. Houston, TX), ZIP code (e.g. 77406), or street address. Required.",
-      "editor": "textfield",
-      "prefill": "TX",
-      "title": "Location (State, City, ZIP, or Address)",
-      "type": "string"
+    "includeDetails": {
+      "default": false,
+      "description": "Fetch each emitted listing's detail page for lot size, rooms, HOA, flood/opportunity/revitalization zones, 203(k), HOC, contacts, addendums and property id (mode=search/urls). Adds one request per listing.",
+      "prefill": false,
+      "title": "Include detail page data",
+      "type": "boolean"
+    },
+    "indoorAmenities": {
+      "default": [],
+      "description": "Only include listings with at least one of these indoor amenities (mode=search/urls). Leave empty for all.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "Fireplace",
+          "Wood Stove"
+        ],
+        "enumTitles": [
+          "Fireplace",
+          "Wood Stove"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Indoor amenities",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "listingPeriods": {
+      "default": [],
+      "description": "Only include listings in these bidding periods (mode=search/urls). Leave empty for all periods.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "Extended",
+          "Exclusive",
+          "Lottery"
+        ],
+        "enumTitles": [
+          "Extended",
+          "Exclusive",
+          "Lottery"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Listing periods",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "locations": {
+      "default": [],
+      "description": "One or more locations (mode=search), case numbers or full addresses (mode=contacts), or state codes (mode=bidResults). Accepts a state code or name (TX, Texas), `City, ST` (Houston, TX), `County, ST` (Harris County, TX), 5-digit ZIP or ZIP+4, full address as `street, city, state`, or 10-character case number (495-894386).",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "TX"
+      ],
+      "title": "Locations or case numbers",
+      "type": "array"
     },
     "maxItems": {
       "default": 100,
-      "description": "Maximum number of listings to return.",
+      "description": "Maximum number of unique records to return in any mode.",
       "maximum": 5000,
       "minimum": 1,
-      "prefill": 100,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch: `search` searches current HUD listings; `urls` processes pasted HUD search or detail URLs; `contacts` looks up contacts for a HUD-owned property; `bidResults` returns recent accepted bid results for a state.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "urls",
+        "contacts",
+        "bidResults"
+      ],
+      "enumTitles": [
+        "Search current HUD listings",
+        "Scrape pasted HUD URLs",
+        "Look up HUD property contacts",
+        "Fetch accepted bid results"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "nationwide": {
+      "default": false,
+      "description": "Sweep every HUD jurisdiction when no locations or states are provided (or in addition to them). Results are deduplicated by case number and capped by maxItems.",
+      "prefill": false,
+      "title": "Nationwide sweep (mode=search)",
+      "type": "boolean"
+    },
+    "outdoorAmenities": {
+      "default": [],
+      "description": "Only include listings with at least one of these outdoor amenities (mode=search/urls). Leave empty for all.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "Patio/Deck",
+          "Pool/Spa",
+          "Porch",
+          "Fence"
+        ],
+        "enumTitles": [
+          "Patio/Deck",
+          "Pool/Spa",
+          "Porch",
+          "Fence"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Outdoor amenities",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "parkingTypes": {
+      "default": [],
+      "description": "Only include listings with one of these parking types (mode=search/urls). Leave empty for all.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "Garage",
+          "Driveway",
+          "Carport",
+          "None",
+          "Street"
+        ],
+        "enumTitles": [
+          "Garage",
+          "Driveway",
+          "Carport",
+          "None",
+          "Street"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Parking types",
+      "type": "array",
+      "uniqueItems": true
+    },
     "priceMax": {
-      "description": "Only include listings at or below this price.",
+      "description": "Only include listings priced at or below this amount in USD.",
       "maximum": 10000000,
       "minimum": 0,
       "title": "Maximum price ($)",
       "type": "integer"
     },
     "priceMin": {
-      "description": "Only include listings at or above this price.",
+      "description": "Only include listings priced at or above this amount in USD.",
       "maximum": 10000000,
       "minimum": 0,
       "title": "Minimum price ($)",
       "type": "integer"
     },
-    "propertyStatus": {
-      "default": "",
-      "description": "Filter by listing status.",
-      "editor": "select",
-      "enum": [
-        "",
-        "New Listing",
-        "Price Reduced",
-        "Vacant Lot Commission"
-      ],
-      "enumTitles": [
-        "All statuses",
-        "New Listing",
-        "Price Reduced",
-        "Vacant Lot Commission"
-      ],
-      "prefill": "",
-      "title": "Listing status",
-      "type": "string"
+    "program100DownOnly": {
+      "default": false,
+      "description": "Only include listings eligible for the FHA $100 Down Payment Program (mode=search/urls).",
+      "prefill": false,
+      "title": "Only $100 Down Program listings",
+      "type": "boolean"
     },
-    "propertyType": {
-      "default": "",
-      "description": "Filter to a specific property type.",
+    "propertyStatuses": {
+      "default": [],
+      "description": "Only include these live HUD listing statuses (mode=search/urls). Leave empty for all statuses.",
       "editor": "select",
-      "enum": [
-        "",
-        "Single Family Home",
-        "Condo",
-        "Manufactured Home"
-      ],
-      "enumTitles": [
-        "All types",
-        "Single Family Home",
-        "Condo",
-        "Manufactured Home"
-      ],
-      "prefill": "",
-      "title": "Property type",
-      "type": "string"
+      "items": {
+        "enum": [
+          "New Listing",
+          "Price Reduced",
+          "Hard to Sell",
+          "Pending Bid Opening",
+          "Pending Sale"
+        ],
+        "enumTitles": [
+          "New Listing",
+          "Price Reduced",
+          "Hard to Sell",
+          "Pending Bid Opening",
+          "Pending Sale"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Listing statuses",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "propertyTypes": {
+      "default": [],
+      "description": "Only include these property types (mode=search/urls). Leave empty for all types.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "Single Family Home",
+          "Condo",
+          "Manufactured Home"
+        ],
+        "enumTitles": [
+          "Single Family Home",
+          "Condo",
+          "Manufactured Home"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Property types",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "startUrls": {
+      "default": [],
+      "description": "HUD Home Store URLs to scrape (mode=urls): `https://www.hudhomestore.gov/searchresult?citystate=...` (optionally with `filters=<JSON>`) or `https://www.hudhomestore.gov/propertydetails?caseNumber=...`.",
+      "editor": "requestListSources",
+      "items": {
+        "properties": {
+          "url": {
+            "description": "HUD Home Store searchresult or propertydetails URL.",
+            "title": "HUD URL",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "prefill": [],
+      "title": "Pasted HUD URLs",
+      "type": "array"
+    },
+    "states": {
+      "default": [],
+      "description": "Select one or more HUD jurisdictions to search (mode=search; also accepted for mode=bidResults). Leave empty to use locations or nationwide.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "AL",
+          "AK",
+          "AZ",
+          "AR",
+          "CA",
+          "CO",
+          "CT",
+          "DE",
+          "DC",
+          "FL",
+          "GA",
+          "HI",
+          "ID",
+          "IL",
+          "IN",
+          "IA",
+          "KS",
+          "KY",
+          "LA",
+          "ME",
+          "MD",
+          "MA",
+          "MI",
+          "MN",
+          "MS",
+          "MO",
+          "MT",
+          "NE",
+          "NV",
+          "NH",
+          "NJ",
+          "NM",
+          "NY",
+          "NC",
+          "ND",
+          "OH",
+          "OK",
+          "OR",
+          "PA",
+          "PR",
+          "RI",
+          "SC",
+          "SD",
+          "TN",
+          "TX",
+          "UT",
+          "VT",
+          "VI",
+          "VA",
+          "WA",
+          "WV",
+          "WI",
+          "WY",
+          "AS",
+          "GU",
+          "MP"
+        ],
+        "enumTitles": [
+          "Alabama",
+          "Alaska",
+          "Arizona",
+          "Arkansas",
+          "California",
+          "Colorado",
+          "Connecticut",
+          "Delaware",
+          "District of Columbia",
+          "Florida",
+          "Georgia",
+          "Hawaii",
+          "Idaho",
+          "Illinois",
+          "Indiana",
+          "Iowa",
+          "Kansas",
+          "Kentucky",
+          "Louisiana",
+          "Maine",
+          "Maryland",
+          "Massachusetts",
+          "Michigan",
+          "Minnesota",
+          "Mississippi",
+          "Missouri",
+          "Montana",
+          "Nebraska",
+          "Nevada",
+          "New Hampshire",
+          "New Jersey",
+          "New Mexico",
+          "New York",
+          "North Carolina",
+          "North Dakota",
+          "Ohio",
+          "Oklahoma",
+          "Oregon",
+          "Pennsylvania",
+          "Puerto Rico",
+          "Rhode Island",
+          "South Carolina",
+          "South Dakota",
+          "Tennessee",
+          "Texas",
+          "Utah",
+          "Vermont",
+          "Virgin Islands",
+          "Virginia",
+          "Washington",
+          "West Virginia",
+          "Wisconsin",
+          "Wyoming",
+          "American Samoa",
+          "Guam",
+          "Northern Mariana Islands"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "States (multi-select)",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "yearBuiltMax": {
+      "description": "Only include listings built in or before this year.",
+      "maximum": 2100,
+      "minimum": 1800,
+      "title": "Year built (max)",
+      "type": "integer"
+    },
+    "yearBuiltMin": {
+      "description": "Only include listings built in or after this year.",
+      "maximum": 2100,
+      "minimum": 1800,
+      "title": "Year built (min)",
+      "type": "integer"
     }
   },
-  "required": [
-    "location"
-  ],
+  "required": [],
   "schemaVersion": 1,
-  "title": "HUD Homes Scraper Input",
+  "title": "HUD-Owned Foreclosed Home Bid & Listing Finder Input",
   "type": "object"
 }

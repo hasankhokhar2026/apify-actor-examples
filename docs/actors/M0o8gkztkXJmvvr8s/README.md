@@ -4,106 +4,211 @@
 
 # Manta Manhwa Series, Tags & Release Schedule Finder
 
-Pull series metadata from Manta, the subscription manhwa and webcomics app, across romance, BL, GL, fantasy and more. Search by keyword, browse any of its 19 curated categories, pull currently trending titles, or fetch exact series pages — each with creators, tags, episode counts, release schedule and cover art.
+Manta is a subscription webcomics and webnovel service with a deep catalogue of manhwa, manga and novels across romance, BL, GL, fantasy, thriller and more. This actor reads that public catalogue through six lookup modes — title search, category or tag browsing, direct series IDs, series URLs, trending and the most-read ranking — and returns normalized series records with content type, creators and contributors, tags, release state, episode metadata, related titles, season schedules and cover art. No login, cookies or proxy setup is required.
 
 ## What this actor does
 
-- **Four modes:** `search`, `browseByCategory`, `byUrl`, `trending`
-- **19 categories** as a dropdown (Romance, BL, GL, Fantasy/Sci-Fi, Thriller, …)
-- **Rich metadata:** creators, tags, episode counts, release schedules, ratings
-- **Covers** via the static.mantacdn.net CDN
-- **Empty fields are omitted**
+- **Six modes:** `search`, `browseByCategory`, `byId`, `byUrl`, `trending`, `popular`
+- **20 curated categories** plus an advanced numeric `tagId` override
+- **English and Spanish** catalogue selection, with localized titles and tag names
+- **Filters and sorting:** content type, completion status, keyword search, popularity, latest release and title order
+- **Optional depth:** enrich list records with full series details and opt-in episode metadata
+- **Empty fields are omitted** at every level — records never contain `null`, blank strings or empty objects
+
+## Modes
+
+| Mode | What it returns | Selector fields |
+|---|---|---|
+| `search` | Titles matching a title query (minimum 2 characters) | `searchQuery` |
+| `browseByCategory` | Every series in a curated category, sorted deterministically | `category` or `tagId` |
+| `byId` | Full detail for each requested series ID or URL | `seriesIds` |
+| `byUrl` | Full detail for each Manta series URL (English or Spanish) | `startUrls` |
+| `trending` | Current trending series (up to 10) | none |
+| `popular` | Most-read series from Manta's yearly read-count ranking (up to 15), enriched with details | none |
+
+Categories: `Unlimited`, `New`, `Exclusive`, `Completed`, `Novel`, `Event`, `Romantasy`, `Romance`, `Fantasy/Sci-Fi`, `Drama`, `Thriller`, `BL`, `GL`, `Nonfiction`, `Comedy`, `Historical`, `Horror`, `School life`, `Slice of life`, `Sports`.
 
 ## Output per series
 
+Common to every mode:
+
 - `id` — Manta series ID
-- `title`, `lang`
-- `primaryAuthor`, `creators[]` (from series pages)
-- `tags[]` — `[{id, name}]`, `tagNames[]`
-- `isCompleted`, `releaseSchedule`, `releaseState`
-- `episodeCount`, `latestEpisodeId`, `latestEpisodeTitle`, `latestEpisodeOrd`, `latestEpisodeDate`
-- `ageRating`
-- `coverUrl`
-- `description`, `seriesName`, `seriesStatus`
-- `openAt`, `releaseDate`, `lastUpdated`
-- `popularity`, `badgeCount`
-- `mantaUrl`
+- `title`, `seriesName`, `lang`, `locale`
+- `state`, `itemType` (raw Manta type code), `contentType` (`webcomic`, `manga` or `webnovel`)
+- `openAt`, `releaseDate`, `createdAt`, `lastUpdated`
+- `isCompleted`, `releaseState` (display text), `releaseStateCode` (raw code), `releaseStatus` (normalized label), `releaseSchedule`, `seriesStatus`
+- `episodeCount`, `latestEpisodeId`, `latestEpisodeOrd`, `latestEpisodeDate`, `latestEpisodeTitle`, `firstEpisodeDate`
+- `tags[]` (`[{id, name}]`), `tagNames[]`
+- `ageRating` (numeric rate), `ageRatingLabel`, `ageRatingMinAge`
+- `coverUrl` — static cover CDN URL
+- `mantaUrl`, `sourceUrl` — canonical numeric series URL
+- `badgeCount`, `popularity` (list modes), `rank`, `readCount` (`popular` mode)
 - `recordType: "series"`, `scrapedAt`
+
+Detailed records — `byId`, `byUrl`, `popular`, and list modes with `fetchDetails: true` — also include:
+
+- `primaryAuthor`, `creators[]` (unique names), `contributors[]` (`[{name, role}]`)
+- `seriesInformation[]` (`[{label, value}]`, e.g. Publisher, Writer, Localization)
+- `description`, `shortDescription` (when available)
+- `copyright`, `isExclusive` (true only)
+- `freeEpisodeCount`, `freePassBeginAt`, `freePassLockPercentage`
+- `seasonSchedules[]` — season date ranges, schedule text and completion/hiatus flags
+- `relatedSeries[]` — up to 10 related titles with `id`, `title`, `rank` and `score`
+
+With `includeEpisodes: true`, detailed records add `episodes[]` with metadata only: `id`, `ord`, `title`, `releaseDate`, `state`, `isPreviewAvailable` and `thumbnailUrl`. Episode images, reading content and signed content URLs are never returned.
+
+Fields that Manta does not provide for a particular series are omitted rather than filled with placeholders.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` / `browseByCategory` / `byUrl` / `trending` |
-| `searchQuery` | string | `romance` | Free-text query (mode=search) |
-| `category` | string | – | Manta category (mode=browseByCategory) |
-| `completedOnly` | bool | `false` | Only completed series |
-| `containsKeyword` | string | – | Substring filter on title/creators/tags |
-| `startUrls` | array | – | Series URLs (mode=byUrl) |
-| `maxItems` | int | `50` | Hard cap (1–1000) |
+| `mode` | string | `search` | `search` / `browseByCategory` / `byId` / `byUrl` / `trending` / `popular` |
+| `searchQuery` | string | `romance` | Title search query (mode=search); minimum 2 characters |
+| `category` | string | `Romance` | Curated category (mode=browseByCategory) |
+| `tagId` | integer | – | Advanced numeric Manta tag ID (mode=browseByCategory); overrides `category` |
+| `seriesIds` | array | `[]` | Series IDs or series URLs (mode=byId) |
+| `startUrls` | array | `[]` | Series URLs as request-list entries or strings (mode=byUrl) |
+| `language` | string | `en` | `en` (English) or `es` (Spanish) |
+| `contentType` | string | `""` | `""` (all), `webcomic`, `manga` or `webnovel` |
+| `sortBy` | string | `relevance` | `relevance`, `popularity`, `latestRelease` or `title` |
+| `completedOnly` | boolean | `false` | Only completed series |
+| `containsKeyword` | string | – | Case-insensitive substring filter over title, credits, tags and series name |
+| `fetchDetails` | boolean | `false` | Enrich list-mode records from each series' detail record (one extra request per emitted record) |
+| `includeEpisodes` | boolean | `false` | Add episode metadata to detailed records |
+| `maxItems` | integer | `50` | Hard cap on emitted series records (1–5000) |
 
-### Example: browse Romance
+Default smallest run:
 
 ```json
 {
-  "mode": "browseByCategory",
-  "category": "Romance",
-  "maxItems": 100
+  "mode": "search",
+  "searchQuery": "romance",
+  "maxItems": 3
 }
 ```
 
-### Example: search completed BL series
+### Example: search with detail enrichment and episode metadata
 
 ```json
 {
   "mode": "search",
   "searchQuery": "love",
-  "completedOnly": true
+  "completedOnly": true,
+  "fetchDetails": true,
+  "includeEpisodes": true,
+  "maxItems": 10
 }
 ```
 
-### Example: trending
+### Example: browse a category sorted by latest release
 
 ```json
 {
-  "mode": "trending",
-  "maxItems": 30
+  "mode": "browseByCategory",
+  "category": "Romance",
+  "contentType": "webcomic",
+  "sortBy": "latestRelease",
+  "maxItems": 100
 }
 ```
 
-### Example: fetch by URL
+### Example: browse by numeric tag ID in Spanish
+
+```json
+{
+  "mode": "browseByCategory",
+  "tagId": 16,
+  "language": "es",
+  "maxItems": 50
+}
+```
+
+### Example: look up series by ID or URL
+
+```json
+{
+  "mode": "byId",
+  "seriesIds": [1310, "https://manta.net/es/series/falling-for-the-enemy?seriesId=2216"],
+  "includeEpisodes": true
+}
+```
+
+### Example: fetch series from URLs
 
 ```json
 {
   "mode": "byUrl",
   "startUrls": [
-    { "url": "https://manta.net/en/series/necromancer?seriesId=1310" }
-  ]
+    { "url": "https://manta.net/en/series/necromancer?seriesId=1310" },
+    { "url": "https://manta.net/en/series/3308" }
+  ],
+  "includeEpisodes": true
+}
+```
+
+### Example: trending series
+
+```json
+{
+  "mode": "trending",
+  "language": "en",
+  "maxItems": 10
+}
+```
+
+### Example: most-read ranking
+
+```json
+{
+  "mode": "popular",
+  "sortBy": "popularity",
+  "completedOnly": false,
+  "maxItems": 15
 }
 ```
 
 ## Use cases
 
-- **Manhwa market analysis** — track categories, tags and completion status
-- **Creator discovery** — map writers and artists across series
-- **Content catalogs** — build webcomic metadata datasets for recommenders
-- **Release monitoring** — which series update on which days
-- **Licensing research** — Manta-exclusive vs licensed content mix
+- **Market and catalogue analysis** — compare categories, tags, content types and completion rates across Manta's catalogue
+- **Creator discovery** — map writers, illustrators and localization credits across series with `fetchDetails`
+- **Release monitoring** — track release state, schedules, latest episode dates and season history
+- **Licensing research** — inspect copyright lines, exclusivity flags, related titles and novel-to-comic links
+- **Recommendation datasets** — build normalized series, tag, related-title and episode-metadata tables
+- **Spanish catalogue tracking** — collect localized titles, descriptions and tags for Spanish-language releases
+
+## Limitations
+
+- Manta's list endpoints return complete result sets rather than pages. Expect large payloads for broad categories (the `Completed` category contains over 1,600 series); `maxItems` is applied after fetching the source list.
+- Category listings arrive in varying source order. The actor sorts them deterministically: `sortBy: relevance` means popularity for category browsing, while search, trending and popular keep source/ranking order unless you choose another sort.
+- Search matches series titles only and requires at least 2 characters; it does not search tags, synopses or creator names. Use `containsKeyword` on a larger list for credit and tag filtering.
+- The Spanish catalogue is a localized subset of the full English catalogue, not a translated view of every title.
+- The most-read ranking is capped by Manta at 15 series. Use `browseByCategory` with `sortBy: popularity` for a broader popularity ordering.
+- Completion status is filled from Manta's release state when the source omits the boolean flag, so `completedOnly` is consistent across categories.
+- Creators, descriptions, copyright, related titles and season schedules require detail data: use `byId`, `byUrl`, `popular` or `fetchDetails: true`.
+- Some optional fields are genuinely absent for many series (for example short descriptions, copyright lines, free-pass details, season schedules and episode titles/thumbnails) and are omitted.
+- Episode metadata is not content: episode images, reading pages and signed content URLs are out of scope.
+- There is no public creator-browsing endpoint on Manta; creators are available per series and through keyword filtering after detail enrichment.
+- Manta's home-page rails and its separate indie catalogue are not part of this actor.
 
 ## FAQ
 
-**What is Manta?** A subscription webcomics app (iOS/Android/web) known for exclusive manhwa and BL series.
+**What is Manta?** Manta is a subscription webcomics service offering manhwa, manga, webcomics and webnovels, including exclusive romance, fantasy, BL and GL titles.
 
-**Is this affiliated with Manta?** No — this actor reads Manta's public website and is not affiliated with or endorsed by Manta.
+**Is this actor affiliated with Manta?** No. This is an independent third-party actor that reads Manta's public catalogue and is not affiliated with or endorsed by Manta.
 
-**Why do some series lack `creators`?** Search results don't always expose creator names the way a full series page does — search results still carry titles, tags and episode info either way.
+**Do I need a Manta account, cookies or a proxy?** No. Every mode works with public catalogue data and no credentials or proxy setup.
 
-**Can I get chapter/episode content?** No. Reading episodes requires a Manta subscription; this actor returns series-level metadata only, never episode content.
+**Why are some records smaller than others?** List modes return summary records unless `fetchDetails: true`; `byId`, `byUrl` and `popular` always return enriched detail records. Fields unavailable for a given series are omitted.
 
-**What do category names like `Unlimited` or `New` mean?** These are Manta's own curated rails: `Unlimited` (free-pass series), `New` (recent additions), `Exclusive` (Manta-only titles), plus `Completed` and `Event`.
+**Why is a category result order different from the website?** Manta shuffles category list order. The actor sorts category results by popularity by default so repeated runs with `maxItems` return the same series; choose `sortBy` to change the order.
 
-**Why does a keyword search return fewer results than browsing a category?** Keyword search returns a fixed, smaller result set, while browsing a category can surface 600+ series — use `browseByCategory` when you want broader coverage of a genre.
+**Can I get episode pages or images?** No. The actor returns episode metadata (ID, number, title, release date, state, preview flag and thumbnail URL) only. Episode content and signed content URLs are never included.
 
-**How fresh is the data?** Live — search, category browsing and trending all read the current catalog at run time.
+**What is the difference between `releaseState`, `releaseStateCode` and `releaseStatus`?** `releaseState` is Manta's localized display text, `releaseStateCode` is the raw numeric code, and `releaseStatus` is a normalized English label such as `Ongoing`, `Completed`, `On hiatus` or `Coming soon`.
 
-**Is there a limit on records per run?** Yes, `maxItems` caps every mode at up to 1000 records per run.
+**How do I find more than 15 popular series?** Use `browseByCategory` with `sortBy: popularity`, which sorts the full category by Manta's popularity score before applying `maxItems`.
+
+**Can I search by creator or tag?** Search is title-only. Use `browseByCategory` (or `tagId`) plus `containsKeyword`, and enable `fetchDetails` so contributor names and roles are included in keyword matching.
+
+**How fresh is the data?** Every run reads the live public catalogue at run time. Rankings and read counts are snapshots from the moment of the run.

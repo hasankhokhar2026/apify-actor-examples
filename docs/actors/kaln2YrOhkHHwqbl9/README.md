@@ -4,113 +4,274 @@
 
 # HUD-Owned Foreclosed Home Bid & Listing Finder
 
-Search the official nationwide marketplace for HUD-owned foreclosed homes by state, city, ZIP code or address. A HUD home is a 1-to-4 unit property HUD took ownership of after a default on an FHA-insured mortgage, then resells to recover its loss — this actor returns every matching listing's price, bid dates, financing eligibility and photos.
+Explore the official nationwide HUD Home Store marketplace for HUD-owned foreclosed homes. Pull current listings by state, city, county, ZIP code, address, case number or pasted HUD link; filter them by price, size, property type, status, financing, period, bidder eligibility, amenities, parking and year built; and optionally enrich each listing with detail-page facts, contacts and addendum links. Two extra modes return HUD-owned property contacts and recent accepted bid results.
 
-## What this actor does
+A HUD home is a 1-to-4 unit property HUD took ownership of after a default on an FHA-insured mortgage and then resells to recover its loss. This actor returns published listing data and never places bids.
 
-- Searches by state abbreviation, city + state, ZIP code, or street address
-- Filters by price range, bedroom count, minimum bathrooms, property type and listing status
-- Filters by FHA financing category (Insured, Insured Escrow, or Uninsured)
-- Returns bid-window dates, eligible bidder types, and 100% Down Payment Program eligibility for each listing
-- Fields a listing doesn't have published data for (such as amenities or year built) are left out of the record rather than filled with a guess
+## Default test run
 
-## Output per listing
+| Field | Prefill |
+|---|---|
+| `mode` | `search` |
+| `locations` | `["TX"]` |
+| `maxItems` | `3` (daily test prefill; default for normal runs is `100`) |
+| `includeDetails` | `false` |
+| Filters | unset |
 
-- `caseNumber` — HUD case number (e.g. `512-510068`)
-- `address`, `city`, `state`, `zip`, `county`
-- `price` — listing price in USD
-- `bedrooms`, `bathrooms` — bathroom count may be a decimal, e.g. `3.1`
-- `squareFootage`, `yearBuilt`
-- `propertyType` — `Single Family Home`, `Condo`, or `Manufactured Home`
-- `status` — `New Listing`, `Price Reduced`, or `Vacant Lot Commission`
-- `fhaFinancing` — `IN (Insured)`, `IE (Insured Escrow)`, or `UI (Uninsured)`
-- `listingPeriod` — e.g. `Extended`, `Owner Occupant`
-- `parkingType` — e.g. `Garage`, `Carport`
-- `numberOfStories`
-- `indoorAmenities[]`, `outdoorAmenities[]` — e.g. `Fireplace`, `Pool/Spa`, `Fence`
-- `listDate`, `bidOpenDate`, `periodDeadlineDate` — key dates (MM/DD/YYYY)
-- `eligibleBidders[]`, `eligibleBiddersLabel` — who may bid (e.g. Owner Occupant, Investor, Nonprofit, Government Agency)
-- `program100Down` — true when the listing qualifies for the $100 down payment program
-- `sellingBrokerCommissionPct` — selling broker commission, as a percentage, when published
-- `latitude`, `longitude`
-- `imageUrl`, `imageUrls[]` — listing photos
-- `url` — the listing's detail page
+## Modes
+
+| Mode | What it does |
+|---|---|
+| `search` | Search current HUD listings by one or more locations, states, ZIP codes, county, address, case number, or a nationwide sweep. Filter and deduplicate results by case number. |
+| `urls` | Process pasted HUD Home Store search or property detail URLs. Search URL filters are applied; detail URLs produce a listing record from that property's page. |
+| `contacts` | Look up HUD-owned property contacts (asset manager, listing broker, field service manager) for a case number or full address, including off-market HUD-owned homes. |
+| `bidResults` | Fetch recent accepted bid results for one or more states, including net bid amount, owner type, dates, bidder name and property address. |
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `location` | string | `TX` | State abbreviation, city + state, ZIP code, or street address (required) |
-| `priceMin` | integer | – | Only include listings priced at or above this amount |
-| `priceMax` | integer | – | Only include listings priced at or below this amount |
-| `bedroomsMin` | integer | – | Only include listings with at least this many bedrooms |
-| `bedroomsMax` | integer | – | Only include listings with at most this many bedrooms |
-| `bathroomsMin` | number | – | Only include listings with at least this many bathrooms |
-| `propertyType` | string | – | `Single Family Home`, `Condo`, or `Manufactured Home` |
-| `propertyStatus` | string | – | `New Listing`, `Price Reduced`, or `Vacant Lot Commission` |
-| `fhaFinancing` | string | – | `IN (Insured)`, `IE (Insured Escrow)`, or `UI (Uninsured)` |
-| `maxItems` | integer | `100` | Maximum number of listings to return (1–5000) |
+| `mode` | string | `search` | `search`, `urls`, `contacts` or `bidResults`. |
+| `locations` | array of strings | `[]` (prefill `["TX"]`) | Locations or identifiers. Accepts a state code or name (`TX`, `Texas`), `City, ST` (`Houston, TX`), `County, ST` (`Harris County, TX`), 5-digit ZIP or ZIP+4 (`78411`), full address as `street, city, state` (`1403 Fortune Hl, San Antonio, TX`), or a 10-character case number (`495-894386`). For `contacts`, use a case number or full address. For `bidResults`, use state codes. |
+| `states` | array of strings | `[]` | Multi-select of all 56 HUD jurisdictions (50 states plus DC, PR, VI, GU, AS and MP) for `search`; also accepted for `bidResults`. |
+| `startUrls` | array of URLs | `[]` | `mode=urls`: HUD `searchresult?citystate=...` URLs (with optional `filters=JSON`) or `propertydetails?caseNumber=...` URLs. Plain URL strings are also accepted. |
+| `nationwide` | boolean | `false` | `mode=search`: sweep every HUD jurisdiction when no locations or states are provided (or in addition to them). Results are deduplicated and capped by `maxItems`. |
+| `priceMin`, `priceMax` | integer | unset | Inclusive USD price bounds, 0 to 10,000,000. |
+| `bedroomsMin`, `bedroomsMax` | integer | unset | Inclusive bedroom bounds, 0 to 20. |
+| `bathroomsMin`, `bathroomsMax` | number | unset | Inclusive bathroom bounds, 0 to 20. HUD bathroom counts can be decimal values such as `2.1` or `1.5`. |
+| `propertyTypes` | array of strings | `[]` | `Single Family Home`, `Condo`, `Manufactured Home`. Empty means all types. |
+| `propertyStatuses` | array of strings | `[]` | `New Listing`, `Price Reduced`, `Hard to Sell`, `Pending Bid Opening`, `Pending Sale`. Empty means all statuses. |
+| `fhaFinancing` | string | `""` | `IN (Insured)`, `IE (Insured Escrow)` or `UI (Uninsured)`. Empty means all financing categories. |
+| `listingPeriods` | array of strings | `[]` | `Extended`, `Exclusive`, `Lottery`. |
+| `bidderTypes` | array of strings | `[]` | `Owner Occupant`, `Investor`, `Nonprofit`, `Government Agency`. |
+| `indoorAmenities` | array of strings | `[]` | `Fireplace`, `Wood Stove`. |
+| `outdoorAmenities` | array of strings | `[]` | `Patio/Deck`, `Pool/Spa`, `Porch`, `Fence`. |
+| `parkingTypes` | array of strings | `[]` | `Garage`, `Driveway`, `Carport`, `None`, `Street`. |
+| `yearBuiltMin`, `yearBuiltMax` | integer | unset | Inclusive year-built bounds, 1800 to 2100. |
+| `program100DownOnly` | boolean | `false` | Only include listings eligible for the FHA $100 Down Payment Program. |
+| `includeDetails` | boolean | `false` | `mode=search`/`urls`: fetch each emitted listing's detail page for extra facts, contacts and addendums. Adds one request per listing; off by default. |
+| `maxItems` | integer | `100` (prefill `3`) | Hard cap on emitted unique records for every mode, 1 to 5000. |
 
-### Example: affordable 3+ bedroom homes in Texas
+Saved tasks that still send the older `location`, `propertyType` or `propertyStatus` keys continue to work: those values are mapped to `locations`, `propertyTypes` and `propertyStatuses`. Older status filters that no longer appear in live inventory simply return no matches.
+
+## Examples
+
+### Search current listings in Texas
 
 ```json
 {
-  "location": "TX",
+  "mode": "search",
+  "locations": ["TX"],
+  "maxItems": 3
+}
+```
+
+### Multiple locations with filters and ZIP resolution
+
+```json
+{
+  "mode": "search",
+  "locations": ["Houston, TX", "Harris County, TX", "78411"],
+  "states": ["TX"],
   "priceMin": 100000,
   "priceMax": 400000,
   "bedroomsMin": 3,
-  "propertyType": "Single Family Home",
+  "bathroomsMin": 2,
+  "propertyTypes": ["Single Family Home"],
+  "propertyStatuses": ["Price Reduced", "New Listing"],
+  "program100DownOnly": true,
   "maxItems": 50
 }
 ```
 
-### Example: price-reduced listings in a specific city
+### Nationwide sweep, deduplicated
 
 ```json
 {
-  "location": "Houston, TX",
-  "propertyStatus": "Price Reduced",
+  "mode": "search",
+  "nationwide": true,
+  "maxItems": 100
+}
+```
+
+### Enrich listings with detail-page fields, contacts and addendums
+
+```json
+{
+  "mode": "search",
+  "locations": ["San Antonio, TX"],
+  "includeDetails": true,
+  "maxItems": 10
+}
+```
+
+### Scrape pasted HUD URLs
+
+```json
+{
+  "mode": "urls",
+  "startUrls": [
+    {"url": "https://www.hudhomestore.gov/searchresult?citystate=Houston%2C%20TX"},
+    {"url": "https://www.hudhomestore.gov/propertydetails?caseNumber=495-894386"}
+  ],
+  "maxItems": 20
+}
+```
+
+### Look up property contacts
+
+```json
+{
+  "mode": "contacts",
+  "locations": ["495-894386", "1403 Fortune Hl, San Antonio, TX"],
+  "maxItems": 10
+}
+```
+
+### Recent accepted bid results
+
+```json
+{
+  "mode": "bidResults",
+  "locations": ["TX"],
   "maxItems": 50
 }
 ```
 
-### Example: listings by ZIP code with FHA-insured financing
+## Output fields
 
-```json
-{
-  "location": "77406",
-  "fhaFinancing": "IN (Insured)",
-  "maxItems": 25
-}
-```
+Every record includes `scrapedAt` (UTC ISO timestamp) and `recordType` (`listing`, `contact` or `bidResult`). Fields a source does not publish for a record are omitted rather than filled with guesses or empty placeholders.
+
+### Listing records (`recordType: "listing"`)
+
+**Identity and location**
+
+- `caseNumber` — HUD case number (e.g. `495-894386`)
+- `address`, `city`, `state`, `zip`, `county`
+- `latitude`, `longitude`
+- `url`, `sourceUrl` — canonical HUD property detail page
+- `propertyFlyerUrl` — printable property flyer page
+- `mapUrl` — Google Maps link from the listing coordinates
+
+**Pricing and property facts**
+
+- `price` — list price in USD
+- `bedrooms`, `bathrooms` — bathroom count may be decimal, e.g. `3.1`
+- `squareFootage`, `yearBuilt`, `propertyAge`
+- `propertyType` — `Single Family Home`, `Condo` or `Manufactured Home`
+- `numberOfStories`
+- `listingPeriod` — `Extended`, `Exclusive` or `Lottery`
+- `parkingType`
+- `indoorAmenities[]`, `outdoorAmenities[]`
+- `fhaFinancing` — `IN (Insured)`, `IE (Insured Escrow)` or `UI (Uninsured)`
+- `status` — live short status such as `New Listing`, `Price Reduced`, `Hard to Sell`, `Pending Bid Opening` or `Pending Sale`
+- `statusDescription` — longer HUD status explanation when it differs from `status`
+- `eligibleBidders[]`, `eligibleBiddersLabel` — who may bid (e.g. `Owner Occupant`, `Investor`, `Nonprofit`, `Government Agency`)
+- `program100Down` — `true` when the listing qualifies for the $100 down payment program
+- `sellingBrokerCommissionPct`, `listingBrokerCommissionPct` — published broker commission percentages when above zero
+
+**Dates**
+
+- `listDate`, `bidOpenDate`, `periodDeadlineDate` — dates in `MM/DD/YYYY` format
+- `bidCutoffDate` — earlier of `bidOpenDate` and `periodDeadlineDate`, in `YYYY-MM-DD` format
+
+**Photos**
+
+- `imageUrl` — primary listing photo
+- `imageUrls[]` — all listing photos when more than one photo is published
+
+**Detail enrichment fields (present when `includeDetails` is true or a detail URL is scraped)**
+
+- `propertyId`, `totalRooms`
+- `lotSize`, `lotSizeUnit` — `sqft` or `acres`
+- `hoaFee`, `hoaFeePeriod` — present when the HOA fee is above zero
+- `femaFloodZone`
+- `opportunityZone`, `revitalizationArea`, `eligible203k`, `historicDistrict`, `nationalRegister`, `airportZone` — true/false flags from HUD Yes/No values
+- `hoc` — Homeownership Center code
+- `assetManager`, `listingBroker`, `fieldServiceManager` — contact objects with available fields: `name`, `company`, `email`, `phone`, `fax`, `address`, `city`, `state`, `zip`, `website`, `notes`
+- `agents[]` — flattened contact objects, each with a `role` plus the available contact fields
+- `addendums[]` — `{ "title", "url" }` links to HUD addendum PDFs
+- `propertyConditionReportUrl` — Property Condition Report addendum link when present
+
+### Contact records (`recordType: "contact"`)
+
+- `caseNumber`, `address`, `city`, `state`, `zip`, `hoc`, `propertyId`
+- `assetManager`, `listingBroker`, `fieldServiceManager` — contact objects
+- `agents[]` — flattened contacts with `role`
+- `url`, `sourceUrl` — canonical HUD property detail page
+
+### Bid result records (`recordType: "bidResult"`)
+
+- `caseNumber`, `address`, `city`, `state`, `zip`, `county`
+- `netBidAmount` — numeric accepted net bid amount
+- `netBidAmountFormatted` — formatted currency string such as `$160,348.00`
+- `ownerType`, `ownerTypeDesc` — owner type code and description
+- `bidReceivedDate`, `bidOpenDate`, `acceptedDate` — ISO date/time strings
+- `bidderName` — winning bidder
+- `url`, `sourceUrl` — canonical HUD property detail page
 
 ## Use cases
 
-- **Foreclosure investing** — build a pipeline of current HUD-owned inventory by state or metro area
-- **Owner-occupant home search** — filter to listings eligible for the $100 down payment program
-- **Broker lead generation** — pull fresh, filterable listing data for clients searching a specific area
-- **Price and bid-date monitoring** — rerun a search on a schedule to catch new listings and price reductions
-- **Market research** — compare HUD foreclosure pricing and inventory across cities and states
+- **Foreclosure investing** — build a pipeline of HUD-owned inventory by state, metro, county or ZIP
+- **Owner-occupant home search** — filter to listings eligible for the $100 down payment program or owner-occupant bidding
+- **Broker lead generation** — pull fresh listing data and property contacts for clients
+- **Price and bid-date monitoring** — rerun searches on a schedule to catch new listings, price reductions and bid deadlines
+- **Market and auction research** — compare listing pricing and accepted bid results across states
+- **Outreach and property research** — look up asset manager, listing broker and field service manager contacts for a case number or address
+
+## Limits
+
+- Current HUD listings are searched from the public HUD Home Store. A single location search returns all matching rows; the actor stops on `maxItems` or when the source has no more rows.
+- `maxItems` is capped at 5000. Nationwide inventory usually fits well below that cap; rerun periodically because HUD inventory changes.
+- ZIP searches are resolved through the ZIP code's state and then filtered to the exact 5-digit ZIP, so a valid ZIP with no HUD inventory returns zero records.
+- Address search requires the full `street, city, state` format. Street-only text or a ZIP appended to an address is not reliably searchable on the source; use the city and state or case number instead.
+- Some input combinations and address formats are normalized by HUD's own search; an invalid state or unknown location returns zero records with an explanatory status message instead of an error.
+- Detail-page enrichment adds one request per emitted listing. If a detail page fails after retries, the listing is still emitted with its base fields and the run status reports the failed detail count.
+- Contact lookups and accepted bid results cover what HUD publishes for the requested case/address or state. Some states may have no recent accepted bid results, and blank contact faxes or notes are omitted.
+- HUD's source occasionally omits optional fields such as photos, status, property type, amenities, year built or broker commissions; those fields are left out of the record rather than fabricated.
+- The actor is read-only: it does not submit bids, register accounts, or access logged-in features. A broker is required to submit a bid on a HUD home.
+- This actor is not affiliated with or endorsed by the U.S. Department of Housing and Urban Development.
 
 ## FAQ
 
 **Do I need a broker to buy a HUD home?**
-Yes — bids on HUD homes must be submitted through a HUD-registered selling broker or buyer's agent. This actor only returns listing data; it doesn't submit bids.
+Yes. Bids on HUD homes must be submitted through a HUD-registered selling broker or buyer's agent. This actor only returns listing, contact and bid-result data; it does not submit bids.
 
 **How current is the data?**
-Each run searches the live marketplace directly, so listings reflect current inventory at the time the run executes.
+Each run reads the live HUD Home Store marketplace, so listings and bid results reflect current inventory at run time.
 
 **What is the 100% Down Payment Program?**
-It lets a qualified owner-occupant buyer purchase an eligible HUD home with a minimum down payment of just $100 when using FHA financing. The `program100Down` field flags which listings currently qualify.
+It lets a qualified owner-occupant buyer purchase an eligible HUD home with a minimum down payment of as little as $100 when using FHA financing. The `program100Down` field flags qualifying listings, and `program100DownOnly` filters to them.
 
-**Which states have HUD homes?**
-All 50 US states can have HUD-owned listings at any given time, though inventory varies — some states consistently have more listings than others. Search by state abbreviation to see what's currently available there.
+**Which states and territories are covered?**
+The `states` selector and `nationwide` sweep cover all 50 states plus the District of Columbia, Puerto Rico, the U.S. Virgin Islands, Guam, American Samoa and the Northern Mariana Islands. `locations` also accepts state names and abbreviations.
 
-**Can I filter by county?**
-Not as a direct search filter — `location` accepts a state, city, ZIP, or address. The `county` field is included in every output record, so you can filter or group by it after the run.
+**How do ZIP searches work?**
+Provide a 5-digit ZIP or ZIP+4 in `locations`. The actor resolves the ZIP to its state, fetches that state's listings, and keeps only exact ZIP matches. Unknown or unassigned ZIP prefixes return zero records with a status hint.
+
+**Which address format should I use?**
+Use `street, city, state` with commas, for example `1403 Fortune Hl, San Antonio, TX`. Include the ZIP only if HUD's own address search accepts it; for most cases the city and state is enough.
+
+**Can I search by county?**
+Yes. Put `County, ST` in `locations`, for example `Harris County, TX`. The word `County` and the comma are required.
+
+**Can I combine multiple locations?**
+Yes. Put several entries in `locations` and/or pick multiple `states`. Overlapping results are deduplicated by `caseNumber`, so duplicates are not emitted twice.
 
 **Why do some listings have fewer fields than others?**
-Not every listing has every optional detail (amenities, year built, number of stories) filled in on the source marketplace — the actor only includes what's actually published for that listing.
+Not every listing has every optional detail published. Photos, amenities, status, year built, property type, HOA fees and commissions appear only when the source provides them. The actor omits missing fields rather than emitting nulls or empty placeholders.
 
-**Is this affiliated with HUD?**
-No. This actor reads publicly available listing data from the official HUD homes marketplace and is not affiliated with or endorsed by the US Department of Housing and Urban Development.
+**What does `includeDetails` add?**
+It fetches each selected listing's detail page for lot size, total rooms, HOA fees, flood/opportunity/revitalization zones, 203(k) eligibility, historic/national/airport flags, HOC, property id, contacts and addendum links. It adds one request per emitted listing, so leave it off for broad searches unless you need those fields.
+
+**What is the difference between `contacts` mode and listing contacts?**
+Listing contacts come from a listing's detail page when `includeDetails` is enabled. `contacts` mode looks up contacts directly for any HUD-owned property case number or full address, including off-market HUD-owned homes, as `contact` records.
+
+**What are accepted bid results?**
+`bidResults` mode returns recent HUD accepted bid records for a state, including the winning bidder, net bid amount, owner type, key dates and property address. Availability varies by state; a state with no recent accepted bids returns zero records.
+
+**Can I use old saved inputs with `location`, `propertyType` or `propertyStatus`?**
+Yes. Existing tasks using those keys are mapped automatically to the new location and filter inputs. Single values behave like a one-item list.
+
+**Is this actor affiliated with HUD?**
+No. This actor reads publicly available listing data from the official HUD Home Store marketplace and is not affiliated with or endorsed by the U.S. Department of Housing and Urban Development.
