@@ -1,14 +1,34 @@
 {
-  "description": "Fetch NHTSA vehicle recall campaigns for any make, model, and year.",
+  "description": "Look up NHTSA vehicle recall campaigns by make/model/year, campaign number (exact or prefix), or VIN.",
   "properties": {
+    "campaignNumbers": {
+      "default": [],
+      "description": "One or more NHTSA campaign numbers for mode=byCampaign. Exact 8-character numbers or 6-character prefixes are accepted; whitespace is stripped, case is normalized and duplicates are removed.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Campaign Numbers (mode=byCampaign)",
+      "type": "array"
+    },
     "componentKeyword": {
-      "description": "Filter by affected component keyword (e.g. BRAKES, AIRBAG, FUEL, STEERING). Leave blank for all components.",
+      "description": "Keep campaigns whose affected component matches this keyword. Matching ignores spaces and punctuation, so AIRBAG also matches AIR BAGS. Leave blank for all components.",
       "editor": "textfield",
       "title": "Component Keyword",
       "type": "string"
     },
+    "dateFrom": {
+      "description": "Optional inclusive lower bound (YYYY-MM-DD) on the campaign report received date. Malformed values are ignored.",
+      "editor": "textfield",
+      "title": "Received Date From",
+      "type": "string"
+    },
+    "dateTo": {
+      "description": "Optional inclusive upper bound (YYYY-MM-DD) on the campaign report received date. Malformed values are ignored; an inverted range returns zero records.",
+      "editor": "textfield",
+      "title": "Received Date To",
+      "type": "string"
+    },
     "make": {
-      "description": "Vehicle manufacturer (e.g. TOYOTA, FORD, CHEVROLET, HONDA, BMW). Use uppercase.",
+      "description": "Vehicle make for mode=byVehicle (e.g. TOYOTA, FORD, CHEVROLET, MERCEDES-BENZ). Case and spacing are normalized; model-name spelling is resolved against the NHTSA catalog. Blank falls back to TOYOTA in byVehicle mode.",
       "editor": "textfield",
       "prefill": "TOYOTA",
       "title": "Vehicle Make",
@@ -16,31 +36,55 @@
     },
     "maxItems": {
       "default": 50,
-      "description": "Maximum number of recall records to return.",
+      "description": "Maximum number of recall campaign records to output after deduplication and filters (1-500).",
       "maximum": 500,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 1,
       "title": "Max Items",
       "type": "integer"
     },
+    "mode": {
+      "default": "byVehicle",
+      "description": "Which lookup to run. Defaults to byVehicle when omitted, including for legacy saved inputs.",
+      "editor": "select",
+      "enum": [
+        "byVehicle",
+        "byCampaign",
+        "byVin"
+      ],
+      "enumTitles": [
+        "By vehicle (make, model, year)",
+        "By campaign number (exact or prefix)",
+        "By VIN"
+      ],
+      "prefill": "byVehicle",
+      "title": "Lookup Mode",
+      "type": "string"
+    },
     "model": {
-      "description": "Vehicle model name (e.g. CAMRY, F-150, ACCORD). Use uppercase.",
+      "description": "Vehicle model for mode=byVehicle (e.g. CAMRY, F-150, SILVERADO, RX 350, 3 SERIES). Compact matching resolves spelling variants and expands base names to catalog variants. Blank falls back to CAMRY in byVehicle mode.",
       "editor": "textfield",
       "prefill": "CAMRY",
       "title": "Vehicle Model",
       "type": "string"
     },
     "modelYear": {
-      "description": "Vehicle model year (1980–2025).",
-      "maximum": 2025,
-      "minimum": 1980,
+      "description": "Model year for mode=byVehicle (1949-2027). Also used as an optional year hint for mode=byVin when the VIN decode lacks a model year. Blank falls back to 2023 in byVehicle mode.",
+      "maximum": 2027,
+      "minimum": 1949,
       "prefill": 2023,
       "title": "Model Year",
       "type": "integer"
+    },
+    "vin": {
+      "description": "17-character vehicle identification number for mode=byVin. Decoded to make/model/year and matched to model-level recall campaigns. Does not report repair status.",
+      "editor": "textfield",
+      "title": "VIN (mode=byVin)",
+      "type": "string"
     }
   },
   "required": [],
   "schemaVersion": 1,
-  "title": "NHTSA Vehicle Recalls Scraper Input",
+  "title": "NHTSA Recall Campaign & Remedy Lookup Input",
   "type": "object"
 }

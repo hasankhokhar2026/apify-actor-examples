@@ -4,50 +4,76 @@
 
 # Mountain Peak Elevation-Band Weather Finder
 
-Get detailed weather outlooks for named mountain peaks worldwide, broken down by elevation band (summit, mid, base). Search by peak name, browse every peak in a country or mountain range, or hand it a specific forecast page URL — no account or proxy required.
+Collect detailed weather outlooks for named mountain peaks and other mountain locations worldwide, split by elevation band. Search by name, list the peaks around a town, walk a country or mountain range, or point the actor at a specific forecast URL. No account, cookies or proxy setup are needed.
 
-## What this actor does
+## What it collects
 
-- **Four modes:** `search` (by peak name), `browseByCountry` (198 countries), `browseByRange` (85 mountain ranges), `byUrl` (direct forecast URL)
-- **Mountain ranges:** every range on the site's `/mountain_ranges` index — small ranges (e.g. Greenland, Pennines) list peaks directly; huge ranges (e.g. Alps, Andes) are walked subrange-by-subrange automatically
-- **Elevation bands:** summit + mid + base levels per peak (2–7 bands), each with its own forecast table, tagged with `elevationGroup` (`top` / `mid` / `bot`)
-- **Per-period metrics:** temperature (max/min), feels-like wind chill, wind speed & direction, cloud base, freezing level, snowfall (cm) and rainfall (mm) for every AM / PM / night period
-- **Rolling 6-day outlook** with plain-language "Days 1–3" / "Days 4–6" summaries
-- **Filters:** forecast horizon (1/3/6 days), keyword on peak name, optional all-elevation records
-- **Peak metadata:** coordinates, country, mountain range / region, summit altitude, canonical `peakUrl`
-- **Empty fields are omitted**
+- **Rolling 6-day forecast** with AM, PM and night periods. The source occasionally drops the current period from the first day, so pages contain 16–18 periods.
+- **Elevation-band forecasts** for every band the page exposes (typically 2–8 per peak), each with its own elevation, optional label such as "Mountain Peak", "Mid Mountain" or "Base", and band group (`top`, `mid`, `bot`).
+- **Weather per period:** conditions phrase, maximum/minimum temperature, feels-like temperature, wind speed and direction, cloud base, freezing level, snowfall, rainfall, sunrise and sunset.
+- **Peak or location metadata:** name, country code and display name, latitude/longitude, mountain range, sub-region, summit altitude, the elevation of the forecast being shown, canonical location URL, final fetched URL, and location kind (`peak`, `hut`, `bikePark` or `pass`).
+- **Plain-language outlook summaries:** pages carry two summary blocks; their headings vary between runs (for example "Days 1–3 Weather Summary" / "Days 4–6 Weather Summary" or "Days 1–4 Weather Summary" / "Days 5–7 Weather Summary").
+- **Optional climbing details:** turning on `includePeakDetails` also reads the peak information page for difficulty, best months to climb and convenient center.
+- **Omit-empty output:** a field that the source does not provide for a period or location is omitted rather than written as null or blank.
 
-## Output per peak forecast
+## Modes
 
-- `peakName`, `countryName`, `countryIso`, `mountainRange`, `region`
-- `latitude`, `longitude`, `summitAltitude`, `peakUrl`
-- `elevation` — the elevation band this forecast belongs to
-- `elevationBands[]` — every band of the peak (`elevation`, `label` such as "Mountain Peak" / "Base", `elevationGroup`)
-- `daySummaries[]` — "Days 1–3 Weather Summary" and "Days 4–6 Weather Summary" texts
-- `days[]` — one entry per forecast day (`date`, `dayName`, `periods[]`):
-  - `period` — `AM` / `PM` / `night`
-  - `phrase` — weather description (clear, snow shwrs, risk tstorm, …)
-  - `tempMax`, `tempMin`, `feelsLike` — °C
-  - `windSpeed` (km/h), `windDirection`
-  - `cloudBase` (m), `freezingLevel` (m), `snow` (cm), `rain` (mm)
-  - `sunrise`, `sunset` (local times)
-- `sourceUrl`, `recordType: "peakForecast"`, `scrapedAt`
+| Mode | What it does |
+|---|---|
+| `search` (default) | Searches the site for a peak or location name and emits forecasts for the matching `MountainLocation` results. Peaks, huts/lodges, bike parks, passes and shelters are supported; each is fetched through its own location path. |
+| `nearCity` | Looks up a city name (for example `Chamonix`) and walks the site's peak listing around that city. This lists peak forecasts near the city; it is not a city weather forecast. |
+| `browseByCountry` | Walks a country page. `countryListing: "top100"` reads the site's single top-peaks page; `countryListing: "all"` follows the country's A–Z letter pages to reach the full catalog (for example about 900+ peaks for Switzerland and about 2,000 for the United States, subject to the source's listings). |
+| `browseByRange` | Walks a mountain range. Ranges that list peaks directly are read in place; ranges that list subranges are followed recursively, including nested subranges, with an empty-subrange guard. |
+| `byUrl` | Fetches one location directly. Accepts peak, hut/lodge, bike park and pass pages, `/forecasts/latest`, numeric elevation-band URLs, location pages without a forecast suffix, non-www hosts, `http` URLs, trailing slashes, query strings/fragments and slugs containing underscores. |
+
+### Location kinds and URLs
+
+- Search subtype mapping: `bikepark` → `/bike-parks/`, `hut` and `lodge` → `/huts-and-lodges/`, `pass` → `/passes/`; other mountain locations (including shelters) use `/peaks/`.
+- `peakUrl` is the canonical location page for the record's role; `sourceUrl` is the final URL after redirects. For huts, bike parks and passes these paths carry the role instead of `/peaks/`.
+- `recordType` remains `"peakForecast"` for every mode and location kind so existing integrations keep working; use `locationKind` and the URL paths to distinguish roles.
+
+## Output record
+
+Top-level fields (all optional fields are omitted when the source has no value):
+
+| Field | Description |
+|---|---|
+| `peakName` | Location name, from the page's JSON-LD mountain record, H1 heading, title or description |
+| `locationKind` | `peak`, `hut`, `bikePark` or `pass` |
+| `countryIso`, `countryName` | ISO/pseudo country code and human-readable country name (for example `KR` → South Korea) |
+| `latitude`, `longitude` | Decimal degrees |
+| `mountainRange`, `region` | Range and sub-region breadcrumbs when shown |
+| `summitAltitude` | Summit elevation in metres, taken from the highest elevation band when bands exist |
+| `elevation` | Elevation of this forecast in metres; numeric band URLs set their own elevation while `summitAltitude` stays the summit |
+| `elevationBands[]` | `elevation`, optional `label`, optional `elevationGroup` (`top` / `mid` / `bot`) |
+| `daySummaries[]` | `title`, `text` |
+| `days[]` | `date` (ISO), `dayName`, and `periods[]` |
+| `periods[]` | `period` (`AM`, `PM`, `night`), `phrase`, `tempMax`/`tempMin`/`feelsLike` (°C), `windSpeed` (km/h), `windDirection`, `cloudBase` (m), `freezingLevel` (m), `snow` (cm), `rain` (mm), `sunrise`, `sunset` |
+| `difficulty`, `bestClimbMonths`, `convenientCenter` | Only when `includePeakDetails` is true and the peak information page provides them |
+| `peakUrl`, `sourceUrl` | Canonical location page and final fetched forecast URL |
+| `recordType`, `scrapedAt` | `"peakForecast"` and UTC ISO timestamp |
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` / `browseByCountry` / `browseByRange` / `byUrl` |
-| `searchQuery` | string | `matterhorn` | Peak name, city or hut (mode=search) |
-| `country` | string | – | ISO 3166-1 alpha-2 country — all 198 countries on the site (mode=browseByCountry). Also narrows `search` and `byUrl` results to peaks the site lists in that country |
-| `mountainRange` | string | – | Mountain range slug — all 85 ranges on the site (mode=browseByRange) |
-| `startUrl` | string | `https://www.mountain-forecast.com/peaks/Matterhorn/forecasts/4478` | Forecast or peak page URL (mode=byUrl) |
-| `forecastDays` | int | `6` | Forecast horizon: `1` / `3` / `6` days |
-| `containsKeyword` | string | – | Keep only peaks whose name contains this substring |
-| `includeAllElevations` | bool | `false` | Emit one record per elevation band (not just the summit) |
-| `maxItems` | int | `10` | Hard cap (1–100) |
+| `mode` | select | `search` | `search` / `nearCity` / `browseByCountry` / `browseByRange` / `byUrl` |
+| `searchQuery` | string | `matterhorn` | Peak/location name for `search`, or city name for `nearCity` |
+| `country` | select | – | ISO 3166-1 alpha-2 code; required for `browseByCountry`, also filters results in other modes. All 198 dropdown entries have at least one peak on the site's top listing |
+| `mountainRange` | select | – | One of the 85 mountain range slugs; required for `browseByRange` |
+| `startUrl` | string | `https://www.mountain-forecast.com/peaks/Matterhorn/forecasts/4478` | Direct location/forecast URL for `byUrl` |
+| `forecastDays` | integer | `6` | Number of forecast days to emit (1–6) |
+| `containsKeyword` | string | – | Case-insensitive substring match on peak/location name or country name |
+| `includeAllElevations` | boolean | `false` | Emit one record per elevation band in addition to the main forecast |
+| `countryListing` | select | `top100` | `top100` (single highest-100 page) or `all` (walk A–Z letter pages) for `browseByCountry` |
+| `includePeakDetails` | boolean | `false` | Fetch each peak's information page for difficulty, best months and convenient center (extra request per peak) |
+| `maxItems` | integer | `10` | Hard cap on emitted records (1–1000) |
 
-### Example: search a peak
+The saved prefill is the smallest useful daily run: `mode=search`, `searchQuery=matterhorn`, `forecastDays=6`, `includeAllElevations=false`, `includePeakDetails=false`, `maxItems=1`.
+
+## Examples
+
+Search for a peak:
 
 ```json
 {
@@ -58,75 +84,106 @@ Get detailed weather outlooks for named mountain peaks worldwide, broken down by
 }
 ```
 
-### Example: browse every peak in a country
+Find peaks near a city:
+
+```json
+{
+  "mode": "nearCity",
+  "searchQuery": "Chamonix",
+  "maxItems": 10
+}
+```
+
+Walk all letter pages for a country, filtered by keyword:
 
 ```json
 {
   "mode": "browseByCountry",
   "country": "CH",
+  "countryListing": "all",
+  "containsKeyword": "horn",
   "maxItems": 20
 }
 ```
 
-### Example: browse a mountain range
+Walk a range with subranges:
 
 ```json
 {
   "mode": "browseByRange",
-  "mountainRange": "greater-himalaya",
+  "mountainRange": "alps",
   "maxItems": 20
 }
 ```
 
-### Example: all elevation bands of one peak
+Emit every elevation band of a peak with climbing details:
 
 ```json
 {
   "mode": "search",
   "searchQuery": "matterhorn",
   "includeAllElevations": true,
+  "includePeakDetails": true,
   "maxItems": 10
 }
 ```
 
-### Example: scrape a specific forecast URL
+Fetch a hut or bike-park forecast directly:
 
 ```json
 {
   "mode": "byUrl",
-  "startUrl": "https://www.mountain-forecast.com/peaks/Matterhorn/forecasts/4478"
+  "startUrl": "https://www.mountain-forecast.com/huts-and-lodges/Augstenhutte/forecasts/latest"
 }
 ```
 
 ## Use cases
 
-- **Mountaineering & expedition planning** — pull summit-level wind, temperature and snowfall outlooks before a climb
-- **Ski resorts & heli-ski ops** — track freezing level and fresh snow across candidate peaks
-- **Trail & hiking apps** — enrich hike databases with live per-elevation weather
-- **Outdoor gear brands** — contextualize product demand against mountain conditions
-- **Climate / mountain research** — build longitudinal datasets of high-altitude conditions
-- **Tourism dashboards** — power peak-condition widgets for destination sites
+- Planning alpine climbs and ski tours with summit-level temperature, wind, freezing level and fresh snow.
+- Monitoring snow and rain risk across many peaks in one range or country.
+- Enriching hiking, touring or ski apps with live per-elevation-band mountain weather.
+- Building dashboards for mountain destinations, guides or outdoor retailers.
+- Researching conditions across elevation bands and seasons.
 
 ## FAQ
 
-**Why 6 days, not 7?**  The forecast table publishes a rolling 6-day outlook, even though the summary text sometimes mentions "days 1–7". `forecastDays` accepts `1`, `3` or `6` to control how many days are emitted.
+**Why 6 days?** The public forecast table is a rolling 6-day outlook. `forecastDays` accepts any integer from 1 to 6 and trims the emitted days.
 
-**Does the country filter ever attribute a peak to the "wrong" country?**  `country` filters by whichever country the source itself lists a peak under. Border peaks (for example, one sitting on the Swiss-Italian border) can be attributed to either neighboring country depending on how the source classifies it — that reflects the source's own listing, not a filtering error.
+**Why do some days have only PM and night?** When a run happens after the morning period has passed, the source drops that current period from the first day. The actor aligns periods by the site's time row, so the remaining periods still land on the correct day.
 
-**How do I browse a whole range like the Alps?**  Large ranges list their subranges first; the actor follows every subrange page automatically (up to `maxItems`). Small ranges list their peaks directly.
+**Why do summary headings differ?** The source itself uses headings such as "Days 1–3 / 4–6" or "Days 1–4 / 5–7" depending on the run. The actor copies the text as shown.
 
-**Can I use any country on the site?**  Yes — the `country` dropdown covers all 198 country pages the site publishes, from Afghanistan to Zimbabwe. A few (e.g. Barbados) have no peaks and return a clear status message.
+**What does `summitAltitude` mean on a band URL?** It is the summit of the location, derived from the highest elevation band. `elevation` is the band actually being forecast. On a `/forecasts/3500` page for a 4,478 m peak, `summitAltitude` is 4,478 and `elevation` is 3,500.
 
-**Are the periods hourly?**  No — the source's free view is three periods per day: AM, PM and night. Each period carries its own temperature, wind, precipitation and cloud values.
+**How do I get more than 100 peaks from a country?** Set `countryListing` to `all`. The actor reads the country's A–Z letter pages, deduplicates by location URL, and stops as soon as `maxItems` records are emitted. Raising `maxItems` to 1000 raises the cap; the source's own listings remain the ceiling.
 
-**What if a period has no data?**  Empty values are omitted entirely — e.g. `sunrise` only appears on the period where the site shows it, and `rain`/`cloudBase` appear only when the source reports a value.
+**Does a mountain range include its subranges?** Yes. Range pages that list subranges are walked recursively with a visited set. Subranges with no peak or subrange links (a visible source data anomaly on some pages) are skipped without failing the run.
 
-**Does the summit forecast page cover lower elevations?**  Every peak page exposes 2–7 elevation bands. By default the actor emits the summit forecast; flip `includeAllElevations` to `true` for one record per band.
+**What is `nearCity`?** It searches for a city and reads the site's "Mountain peaks around …" listing for peak forecasts. It does not produce a city weather forecast.
 
-**Are coordinates and ranges real?**  Yes — latitude/longitude and the mountain range/region come straight from each peak's page.
+**Are huts, bike parks and passes supported?** Yes. Search results with those subtypes map to their role URLs, and `byUrl` accepts all four location roles. Hut pages usually expose a single elevation, while peaks and bike parks can expose multiple bands.
 
-**How fresh is the data?**  Forecasts update continuously at the source; every run reads the live page at run time.
+**Why is `rain` missing on some periods?** The source only renders a rain value when rain is forecast; dry periods show a dash, which the actor omits. The same omit-empty rule applies to cloud base, snow, sunrise and sunset.
 
-**Do all countries have peaks listed?**  Nearly all, but a handful of countries have none published — a search for those returns a clear status message instead of records.
+**Why is `rain` or `cloudBase` absent from a whole record?** Those conditions were not present in that period/page. Values are numeric when emitted, never sentinels.
 
-**Is this affiliated with Mountain-Forecast.com?**  No. This actor reads Mountain-Forecast.com's public pages and is not affiliated with or endorsed by Mountain-Forecast.com.
+**Does `includePeakDetails` work for huts or bike parks?** No. It only fetches peak information pages for `locationKind: "peak"`; other roles skip the extra request and simply omit those fields.
+
+**Can a filter return zero records?** Yes. A keyword that matches nothing, a country filter that excludes all results, or a city with no matching page returns a clear status message and an empty dataset rather than fabricated rows.
+
+**Which countries are in the dropdown?** All 198 country codes that map to a site country page; every one has at least one peak on its top listing. A few small territories have only one or two peaks.
+
+**Is the data live?** Every run reads the public pages at run time, so forecasts reflect the source's current update.
+
+**Do I need a proxy or login?** No. The actor uses plain HTTP requests to public pages with no cookies, login or user-supplied proxy.
+
+**Is this affiliated with Mountain-Forecast.com?** No. It reads Mountain-Forecast.com's public pages and is not affiliated with or endorsed by the site.
+
+## Limitations
+
+- Only location types on Mountain-Forecast.com are supported. Search results for other domains/products (weather, snow, surf and tide locations) are ignored.
+- `nearCity` lists mountain forecasts around a city; it does not return city weather.
+- The source publishes a rolling 6-day table; longer horizons are not available from the public page.
+- Search result counts come from the site's own search endpoint; an unknown or poorly spelled query can return no matches.
+- The site's last forecast days may show a sign-up button on the page, but the public HTML table currently includes the values the actor reads. If the source changes that behavior, those days would be omitted.
+- All-country and all-range runs can require many listing requests; `maxItems` stops forecast fetching early, but listing pages needed to discover peaks are still requested in order.

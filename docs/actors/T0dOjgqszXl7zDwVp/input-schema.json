@@ -1,14 +1,14 @@
 {
-  "description": "Search peaks, browse peaks by country or by mountain range, or scrape a specific forecast URL from Mountain-Forecast.com.",
+  "description": "Search peaks, find peaks near a city, browse peaks by country or mountain range, or scrape a forecast URL for peaks, huts, bike parks and passes on Mountain-Forecast.com.",
   "properties": {
     "containsKeyword": {
-      "description": "Only keep peaks whose name (or country) contains this substring, case-insensitive.",
+      "description": "Only keep records whose peak/location name (or country name) contains this substring, case-insensitive.",
       "editor": "textfield",
       "title": "Keyword filter",
       "type": "string"
     },
     "country": {
-      "description": "ISO 3166-1 alpha-2 country code to browse peaks for (mode=browseByCountry).",
+      "description": "ISO 3166-1 alpha-2 country code to browse peaks for (mode=browseByCountry). Also filters results in search, nearCity, browseByRange and byUrl modes.",
       "editor": "select",
       "enum": [
         "PK",
@@ -410,13 +410,27 @@
         "French Southern and Antarctic Lands",
         "South Georgia and the South Sandwich Islands"
       ],
-      "prefill": "CH",
       "title": "Country",
+      "type": "string"
+    },
+    "countryListing": {
+      "default": "top100",
+      "description": "Which peaks to walk for a country page (mode=browseByCountry). `top100` uses the site's single highest-100 listing; `all` walks every A-Z country letter page.",
+      "editor": "select",
+      "enum": [
+        "top100",
+        "all"
+      ],
+      "enumTitles": [
+        "Highest 100 peaks (one request)",
+        "All peaks A-Z (walk country letter pages)"
+      ],
+      "title": "Country listing",
       "type": "string"
     },
     "forecastDays": {
       "default": 6,
-      "description": "How many forecast days to include per peak (the site provides a rolling 6-day outlook).",
+      "description": "How many forecast days to include per location (1-6; the site provides a rolling 6-day outlook).",
       "maximum": 6,
       "minimum": 1,
       "prefill": 6,
@@ -425,17 +439,24 @@
     },
     "includeAllElevations": {
       "default": false,
-      "description": "Emit a separate record for every elevation band of the peak (summit, mid, base) instead of only the summit forecast.",
+      "description": "Emit a separate record for every elevation band of the location instead of only the main forecast.",
       "prefill": false,
       "title": "Include all elevation bands",
       "type": "boolean"
     },
+    "includePeakDetails": {
+      "default": false,
+      "description": "Fetch each peak's information page for difficulty, best climbing months and convenient center (one extra request per peak; peak locations only).",
+      "prefill": false,
+      "title": "Include peak details",
+      "type": "boolean"
+    },
     "maxItems": {
       "default": 10,
-      "description": "Hard cap on emitted records.",
-      "maximum": 100,
+      "description": "Hard cap on emitted records (1-1000).",
+      "maximum": 1000,
       "minimum": 1,
-      "prefill": 10,
+      "prefill": 1,
       "title": "Max items",
       "type": "integer"
     },
@@ -445,12 +466,14 @@
       "editor": "select",
       "enum": [
         "search",
+        "nearCity",
         "browseByCountry",
         "browseByRange",
         "byUrl"
       ],
       "enumTitles": [
-        "Search peaks by name",
+        "Search peaks and locations by name",
+        "Peaks near a city",
         "Browse peaks by country",
         "Browse peaks by mountain range",
         "Scrape a forecast URL"
@@ -460,7 +483,7 @@
       "type": "string"
     },
     "mountainRange": {
-      "description": "Mountain range to browse peaks for (mode=browseByRange). Ranges with a huge peak count are walked subrange-by-subrange.",
+      "description": "Mountain range to browse peaks for (mode=browseByRange). Ranges with nested subranges are walked recursively.",
       "editor": "select",
       "enum": [
         "1272",
@@ -636,13 +659,12 @@
         "Western Ghats",
         "Zagros"
       ],
-      "prefill": "alps",
       "title": "Mountain range",
       "type": "string"
     },
     "searchQuery": {
       "default": "matterhorn",
-      "description": "Peak name (or city / hut) to search, e.g. `matterhorn`, `mont blanc`, `everest` (mode=search).",
+      "description": "Peak or location name to search, e.g. `matterhorn`, `mont blanc`, `everest` (mode=search, nearCity); in nearCity mode enter a city name such as `Chamonix`.",
       "editor": "textfield",
       "prefill": "matterhorn",
       "title": "Search query",
@@ -650,9 +672,8 @@
     },
     "startUrl": {
       "default": "https://www.mountain-forecast.com/peaks/Matterhorn/forecasts/4478",
-      "description": "Full forecast or peak page URL, e.g. `https://www.mountain-forecast.com/peaks/Matterhorn/forecasts/4478` (mode=byUrl).",
+      "description": "Location or forecast URL, e.g. `https://www.mountain-forecast.com/peaks/Matterhorn/forecasts/4478` (mode=byUrl). Accepts peak, hut/lodge, bike park and pass pages, `/forecasts/latest`, numeric band URLs, non-www hosts, and slugs with underscores.",
       "editor": "textfield",
-      "prefill": "https://www.mountain-forecast.com/peaks/Matterhorn/forecasts/4478",
       "title": "Forecast URL (mode=byUrl)",
       "type": "string"
     }

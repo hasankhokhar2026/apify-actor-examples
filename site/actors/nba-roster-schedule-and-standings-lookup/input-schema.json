@@ -1,18 +1,71 @@
 {
-  "description": "Scrape NBA teams, players, game schedules, and standings via TheSportsDB free public API.",
+  "description": "Choose what NBA data to fetch — teams, rosters, players, schedules, standings, live scoreboards, box scores, team statistics, or player game logs — then narrow it by team, season, season type, conference, player, game, or date.",
   "properties": {
+    "conference": {
+      "default": "all",
+      "description": "Limit standings to one conference or return all teams. Used in mode: standings.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "east",
+        "west"
+      ],
+      "enumTitles": [
+        "All conferences",
+        "Eastern Conference",
+        "Western Conference"
+      ],
+      "prefill": "all",
+      "title": "Conference filter",
+      "type": "string"
+    },
+    "date": {
+      "description": "Calendar day in US Eastern time: today, yesterday, or YYYY-MM-DD. Defaults to today. Used in mode: scoreboard.",
+      "editor": "textfield",
+      "sectionCaption": "Scoreboard dates",
+      "sectionDescription": "Use a single date or an inclusive date range (maximum 62 days) for scoreboard mode.",
+      "title": "Date",
+      "type": "string"
+    },
+    "dateFrom": {
+      "description": "Inclusive range start (YYYY-MM-DD). Set together with dateTo and overrides date. Used in mode: scoreboard.",
+      "editor": "textfield",
+      "title": "Date from",
+      "type": "string"
+    },
+    "dateTo": {
+      "description": "Inclusive range end (YYYY-MM-DD). Set together with dateFrom; ranges longer than 62 days are rejected. Used in mode: scoreboard.",
+      "editor": "textfield",
+      "title": "Date to",
+      "type": "string"
+    },
+    "eventId": {
+      "description": "ESPN numeric event ID or ESPN game, boxscore, or recap URL. Used in mode: boxScore.",
+      "editor": "textfield",
+      "title": "Event ID or URL",
+      "type": "string"
+    },
+    "includePlayerStats": {
+      "default": false,
+      "description": "Add per-game season averages (points, rebounds, assists, shooting percentages) to player records. Used in modes: players, searchPlayers.",
+      "prefill": false,
+      "sectionCaption": "Output options",
+      "sectionDescription": "Control record enrichment and the maximum number of rows pushed to the dataset.",
+      "title": "Include player stats summary",
+      "type": "boolean"
+    },
     "maxItems": {
       "default": 50,
-      "description": "Maximum number of records to return. Applies across all modes.",
+      "description": "Maximum number of records to push to the dataset. Applied after filtering, sorting, and deduplication.",
       "maximum": 1000,
       "minimum": 1,
-      "prefill": 50,
-      "title": "Max Items",
+      "prefill": 1,
+      "title": "Max items",
       "type": "integer"
     },
     "mode": {
       "default": "teams",
-      "description": "What data to fetch from the NBA dataset.",
+      "description": "What NBA data to fetch.",
       "editor": "select",
       "enum": [
         "teams",
@@ -20,7 +73,12 @@
         "schedule",
         "standings",
         "teamDetails",
-        "searchPlayers"
+        "searchPlayers",
+        "scoreboard",
+        "playerDetails",
+        "teamStats",
+        "boxScore",
+        "playerGameLog"
       ],
       "enumTitles": [
         "Teams — list all NBA teams",
@@ -28,36 +86,125 @@
         "Schedule — game schedule for a season",
         "Standings — conference standings for a season",
         "Team Details — full team profile",
-        "Search Players — search players by name"
+        "Search Players — search players by name",
+        "Scoreboard — scores and live games by date",
+        "Player Details — player bio and season stats",
+        "Team Stats — team season statistics",
+        "Box Score — team and player box score",
+        "Player Game Log — player game-by-game stats"
       ],
       "prefill": "teams",
       "title": "Mode",
       "type": "string"
     },
-    "playerName": {
-      "description": "Player name to search for (mode=searchPlayers). E.g. 'LeBron James'.",
+    "playerId": {
+      "description": "ESPN numeric athlete ID or ESPN player URL. Used in modes: playerDetails, playerGameLog.",
       "editor": "textfield",
-      "title": "Player Name",
+      "title": "Player ID or URL",
+      "type": "string"
+    },
+    "playerName": {
+      "description": "Player name to search or resolve. Used in modes: searchPlayers, playerDetails, playerGameLog.",
+      "editor": "textfield",
+      "sectionCaption": "Player & game lookups",
+      "sectionDescription": "Identify a player or game for player, search, and box-score modes.",
+      "title": "Player name",
       "type": "string"
     },
     "season": {
-      "default": "2023-2024",
-      "description": "Season identifier for schedule and standings (e.g. '2023-2024' or '2024-25'). Used in modes: schedule, standings.",
+      "description": "NBA season. Accepts 2023-2024, 2023-24, or 2024 (end year). Used in modes: schedule, standings, playerDetails, teamStats, playerGameLog. Defaults to the current season. Supported seasons start with 2002-03.",
       "editor": "textfield",
-      "prefill": "2023-2024",
       "title": "Season",
       "type": "string"
     },
-    "teamId": {
-      "description": "TheSportsDB team ID (e.g. 134880 for Atlanta Hawks). Used in modes: players, schedule (filter), teamDetails.",
-      "editor": "textfield",
-      "title": "Team ID",
+    "seasonType": {
+      "default": "regular",
+      "description": "Regular season, playoffs, or both. Used in modes: schedule, playerDetails, playerGameLog.",
+      "editor": "select",
+      "enum": [
+        "regular",
+        "playoffs",
+        "all"
+      ],
+      "enumTitles": [
+        "Regular season",
+        "Playoffs",
+        "Regular season + playoffs"
+      ],
+      "prefill": "regular",
+      "title": "Season type",
       "type": "string"
     },
-    "teamName": {
-      "description": "NBA team name for lookup (e.g. 'Los Angeles Lakers'). Alternative to teamId for modes: players, teamDetails.",
-      "editor": "textfield",
-      "title": "Team Name",
+    "team": {
+      "description": "NBA team. Used in modes: players, teamDetails, schedule (filter), teamStats.",
+      "editor": "select",
+      "enum": [
+        "1",
+        "2",
+        "17",
+        "30",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "29",
+        "14",
+        "15",
+        "16",
+        "3",
+        "18",
+        "25",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "28",
+        "26",
+        "27"
+      ],
+      "enumTitles": [
+        "Atlanta Hawks (ATL)",
+        "Boston Celtics (BOS)",
+        "Brooklyn Nets (BKN)",
+        "Charlotte Hornets (CHA)",
+        "Chicago Bulls (CHI)",
+        "Cleveland Cavaliers (CLE)",
+        "Dallas Mavericks (DAL)",
+        "Denver Nuggets (DEN)",
+        "Detroit Pistons (DET)",
+        "Golden State Warriors (GS)",
+        "Houston Rockets (HOU)",
+        "Indiana Pacers (IND)",
+        "LA Clippers (LAC)",
+        "Los Angeles Lakers (LAL)",
+        "Memphis Grizzlies (MEM)",
+        "Miami Heat (MIA)",
+        "Milwaukee Bucks (MIL)",
+        "Minnesota Timberwolves (MIN)",
+        "New Orleans Pelicans (NO)",
+        "New York Knicks (NY)",
+        "Oklahoma City Thunder (OKC)",
+        "Orlando Magic (ORL)",
+        "Philadelphia 76ers (PHI)",
+        "Phoenix Suns (PHX)",
+        "Portland Trail Blazers (POR)",
+        "Sacramento Kings (SAC)",
+        "San Antonio Spurs (SA)",
+        "Toronto Raptors (TOR)",
+        "Utah Jazz (UTAH)",
+        "Washington Wizards (WSH)"
+      ],
+      "sectionCaption": "Team & season",
+      "sectionDescription": "Choose the team and season for team, roster, schedule, standings, statistics, and game-log modes.",
+      "title": "Team",
       "type": "string"
     }
   },
@@ -65,6 +212,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "NBA Data Scraper Input",
+  "title": "NBA Roster, Schedule & Standings Lookup Input",
   "type": "object"
 }

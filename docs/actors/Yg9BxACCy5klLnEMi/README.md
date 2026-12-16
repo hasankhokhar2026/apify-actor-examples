@@ -4,103 +4,144 @@
 
 # OpenFoodFacts Wine Nutrition & Origin Finder
 
-Search the Open Food Facts database for wine products and get back each bottle's alcohol content, nutrition values, ingredients, origin and packaging data. Useful whenever you need structured wine data without a winery-by-winery lookup.
+Search the Open Food Facts wine catalogue by keyword, brand, country, origin, wine type, certification label or ABV range — or look up exact bottles by barcode or product URL. Each record combines the original 19 wine fields with richer nutrition, tag, traceability, packaging, image and timestamp data when the open database has it.
 
 ## What this actor does
 
-- Searches wine products by keyword — name, grape variety, region, or winery — or browses all wines when no query is given
-- Filters results by brand, country of origin, and wine type (red, white, rosé, sparkling, dessert, fortified, or any)
-- Returns alcohol by volume (ABV), nutrition values, and ingredient/allergen lists exactly as submitted to the database
-- Resolves country of origin from either the product's own country field or its country tags
-- Leaves a field out of the record when the database has no value for it, rather than filling it with a zero or placeholder
+- **Search mode (`mode=search`)** queries the Open Food Facts search index with a Lucene-safe wine query (`categories:"en:wines"` plus your filters), pages through results, deduplicates barcodes and optionally hydrates full products through the v2 product API.
+- **Barcode mode (`mode=byBarcode`)** accepts bare 8–14 digit barcodes or Open Food Facts product URLs (`/product/`, `/produit/`, API URLs), rejects malformed and all-zero placeholders, and returns only food products classified as wine.
+- **Wine classification from tags** uses `categories_tags` (including localized tags such as `fr:vins-rouges`, `de:roteweine`, `fr:vins-roses`, `fr:vins-mousseux`, `fr:porto`) with the precedence Sparkling > Fortified > Dessert/Sweet > Rosé > Red > White > Wine.
+- **Fallbacks** retry transient errors and move through v2 product mirrors (`world`, `fr`, `us`, `uk`, `de`), v3/v0 product lookups, the search index and the legacy search API when a primary surface is unavailable.
+- **Omit-empty output** removes null, blank string, empty list and empty object values at every depth. Missing source facts are never replaced with zeros, sentinels or fabricated titles.
 
-## Output per wine product
+## Inputs and defaults
 
-- `barcode` — product barcode/code
-- `productName` — wine product name
-- `brands` — brand name(s) as listed
-- `quantity` — package quantity/size as listed (e.g. `75 cl`)
-- `abv` — alcohol by volume, percent
-- `energyKcal100ml` — energy per 100 ml, in kcal
-- `sugars100g` — sugar content per 100 g
-- `wineType` — detected wine type (e.g. red, white, sparkling)
-- `ingredients[]` — parsed ingredient list, when the product discloses one
-- `allergens[]` — allergen list (up to 10)
-- `imageUrl` — product image
-- `countries` — full country-of-sale string as listed
-- `country` — the first/primary country parsed from `countries`
-- `originsCountry` — country or region of origin, when disclosed separately from the sale countries
-- `labels[]` — certifications/labels (up to 5), e.g. organic
-- `categories[]` — product category tags (up to 5)
-- `sourceUrl` — the product's Open Food Facts page
-- `recordType` — always `"wineProduct"`
-- `scrapedAt` — UTC timestamp of when the record was collected
-
-## Input
-
-| Field | Type | Default | Description |
+| Field | Type | Default | Behaviour |
 |---|---|---|---|
-| `query` | string | – | Wine name, grape variety, or region to search for; leave empty to browse all wines |
-| `brand` | string | – | Filter to brands containing this text (case-insensitive partial match) |
-| `country` | string | – | Filter by country of origin, e.g. `France`, `Italy`, `Spain` |
-| `wineType` | string | – | `Red Wine`, `White Wine`, `Rosé Wine`, `Sparkling Wine`, `Dessert Wine`, `Fortified Wine`, or `Wine` (any) |
-| `maxItems` | integer | `20` | Maximum number of wine products to return (1–500) |
+| `mode` | select | `search` | `search` for keyword/filter discovery, `byBarcode` for exact barcode or product-URL lookup |
+| `query` | string | none | Wine name, grape, region or winery (mode=search); empty browses all wines |
+| `brand` | string | none | Partial, case- and accent-insensitive brand filter (mode=search) |
+| `country` | string | none | Free-text country name or tag such as `France`, `france`, `en:france` (mode=search) |
+| `countryTag` | select | `any` | Exact Open Food Facts country tag dropdown; overrides `country` when set (mode=search) |
+| `originCountry` | select | `any` | Separate origin/production country filter (mode=search) |
+| `wineType` | select | none | `Red Wine`, `White Wine`, `RosAc Wine`, `Sparkling Wine`, `Dessert Wine`, `Fortified Wine`, `Wine` (any) |
+| `label` | select | `any` | Certification/label filter: organic, EU organic, PDO/AOP/AOC, PGI/IGP, vegan, vegetarian, kosher, fair trade, no gluten, with sulfites |
+| `minAbv` | number | none | Minimum ABV percentage, 0–100 (mode=search); products without ABV are excluded when a range is active |
+| `maxAbv` | number | none | Maximum ABV percentage, 0–100 (mode=search); an inverted range returns zero records cleanly |
+| `sortBy` | select | `relevance` | `relevance`, `popularity`, `mostScanned`, `newest`, `recentlyUpdated` |
+| `categoryTag` | string | none | Advanced exact category slug/tag, e.g. `en:bordeaux-wines`, `en:prosecco`, `en:champagnes` (mode=search) |
+| `includeDetails` | boolean | `true` | `true` hydrates full v2 products; `false` uses index hits for a fast, shallow run (mode=search) |
+| `barcodes` | array | `[]` | Barcodes or product URLs for `mode=byBarcode`; malformed/all-zero entries are skipped and counted |
+| `maxItems` | integer | `20` | Maximum emitted records, 1–10,000; the search index exposes up to 10,000 hits per query |
 
-### Example: search by region
+The daily-test prefill is the smallest reliable run with output: `mode=search`, `query=Bordeaux`, `maxItems=3`, `includeDetails=false`. Legacy inputs `{query, brand, country, wineType, maxItems}` and `{maxItems: 20}` continue to work unchanged and default to `mode=search` with full details.
+
+## Examples
+
+Search by region and wine type:
 
 ```json
 {
+  "mode": "search",
   "query": "Bordeaux",
+  "wineType": "Red Wine",
+  "countryTag": "france",
+  "minAbv": 12,
+  "maxAbv": 15,
+  "sortBy": "popularity",
   "maxItems": 20
 }
 ```
 
-### Example: Italian sparkling wines
+Certified Italian sparkling wines with full hydration:
 
 ```json
 {
-  "country": "Italy",
+  "mode": "search",
+  "countryTag": "italy",
   "wineType": "Sparkling Wine",
+  "label": "organic",
+  "includeDetails": true,
   "maxItems": 30
 }
 ```
 
-### Example: browse by brand
+Fast index-only search:
 
 ```json
 {
-  "brand": "Barefoot",
-  "maxItems": 15
+  "mode": "search",
+  "query": "Côtes du Rhône",
+  "categoryTag": "en:cotes-du-rhone-wines",
+  "includeDetails": false,
+  "maxItems": 50
 }
 ```
 
-## Use cases
+Barcode and product-URL lookup:
 
-- **Nutrition and ABV comparison** — compare alcohol content and calories across wines of the same type or region
-- **Retail catalog enrichment** — attach structured wine data to a product catalog using the barcode
-- **Dietary and allergen screening** — check ingredient and allergen disclosures before listing a product
-- **Market research** — see which countries and wine types are best represented in the open database for a search term
-- **Label and certification tracking** — filter for wines carrying specific labels such as organic certification
+```json
+{
+  "mode": "byBarcode",
+  "barcodes": [
+    "00009896",
+    "https://world.openfoodfacts.org/product/3017620422003/nutella",
+    "https://fr.openfoodfacts.org/produit/00009896"
+  ],
+  "maxItems": 10
+}
+```
+
+## Output fields
+
+All 19 original fields keep their names and meaning:
+
+`barcode`, `productName`, `brands`, `quantity`, `abv`, `energyKcal100ml`, `sugars100g`, `wineType`, `ingredients[]`, `allergens[]`, `imageUrl`, `countries`, `country`, `originsCountry`, `labels[]`, `categories[]`, `sourceUrl`, `recordType` (`wineProduct`), `scrapedAt`.
+
+Additive fields are emitted only when the source provides them:
+
+- **Identity/tags:** `productNameEn`, `brandsTags[]`, `productQuantity`, `productQuantityUnit`, `servingSize`, `servingQuantity`, `categoriesTags[]`, `countriesTags[]`, `originsTags[]`, `labelsTags[]`, `allergensTags[]`, `traces[]`, `tracesTags[]`, `ingredientsText`, `ingredientsAnalysisTags[]`.
+- **Nutrition/scores:** `nutritionDataPer`, `energyKcalPer100`, `energyKjPer100`, `sugarsPer100`, `carbohydratesPer100`, `proteinsPer100`, `fatPer100`, `saturatedFatPer100`, `fiberPer100`, `saltPer100`, `sodiumPer100`, `ecoscoreGrade` (known grades only), `novaGroup` (1–4 only).
+- **Traceability/packaging/metadata:** `manufacturingPlaces`, `embCodes`, `stores[]`, `purchasePlaces[]`, `packagingText`, `packagings[]`, `packagingTags[]`, `uniqueScansCount`, `popularityKey`, `completeness`, `createdAt`, `lastModifiedAt`, `language`, `productType`, `dataQualityTags[]`, `statesTags[]`.
+- **Images:** `imageSmallUrl`, `imageIngredientsUrl`, `imageNutritionUrl`, `imagePackagingUrl` alongside the primary `imageUrl`.
+
+`energyKcal100ml` and `sugars100g` preserve their legacy names and mappings even though the source basis (`nutrition_data_per`) may be `100ml`, `100g`, or unset; use `nutritionDataPer` and the explicit `*Per100` fields to interpret values correctly. Nutri-Score is intentionally not emitted because sampled wines return `not-applicable` rather than a grade.
+
+## Verified behaviour (local checks)
+
+- Cookieless local runs against the live search index and v2 product API returned wine records in `search` mode with both `includeDetails=true` and `includeDetails=false`.
+- The v2 hydration field list excludes the top-level `alcohol_100g` field request that suppresses `nutriments`; alcohol is read from `nutriments.alcohol_100g` and the full product fallback.
+- All-zero barcodes, malformed codes and non-wine products are skipped with counters in the run status message; barcode lookups accept bare codes and product URLs with leading zeros preserved.
+- Every output record passes a recursive null/empty walker before being pushed to the dataset.
+- The local test suite covers index query construction, hydration batches and fallbacks, barcode/URL parsing, filters, legacy input compatibility, output builders, schema metadata and a local `apify run` matrix.
+
+Cloud verification on the test actor has not been performed yet.
+
+## Limitations
+
+- Open Food Facts is crowd-sourced: many wines have no nutrition, ABV, ingredient, allergen or label data, and those fields are omitted rather than fabricated.
+- Records without a usable product name (including year-only titles) are skipped.
+- One search-index query exposes at most 10,000 hits; add country, wine type, brand or category filters to narrow larger result sets.
+- Open Food Facts has no prices, ratings, reviews, critic scores, structured grape varieties, vintages or tasting notes for most wines; this actor does not invent them.
+- Occasional crowd-sourced mis-tags exist; the actor requires food products with wine category tags, but cannot guarantee every contributor tag is accurate.
+- Index-only runs (`includeDetails=false`) cannot check `product_type` or origin tags that are absent from the index payload; use `includeDetails=true` when those checks matter.
 
 ## FAQ
 
 **Does this require an account or API key?**
-No. Open Food Facts is a free, open database and this actor queries it without any authentication.
+No. Open Food Facts exposes public JSON endpoints and the actor queries them without authentication, cookies or a proxy.
 
-**Why do some wines have no `abv` or nutrition values?**
-Open Food Facts is built from crowd-submitted product data, so not every contributor fills in alcohol content, energy or sugar values — the actor reports only what's actually been submitted for that product.
+**What happens if I set `minAbv` above `maxAbv`?**
+The run succeeds with zero items and an explanatory status message rather than sending an invalid range to the index.
+
+**Why are some fields missing from a record?**
+Open Food Facts contributors do not fill every field for every bottle. Empty strings, empty lists, empty objects and nulls are stripped at every depth.
 
 **How is `wineType` determined?**
-It's detected from the product's own category tags — a product tagged under sparkling, fortified, dessert, rosé, red or white categories is reported as that specific type; any other wine-tagged product falls back to the generic `Wine` value. Only products with no category data at all are left without a `wineType` value.
+From `categories_tags` (with localized tag normalization) using the precedence Sparkling > Fortified > Dessert/Sweet > Rosé > Red > White > Wine. The legacy localized `categories` text is used only as a fallback when tags are unavailable.
 
-**Can I search without any filters at all?**
-Yes — leave `query`, `brand`, `country` and `wineType` empty to browse the broadest possible set of wine products up to `maxItems`.
-
-**Why does `country` sometimes differ from `countries`?**
-`countries` is the full list of countries the product is sold in, exactly as submitted. `country` is a convenience field containing just the first country in that list.
-
-**How current is the data?**
-Each run queries the database live, so results reflect whatever has been submitted and published at the time the run executes.
+**Can I mix barcodes and URLs in one run?**
+Yes. In `mode=byBarcode`, `barcodes` accepts both bare codes and product URLs; duplicates are removed and invalid entries are counted in the status message.
 
 **Is this affiliated with Open Food Facts?**
-No. This actor reads Open Food Facts' public wine product data and is not affiliated with or endorsed by the Open Food Facts project.
+No. This actor reads Open Food Facts public data and is not affiliated with or endorsed by the Open Food Facts project.

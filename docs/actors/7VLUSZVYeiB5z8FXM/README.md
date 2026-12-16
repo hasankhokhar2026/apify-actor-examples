@@ -4,48 +4,75 @@
 
 # NHTSA Recall Campaign & Remedy Lookup
 
-Look up official US government vehicle recall campaigns for any make, model and year — the defect summary, affected component, potential consequence, and the manufacturer's remedy for each campaign on file.
+Look up United States vehicle safety recall campaigns from NHTSA's public recall data. Search by make, model and model year, fetch exact campaign numbers or six-character prefixes, or decode a VIN to its year/make/model and find the matching model-level campaigns. Every record carries the filed defect, consequence and remedy together with campaign-level detail such as subject, manufacturer campaign number, units affected, affected vehicles, structured components, PDF documents and safety advisories.
 
 ## What this actor does
 
-- Fetches every recall campaign filed for a specific vehicle make, model and model year (1980 onward)
-- Filters campaigns to a specific affected component with a keyword (e.g. `BRAKES`, `AIRBAG`, `FUEL`, `STEERING`)
-- Returns the defect summary, risk consequence and remedy text exactly as filed for each campaign
-- Flags campaigns carrying "Park It" or "park outside" safety guidance, and whether the remedy can be applied over-the-air
-- Leaves out any field a specific campaign record doesn't have (such as notes, or an over-the-air flag) rather than filling it with a placeholder
+- **Three lookup modes:** `byVehicle` (make/model/year), `byCampaign` (exact number or 6-character prefix) and `byVin` (VIN decoded to a vehicle and matched to model-level recalls)
+- **Complete campaign detail:** subject, manufacturer campaign number, potential units affected, NHTSA action number, structured components, affected vehicles with production dates, and linked recall documents
+- **Safety flags preserved honestly:** `parkIt` (do-not-drive guidance), `parkOutside` and `overTheAirUpdate` are included only when the source states them; a missing flag is never turned into `false`
+- **Model-name resolution:** spelling variants such as `RX 350`/`RX350`, `3 Series`/`3 SERIES`, `Mercedes Benz`/`MERCEDES-BENZ` and base names such as `SILVERADO` or `F-150` are resolved and merged across NHTSA sources, then deduplicated by campaign number
+- **Filters:** component keyword (punctuation-insensitive, so `AIRBAG` matches `AIR BAGS`), report-received date range and a hard `maxItems` cap
+- **Empty values are omitted:** no nulls, blank strings, empty arrays or empty objects appear in output records
+- **Public data only:** no login, API key, cookie or proxy setup is required
+
+## Lookup modes
+
+| Mode | What you provide | What it returns |
+|---|---|---|
+| `byVehicle` | `make`, `model`, `modelYear` | Every matching campaign for the queried vehicle, merged and deduplicated across NHTSA's vehicle endpoint, catalog-expanded model variants and campaign detail data |
+| `byCampaign` | One or more values in `campaignNumbers` | Campaign-level records for exact 8-character numbers or 6-character prefixes; a prefix returns every matching campaign |
+| `byVin` | 17-character `vin` (optional `modelYear` hint) | The VIN is decoded to make/model/year and the actor returns model-level recall campaigns for that vehicle, with `queriedVin` on each record |
 
 ## Output per recall campaign
 
-- `campaignNumber` — NHTSA campaign number (e.g. `23V432000`)
-- `manufacturer` — manufacturer name as filed
-- `make`, `model`, `modelYear`
-- `reportReceivedDate` — date the campaign report was received
-- `component` — affected component (e.g. `BRAKES`, `AIR BAGS`)
-- `summary` — description of the defect
-- `consequence` — potential consequence if the defect occurs
-- `remedy` — the manufacturer's fix/remedy description
-- `notes` — additional notes, when filed
-- `parkIt` — true when owners are advised to park away from structures until remedied
-- `parkOutside` — true when owners are advised to park outside until remedied
-- `overTheAirUpdate` — true when the remedy can be applied as an over-the-air software update
-- `sourceUrl` — the campaign's official recall page
-- `recordType` — always `"vehicleRecall"`
-- `scrapedAt` — ISO 8601 timestamp of when the record was collected
+- `campaignNumber` - NHTSA campaign number (e.g. `23V432000`)
+- `manufacturer` - manufacturer name as filed
+- `make`, `model`, `modelYear` - vehicle identity: the queried vehicle in `byVehicle`, the first affected vehicle in `byCampaign` (when known), or the decoded vehicle in `byVin`
+- `subject` - campaign subject/title
+- `manufacturerCampaignNumber` - manufacturer's own campaign or recall number, when filed
+- `potentialUnitsAffected` - number of potentially affected units, as a whole number
+- `nhtsaActionNumber` - related NHTSA action number, when present
+- `components` - structured list of affected components, each with `name` and, when available, `description`
+- `component` - detailed legacy component path when available (for example `WHEELS:LUGS/NUTS/BOLTS/STUDS`); falls back to joined component names
+- `summary` - description of the defect
+- `consequence` - potential risk or consequence if the defect occurs
+- `remedy` - manufacturer's corrective action or remedy
+- `notes` - additional notes, when filed
+- `parkIt` - `true`/`false` when NHTSA provides the do-not-drive advisory flag; omitted when absent
+- `parkOutside` - `true`/`false` when NHTSA provides the park-outside advisory flag; omitted when absent
+- `overTheAirUpdate` - `true`/`false` when NHTSA provides the over-the-air remedy flag; omitted when absent
+- `reportReceivedDate` - report received date in legacy `DD/MM/YYYY` format
+- `reportReceivedDateIso` - report received date as `YYYY-MM-DD`
+- `affectedVehicles` - deduplicated list of covered vehicles, each with `type`, `make`, `model`, and when available `modelYear` and `productionDates` (unknown years such as `9999` are omitted)
+- `documents` - linked recall documents, each with `url` plus available `summary`, `fileName`, `mimeType`, `fileSize` and `loadDate`
+- `queriedVin` - the normalized VIN; present only in `byVin` mode
+- `sourceUrl` - official NHTSA recall page for the campaign (`https://www.nhtsa.gov/recalls?nhtsaId={campaignNumber}`)
+- `recordType` - always `"vehicleRecall"`
+- `scrapedAt` - UTC ISO 8601 timestamp for the run
+
+Existing field names and types from earlier releases are retained. `sourceUrl` now points to the working recall page pattern instead of the old broken `/vehicle/` path, and `reportReceivedDate` keeps its legacy `DD/MM/YYYY` format while `reportReceivedDateIso` provides the normalized date.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `make` | string | – | Vehicle manufacturer, uppercase (e.g. `FORD`, `CHEVROLET`); falls back to `TOYOTA` when left blank |
-| `model` | string | – | Vehicle model name, uppercase (e.g. `F-150`, `ACCORD`); falls back to `CAMRY` when left blank |
-| `modelYear` | integer | – | Model year (1980–2025); falls back to `2023` when left blank |
-| `componentKeyword` | string | – | Only keep campaigns affecting a component matching this keyword (e.g. `BRAKES`, `AIRBAG`, `FUEL`) |
-| `maxItems` | integer | `50` | Maximum number of recall records to return (1–500) |
+| `mode` | string | `byVehicle` | Lookup mode: `byVehicle`, `byCampaign` or `byVin`. Legacy inputs without `mode` run as `byVehicle`. |
+| `make` | string | - | Vehicle make for `byVehicle` (e.g. `FORD`, `CHEVROLET`, `MERCEDES-BENZ`, `BMW`). Case and whitespace are normalized and catalog spelling is resolved. Blank falls back to `TOYOTA` in `byVehicle` mode only. |
+| `model` | string | - | Vehicle model for `byVehicle` (e.g. `F-150`, `SILVERADO`, `RX 350`, `3 SERIES`). Spelling variants and base-name expansions are resolved against the NHTSA catalog. Blank falls back to `CAMRY` in `byVehicle` mode only. |
+| `modelYear` | integer | - | Model year for `byVehicle` (1949-2027). In `byVin` mode it is an optional year hint when the decode lacks a year. Blank falls back to `2023` in `byVehicle` mode only. |
+| `vin` | string | - | 17-character VIN for `byVin`. Decoded to make/model/year; letters I, O and Q are not valid VIN characters. |
+| `campaignNumbers` | array | `[]` | Campaign numbers for `byCampaign`, exact or prefix. Whitespace is stripped, case is normalized and duplicates are removed. A legacy single `campaignNumber` key is also accepted and merged in. |
+| `componentKeyword` | string | - | Keep only campaigns whose component text matches this keyword. Matching ignores spaces and punctuation (`AIRBAG` matches `AIR BAGS:FRONTAL`). Leave blank for all components. |
+| `dateFrom` | string | - | Inclusive lower bound (`YYYY-MM-DD`) on report received date. Malformed values are ignored. |
+| `dateTo` | string | - | Inclusive upper bound (`YYYY-MM-DD`) on report received date. Malformed values are ignored; a range with `dateFrom` after `dateTo` returns zero records. |
+| `maxItems` | integer | `50` | Maximum number of campaign records after deduplication and filters (1-500). The daily-test prefill uses `byVehicle`, `TOYOTA`/`CAMRY`/`2023` and `maxItems: 1`. |
 
-### Example: all recalls for a specific model year
+### Example: recalls for a vehicle
 
 ```json
 {
+  "mode": "byVehicle",
   "make": "TOYOTA",
   "model": "CAMRY",
   "modelYear": 2023,
@@ -53,58 +80,101 @@ Look up official US government vehicle recall campaigns for any make, model and 
 }
 ```
 
-### Example: brake-related recalls only
+### Example: model-name spelling with a base name
 
 ```json
 {
-  "make": "HONDA",
-  "model": "CIVIC",
-  "modelYear": 2020,
-  "componentKeyword": "BRAKES"
+  "mode": "byVehicle",
+  "make": "CHEVROLET",
+  "model": "SILVERADO",
+  "modelYear": 2014,
+  "maxItems": 50
 }
 ```
 
-### Example: airbag recalls for an older model year
+### Example: lookup campaigns by exact number or prefix
 
 ```json
 {
-  "make": "FORD",
-  "model": "F-150",
-  "modelYear": 2015,
+  "mode": "byCampaign",
+  "campaignNumbers": ["23V432000", "00V419"]
+}
+```
+
+### Example: VIN lookup with filters
+
+```json
+{
+  "mode": "byVin",
+  "vin": "1HGCM82633A004352",
   "componentKeyword": "AIRBAG",
+  "dateFrom": "2003-01-01",
   "maxItems": 20
+}
+```
+
+### Example: date-window lookup for a vehicle
+
+```json
+{
+  "mode": "byVehicle",
+  "make": "HONDA",
+  "model": "ACCORD",
+  "modelYear": 2003,
+  "componentKeyword": "AIRBAG",
+  "dateFrom": "2019-01-01",
+  "dateTo": "2019-12-31"
 }
 ```
 
 ## Use cases
 
-- **Pre-purchase vehicle checks** — confirm whether a specific model year has open or historical recalls before buying
-- **Fleet and dealer compliance** — audit a fleet's vehicles for outstanding recall campaigns by component
-- **Safety research and journalism** — pull campaign summaries, consequences and remedies to support reporting
-- **Warranty and service planning** — identify which campaigns may require a dealer visit versus an over-the-air fix
+- **Pre-purchase checks:** see every recall campaign associated with a model and year before buying a used vehicle
+- **Fleet and dealer compliance:** audit mixed fleets by VIN or by year/make/model and filter to safety-critical components
+- **Parts and repair planning:** pull remedy text, manufacturer campaign numbers, affected vehicle lists and official PDF documents
+- **Recall monitoring:** track campaigns by received-date windows or watch a list of campaign numbers
+- **Journalism and safety research:** export defect summaries, consequences, park-it advisories and document links for investigation
+- **Data enrichment:** join campaign-level recall detail into inventory, insurance or telematics systems with a stable campaign number key
+
+## Limitations
+
+- **VIN mode returns model-level recalls, not repair status.** NHTSA's per-vehicle VIN lookup that reports open recall completion requires a captcha-protected website; this actor decodes the VIN and returns all model-year campaigns for the decoded vehicle. It cannot confirm whether a particular vehicle has had a remedy performed.
+- **Repair completion rates are not available.** NHTSA's public JSON endpoints do not expose completion percentages; those live in separate downloadable datasets.
+- **Scope is recall campaigns.** Complaints, crash-test ratings, investigations and technical service bulletins are not part of this actor.
+- **Batch vehicle lists and multi-year ranges are not supported in this version.** Run one vehicle year per run, or use `byCampaign` for multiple campaign numbers.
+- **Some campaigns lack optional fields.** Older or equipment campaigns may have no notes, manufacturer campaign number, park-it/park-outside/OTA flags or documents. Those keys are omitted rather than filled with placeholders.
+- **Model-name coverage depends on NHTSA's catalog.** Common spelling variants and base-name expansions are resolved, but an unusual name that NHTSA files under a different spelling can still return zero; check the catalog spelling or try a shorter base name.
+- **Source page availability.** The canonical `sourceUrl` uses NHTSA's official recall page pattern. NHTSA's human-facing website can intermittently challenge automated requests, so page access from a script may vary; the linked static PDF documents and public JSON data are served separately.
+- **No legal or warranty advice.** The output is the public recall record as filed; verify remedy eligibility with a dealer or manufacturer.
 
 ## FAQ
 
-**Do I need an account or API key?**
-No. Recall data is public US government information and requires no login or key.
+**Do I need an API key, login or proxy?**
+No. The actor uses NHTSA's public recall endpoints and VIN decoder without credentials, cookies or proxy configuration.
 
-**What vehicles are covered?**
-Any US-market vehicle make/model/year with a campaign on file, covering decades of recall history for most manufacturers.
+**Why does `reportReceivedDate` look different from `reportReceivedDateIso`?**
+`reportReceivedDate` keeps the legacy `DD/MM/YYYY` format for compatibility with older integrations. `reportReceivedDateIso` gives the same day as `YYYY-MM-DD` for sorting and date math.
 
-**What does a "Park It" flag mean?**
-When a defect carries a fire risk, campaigns can be flagged with "Park It" guidance, meaning owners are advised to park away from structures (or outdoors, for `parkOutside`) until the remedy is applied.
+**What does `parkIt` mean?**
+`parkIt` reflects NHTSA's do-not-drive or park-it advisory flag. `parkOutside` reflects guidance to park outside or away from structures. Only the source's stated value is emitted; if NHTSA does not provide the flag for a campaign, the field is absent rather than assumed `false`.
 
-**Can I search by component instead of reading every recall?**
-Yes — set `componentKeyword` to a term like `BRAKES`, `AIRBAG`, `FUEL`, `STEERING` or `TIRES` to only return campaigns affecting that component.
+**Why did my search for `AIRBAG` return air bag campaigns?**
+Component matching is punctuation- and space-insensitive, so `AIRBAG`, `AIR BAGS` and `AIR-BAG` all match the same component family. Matching also checks structured component names and descriptions when present.
 
-**Why do some records have no `notes` or `overTheAirUpdate` field?**
-Not every campaign filing includes additional notes or specifies an over-the-air remedy option — the actor only includes what was actually filed for that campaign.
+**Why would `RX 350` return campaigns filed as `RX350`, or `3 Series` find `3 SERIES`?**
+NHTSA files model names in several spellings across its catalog and recall datasets. The actor resolves compact spellings, expands base names such as `SILVERADO` to catalog variants, merges both NHTSA recall sources, and deduplicates by campaign number.
 
-**What happens if my make/model/year combination has no filed recalls?**
-The run returns zero records for that search — that's the actual recall history for that vehicle, not an error.
+**What if a make/model/year has no recalls?**
+The run succeeds with zero records and reports the result in the status message. Try a nearby model year, a shorter base model name, or the campaign-number mode if you have a number.
 
-**How current is the data?**
-Each run queries the recall database live, so newly filed campaigns appear as soon as they're published.
+**Why does a campaign have no `notes`, `parkIt` or `documents` key?**
+Not every filing includes those fields. Empty fields are intentionally omitted at every level of the record, so consumers should treat an absent key as unknown rather than false or empty.
+
+**Can I check whether a specific car has an open recall or has been repaired?**
+Not with this actor. VIN mode returns the model-year campaigns associated with the decoded vehicle. A specific vehicle's repair completion requires NHTSA's captcha-protected VIN tool and is not exposed here.
+
+**Are campaign numbers case-sensitive, and can I use a prefix?**
+Campaign numbers are normalized to uppercase and surrounding spaces are removed. In `byCampaign` mode a 6-character prefix such as `00V419` returns every matching campaign, while an exact 8-character number returns that campaign only.
 
 **Is this affiliated with NHTSA?**
-No. This actor reads NHTSA's publicly published recall data and is not affiliated with or endorsed by the National Highway Traffic Safety Administration.
+No. This is an independent third-party actor that reads publicly published NHTSA recall data and is not affiliated with or endorsed by the National Highway Traffic Safety Administration.

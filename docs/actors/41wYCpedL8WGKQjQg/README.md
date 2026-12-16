@@ -4,149 +4,341 @@
 
 # NBA Roster, Schedule & Standings Lookup
 
-Pull NBA team info, team rosters, season schedules, conference standings, or a player search into flat records — pick one data type per run and get back structured basketball data with no account needed.
+Pull structured NBA data from ESPN's public sports endpoints — teams, rosters, player profiles, full-season schedules, conference standings, live scoreboards, box scores, team statistics, and player game logs. Every output is a flat, clean record with empty fields omitted, and the actor works without an account, API key, cookies, or proxy configuration.
 
 ## What this actor does
 
-- Lists NBA teams with arena, founding year, colors and logo
-- Looks up a specific team's roster by team ID or team name
-- Returns whatever games the data source has published for a season, optionally narrowed to one team
-- Returns conference standings for a season, when the data source has them published for that season
-- Fetches a single team's full profile, or searches for a player by name across the league
-- Fields a team, player, game or standings row doesn't have data for are left out of the record rather than filled with a placeholder
+- **Eleven focused modes:** `teams`, `players`, `schedule`, `standings`, `teamDetails`, `searchPlayers`, `scoreboard`, `playerDetails`, `teamStats`, `boxScore`, and `playerGameLog`
+- **All 30 NBA teams** in a selectable team list, with conference, division, country, venue, colors, logos, records, and next game
+- **Full-season schedules** with automatic duplicate removal, regular-season and playoff filters, and optional single-team narrowing
+- **Real standings, scores, and stats:** conference filters, seeds, streaks, records, split stats, live game state, period clocks, linescores, and leaders
+- **Player depth:** current rosters, name search with Unicode support, day-first birth-date parsing, bio details, season stats, and game logs
+- **Box scores:** team stat lines plus player rows with starter, active, DNP, reason, and ejection flags
+- **Clean output:** `null`, empty strings, empty arrays, and empty objects are removed at every depth; no placeholder or fabricated rows
 
-## Output per team (mode `teams` / `teamDetails`)
+## Modes and record types
 
-- `teamId`, `teamName`, `shortName`
-- `league`, `conference`, `sport`, `country`
-- `arena`, `arenaLocation`
-- `description` — team history/overview text
-- `website`
-- `badgeUrl`, `logoUrl`, `bannerUrl`
-- `primaryColor`, `secondaryColor`
-- `recordType` — always `"team"`
-- `scrapedAt` — UTC timestamp of when the record was collected
-
-## Output per player (mode `players` / `searchPlayers`)
-
-- `playerId`, `playerName`
-- `teamId`, `team`
-- `position`, `jerseyNumber`
-- `nationality`, `birthDate`, `birthLocation`
-- `height`, `weight`
-- `college`
-- `status` — e.g. active/retired, as published
-- `description` — player biography text
-- `thumbUrl`, `renderUrl`, `cutoutUrl` — player images
-- `sport`
-- `recordType` — always `"player"`
-- `scrapedAt` — UTC timestamp of when the record was collected
-
-## Output per game (mode `schedule`)
-
-- `eventId`, `eventName`, `season`, `league`
-- `homeTeam`, `awayTeam`, `homeTeamId`, `awayTeamId`
-- `homeScore`, `awayScore` — final or in-progress score, when published
-- `date`, `time`, `venue`
-- `status`, `postponed`, `round`
-- `sport`
-- `thumbUrl`, `videoUrl`
-- `recordType` — always `"event"`
-- `scrapedAt` — UTC timestamp of when the record was collected
-
-## Output per standings row (mode `standings`)
-
-- `teamId`, `teamName`, `league`, `badgeUrl`
-- `played`, `wins`, `losses`, `draws`, `points`
-- `form` — recent results string, when published
-- `season`
-- `recordType` — always `"standing"` (or `"team"` if standings aren't published for that season — see FAQ)
-- `scrapedAt` — UTC timestamp of when the record was collected
+| Mode | Record type(s) | Required input | What it returns |
+|---|---|---|---|
+| `teams` | `team` | – | All active NBA teams with profile details, sorted alphabetically; `maxItems` caps the list |
+| `teamDetails` | `team` | `team` | One team's full profile; rejects unknown or inactive teams |
+| `players` | `player` | `team` | Current roster for one team (17–19 players); optional season-average summary via `includePlayerStats` |
+| `searchPlayers` | `player` | `playerName` | NBA-only player matches from a name search, deduplicated and enriched with profile data |
+| `schedule` | `event` | `season` (defaults to current) | Full-season games for the league or one team; deduplicated by event ID and sorted by date |
+| `scoreboard` | `event` | `date` / `dateFrom` + `dateTo` (defaults to today) | Games on one US Eastern calendar day or an inclusive date range up to 62 days |
+| `standings` | `standing` | `season` (defaults to current) | All 30 teams or one conference, sorted by conference and playoff seed |
+| `playerDetails` | `player` | `playerId` or `playerName` | Player bio plus regular-season and/or playoff stats for a season |
+| `teamStats` | `teamStats` | `team` (optional; all teams if omitted), `season` | Team season statistics flattened across general, offensive, and defensive categories |
+| `boxScore` | `teamBoxScore`, `playerBoxScore` | `eventId` | Both team boxes and every player box row for a final or live game |
+| `playerGameLog` | `playerGameLog` | `playerId` or `playerName`, `season` | One row per game with opponent, result, score, and 14 box-score columns |
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `teams` | `teams`, `players`, `schedule`, `standings`, `teamDetails`, or `searchPlayers` |
-| `teamId` | string | – | Team ID for `players`, `schedule` (filter), and `teamDetails` |
-| `teamName` | string | – | Team name, an alternative to `teamId` for `players` and `teamDetails` |
-| `season` | string | `2023-2024` | Season identifier, used in `schedule` and `standings` (e.g. `2023-2024`) |
-| `playerName` | string | – | Player name to search for, used in `searchPlayers` |
-| `maxItems` | integer | `50` | Maximum number of records to return (1–1000) |
+| `mode` | string | `teams` | One of the 11 modes above. Daily prefill uses `teams`. |
+| `team` | string (select) | – | One of the 30 NBA teams, shown as `Team Name (ABBR)`. Used by `players`, `teamDetails`, `schedule` filter, and `teamStats`. |
+| `season` | string | - | `2023-2024`, `2023-24`, or `2024` (end year). Used by `schedule`, `standings`, `playerDetails`, `teamStats`, and `playerGameLog`. Supported seasons begin with `2002-03`. |
+| `seasonType` | string (select) | `regular` | `regular`, `playoffs`, or `all`. Used by `schedule`, `playerDetails`, and `playerGameLog`. |
+| `conference` | string (select) | `all` | `all`, `east`, or `west`. Used by `standings`. |
+| `playerName` | string | – | Player name to search or resolve. Used by `searchPlayers`, `playerDetails`, and `playerGameLog`. |
+| `playerId` | string | – | ESPN numeric athlete ID or ESPN player URL. Used by `playerDetails` and `playerGameLog`. |
+| `eventId` | string | – | ESPN numeric event ID or ESPN game, boxscore, or recap URL. Used by `boxScore`. |
+| `date` | string | - | `today`, `yesterday`, or `YYYY-MM-DD` in US Eastern time. Used by `scoreboard`. |
+| `dateFrom` | string | – | Inclusive range start `YYYY-MM-DD`. Set with `dateTo` to override `date`. Used by `scoreboard`. |
+| `dateTo` | string | – | Inclusive range end `YYYY-MM-DD`. Ranges longer than 62 days are rejected. Used by `scoreboard`. |
+| `includePlayerStats` | boolean | `false` | Adds per-game season averages (points, rebounds, assists, shooting percentages) to `players` and `searchPlayers` records. |
+| `maxItems` | integer | `50` (`1` prefill) | Maximum records pushed to the dataset (1–1000). Applied after filtering, sorting, and deduplication. |
 
-### Example: list NBA teams
+### Legacy input compatibility
+
+Older saved inputs continue to work even though the legacy `teamId` and `teamName` fields are no longer shown in the input form:
+
+- `teamId` accepts ESPN numeric IDs, legacy TheSportsDB team IDs, and team URLs.
+- `teamName` accepts full names, nicknames, abbreviations, slugs, common aliases (`Lakers`, `Sixers`, `Dubs`, `Blazers`, `Cavs`, `Mavs`, `Pels`, `OKC`), and team URLs.
+- `season` accepts `YYYY-YYYY`, `YYYY-YY`, and bare end years.
+- The original six mode names are unchanged, and the old prefill shape (`mode: teams`, `season: 2023-2024`, `maxItems: 50`) runs normally.
+
+## Output fields
+
+### Output per team (modes `teams`, `teamDetails`)
+
+- `teamId` — ESPN team ID
+- `teamName`, `shortName` — display name and abbreviation
+- `league` — always `NBA`
+- `conference`, `division` — true Eastern/Western conference and NBA division
+- `sport` — always `Basketball`
+- `country` — `USA` or `Canada`
+- `arena`, `arenaLocation`, `arenaImageUrl` — venue name, city/state, and venue image
+- `badgeUrl`, `logoUrl`, `logoDarkUrl` — ESPN CDN logo URLs
+- `primaryColor`, `secondaryColor` — hex color values
+- `standingSummary` — e.g. `1st in Pacific Division`
+- `overallRecord`, `homeRecord`, `awayRecord`, `wins`, `losses`, `winPercent`
+- `nextGameId`, `nextGameDate`, `nextOpponent` — when a next game is scheduled
+- `legacyTeamId` — matching legacy TheSportsDB team ID
+- `sourceUrl` — ESPN team page
+- `recordType: "team"`, `scrapedAt`
+
+Legacy fields `foundedYear`, `arenaCapacity`, `description`, `website`, and `bannerUrl` are retained for compatibility but are omitted because ESPN's public team data does not provide them.
+
+### Output per player (modes `players`, `searchPlayers`, `playerDetails`)
+
+- `playerId`, `playerName`
+- `teamId`, `team`
+- `position`, `positionAbbreviation`
+- `jerseyNumber`, `age`, `height`, `weight`
+- `nationality` — birth country; omitted when the source has no country
+- `birthDate`, `birthLocation`, `birthCity`, `birthState`, `birthCountry`
+- `status`, `active`, `experienceYears`, `debutYear`, `college`
+- `draft` — when published by the source
+- `injuryStatus`, `injuryDescription` — when an injury entry exists
+- `thumbUrl` — headshot URL
+- `sport` — always `Basketball`
+- `sourceUrl` — ESPN player page
+- `recordType: "player"`, `scrapedAt`
+
+With `includePlayerStats: true` in `players` or `searchPlayers`, these season-summary fields are added when present: `pointsPerGame`, `reboundsPerGame`, `assistsPerGame`, `stealsPerGame`, `blocksPerGame`, `turnoversPerGame`, `minutesPerGame`, `foulsPerGame`, and shooting percentages such as `fieldGoalPct`.
+
+In `playerDetails`, these fields are added:
+
+- `season`, `seasonType` (`regular` or `playoffs`)
+- `gamesPlayed`, `gamesStarted`, `minutes`, `avgMinutes`, `points`, `avgPoints`, `rebounds`, `avgRebounds`, `assists`, `avgAssists`, `steals`, `avgSteals`, `blocks`, `avgBlocks`, `turnovers`, `avgTurnovers`, `fouls`, `avgFouls`
+- `fieldGoalsMade`, `fieldGoalsAttempted`, `fieldGoalPct`, `threePointFieldGoalsMade`, `threePointFieldGoalsAttempted`, `threePointFieldGoalPct`, `freeThrowsMade`, `freeThrowsAttempted`, `freeThrowPct`
+- `offensiveRebounds`, `defensiveRebounds`, `plusMinus`, `doubleDouble`, `tripleDouble`
+- `PER`, `VORP`, `NBARating`, `usageRate`, `effectiveFGPct`, `trueShootingPct`, `assistTurnoverRatio`
+
+Legacy fields `description`, `renderUrl`, and `cutoutUrl` are retained for compatibility but omitted because ESPN's public player data does not provide biography text or separate render/cutout assets.
+
+### Output per event (modes `schedule`, `scoreboard`)
+
+- `eventId`, `eventName`
+- `season`, `seasonType`, `league` — canonical `YYYY-YYYY` season, `Regular Season` / `Postseason`, `NBA`
+- `homeTeam`, `awayTeam`, `homeTeamId`, `awayTeamId`
+- `homeScore`, `awayScore` — omitted for scheduled games; `0` is preserved for completed or live shutouts
+- `date`, `time`, `dateTime` — date, UTC time, and full UTC ISO timestamp
+- `venue`
+- `status`, `statusState` — status text and `pre` / `in` / `post`
+- `period`, `clock` — game period and display clock for live and completed games
+- `postponed` — `"yes"` only when postponement is indicated
+- `round` — playoff round/game note when provided
+- `attendance`, `broadcast`, `boxScoreAvailable`
+- `homeRecord`, `awayRecord`, `homeLinescores`, `awayLinescores`, `homeLeaders`, `awayLeaders` — included when the scoreboard payload provides them; line scores are arrays of period scores; leaders are arrays of `{category, player, playerId, value}`
+- `sourceUrl` — ESPN game page
+- `boxScoreUrl` — ESPN box score page
+- `sport` — always `Basketball`
+- `recordType: "event"`, `scrapedAt`
+
+Legacy fields `thumbUrl` and `videoUrl` are retained for compatibility but omitted because ESPN schedule and scoreboard events do not include them.
+
+### Output per standings row (mode `standings`)
+
+- `teamId`, `teamName`, `league`, `badgeUrl`
+- `conference`, `division`
+- `season`
+- `wins`, `losses`, `played` — `played` equals wins plus losses
+- `winPercent`, `gamesBehind`, `gamesAhead`, `playoffSeed`
+- `points`, `pointsFor`, `pointsAgainst`, `avgPointsFor`, `avgPointsAgainst`, `pointDifferential`, `differential`
+- `divisionWinPercent`, `leagueWinPercent`
+- `clincher` — when present in the source
+- `form`, `streak`
+- `overallRecord`, `homeRecord`, `roadRecord`, `vsDivision`, `vsConference`, `lastTen`
+- `sourceUrl` — ESPN standings page for the season
+- `recordType: "standing"`, `scrapedAt`
+
+`draws` is retained for compatibility but omitted because NBA standings have no draw column.
+
+### Output per team-stat row (mode `teamStats`)
+
+- `teamId`, `teamName`, `season`
+- 46 flattened team statistics: `avgRebounds`, `assistTurnoverRatio`, `avgFouls`, `gamesPlayed`, `gamesStarted`, `minutes`, `avgMinutes`, `totalRebounds`, `rebounds`, `freeThrowPct`, `threePointPct`, `avgFieldGoalsMade`, `avgFieldGoalsAttempted`, `avgThreePointFieldGoalsMade`, `avgThreePointFieldGoalsAttempted`, `avgFreeThrowsMade`, `avgFreeThrowsAttempted`, `avgPoints`, `avgOffensiveRebounds`, `avgAssists`, `avgTurnovers`, `twoPointFieldGoalPct`, `scoringEfficiency`, `shootingEfficiency`, `fieldGoalPct`, `twoPointFieldGoalsMade`, `twoPointFieldGoalsAttempted`, `points`, `offensiveRebounds`, `assists`, `turnovers`, `fieldGoalsMade`, `fieldGoalsAttempted`, `freeThrowsMade`, `freeThrowsAttempted`, `threePointFieldGoalsMade`, `threePointFieldGoalsAttempted`, `threePointFieldGoalPct`, `avgTwoPointFieldGoalsMade`, `avgTwoPointFieldGoalsAttempted`, `avgDefensiveRebounds`, `avgBlocks`, `avgSteals`, `defensiveRebounds`, `steals`, `blocks`
+- `sourceUrl`, `recordType: "teamStats"`, `scrapedAt`
+
+### Output per team box row (mode `boxScore`)
+
+- `eventId`, `eventName`, `gameDate`
+- `teamId`, `teamName`, `isHome`, `winner`, `score`
+- `venue`, `attendance`, `officials`
+- `fieldGoalsMade`, `fieldGoalsAttempted`, `fieldGoalPct`, `threePointFieldGoalsMade`, `threePointFieldGoalsAttempted`, `threePointFieldGoalPct`, `freeThrowsMade`, `freeThrowsAttempted`, `freeThrowPct`
+- `totalRebounds`, `offensiveRebounds`, `defensiveRebounds`, `assists`, `steals`, `blocks`, `turnovers`, `teamTurnovers`, `totalTurnovers`, `technicalFouls`, `totalTechnicalFouls`, `flagrantFouls`, `turnoverPoints`, `fastBreakPoints`, `pointsInPaint`, `fouls`, `largestLead`
+- `sourceUrl`, `recordType: "teamBoxScore"`, `scrapedAt`
+
+### Output per player box row (mode `boxScore`)
+
+- `eventId`, `gameDate`, `teamId`, `teamName`
+- `playerId`, `playerName`
+- `starter`, `active`, `didNotPlay`, `reason`, `ejected`
+- `position`, `jerseyNumber`
+- `minutes`, `points`, `fieldGoals`, `fieldGoalsMade`, `fieldGoalsAttempted`
+- `threePointFieldGoals`, `threePointFieldGoalsMade`, `threePointFieldGoalsAttempted`
+- `freeThrows`, `freeThrowsMade`, `freeThrowsAttempted`
+- `rebounds`, `assists`, `turnovers`, `steals`, `blocks`, `offensiveRebounds`, `defensiveRebounds`, `fouls`, `plusMinus`
+- `sourceUrl`, `recordType: "playerBoxScore"`, `scrapedAt`
+
+### Output per game-log row (mode `playerGameLog`)
+
+- `playerId`, `playerName`, `season`, `seasonType`
+- `eventId`, `gameDate`
+- `opponentId`, `opponentName`, `opponentAbbreviation`, `homeAway`
+- `teamScore`, `opponentScore`, `result`, `eventNote`
+- `minutes`, `fieldGoals`, `fieldGoalPct`, `threePointFieldGoals`, `threePointPct`, `freeThrows`, `freeThrowPct`
+- `rebounds`, `assists`, `blocks`, `steals`, `fouls`, `turnovers`, `points`
+- `sourceUrl` — ESPN game page
+- `recordType: "playerGameLog"`, `scrapedAt`
+
+## Examples
+
+### Example: smallest daily run (one team)
 
 ```json
 {
   "mode": "teams",
-  "maxItems": 30
+  "maxItems": 1
 }
 ```
 
-### Example: a team's roster by name
+### Example: Lakers roster with season averages
 
 ```json
 {
   "mode": "players",
-  "teamName": "Los Angeles Lakers",
+  "team": "13",
+  "includePlayerStats": true,
   "maxItems": 20
 }
 ```
 
-### Example: a season's schedule
+### Example: one team's playoff schedule
 
 ```json
 {
   "mode": "schedule",
+  "team": "13",
   "season": "2023-2024",
-  "maxItems": 50
+  "seasonType": "playoffs"
 }
 ```
 
-### Example: search for a player
+### Example: Eastern Conference standings
 
 ```json
 {
-  "mode": "searchPlayers",
-  "playerName": "LeBron James"
+  "mode": "standings",
+  "season": "2023-24",
+  "conference": "east"
+}
+```
+
+### Example: scoreboard for a date range
+
+```json
+{
+  "mode": "scoreboard",
+  "dateFrom": "2024-01-15",
+  "dateTo": "2024-01-17"
+}
+```
+
+### Example: player details by URL
+
+```json
+{
+  "mode": "playerDetails",
+  "playerId": "https://www.espn.com/nba/player/_/id/3945274/luka-doncic",
+  "season": "2023-2024",
+  "seasonType": "all"
+}
+```
+
+### Example: box score by event ID
+
+```json
+{
+  "mode": "boxScore",
+  "eventId": "401585029"
+}
+```
+
+### Example: player game log
+
+```json
+{
+  "mode": "playerGameLog",
+  "playerId": "3945274",
+  "season": "2024",
+  "seasonType": "all",
+  "maxItems": 100
+}
+```
+
+### Example: team statistics for every team
+
+```json
+{
+  "mode": "teamStats",
+  "season": "2023-2024"
 }
 ```
 
 ## Use cases
 
-- **Fantasy basketball prep** — pull a team's roster entries, positions and physical stats before a draft
-- **Schedule and results tracking** — pull whatever game records the source has published for a season, optionally filtered to one team
-- **Sports content and media** — reference team history, arenas and founding years for articles
-- **Analytics prototyping** — use clean, flat team/player/game records as a starting dataset
+- **Fantasy basketball research** — pull rosters, positions, injury notes, and per-game logs into a clean dataset
+- **Schedules and results tracking** — export a full season or a single team's regular-season and playoff games with final scores
+- **Standings dashboards** — build conference tables with seeds, streaks, splits, and scoring differentials
+- **Live score widgets** — query a day or a short range for game state, period, clock, scores, and leaders
+- **Post-game analysis** — combine team box scores, player box scores, and game logs for recaps and models
+- **Sports content and editorial** — reference arenas, colors, logos, player bios, and historical seasons
+
+## Limitations and data notes
+
+- **Season coverage:** supported seasons start with `2002-03` and run through the current season. Earlier seasons and far-future seasons are rejected locally with a clear status message.
+- **Rosters are current-season only:** `players` returns the current roster for a team; historical roster lookup is not exposed by the source.
+- **Search ceiling:** `searchPlayers` can read at most 100 mixed-sport results per query and has no paging; results are filtered to NBA players, so broad names return fewer matches.
+- **Team statistics are regular season:** `teamStats` exposes the verified regular-season category set; playoff team splits are not exposed.
+- **Scheduled games have no box score:** `boxScore` emits zero rows with a status message until a game is live or final.
+- **League-wide schedule size:** a full older regular season can contain more than 1,000 games; `maxItems` caps each run at 1,000 records. Filtering by `team` avoids the league-wide cap for single-team exports.
+- **Live scores are snapshots:** `scoreboard` returns the state at run time; schedule repeated runs for monitoring.
+- **Completion stats:** `playerDetails` requires a player with season statistics available. Players without stats still return their bio with a warning in the log.
+- **Fields not provided by the source:** team `foundedYear`, `arenaCapacity`, `description`, `website`, `bannerUrl`; player `description`, `renderUrl`, `cutoutUrl`; event `thumbUrl`, `videoUrl`; standings `draws`. These fields are omitted rather than filled with placeholders.
+- **Birth-country semantics:** `nationality` represents the player's birth country from the source; it is not a verified citizenship field.
+- **ID namespace:** `teamId`, `playerId`, and `eventId` output values use ESPN IDs. Each team record also includes `legacyTeamId`; legacy team input IDs and names are mapped automatically.
+- **Dates and times:** event dates and times are UTC; scoreboard day selection uses the US Eastern calendar day to match the source's schedule grouping.
+- **Sport and scope:** NBA only. Odds, player props, play-by-play, news feeds, a league-wide injury report, draft history, leaders, and multi-league data are not included.
+- **Single-player game logs:** `playerGameLog` handles one resolved player per run; use `maxItems` to cap rows.
 
 ## FAQ
 
-**Do I need an account or API key?**
-No. Every mode reads a free, public sports data source with no login required.
+**Do I need an account, API key, or cookies?**
+No. Every mode reads publicly available sports data without login, key, or cookie input.
 
-**Why does `standings` sometimes return team records instead of a standings table?**
-Conference standings for some seasons aren't published by the underlying free data source. When that happens, the run falls back to returning the season's team list instead of failing outright, and those records carry `recordType: "team"` rather than `"standing"`.
+**Do I need to configure a proxy?**
+No. The actor connects directly to the public data source. No proxy setup is required.
 
-**How many NBA teams does `teams` mode return?**
-The free data source this actor reads publishes a limited subset of NBA teams rather than the full 30-team league, so `teams` and `teamDetails` only cover the teams it has on file. `searchPlayers` isn't affected by this limit since it searches players by name directly.
+**Where does the data come from?**
+The actor reads ESPN's public sports data feeds. Data is unofficial and may lag behind real-world roster moves, injuries, or schedule changes.
 
-**Does `schedule` return a full season of games?**
-No — the underlying free data source only publishes a small sample of games per season rather than the complete 1,000+ game schedule, so `schedule` mode returns whatever subset it has on file for that season, which may be just a handful of games.
+**Is this affiliated with the NBA or ESPN?**
+No. This is an independent third-party tool using publicly available data and is not affiliated with or endorsed by the National Basketball Association or ESPN.
 
-**Does `players` return a team's complete roster?**
-It returns whatever roster entries the data source has published for that team, which can be a partial list rather than every player currently on the roster.
+**Why are some fields missing from my records?**
+Fields the source does not publish for a given entity are omitted, never filled with `null`, empty strings, or placeholders. For example, a scheduled game has no scores, an international player may have no college listed, and a completed season may include a `clincher` value that the current season does not.
 
-**What happens if `teamDetails` can't find my team ID?**
-It looks your team up against the current team list from the data source; if that ID isn't present there, the run reports that no matching team was found rather than guessing.
+**What season formats can I use?**
+`2023-2024`, `2023-24`, and `2024` all resolve to the same season. Leave `season` blank to use the current season.
 
-**Can I filter a season's schedule to one team?**
-Yes — set `teamId` alongside `mode: "schedule"` to only return games involving that team.
+**Why does `standings` return 30 rows or 15 rows?**
+With `conference: all` the dataset contains all 30 teams ordered by conference and playoff seed. Choosing `east` or `west` returns that conference's 15 teams.
 
-**What season formats are accepted?**
-Both `"2023-2024"` and `"2024-25"` style identifiers work for `season`.
+**Does `schedule` return the complete season?**
+Yes. League-wide schedules combine team schedules, remove duplicate games by event ID, and sort by date. Setting `team` builds a smaller, faster run for one team; setting `seasonType` controls regular season, playoffs, or both.
 
-**How current is the data?**
-Each run queries the data source live, but note that rosters and other details can lag behind real-world roster moves since the source is community-maintained.
+**Why does `searchPlayers` return fewer results than I expected?**
+The source caps each search query at 100 mixed-sport results with no paging. The actor keeps only NBA players and removes duplicate IDs. Use a more specific player name for better matches.
 
-**Is this affiliated with the NBA?**
-No. This actor reads publicly available basketball data and is not affiliated with or endorsed by the National Basketball Association.
+**What happens when a game has not started yet?**
+Schedule and scoreboard records for scheduled games omit scores, period, clock, and attendance. Calling `boxScore` for a scheduled game returns zero rows and a status message explaining that the box score is not available yet.
+
+**Why do old team IDs still work even though `teamId` is not in the form?**
+The input form now uses a 30-team dropdown. As a compatibility path, programmatic inputs with a legacy `teamId` or `teamName` are resolved in code to the matching ESPN team, and output teams include `legacyTeamId`.
+
+**Why is `nationality` sometimes missing?**
+It is filled from the player's birth country when the source provides one. If the source only gives a city/state or no birthplace, the field is omitted instead of guessed.
