@@ -1,56 +1,66 @@
 {
-  "description": "Browse Guitar Center's product catalog by department, or fetch specific products by their page URL.",
+  "description": "Browse Guitar Center's catalog by department, collection or category path, search by keyword, or look up products by URL or SKU ID. Filter by brand, price, condition, grade, vintage or premium gear, outlet condition, deal type, savings, financing, inventory status, serialized items, color, creation date, rating and store. Optional enrichments add product-page details, gallery images, full reviews and store directory metadata.",
   "properties": {
     "brand": {
-      "description": "Filter to an exact brand name (e.g. `Fender`, `Ibanez`, `Yamaha`). Case-insensitive exact match.",
+      "description": "Exact brand name, case-insensitive, e.g. `Fender`, `Ibanez`, `Yamaha`.",
       "editor": "textfield",
       "title": "Brand",
       "type": "string"
     },
-    "category": {
-      "default": "Guitars",
-      "description": "Department or special section to browse.",
+    "categoryPath": {
+      "description": "Exact catalog category path with 1 to 6 levels separated by ` > `, e.g. `Guitars > Electric Guitars > Solid Body Electric Guitars`.",
+      "editor": "textfield",
+      "title": "Category path (mode=browse)",
+      "type": "string"
+    },
+    "collection": {
+      "description": "Site collection or category page name, e.g. `Stratocaster Guitars`, `All Deals`, `New Arrivals`.",
+      "editor": "textfield",
+      "title": "Collection (mode=browse)",
+      "type": "string"
+    },
+    "color": {
+      "default": "",
+      "description": "Filter to a specific product color family.",
       "editor": "select",
       "enum": [
-        "Guitars",
-        "Amps & Effects",
-        "Keyboards & MIDI",
-        "Drums & Percussion",
-        "DJ Equipment",
-        "Bass",
-        "Recording Gear",
-        "Live Sound",
-        "Accessories",
-        "Microphones & Wireless",
-        "Music Software",
-        "Lighting & Stage Effects",
-        "Band & Orchestra",
-        "New Arrivals",
-        "All Deals",
-        "Used Gear",
-        "Daily Pick"
+        "",
+        "Black",
+        "Natural",
+        "Yellow",
+        "Brown",
+        "Burst or Fade",
+        "Gray",
+        "White",
+        "Multi-Colored",
+        "Blue",
+        "Red",
+        "Green",
+        "Purple",
+        "Orange",
+        "Tan",
+        "Pink"
       ],
       "enumTitles": [
-        "Guitars",
-        "Amps & Effects",
-        "Keyboards & MIDI",
-        "Drums & Percussion",
-        "DJ Equipment",
-        "Bass",
-        "Recording Gear",
-        "Live Sound",
-        "Accessories",
-        "Microphones & Wireless",
-        "Music Software",
-        "Lighting & Stage Effects",
-        "Band & Orchestra",
-        "New Arrivals",
-        "All Deals",
-        "Used Gear",
-        "Daily Pick"
+        "(any color)",
+        "Black",
+        "Natural",
+        "Yellow",
+        "Brown",
+        "Burst or Fade",
+        "Gray",
+        "White",
+        "Multi-Colored",
+        "Blue",
+        "Red",
+        "Green",
+        "Purple",
+        "Orange",
+        "Tan",
+        "Pink"
       ],
-      "prefill": "Guitars",
-      "title": "Category (mode=browse)",
+      "prefill": "",
+      "title": "Color",
       "type": "string"
     },
     "condition": {
@@ -95,38 +105,197 @@
       "title": "Used condition grade",
       "type": "string"
     },
+    "createdAfter": {
+      "default": "",
+      "description": "Only include products added to the Guitar Center catalog on or after this date. Use `YYYY-MM-DD` or an ISO 8601 timestamp in UTC, e.g. `2026-01-01`.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Created after",
+      "type": "string"
+    },
+    "createdBefore": {
+      "default": "",
+      "description": "Only include products added to the Guitar Center catalog on or before this date. Use `YYYY-MM-DD` or an ISO 8601 timestamp in UTC, e.g. `2026-12-31`.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Created before",
+      "type": "string"
+    },
+    "dealType": {
+      "default": "",
+      "description": "Filter to a merchandising deal type such as New Arrivals or Top Sellers.",
+      "editor": "select",
+      "enum": [
+        "",
+        "New Arrivals",
+        "Top Sellers",
+        "Pre-Orders"
+      ],
+      "enumTitles": [
+        "(any deal type)",
+        "New Arrivals",
+        "Top Sellers",
+        "Pre-Orders"
+      ],
+      "prefill": "",
+      "title": "Deal type",
+      "type": "string"
+    },
+    "department": {
+      "default": "",
+      "description": "Top-level Guitar Center department to browse. Choose `All departments` for no department filter.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Guitars",
+        "Amplifiers & Effects",
+        "Pro Audio",
+        "Accessories",
+        "Drums & Percussion",
+        "Keyboards & MIDI",
+        "Bass",
+        "Books, Sheet Music & Media",
+        "Folk & Traditional Instruments",
+        "Woodwinds",
+        "Latin Music Instruments",
+        "Brass Instruments",
+        "Orchestral Strings",
+        "Lifestyle",
+        "Classroom & Kids",
+        "Concert Percussion",
+        "Consumer Electronics",
+        "Marching Band"
+      ],
+      "enumTitles": [
+        "All departments",
+        "Guitars",
+        "Amplifiers & Effects",
+        "Pro Audio",
+        "Accessories",
+        "Drums & Percussion",
+        "Keyboards & MIDI",
+        "Bass",
+        "Books, Sheet Music & Media",
+        "Folk & Traditional Instruments",
+        "Woodwinds",
+        "Latin Music Instruments",
+        "Brass Instruments",
+        "Orchestral Strings",
+        "Lifestyle",
+        "Classroom & Kids",
+        "Concert Percussion",
+        "Consumer Electronics",
+        "Marching Band"
+      ],
+      "prefill": "Guitars",
+      "title": "Department (mode=browse)",
+      "type": "string"
+    },
     "fetchFullDetails": {
       "default": false,
-      "description": "For mode=browse: fetch each product's detail page for description, features, specifications, breadcrumb categories, and full-size images. Uses 1 extra request per product; disable for a faster, lighter run. Always on for mode=byUrl.",
+      "description": "Include the cleaned long description, parsed feature and specification lists, breadcrumb categories and extra image sizes. All detail fields come from the same catalog record, with no extra request per product.",
       "prefill": false,
-      "title": "Fetch full details",
+      "title": "Include full details",
       "type": "boolean"
+    },
+    "fetchGalleryImages": {
+      "default": false,
+      "description": "Query Guitar Center's media-set endpoint to add `galleryImages[]` with every product photo frame at 2000x2000.",
+      "prefill": false,
+      "title": "Include gallery images (1 extra request per product)",
+      "type": "boolean"
+    },
+    "fetchPdpDetails": {
+      "default": false,
+      "description": "Fetch each product page to add brand logos, related articles, exact site breadcrumbs and site condition labels, full descriptions when the catalog text is truncated, exact promotional tags and links, spec/feature lists from the page HTML, and availability text/dates. Catalog detail fields are included as a fallback; used-product /Used/ paths and failed canonical pages automatically fall back to the /pdp/{skuId} page endpoint, and pages are skipped only if both paths fail.",
+      "prefill": false,
+      "title": "Enrich from product pages (1 extra request per product)",
+      "type": "boolean"
+    },
+    "fetchReviews": {
+      "default": false,
+      "description": "Fetch full customer reviews from Guitar Center's public PowerReviews read service and add `reviews[]` plus `reviewSummary` (one or more extra requests per product that has reviews).",
+      "prefill": false,
+      "title": "Include full reviews",
+      "type": "boolean"
+    },
+    "fetchStoreDetails": {
+      "default": false,
+      "description": "Join physical store names in `storesInStock[]` against Guitar Center's public store directory and add `storeDetails[]` and `storeHours[]`; stores with no directory record are omitted.",
+      "prefill": false,
+      "title": "Include store address and hours",
+      "type": "boolean"
+    },
+    "financing": {
+      "default": "",
+      "description": "Filter to products offering a specific financing term.",
+      "editor": "select",
+      "enum": [
+        "",
+        "24 Month Financing",
+        "48 Month Financing"
+      ],
+      "enumTitles": [
+        "(any financing offer)",
+        "24 Month Financing",
+        "48 Month Financing"
+      ],
+      "prefill": "",
+      "title": "Financing offer",
+      "type": "string"
+    },
+    "hasSerial": {
+      "default": false,
+      "description": "Only include products with a serial number.",
+      "prefill": false,
+      "title": "Has serial number",
+      "type": "boolean"
+    },
+    "inventoryStatus": {
+      "default": "",
+      "description": "Filter by catalog inventory code: 1000 (in stock), 1002 (pre-order) or 1003 (back-order).",
+      "editor": "select",
+      "enum": [
+        "",
+        "1000",
+        "1002",
+        "1003"
+      ],
+      "enumTitles": [
+        "(any inventory status)",
+        "1000 - In Stock",
+        "1002 - Pre-Order",
+        "1003 - Back-Order"
+      ],
+      "prefill": "",
+      "title": "Inventory status",
+      "type": "string"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
-      "maximum": 1000,
+      "description": "Hard cap on emitted product records across all search queries.",
+      "maximum": 25000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Drop products priced above this.",
-      "maximum": 100000,
+      "description": "Only include products priced at or below this amount.",
+      "maximum": 1000000,
       "minimum": 0,
       "title": "Max price (USD)",
-      "type": "integer"
+      "type": "number"
     },
     "minPrice": {
-      "description": "Drop products priced below this.",
-      "maximum": 100000,
+      "description": "Only include products priced at or above this amount.",
+      "maximum": 1000000,
       "minimum": 0,
       "title": "Min price (USD)",
-      "type": "integer"
+      "type": "number"
     },
     "minRating": {
-      "description": "Drop products with an average review rating below this (Guitar Center rates out of 10).",
+      "description": "Only include products rated at or above this value. Guitar Center rates products on a 0-10 scale.",
       "maximum": 10,
       "minimum": 0,
       "title": "Min rating (0-10)",
@@ -134,7 +303,7 @@
     },
     "mode": {
       "default": "browse",
-      "description": "What to fetch.",
+      "description": "What to fetch: browse the catalog, search by keyword, or look up exact products by URL/ID.",
       "editor": "select",
       "enum": [
         "browse",
@@ -142,49 +311,142 @@
         "byUrl"
       ],
       "enumTitles": [
-        "Browse a department/category",
+        "Browse the catalog",
         "Keyword search",
-        "Lookup by product page URL"
+        "Lookup by product URL or SKU ID"
       ],
       "prefill": "browse",
       "title": "Mode",
       "type": "string"
     },
+    "outletCondition": {
+      "default": "",
+      "description": "Filter to a specific outlet sub-condition such as Open Box or Scratch and Dent.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Open Box",
+        "Blemished",
+        "Restock",
+        "Scratch and Dent"
+      ],
+      "enumTitles": [
+        "(any outlet condition)",
+        "Open Box",
+        "Blemished",
+        "Restock",
+        "Scratch and Dent"
+      ],
+      "prefill": "",
+      "title": "Outlet condition",
+      "type": "string"
+    },
+    "premiumGear": {
+      "default": "",
+      "description": "Filter to Guitar Center Vintage or Platinum premium gear.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Vintage",
+        "Platinum"
+      ],
+      "enumTitles": [
+        "(any premium gear)",
+        "Vintage",
+        "Platinum"
+      ],
+      "prefill": "",
+      "title": "Premium gear program",
+      "type": "string"
+    },
     "productUrls": {
       "default": [],
-      "description": "Exact Guitar Center product page URLs, e.g. `https://www.guitarcenter.com/Ibanez/GRX70QA-Electric-Guitar-Transparent-Blue-Burst-1313248770709.gc`.",
+      "description": "Guitar Center product page URLs or SKU IDs, e.g. `https://www.guitarcenter.com/Fender/Player-Stratocaster-...gc` or `site5150000428930`. Always returns full detail fields.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product URLs (mode=byUrl)",
+      "title": "Product URLs or SKU IDs (mode=byUrl)",
       "type": "array"
     },
-    "searchQuery": {
-      "description": "Free-text keyword search, e.g. `Fender Player`, `reverb pedal`, `Ludwig snare`. Guitar Center's search endpoint returns a single results page (up to ~24-45 best matches depending on match quality) — it does not support paging through the full result set.",
-      "editor": "textfield",
-      "title": "Search query (mode=search)",
+    "savings": {
+      "default": "",
+      "description": "Filter to a savings program such as Price Drop, Bundles, On Sale or Outlet.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Price Drop",
+        "Bundles",
+        "On Sale",
+        "Open Box Clearance",
+        "Outlet",
+        "Rebates",
+        "Free Gifts"
+      ],
+      "enumTitles": [
+        "(any savings program)",
+        "Price Drop",
+        "Bundles",
+        "On Sale",
+        "Open Box Clearance",
+        "Outlet",
+        "Rebates",
+        "Free Gifts"
+      ],
+      "prefill": "",
+      "title": "Savings program",
       "type": "string"
+    },
+    "searchQueries": {
+      "default": [],
+      "description": "One or more free-text keyword queries, e.g. `Fender Player`, `reverb pedal`, `Ludwig snare`. Runs sequentially with full pagination and deduplication up to `maxItems`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Search queries (mode=search)",
+      "type": "array"
     },
     "sortBy": {
       "default": "relevance",
-      "description": "Sort order applied to the fetched batch of results (the site does not support server-side sorting via URL, so this re-orders what was collected in this run).",
+      "description": "Catalog sort order. `nameAsc` re-orders only the collected batch, while the other options use the catalog's native sort order or an index replica.",
       "editor": "select",
       "enum": [
         "relevance",
         "priceAsc",
         "priceDesc",
         "ratingDesc",
-        "nameAsc"
+        "newest",
+        "bestSellers",
+        "nameAsc",
+        "usedProductViews",
+        "brandSales",
+        "brandSalesRecent"
       ],
       "enumTitles": [
-        "Relevance (site default order)",
+        "Relevance (site default)",
         "Price (low to high)",
         "Price (high to low)",
         "Rating (highest first)",
-        "Name (A-Z)"
+        "Newest arrivals",
+        "Best sellers",
+        "Name (A-Z, collected batch)",
+        "Used gear by product views",
+        "Brand sales (90-day, 30-day, product views)",
+        "Brand sales (30-day, yesterday, product views)"
       ],
       "prefill": "relevance",
       "title": "Sort by",
       "type": "string"
+    },
+    "store": {
+      "description": "Only include products available at this physical store. Accepts a store name or `City, ST`, e.g. `Hollywood` or `Hollywood, CA`.",
+      "editor": "textfield",
+      "title": "Store",
+      "type": "string"
+    },
+    "vintageOnly": {
+      "default": false,
+      "description": "Only include items flagged Vintage by Guitar Center.",
+      "prefill": false,
+      "title": "Vintage only",
+      "type": "boolean"
     }
   },
   "required": [

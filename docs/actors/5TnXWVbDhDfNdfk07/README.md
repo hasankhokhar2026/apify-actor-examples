@@ -4,97 +4,223 @@
 
 # Morrisons UK Grocery Price & Offer Finder
 
-Search Morrisons' UK online grocery catalog by keyword, browse any of its 18 departments, or pull the current weekly deals carousel. Each product comes back with its price, unit price, brand, offer details and dietary labels, straight from the storefront — no login or cookies required.
+Collect live Morrisons UK grocery listings from the public groceries.morrisons.com catalog. Run keyword searches, browse any of the 22 top-level departments or the whole catalog, pull the weekly deals feed, or paste product, category, search, promotions and offer URLs — each result includes current and original pricing, unit pricing, promotions, More Card details, dietary labels, ratings and links, with optional ingredients, allergens, nutrition, other pack details and customer reviews. No account, cookies or login are required.
 
 ## What this actor does
 
-- **Three modes:** `search`, `byCategory`, `weeklyDeals`
-- **18 real departments** to browse: Fruit & Veg, Meat & Fish, Fresh Foods (dairy/eggs), Bakery & Cakes, Frozen Food, Food Cupboard (pantry), Drinks, Household, and more
-- **Live promotions** — Morrisons' current "weekly deals" carousel, with original vs. discounted price
-- **Filters:** price range, on-sale only, brand
-- **Empty fields are omitted** — every record only contains what Morrisons actually returned
+- **Five modes:** `search`, `byCategory`, `weeklyDeals`, `byUrls`, `allProducts`
+- **Full queries:** `searchQuery` and `searchQueries` are sent in full without truncation, so long exact product names work
+- **Search multiple terms at once:** set `searchQuery` or pass a list in `searchQueries`; products repeated across queries are emitted once
+- **All 22 departments:** from Fruit & Veg and Fresh Foods to Kiosk, New and Events, Inspiration & Ways To Save
+- **Cursor pagination and deduplication:** pages through results until `maxItems` is reached or the catalog runs out, keeping the first occurrence of each product
+- **Filters and sorting:** price range, on-sale only, brand text, dietary/lifestyle facet, new-only, plus six sort orders; non-default sorts scan the complete matching result set, deduplicate, sort client-side, then apply `maxItems` (no 300-item sort window)
+- **More Card fields:** structured `moreCardPrice` for fixed-price More Card offers plus `moreCardPromotion` / `moreCardPromotions` text for every More Card offer
+- **Optional product details:** add ingredients, allergens, nutrition tables, storage, country of origin, manufacturer, marketing copy, recipes, lifestyle notes, restriction flags and promotion end dates when `includeDetails` is enabled
+- **Optional reviews:** add written reviews, review count, rating histogram and review metadata when `includeReviews` is enabled
+- **Clean output:** empty values are omitted at every level, so records contain only real data returned by Morrisons
 
 ## Output per product
 
-- `productId` — Morrisons' internal product ID
-- `name`, `brand`, `unit` (pack size, e.g. `1L`, `6 x 200ml`)
-- `price` — current price (GBP)
-- `pricePerUnit` — unit price for comparison shopping, e.g. `£8.29/kg`, `£2.00/litre`, `£0.99/each`
-- `originalPrice`, `discount`, `discountPercent`, `offerDescription` — only present when the product is on offer
-- `offerDescriptions` — all active promotion labels on the product (there can be more than one, e.g. "Price Match" + "Buy 3 for £5")
-- `category`, `subcategory` — from Morrisons' own category tree
-- `imageUrl`, `productUrl`
-- `isOnSale`, `inStock`, `isNewProduct`, `isAlcohol`
-- `attributes` — product labels shown on the tile, e.g. `["Vegetarian"]`, `["Vegan", "Gluten Free"]`, `["Organic"]`, `["Frozen"]` (present when Morrisons tags the product)
-- `guaranteedShelfLife` — Morrisons' minimum guaranteed shelf life at delivery, e.g. `{"quantity": 5, "unit": "day"}`
-- `rating`, `ratingCount` — when Morrisons has customer reviews for the product
-- `sourceUrl`, `scrapedAt`, `recordType: "product"`
+- `productId` — Morrisons numeric product identifier
+- `productUuid` — Morrisons product UUID
+- `name`, `brand`
+- `price` — current selling price in GBP (promotional price when a price cut applies)
+- `priceCurrency` — currency code, e.g. `GBP`
+- `originalPrice`, `discount`, `discountPercent` — present only when a price-cut promotion applies
+- `unit` — pack size, e.g. `1L`, `500g`, `6 x 200ml`
+- `pricePerUnit` — formatted comparison price, e.g. `£1.33/litre`, `£8.51/kg`, `£0.99/each`
+- `pricePerUnitAmount`, `pricePerUnitUnit` — numeric comparison price and its unit (`kg`, `litre`, `each`, `100g`, `100ml`, …)
+- `category`, `subcategory` — first and last entries in the department path
+- `categoryPath` — complete department path list
+- `isOnSale`, `offerDescription`, `offerDescriptions` — sale flag and promotion wording
+- `promotions` — structured promotions with `promoId`, `retailerPromotionId`, `description`, `type`, `requiredProductQuantity` and `equivalentPrice` (including `equivalentPrice.totalPrice` when a fixed total offer price is published); includes `longDescription` when details are fetched
+- `moreCardPromotion`, `moreCardPromotions` — More Card offer wording (first and all unique descriptions)
+- `moreCardPrice` — fixed More Card price in GBP when Morrisons publishes an explicit scalar total price; omitted for multi-buy, meal-deal or percentage offers that have no single price
+- `promoValidUntil` — ISO date when explicitly stated in a promotion detail, including month names, ordinals, numeric dates and date ranges (details mode only)
+- `imageUrl` — main product image
+- `images` — additional product image URLs
+- `productUrl` — product page URL
+- `rating`, `ratingCount` — when Morrisons publishes a rating
+- `inStock` — online availability flag
+- `isNewProduct`, `isAlcohol`
+- `ageRestriction`, `quantityRestrictionGroup`, `hfssDisplayRestrictionGroup`, `timeRestricted` — purchase/display restriction flags where Morrisons publishes them
+- `attributes` — tile labels such as `Vegetarian`, `Vegan`, `Gluten Free` or `Organic`
+- `guaranteedShelfLife` — `{ "quantity": 5, "unit": "day" }` where published
+- `searchQuery` — the query that produced the row (search mode only)
+- `description`, `ingredients`, `allergens`, `highlightedAllergens`, `nutritionTable`, `nutritionText`, `storage`, `countryOfOrigin`, `manufacturer`, `lifestyle`, `lifestyleOther`, `features`, `recipes`, `brandMarketing`, `manufacturerMarketing`, `packageType`, `recyclingInformation`, `preparationAndUsage`, `cookingGuidelines`, `servingSuggestions`, `otherInformation`, `furtherDescription`, `storageAndUsage`, `returnToAddress`, `alcoholByVolume`, `unitType`, `countryOfPackaging` — present only for fields Morrisons supplies when `includeDetails` is on
+- `reviews` — written review objects (`id`, `headline`, `rating`, `nickname`, `createdDate`, `comments`, `locale`, `isVerifiedBuyer`, `helpfulVotes`, `customerFoundReviewHelpful`, `media`) when `includeReviews` is on
+- `reviewCount` — total written reviews reported by Morrisons (separate from `ratingCount`, which counts star ratings) when `includeReviews` is on
+- `ratingHistogram` — five counts for 1-star through 5-star ratings when `includeReviews` is on
+- `reviewsMeta` — requested sort, available sort options, fetched count, total count, truncation flag and pages fetched when `includeReviews` is on
+- `sourceUrl` — page or query URL that produced the record
+- `scrapedAt` — UTC ISO timestamp
+- `recordType` — always `"product"`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` / `byCategory` / `weeklyDeals` |
-| `searchQuery` | string | `milk` | Free-text query (mode=search) |
-| `category` | string | `176739` (Fresh Foods) | Department to browse (mode=byCategory) |
-| `minPrice` / `maxPrice` | number | – | Price range filter (GBP) |
-| `onSaleOnly` | bool | `false` | Only emit discounted products |
-| `brand` | string | – | Filter by brand (case-insensitive substring) |
-| `maxItems` | int | `30` | Hard cap, 1–50 (Morrisons serves up to 50 products per view) |
-| `proxyConfiguration` | object | AUTO proxy | Apify proxy config (free datacenter group) |
+| `mode` | string | `search` | `search` / `byCategory` / `weeklyDeals` / `byUrls` / `allProducts` |
+| `searchQuery` | string | `milk` | Single search term (mode=search); sent in full, no truncation |
+| `searchQueries` | array of strings | – | Multiple search terms run together (mode=search); takes precedence over `searchQuery` |
+| `category` | string | `176739` (Fresh Foods) | Department ID for mode=byCategory; all 22 live departments are listed in the dropdown |
+| `dealsCategory` | string | – | Optional department ID to scope weekly deals; empty means all deals |
+| `urls` | array of strings | – | Product URLs, numeric product IDs, category URLs, search URLs, promotions URLs, `/offers/` landing URLs or `/categories` (mode=byUrls) |
+| `sortBy` | string | `favorite` | `favorite` / `priceAscending` / `priceDescending` / `pricePerAscending` / `pricePerDescending` / `customerRating` |
+| `minPrice` | number | – | Minimum current price in GBP |
+| `maxPrice` | number | – | Maximum current price in GBP |
+| `onSaleOnly` | boolean | `false` | Only products on a promotion |
+| `brand` | string | – | Case-insensitive brand substring |
+| `dietary` | string | – | Storefront dietary/lifestyle facet: `vegetarian`, `vegan`, `glutenFree`, `halal`, `milkFree`, `organic`, `kosher`, `wheatFree`, `yeastFree`, `nutFree`, `eggFree`, `lactoseFree`, `fairtrade`, `fatFree` |
+| `newOnly` | boolean | `false` | Only products Morrisons flags as new |
+| `maxItems` | integer | `30` | Hard cap across the run, 1–50000 (daily-test prefill uses `3`) |
+| `includeDetails` | boolean | `false` | Fetch per-product detail data (one extra request per product) |
+| `includeReviews` | boolean | `false` | Fetch written reviews, review count and rating histogram (one or more extra requests per product) |
+| `maxReviewsPerProduct` | integer | `20` | Maximum written reviews collected per product, 1–500 (reviewCount still reports the full total) |
+| `reviewSort` | string | `NEWEST` | `NEWEST` / `OLDEST` / `HIGHEST_RATED` / `LOWEST_RATED` / `HIGHEST_HELPFUL` |
+| `proxyConfiguration` | object | – | Optional proxy override; the actor works without configuring a proxy |
 
-### Example: search for chocolate under £3
+### Defaults and daily prefill
+
+| Setting | Value |
+|---|---|
+| `mode` | `search` |
+| `searchQuery` | `milk` |
+| `category` | `176739` (Fresh Foods) |
+| `sortBy` | `favorite` |
+| `onSaleOnly`, `newOnly`, `includeDetails`, `includeReviews` | `false` |
+| `maxReviewsPerProduct`, `reviewSort` | `20`, `NEWEST` |
+| `maxItems` | default `30`, prefill `3` |
+| Proxy prefill | none — direct connection by default |
+
+### Example: chocolate under £3
 
 ```json
 {
   "mode": "search",
   "searchQuery": "chocolate",
   "maxPrice": 3,
-  "maxItems": 30
+  "maxItems": 50
 }
 ```
 
-### Example: browse the Bakery department
+### Example: multi-query search with sorting
+
+```json
+{
+  "mode": "search",
+  "searchQueries": ["milk", "bread", "eggs"],
+  "sortBy": "pricePerAscending",
+  "maxItems": 90
+}
+```
+
+### Example: browse the Bakery department with details
 
 ```json
 {
   "mode": "byCategory",
   "category": "102210",
-  "maxItems": 40
+  "includeDetails": true,
+  "maxItems": 20
 }
 ```
 
-### Example: this week's deals
+### Example: vegan weekly deals
 
 ```json
 {
   "mode": "weeklyDeals",
+  "dietary": "vegan",
+  "maxItems": 100
+}
+```
+
+### Example: product details and reviews
+
+```json
+{
+  "mode": "byUrls",
+  "urls": ["https://groceries.morrisons.com/products/x/108305527"],
+  "includeDetails": true,
+  "includeReviews": true,
+  "maxReviewsPerProduct": 20,
+  "reviewSort": "HIGHEST_RATED",
+  "maxItems": 5
+}
+```
+
+### Example: mixed URLs and product IDs
+
+```json
+{
+  "mode": "byUrls",
+  "urls": [
+    "https://groceries.morrisons.com/products/cravendale-filtered-fresh-semi-skimmed-milk-fresher-for-longer-2l/103084876",
+    "103084876",
+    "https://groceries.morrisons.com/categories/102210",
+    "https://groceries.morrisons.com/search?q=milk&sort=priceAscending&boolean=onOffer",
+    "https://groceries.morrisons.com/promotions"
+  ],
   "maxItems": 50
 }
 ```
 
 ## Use cases
 
-- **Price monitoring** — track Morrisons prices and promotions over time
-- **Grocery comparison apps** — feed real UK supermarket pricing into a comparison tool
-- **Deal alerts** — surface products newly on offer
-- **Market research** — analyse brand assortment and pricing by department
-- **Meal planning apps** — pull ingredient prices for a shopping list
+- **Price and promotion tracking** — watch current, original and unit prices across repeat runs
+- **Grocery comparison products** — import UK supermarket catalog rows with categories and pack sizes
+- **Deal alerts and newsletters** — pull the weekly deals feed by department or dietary preference
+- **Assortment and brand analysis** — browse departments or the full catalog and filter by brand
+- **Nutrition and allergen review** — enrich a product list with ingredients, allergens and nutrition tables
+- **Shopping-list and meal-plan pricing** — resolve product URLs or search terms to live prices
+
+## Limits and notes
+
+- Prices are Morrisons' national online prices in GBP; in-store or postcode-specific pricing is not exposed publicly.
+- Online `inStock` is available, but store-level stock, local range and delivery slots need a Morrisons account and delivery location, so they are not included. Public postcode/store parameters do not change the responses.
+- EAN/GTIN/barcode identifiers are not present in Morrisons' public catalog data; `productId` is Morrisons' numeric retailer ID and is not a barcode.
+- Detail fields are conditional: Morrisons does not publish ingredients, nutrition, origin, recipes, lifestyle notes or similar details for every product. Missing fields are omitted rather than filled with guesses.
+- Core fields are also conditional where Morrisons omits them: `attributes`, `rating`/`ratingCount`, `guaranteedShelfLife`, `unit`, `originalPrice`/`discount` and `offerDescription`/`promotions` are present only when the source supplies them.
+- The `dietary` filter is applied through Morrisons' storefront facet for search, department, deals and all-products listing requests. For direct product URL/ID lookups it is checked against product tile labels for `vegetarian`, `vegan`, `glutenFree`, `milkFree`, `organic`, `wheatFree` and `lactoseFree`; the other seven facets (`halal`, `kosher`, `yeastFree`, `nutFree`, `eggFree`, `fairtrade`, `fatFree`) are verified with a storefront facet membership search, which adds one or more requests per product.
+- Product page URLs are valid and open in a browser; they also open with impersonated browser TLS or browser-like HTTP headers. Plain non-browser HTTP clients can receive 403 from Morrisons' WAF. Image URLs load directly.
+- Search queries are sent in full without truncation. Very long queries are accepted by the storefront search API, although the storefront's own UI may display only the first part.
+- Non-default sorts scan the complete matching result set before sorting client-side and applying `maxItems`; there is no 300-item sort window. Sorting a very large category or all products therefore takes longer because every result page is fetched.
+- The catalog is large (about 28,000 products). Set `maxItems` to the number of rows you need. Leave `includeDetails` off for large price-only jobs because it adds one request per product; `includeReviews` adds one or more requests per product and is off by default.
+- `moreCardPrice` is emitted only when Morrisons publishes an explicit scalar total price for a fixed-price More Card offer. Multi-buy, meal-deal and percentage More Card offers have no single price, so only `moreCardPromotion` / `moreCardPromotions` text is emitted.
+- `promoValidUntil` is emitted only when a promotion detail explicitly states an expiry date (including month-name dates and delivery date ranges). It is omitted when Morrisons publishes no date.
+- Reviews are optional (`includeReviews`), returned with `reviewCount`, `ratingHistogram` and `reviewsMeta`. `ratingCount` remains the star-rating count and can be higher than the written `reviewCount`.
+- Category browsing cross-lists products: campaign, seasonal and dietary departments can contain products whose primary `categoryPath` is a different department. The actor deduplicates within a run; the same product can appear in separate runs for different departments. Deduplicate across runs by `productId` if needed.
+- Offer landing URLs (`/offers/{slug}/{id}`) are supported in `byUrls`: the offer ID is resolved through `/api/webproductpagews/v4/promotion/retailer-id/{offerId}`, and all products in the offer's `promotionGroups` are flattened with the same deduplication, filters, sorting and `maxItems` as other URL sources. Offer API products use the same listing shape as search/category products. The live hydrated offer page can render fewer product cards than the API/SSR product set (one multi-product offer showed 12 cards while the API and SSR state both had 25 products carrying that promotion); the actor returns the full API/SSR set. The offer promotion endpoint is under `/api/`, so the same robots.txt caveat applies.
+- Data comes from the public storefront JSON requests that power groceries.morrisons.com, including `/api/webproductpagews/` endpoints (including the offer promotion endpoint), and, only when `includeReviews` is on, `/api/ecomreviews/` endpoints. Morrisons' robots.txt disallows `/api/` paths, so the actor is not a robots.txt-compliant crawler; review your own usage and compliance requirements before large-scale collection, and do not use it if strict robots.txt compliance is required.
+- This is a third-party actor and is not affiliated with or endorsed by Morrisons.
 
 ## FAQ
 
-**Do I need a Morrisons account or cookies?** No — this actor reads Morrisons' own public storefront data, the same data your browser receives when you visit the site.
+**Do I need a Morrisons account, cookies or an API key?** No. The actor uses the same public storefront catalog responses that a browser receives without signing in.
 
-**Why is `maxItems` capped at 50?** Morrisons serves up to 50 products per search / department / promotions page server-side. Run the actor multiple times with different search terms or departments to build a larger dataset.
+**Do I need to configure a proxy?** No. It connects directly by default and automatically uses a working Apify connection if needed. The optional `proxyConfiguration` field lets you override that choice.
 
-**Which departments are supported?** All 18 top-level Morrisons departments, selectable from a dropdown — no need to know internal category IDs.
+**How many products can one run return?** Up to `maxItems` (maximum 50000). The actor follows pagination until it reaches the cap or Morrisons stops returning results, and it removes duplicates across pages, groups, queries and URLs. Search totals are query-specific (for example `milk` returns about 296 results, while broad queries can exceed 1,000); there is no 300-result ceiling. A full `allProducts` crawl is about 28,000 products and is large and slow, so raise `maxItems` deliberately.
 
-**What does `isOnSale` mean?** `true` when Morrisons is currently running an offer, multi-buy, or "Great Price" promotion on that product (`offerDescription` gives the exact wording, e.g. `"Now £2, Was £2.40"`).
+**How is `price` different from `originalPrice`?** `price` is what you pay now. `originalPrice`, `discount` and `discountPercent` appear only when a price-cut promotion lowers the current price; they are not created for multi-buy offers.
 
-**Why are some fields (e.g. `rating`, `originalPrice`) missing on some products?** Morrisons only returns these when applicable — a product with no reviews has no `rating`, and a product not currently discounted has no `originalPrice`. The actor never fabricates data.
+**What does `pricePerUnit` mean?** It is Morrisons' comparison price per kilogram, litre, 100g, 100ml or each, normalised to pounds. `pricePerUnitAmount` and `pricePerUnitUnit` give the same figure as a number and unit for calculations.
 
-**What is `pricePerUnit`?** Morrisons' own unit-price calculation (per kg, per litre, or per each), the same figure shown on the site to help compare value between different pack sizes.
+**Why are some products marked `isOnSale` without an `originalPrice`?** Multi-buy promotions such as "Buy 2 for £4" have no single discounted price, so the regular price remains in `price` while `isOnSale` is true and the wording appears in `offerDescription` and `promotions`.
 
-**What does `guaranteedShelfLife` mean?** Morrisons' published minimum shelf life guarantee at the time of delivery (e.g. "at least 5 days"), shown for perishable/fresh categories.
+**How are More Card prices reported?** When a fixed-price More Card offer publishes an explicit total price, it is returned as `moreCardPrice` in GBP and also kept in `promotions[].equivalentPrice.totalPrice`. Multi-buy, meal-deal and percentage offers have no single price, so only `moreCardPromotion` / `moreCardPromotions` text is returned.
 
-**Do I need to configure a paid proxy?** No — the default proxy setting works out of the box and doesn't require a paid Apify proxy plan.
+**Why is `promoValidUntil` missing on some offers?** Morrisons publishes no structured expiry field; the date is parsed only when the promotion detail explicitly states one. Offers with no date text in the source omit the field.
+
+**Why are ingredients or nutrition missing on some rows?** They are only included when `includeDetails` is true and Morrisons publishes that section for the product. Conditional fields are omitted from that record.
+
+**Which departments are available?** All 22 top-level departments are in the dropdown: New, Fruit & Veg, Meat & Fish, Fresh Foods, Bakery & Cakes, Frozen Food, Food To Order, Food Cupboard, Treats & Snacks, Dietary & Lifestyle Foods, World Foods, Drinks, Beer, Wines & Spirits, Toiletries & Beauty, Health, Wellbeing & Medicines, Baby & Toddler, Household, Pet Shop, Home & Garden, Toys, Clothing & Entertainment, Kiosk, and Events, Inspiration & Ways To Save.
+
+**What URLs can I pass in `byUrls`?** Product URLs or numeric product IDs, category URLs (including `/categories/{id}` and `/categories/{slug}/{id}`), search URLs with `q` and optional sort/filter parameters, promotions URLs, `/offers/{slug}/{offerId}` landing URLs, and `/categories` for all products. Unsupported entries are skipped with a warning and counted in the status message.
+
+**What does `dietary` filter on?** It uses Morrisons' own dietary/lifestyle facet for listing modes, and for direct product URL/ID lookups it uses tile labels where available plus a storefront facet membership check for the remaining facets. All 14 facet values are honored.
+
+**Do reviews need any special setup?** No, but they are off by default because they add requests per product. Set `includeReviews` to `true`, choose `maxReviewsPerProduct` and optionally `reviewSort`. The review endpoint lives under `/api/`, which robots.txt disallows, so the same compliance caveat applies.
+
+**How do offer page URLs work?** Paste any `/offers/{slug}/{offerId}` landing URL in `byUrls`. The actor reads the final URL segment as the offer ID, calls Morrisons' offer promotion endpoint, and returns every product in the offer's promotion groups with normal deduplication, filters, sorting and `maxItems`. Use the offer URL instead of manually copying its product IDs; the offer endpoint is under `/api/` and shares the documented robots.txt caveat.

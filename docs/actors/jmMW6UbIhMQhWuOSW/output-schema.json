@@ -1,13 +1,87 @@
 {
   "actorOutputSchemaVersion": 1,
-  "description": "Mixcloud mix (cloudcast) and creator profile records with play/listener stats, duration, tags and bio details.",
+  "description": "One record per Mixcloud cloudcast, user profile, tag or playlist, including play and listener stats, creator stats, descriptions, tracklists, comments, flags and monitoring status.",
   "properties": {
     "cloudcasts": {
-      "description": "Dataset containing all scraped Mixcloud mixes, shows, and user profiles.",
+      "description": "Dataset containing all scraped Mixcloud cloudcast, user profile and tag records.",
       "template": "{{links.apiDefaultDatasetUrl}}/items",
-      "title": "Mixcloud Cloudcasts",
+      "title": "Mixcloud Cloudcasts, Users, Tags and Playlists",
       "type": "string"
     }
   },
-  "title": "Mixcloud DJ Mix & Profile Stats Finder Output"
+  "title": "Mixcloud DJ Mix & Profile Stats Finder Output",
+  "views": {
+    "overview": {
+      "display": {
+        "component": "table",
+        "properties": {
+          "createdAt": {
+            "label": "Created"
+          },
+          "durationFormatted": {
+            "label": "Duration"
+          },
+          "followerCount": {
+            "label": "Followers"
+          },
+          "listenerCount": {
+            "label": "Listeners"
+          },
+          "mixUrl": {
+            "format": "link",
+            "label": "Mix URL"
+          },
+          "name": {
+            "label": "Name"
+          },
+          "playCount": {
+            "label": "Plays"
+          },
+          "profileUrl": {
+            "format": "link",
+            "label": "Profile URL"
+          },
+          "recordType": {
+            "label": "Type"
+          },
+          "sourceUrl": {
+            "format": "link",
+            "label": "Source API URL"
+          },
+          "tagUrl": {
+            "format": "link",
+            "label": "Tag URL"
+          },
+          "tags": {
+            "label": "Tags"
+          },
+          "userName": {
+            "label": "Creator"
+          },
+          "username": {
+            "label": "Username"
+          }
+        }
+      },
+      "title": "Mixcloud Records",
+      "transformation": {
+        "fields": [
+          "recordType",
+          "name",
+          "userName",
+          "username",
+          "tags",
+          "durationFormatted",
+          "playCount",
+          "listenerCount",
+          "followerCount",
+          "createdAt",
+          "mixUrl",
+          "profileUrl",
+          "tagUrl",
+          "sourceUrl"
+        ]
+      }
+    }
+  }
 }

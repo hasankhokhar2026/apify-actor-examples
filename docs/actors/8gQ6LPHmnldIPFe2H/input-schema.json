@@ -1,52 +1,953 @@
 {
+  "description": "Search Immobiliare.it by location or URL, look up listing IDs or agencies directly, or browse the agency directory. Supports sale, rent, auction, new-construction, filter, sorting, detail-enrichment, price-drop, proxy-free enrichment and agency-profile options without any proxy or login setup.",
   "properties": {
-    "maxItems": {
-      "default": 3,
-      "description": "Maximum number of property listings to return.",
+    "agencyIds": {
+      "default": [],
+      "description": "Agency profile lookup mode. Provide Immobiliare.it agency IDs (e.g. 68209) or agency profile URLs (/agenzie-immobiliari/<id>/<slug>/). Each agency produces a full agency profile record. Used when locations and listingIds are empty.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Agency IDs or profile URLs",
+      "type": "array"
+    },
+    "agencyLocations": {
+      "default": [],
+      "description": "Browse the Immobiliare.it agency directory by city or province name (e.g. Bologna, Milano) or directory URL (/agenzie-immobiliari/bologna/). Results are paginated and emit agency directory records. Used when locations, listingIds and agencyIds are empty.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Agency directory locations",
+      "type": "array"
+    },
+    "bathrooms": {
+      "default": "any",
+      "description": "Minimum bathroom count bucket for structured search.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "enumTitles": [
+        "Any",
+        "1 bathroom",
+        "2 bathrooms",
+        "3 bathrooms",
+        "4 or more bathrooms"
+      ],
+      "prefill": "any",
+      "title": "Bathrooms (structured search)",
+      "type": "string"
+    },
+    "bedType": {
+      "default": "any",
+      "description": "Bed type filter for bed-place searches in the rooms category.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "doubleRoom",
+        "tripleRoom",
+        "multipleRoom"
+      ],
+      "enumTitles": [
+        "Any bed type",
+        "Bed in double room",
+        "Bed in triple room",
+        "Bed in multiple room"
+      ],
+      "prefill": "any",
+      "title": "Bed type (rooms, structured search)",
+      "type": "string"
+    },
+    "buildingUse": {
+      "default": "any",
+      "description": "Building use filter for building searches.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "residential",
+        "office",
+        "commercial",
+        "hotel",
+        "industrial",
+        "castle"
+      ],
+      "enumTitles": [
+        "Any building use",
+        "Residential",
+        "Office",
+        "Commercial",
+        "Hotel",
+        "Industrial",
+        "Castle"
+      ],
+      "prefill": "any",
+      "title": "Building use (buildings, structured search)",
+      "type": "string"
+    },
+    "businessLicense": {
+      "default": "any",
+      "description": "Commercial business license filter for shop and commercial premises searches. API-only best-effort filter: site shareable URLs and SSR ignore it and live-site UI parity could not be verified; option IDs come from the site form and are sent to the listings API directly.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "101",
+        "103",
+        "104",
+        "105",
+        "108",
+        "109",
+        "111",
+        "113",
+        "114",
+        "116",
+        "117",
+        "118",
+        "119",
+        "120",
+        "121",
+        "122",
+        "125",
+        "126",
+        "127",
+        "128",
+        "129",
+        "131",
+        "132",
+        "136",
+        "138",
+        "140",
+        "141",
+        "142",
+        "143",
+        "147",
+        "148",
+        "149",
+        "151",
+        "152",
+        "153",
+        "154",
+        "155",
+        "156",
+        "158",
+        "160",
+        "161",
+        "162",
+        "163",
+        "164",
+        "166",
+        "169",
+        "171",
+        "172",
+        "173",
+        "174",
+        "175",
+        "176",
+        "177",
+        "178",
+        "181",
+        "182",
+        "217",
+        "219",
+        "230",
+        "231",
+        "232",
+        "241",
+        "243",
+        "500",
+        "501",
+        "502",
+        "503",
+        "504",
+        "505",
+        "506",
+        "507",
+        "508",
+        "509",
+        "93",
+        "94",
+        "97",
+        "98",
+        "99"
+      ],
+      "enumTitles": [
+        "Any business license",
+        "Enoteca - Wine bar",
+        "Pasticceria",
+        "Gelateria",
+        "Discoteca - Night club",
+        "Pizzeria",
+        "Rosticceria - Pizza al taglio",
+        "Alimentari - Gastronomia",
+        "Negozio di frutta e verdura",
+        "Macelleria",
+        "Panificio",
+        "Pastificio",
+        "Pescheria",
+        "Supermercato",
+        "Minimarket",
+        "Officina - Carrozzeria",
+        "Stazione di servizio",
+        "Autolavaggio",
+        "Concessionaria",
+        "Negozio di Ricambi e accessori",
+        "Autorimessa",
+        "Gommista",
+        "Negozio di elettronica - Informatica",
+        "Negozio di Musica - Strumenti",
+        "Negozio di cellulari e telefonia",
+        "Internet point - Phone center",
+        "Hotel",
+        "Agenzia di viaggi e turismo",
+        "Bed & Breakfast",
+        "Agriturismo",
+        "Campeggio",
+        "Stabilimento balneare",
+        "Centro estetico",
+        "Centro benessere",
+        "Negozio di profumi e cosmetica",
+        "Parrucchiere - Barbiere",
+        "Palestra",
+        "Impianto sportivo",
+        "Negozio di caccia e pesca",
+        "Ferramenta - Bricolage",
+        "Edicola",
+        "Farmacia",
+        "Erboristeria",
+        "Fioraio",
+        "Ottica - Foto",
+        "Negozio di giocattoli - Videogames",
+        "Lavanderia - Tintoria",
+        "Cartoleria - Copisteria",
+        "Libreria",
+        "Colorificio - Prodotti edili",
+        "Negozio di mobili e arredamento",
+        "Negozio di articoli da regalo",
+        "Negozio di casalinghi",
+        "Idraulica",
+        "Centro riparazioni",
+        "Agenzia immobiliare",
+        "Agenzia mediazione creditizia",
+        "Birreria - Pub",
+        "Negozio di abbigliamento",
+        "Azienda agricola",
+        "Gioielleria - Orologeria",
+        "Merceria",
+        "Ludoteca - Asilo nido",
+        "Scuola - Corsi",
+        "Altro",
+        "Negozio di toelettatura",
+        "Negozio di calzature",
+        "Falegnameria",
+        "Negozio di articoli sanitari",
+        "Cocktail bar",
+        "Paninoteca - Burger bar",
+        "Armeria",
+        "Negozio di tatuaggi e piercing",
+        "Banco mercato",
+        "Bar",
+        "Tabaccheria",
+        "Sala giochi e scommesse",
+        "Ristorante",
+        "Tavola calda"
+      ],
+      "prefill": "any",
+      "title": "Business license (structured search)",
+      "type": "string"
+    },
+    "condition": {
+      "default": "any",
+      "description": "Property condition filter for structured search.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "new",
+        "good",
+        "toRenovate",
+        "excellent"
+      ],
+      "enumTitles": [
+        "Any condition",
+        "New",
+        "Good",
+        "To renovate",
+        "Excellent"
+      ],
+      "prefill": "any",
+      "title": "Property condition (structured search)",
+      "type": "string"
+    },
+    "energyRating": {
+      "default": "any",
+      "description": "Site energy-efficiency bucket filter for structured search. Use high for the top classes, medium for middle classes and low for the lowest classes.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "high",
+        "medium",
+        "low"
+      ],
+      "enumTitles": [
+        "Any energy rating",
+        "High efficiency classes",
+        "Medium efficiency classes",
+        "Low efficiency classes"
+      ],
+      "prefill": "any",
+      "title": "Energy rating (structured search)",
+      "type": "string"
+    },
+    "excludeAuctions": {
+      "default": false,
+      "description": "Exclude auction listings from sale or rent search results.",
+      "prefill": false,
+      "title": "Exclude auctions (structured search)",
+      "type": "boolean"
+    },
+    "floorType": {
+      "default": "any",
+      "description": "Broad floor band filter for structured search. The source supports ground, intermediate and top floor bands rather than exact floor numbers.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "ground",
+        "intermediate",
+        "top"
+      ],
+      "enumTitles": [
+        "Any floor",
+        "Ground floor",
+        "Intermediate floor",
+        "Top floor"
+      ],
+      "prefill": "any",
+      "title": "Floor band (structured search)",
+      "type": "string"
+    },
+    "furnishing": {
+      "default": "any",
+      "description": "Furnished or unfurnished filter for structured search.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "furnished",
+        "notFurnished"
+      ],
+      "enumTitles": [
+        "Any furnishing",
+        "Furnished",
+        "Not furnished"
+      ],
+      "prefill": "any",
+      "title": "Furnishing (structured search)",
+      "type": "string"
+    },
+    "garden": {
+      "default": "any",
+      "description": "Private or shared garden filter for structured search.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "private",
+        "shared"
+      ],
+      "enumTitles": [
+        "Any garden",
+        "Private garden",
+        "Shared garden"
+      ],
+      "prefill": "any",
+      "title": "Garden type (structured search)",
+      "type": "string"
+    },
+    "hasAlarmSystem": {
+      "default": false,
+      "description": "Only listings with an alarm or surveillance system.",
+      "prefill": false,
+      "title": "Alarm system only (structured search)",
+      "type": "boolean"
+    },
+    "hasBalcony": {
+      "default": false,
+      "description": "Only listings with a balcony.",
+      "prefill": false,
+      "title": "Balcony only (structured search)",
+      "type": "boolean"
+    },
+    "hasCellar": {
+      "default": false,
+      "description": "Only listings with a cellar.",
+      "prefill": false,
+      "title": "Cellar only (structured search)",
+      "type": "boolean"
+    },
+    "hasElevator": {
+      "default": false,
+      "description": "Only listings with an elevator.",
+      "prefill": false,
+      "title": "Elevator only (structured search)",
+      "type": "boolean"
+    },
+    "hasPool": {
+      "default": false,
+      "description": "Only listings with a swimming pool.",
+      "prefill": false,
+      "title": "Swimming pool only (structured search)",
+      "type": "boolean"
+    },
+    "hasTerrace": {
+      "default": false,
+      "description": "Only listings with a terrace.",
+      "prefill": false,
+      "title": "Terrace only (structured search)",
+      "type": "boolean"
+    },
+    "hasVirtualTour": {
+      "default": false,
+      "description": "Only listings with a virtual tour.",
+      "prefill": false,
+      "title": "Virtual tour only (structured search)",
+      "type": "boolean"
+    },
+    "heating": {
+      "default": "any",
+      "description": "Heating or air-conditioning filter for structured search.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "autonomous",
+        "centralized",
+        "airConditioning"
+      ],
+      "enumTitles": [
+        "Any heating",
+        "Autonomous heating",
+        "Centralized heating",
+        "Air conditioning"
+      ],
+      "prefill": "any",
+      "title": "Heating or cooling (structured search)",
+      "type": "string"
+    },
+    "includeAgencyDetails": {
+      "default": false,
+      "description": "For listings from agencies, fetch the agency profile page to add full agency phones, website, description, agents, opening hours, partnership, address and listing count. Adds one agency-profile request per distinct agency.",
+      "prefill": false,
+      "title": "Include agency profile details",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "Fetch each listing's detail page to add energy class, EPI, building year, condo fees, floor plans, videos, virtual tour, documents, dates, reference, availability and extra detail fields. Direct listing URLs and listingIds always use detail pages.",
+      "prefill": false,
+      "title": "Include detail-page fields",
+      "type": "boolean"
+    },
+    "incomeOnly": {
+      "default": false,
+      "description": "Only listings marked as income-producing / leased investments (a reddito).",
+      "prefill": false,
+      "title": "Income-producing listings only (structured search)",
+      "type": "boolean"
+    },
+    "keywords": {
+      "default": [],
+      "description": "Optional free-text keywords to refine structured search results (for example terrazzo, piscina, attico). Each keyword is sent as a keyword filter.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Keywords (structured search)",
+      "type": "array"
+    },
+    "latitude": {
+      "description": "Latitude of the proximity-search center. Requires longitude and radiusMeters.",
       "editor": "number",
-      "maximum": 1000,
-      "minimum": 1,
-      "prefill": 3,
-      "title": "Max Items",
+      "maximum": 90,
+      "minimum": -90,
+      "title": "Proximity center latitude (structured search)",
+      "type": "number"
+    },
+    "listingIds": {
+      "default": [],
+      "description": "Direct Immobiliare.it listing IDs (e.g. 134941985) or listing URLs (/annunci/134941985/) to fetch detail records for. Duplicates are removed. When non-empty and locations is empty, this mode takes precedence over agencyIds, agencyLocations and searchUrls.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Listing IDs or URLs",
+      "type": "array"
+    },
+    "locations": {
+      "default": [],
+      "description": "City, province, region, macrozone or microzone names to search with the structured filters below (e.g. Milano, Roma, Trastevere, Lombardia). Each location is searched separately and results are combined and deduplicated. When non-empty, this mode takes precedence over listingIds, agencyIds, agencyLocations and searchUrls.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Locations (structured search)",
+      "type": "array"
+    },
+    "longitude": {
+      "description": "Longitude of the proximity-search center. Requires latitude and radiusMeters.",
+      "editor": "number",
+      "maximum": 180,
+      "minimum": -180,
+      "title": "Proximity center longitude (structured search)",
+      "type": "number"
+    },
+    "lowCost": {
+      "default": false,
+      "description": "Apply the site's low-cost listings filter.",
+      "prefill": false,
+      "title": "Low-cost listings only (structured search)",
+      "type": "boolean"
+    },
+    "luxury": {
+      "default": false,
+      "description": "Only luxury listings.",
+      "prefill": false,
+      "title": "Luxury only (structured search)",
+      "type": "boolean"
+    },
+    "maxBedrooms": {
+      "description": "Maximum number of bedrooms (camere da letto).",
+      "editor": "number",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Maximum bedrooms (structured search)",
       "type": "integer"
     },
-    "proxyConfiguration": {
-      "default": {
-        "apifyProxyCountry": "IT",
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
-        "useApifyProxy": true
-      },
-      "description": "Apify RESIDENTIAL IT proxy is REQUIRED — Immobiliare.it is protected by DataDome which blocks datacenter and non-IT IPs. Do not change these settings.",
-      "editor": "proxy",
-      "prefill": {
-        "apifyProxyCountry": "IT",
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
-        "useApifyProxy": true
-      },
-      "title": "Proxy Configuration",
-      "type": "object"
+    "maxItems": {
+      "default": 3,
+      "description": "Maximum number of records to return across all searches, URLs, IDs and agency lookups.",
+      "editor": "number",
+      "maximum": 10000,
+      "minimum": 1,
+      "prefill": 3,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPages": {
+      "default": 80,
+      "description": "Maximum result pages to read per search or URL (25 listings per page, up to the source limit of 80 pages). With the default 80, searches over 1,000 results use batched pages and automatic surface-band splitting; values below 80 keep classic 25-per-page paging.",
+      "editor": "number",
+      "maximum": 80,
+      "minimum": 1,
+      "prefill": 80,
+      "title": "Max pages per search",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Maximum asking price in EUR (monthly rent for rentals).",
+      "editor": "number",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Maximum price (structured search)",
+      "type": "integer"
+    },
+    "maxRooms": {
+      "description": "Maximum number of rooms (locali).",
+      "editor": "number",
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Maximum rooms (structured search)",
+      "type": "integer"
+    },
+    "maxSeaDistance": {
+      "description": "Only listings within this distance of the sea, in metres (e.g. 1000).",
+      "editor": "number",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Maximum distance to sea in metres (structured search)",
+      "type": "integer"
+    },
+    "maxSurface": {
+      "description": "Maximum surface area in square metres.",
+      "editor": "number",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Maximum surface in m² (structured search)",
+      "type": "integer"
+    },
+    "minBedrooms": {
+      "description": "Minimum number of bedrooms (camere da letto).",
+      "editor": "number",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Minimum bedrooms (structured search)",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Minimum asking price in EUR (monthly rent for rentals).",
+      "editor": "number",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Minimum price (structured search)",
+      "type": "integer"
+    },
+    "minPriceDropPercent": {
+      "description": "Keep only listings with a price drop of at least this percentage (0-100). Implies onlyPriceDrops.",
+      "editor": "number",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Minimum price-drop percentage",
+      "type": "number"
+    },
+    "minRooms": {
+      "description": "Minimum number of rooms (locali).",
+      "editor": "number",
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Minimum rooms (structured search)",
+      "type": "integer"
+    },
+    "minSurface": {
+      "description": "Minimum surface area in square metres.",
+      "editor": "number",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Minimum surface in m² (structured search)",
+      "type": "integer"
+    },
+    "onlyPriceDrops": {
+      "default": false,
+      "description": "Keep only listings whose current price was reduced from an earlier published price. Applied to fetched cards without extra requests.",
+      "prefill": false,
+      "title": "Only price-drop listings",
+      "type": "boolean"
+    },
+    "operation": {
+      "default": "sale",
+      "description": "Transaction type for structured search when locations is used.",
+      "editor": "select",
+      "enum": [
+        "sale",
+        "rent",
+        "auction"
+      ],
+      "enumTitles": [
+        "For sale",
+        "For rent",
+        "Auction"
+      ],
+      "prefill": "sale",
+      "title": "Operation (structured search)",
+      "type": "string"
+    },
+    "ownershipType": {
+      "default": "any",
+      "description": "Ownership type filter for structured sale searches.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "full",
+        "bare",
+        "partial",
+        "usufruct",
+        "timeshare",
+        "surfaceRights",
+        "investment"
+      ],
+      "enumTitles": [
+        "Any ownership type",
+        "Full ownership",
+        "Bare ownership",
+        "Partial ownership",
+        "Usufruct",
+        "Timeshare",
+        "Surface rights",
+        "Investment property"
+      ],
+      "prefill": "any",
+      "title": "Ownership type (structured search)",
+      "type": "string"
+    },
+    "parkingType": {
+      "default": "any",
+      "description": "Garage or parking space filter for structured search.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "parkingSpace",
+        "singleGarage",
+        "doubleGarage"
+      ],
+      "enumTitles": [
+        "Any parking",
+        "Parking space",
+        "Single garage",
+        "Double garage"
+      ],
+      "prefill": "any",
+      "title": "Parking type (structured search)",
+      "type": "string"
+    },
+    "petsAllowed": {
+      "default": false,
+      "description": "Only room listings where pets are allowed.",
+      "prefill": false,
+      "title": "Pets allowed (rooms, structured search)",
+      "type": "boolean"
+    },
+    "polygon": {
+      "description": "Custom area polygon as latitude,longitude pairs separated by semicolons (at least three points, e.g. 45.46,9.18;45.47,9.19;45.48,9.18). Applied with the structured search location.",
+      "editor": "textfield",
+      "title": "Polygon area coordinates (structured search)",
+      "type": "string"
+    },
+    "privateOnly": {
+      "default": false,
+      "description": "Only private-seller listings. Uses private-first ordering unless another sort is explicitly selected.",
+      "prefill": false,
+      "title": "Private sellers only (structured search)",
+      "type": "boolean"
+    },
+    "propertyCategory": {
+      "default": "residential",
+      "description": "Property category for structured search when locations is used.",
+      "editor": "select",
+      "enum": [
+        "residential",
+        "newConstructions",
+        "rooms",
+        "buildings",
+        "warehouses",
+        "garages",
+        "offices",
+        "lands",
+        "sheds",
+        "shops"
+      ],
+      "enumTitles": [
+        "Residential homes and apartments",
+        "New constructions",
+        "Rooms and beds",
+        "Buildings",
+        "Warehouses and storage",
+        "Garages and parking",
+        "Offices and coworking",
+        "Land",
+        "Sheds and hangars",
+        "Shops and retail premises"
+      ],
+      "prefill": "residential",
+      "title": "Property category (structured search)",
+      "type": "string"
+    },
+    "propertyType": {
+      "default": "any",
+      "description": "Optional typology filter for structured search. Choose a type that matches the selected propertyCategory (for example apartment with residential, office with offices, nonBuildingLand for non-building land).",
+      "editor": "select",
+      "enum": [
+        "any",
+        "apartment",
+        "attic",
+        "independentHouse",
+        "loft",
+        "rustic",
+        "villa",
+        "townhouse",
+        "office",
+        "shop",
+        "warehouse",
+        "shed",
+        "garage",
+        "land",
+        "agriculturalLand",
+        "buildingLand",
+        "nonBuildingLand"
+      ],
+      "enumTitles": [
+        "Any type",
+        "Apartment",
+        "Attic or penthouse",
+        "Independent house",
+        "Loft",
+        "Rustic farmhouse",
+        "Villa",
+        "Townhouse",
+        "Office",
+        "Shop",
+        "Warehouse",
+        "Shed or hangar",
+        "Garage or parking",
+        "Any land",
+        "Agricultural land",
+        "Building land",
+        "Non-building land"
+      ],
+      "prefill": "any",
+      "title": "Property type (structured search)",
+      "type": "string"
+    },
+    "publishedAfter": {
+      "description": "Keep only listings first published on or after this date (YYYY-MM-DD). Fetches detail pages when needed so publication dates can be checked.",
+      "editor": "textfield",
+      "title": "Published after date",
+      "type": "string"
+    },
+    "publishedBefore": {
+      "description": "Keep only listings first published on or before this date (YYYY-MM-DD). Fetches detail pages when needed so publication dates can be checked.",
+      "editor": "textfield",
+      "title": "Published before date",
+      "type": "string"
+    },
+    "radiusMeters": {
+      "description": "Radius around the latitude/longitude center in metres (for example 500, 1000 or 2000).",
+      "editor": "number",
+      "maximum": 100000,
+      "minimum": 1,
+      "title": "Proximity radius in metres (structured search)",
+      "type": "integer"
+    },
+    "removeWatermark": {
+      "default": false,
+      "description": "Rewrite watermarked photo URLs (pwm.im-cdn.it) to the clean image CDN host (pic.im-cdn.it) and keep the original URLs in imagesOriginal for traceability. Advertiser watermarks are not removed.",
+      "prefill": false,
+      "title": "Remove portal watermark on photos",
+      "type": "boolean"
+    },
+    "roomType": {
+      "default": "any",
+      "description": "Room type filter for whole-room searches in the rooms category.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "single",
+        "double",
+        "triple"
+      ],
+      "enumTitles": [
+        "Any room type",
+        "Single room",
+        "Double room",
+        "Triple room"
+      ],
+      "prefill": "any",
+      "title": "Room type (rooms, structured search)",
+      "type": "string"
     },
     "searchUrls": {
       "default": [
         "https://www.immobiliare.it/vendita-case/milano/"
       ],
-      "description": "Immobiliare.it search / listing URLs (e.g. https://www.immobiliare.it/vendita-case/milano/). The actor will crawl each listing page and extract individual property records.",
+      "description": "Immobiliare.it search URLs (sale, rent, auction, new constructions, city/province/zone paths, localized paths) or direct listing URLs (/annunci/<id>/). URL query filters are honored. Used when locations, listingIds, agencyIds and agencyLocations are empty. Invalid URLs are skipped.",
       "editor": "stringList",
       "prefill": [
         "https://www.immobiliare.it/vendita-case/milano/"
       ],
-      "title": "Search URLs",
+      "title": "Search or listing URLs",
       "type": "array"
+    },
+    "smokersAllowed": {
+      "default": false,
+      "description": "Only room listings where smokers are allowed.",
+      "prefill": false,
+      "title": "Smokers allowed (rooms, structured search)",
+      "type": "boolean"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "Result ordering for structured search when locations is used.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "newest",
+        "oldest",
+        "priceLowToHigh",
+        "priceHighToLow",
+        "largest",
+        "smallest",
+        "mostRooms",
+        "fewestRooms",
+        "cheapestPerM2",
+        "mostExpensivePerM2",
+        "highestFloor",
+        "lowestFloor",
+        "discounted",
+        "privateFirst",
+        "agencyFirst"
+      ],
+      "enumTitles": [
+        "Relevance",
+        "Newest first",
+        "Oldest first",
+        "Price: low to high",
+        "Price: high to low",
+        "Largest surface first",
+        "Smallest surface first",
+        "Most rooms first",
+        "Fewest rooms first",
+        "Cheapest per square metre first",
+        "Most expensive per square metre first",
+        "Highest floor first",
+        "Lowest floor first",
+        "Discounted listings first",
+        "Private sellers first",
+        "Agencies first"
+      ],
+      "prefill": "relevance",
+      "title": "Sort by (structured search)",
+      "type": "string"
+    },
+    "tenantOccupation": {
+      "default": "any",
+      "description": "Tenant occupation preference for room searches.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "students",
+        "workers",
+        "mixed"
+      ],
+      "enumTitles": [
+        "Any",
+        "Students",
+        "Workers",
+        "Mixed"
+      ],
+      "prefill": "any",
+      "title": "Preferred tenant occupation (rooms, structured search)",
+      "type": "string"
+    },
+    "tenantSex": {
+      "default": "any",
+      "description": "Tenant gender preference for room searches.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "male",
+        "female",
+        "mixed"
+      ],
+      "enumTitles": [
+        "Any",
+        "Male tenants",
+        "Female tenants",
+        "Mixed tenants"
+      ],
+      "prefill": "any",
+      "title": "Preferred tenant gender (rooms, structured search)",
+      "type": "string"
+    },
+    "view": {
+      "default": "any",
+      "description": "Sea, lake or mountain view filter for structured search.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "sea",
+        "lake",
+        "mountain"
+      ],
+      "enumTitles": [
+        "Any view",
+        "Sea view",
+        "Lake view",
+        "Mountain view"
+      ],
+      "prefill": "any",
+      "title": "View (structured search)",
+      "type": "string"
     }
   },
-  "required": [
-    "searchUrls"
-  ],
+  "required": [],
   "schemaVersion": 1,
-  "title": "Immobiliare.it Listing Scraper Input",
+  "title": "Immobiliare.it Listing Finder Input",
   "type": "object"
 }

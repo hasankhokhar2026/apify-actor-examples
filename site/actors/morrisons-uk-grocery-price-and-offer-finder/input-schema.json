@@ -1,22 +1,24 @@
 {
-  "description": "Search Morrisons groceries, browse a department, or pull current promotions.",
+  "description": "Search Morrisons UK groceries, browse a department or all products, pull weekly deals, or look up product, category, search and promotions URLs.",
   "properties": {
     "brand": {
-      "description": "Only emit products whose brand contains this text (case-insensitive), e.g. `Cravendale`.",
+      "description": "Only emit products whose brand contains this text (case-insensitive), e.g. Cravendale.",
       "editor": "textfield",
       "title": "Filter by brand",
       "type": "string"
     },
     "category": {
       "default": "176739",
-      "description": "Morrisons department to browse.",
+      "description": "Morrisons department to browse. Unknown values fall back to Fresh Foods.",
       "editor": "select",
       "enum": [
+        "192077",
         "176738",
         "179549",
         "176739",
         "102210",
         "180331",
+        "182905",
         "102705",
         "193648",
         "192319",
@@ -29,15 +31,19 @@
         "102063",
         "102207",
         "166274",
-        "166275"
+        "166275",
+        "193483",
+        "192189"
       ],
       "enumTitles": [
+        "New",
         "Fruit & Veg",
         "Meat & Fish",
-        "Fresh Foods (dairy, eggs, chilled)",
+        "Fresh Foods",
         "Bakery & Cakes",
         "Frozen Food",
-        "Food Cupboard (pantry)",
+        "Food To Order",
+        "Food Cupboard",
         "Treats & Snacks",
         "Dietary & Lifestyle Foods",
         "World Foods",
@@ -49,30 +55,147 @@
         "Household",
         "Pet Shop",
         "Home & Garden",
-        "Toys, Clothing & Entertainment"
+        "Toys, Clothing & Entertainment",
+        "Kiosk",
+        "Events, Inspiration & Ways To Save"
       ],
       "prefill": "176739",
       "title": "Department (mode=byCategory)",
       "type": "string"
     },
+    "dealsCategory": {
+      "description": "Optional department to scope weekly deals. Leave empty to fetch all current deals.",
+      "editor": "select",
+      "enum": [
+        "192077",
+        "176738",
+        "179549",
+        "176739",
+        "102210",
+        "180331",
+        "182905",
+        "102705",
+        "193648",
+        "192319",
+        "182137",
+        "103644",
+        "103120",
+        "102838",
+        "103497",
+        "177598",
+        "102063",
+        "102207",
+        "166274",
+        "166275",
+        "193483",
+        "192189"
+      ],
+      "enumTitles": [
+        "New",
+        "Fruit & Veg",
+        "Meat & Fish",
+        "Fresh Foods",
+        "Bakery & Cakes",
+        "Frozen Food",
+        "Food To Order",
+        "Food Cupboard",
+        "Treats & Snacks",
+        "Dietary & Lifestyle Foods",
+        "World Foods",
+        "Drinks",
+        "Beer, Wines & Spirits",
+        "Toiletries & Beauty",
+        "Health, Wellbeing & Medicines",
+        "Baby & Toddler",
+        "Household",
+        "Pet Shop",
+        "Home & Garden",
+        "Toys, Clothing & Entertainment",
+        "Kiosk",
+        "Events, Inspiration & Ways To Save"
+      ],
+      "title": "Deals department (mode=weeklyDeals)",
+      "type": "string"
+    },
+    "dietary": {
+      "description": "Optional dietary or lifestyle filter applied through the storefront filter facet.",
+      "editor": "select",
+      "enum": [
+        "vegetarian",
+        "vegan",
+        "glutenFree",
+        "halal",
+        "milkFree",
+        "organic",
+        "kosher",
+        "wheatFree",
+        "yeastFree",
+        "nutFree",
+        "eggFree",
+        "lactoseFree",
+        "fairtrade",
+        "fatFree"
+      ],
+      "enumTitles": [
+        "Vegetarian",
+        "Vegan",
+        "Gluten free",
+        "Halal",
+        "Milk free",
+        "Organic",
+        "Kosher",
+        "Wheat free",
+        "Yeast free",
+        "Nut free",
+        "Egg free",
+        "Lactose free",
+        "Fairtrade",
+        "Fat free"
+      ],
+      "title": "Dietary / lifestyle",
+      "type": "string"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "Fetch each product's detail page data (ingredients, allergens, nutrition, storage, description, origin, manufacturer and more). Adds one extra request per product.",
+      "prefill": false,
+      "title": "Include product details",
+      "type": "boolean"
+    },
+    "includeReviews": {
+      "default": false,
+      "description": "Fetch written customer reviews, review count and rating histogram for each emitted product. Adds one or more extra requests per product; leave off for price-only runs.",
+      "prefill": false,
+      "title": "Include customer reviews",
+      "type": "boolean"
+    },
     "maxItems": {
       "default": 30,
-      "description": "Hard cap on emitted records (Morrisons serves up to 50 products per page/department/promotions view).",
-      "maximum": 50,
+      "description": "Hard cap on emitted products across the whole run.",
+      "maximum": 50000,
       "minimum": 1,
-      "prefill": 30,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Drop products pricier than this.",
+      "description": "Drop products whose current price is above this value.",
       "maximum": 100000,
       "minimum": 0,
       "title": "Max price (GBP)",
       "type": "number"
     },
+    "maxReviewsPerProduct": {
+      "default": 20,
+      "description": "Maximum number of written reviews to collect per product when includeReviews is on. reviewCount still reports the full total.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max reviews per product",
+      "type": "integer"
+    },
     "minPrice": {
-      "description": "Drop products cheaper than this.",
+      "description": "Drop products whose current price is below this value.",
       "maximum": 100000,
       "minimum": 0,
       "title": "Min price (GBP)",
@@ -85,16 +208,27 @@
       "enum": [
         "search",
         "byCategory",
-        "weeklyDeals"
+        "weeklyDeals",
+        "byUrls",
+        "allProducts"
       ],
       "enumTitles": [
-        "Search products",
-        "Browse by department",
-        "Weekly deals / promotions"
+        "Search by keyword",
+        "Browse a department",
+        "Weekly deals / promotions",
+        "Lookup by URL or product ID",
+        "Browse all products"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
+    },
+    "newOnly": {
+      "default": false,
+      "description": "Only emit products Morrisons flags as new.",
+      "prefill": false,
+      "title": "New products only",
+      "type": "boolean"
     },
     "onSaleOnly": {
       "default": false,
@@ -104,30 +238,88 @@
       "type": "boolean"
     },
     "proxyConfiguration": {
-      "default": {
-        "useApifyProxy": true
-      },
-      "description": "Uses Apify's free datacenter proxy pool. A direct (no-proxy) fallback is used automatically if needed.",
+      "description": "Optional Apify proxy override. The actor connects directly first and switches automatically if needed.",
       "editor": "proxy",
-      "prefill": {
-        "useApifyProxy": true
-      },
-      "title": "Proxy configuration",
+      "title": "Proxy configuration (optional)",
       "type": "object"
+    },
+    "reviewSort": {
+      "default": "NEWEST",
+      "description": "How to order written reviews when includeReviews is on.",
+      "editor": "select",
+      "enum": [
+        "NEWEST",
+        "OLDEST",
+        "HIGHEST_RATED",
+        "LOWEST_RATED",
+        "HIGHEST_HELPFUL"
+      ],
+      "enumTitles": [
+        "Most recent first",
+        "Oldest first",
+        "Highest rated first",
+        "Lowest rated first",
+        "Most helpful first"
+      ],
+      "prefill": "NEWEST",
+      "title": "Review sort order",
+      "type": "string"
+    },
+    "searchQueries": {
+      "description": "One or more search queries run in a single job, e.g. [\"milk\", \"bread\"]. Takes precedence over searchQuery. Results are deduplicated across queries.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Search queries (mode=search)",
+      "type": "array"
     },
     "searchQuery": {
       "default": "milk",
-      "description": "Free-text product search, e.g. `milk`, `chicken breast`, `chocolate`.",
+      "description": "Free-text product search, e.g. milk, chicken breast, chocolate, or a full product name. Used when searchQueries is empty. Full queries are sent without truncation.",
       "editor": "textfield",
       "prefill": "milk",
       "title": "Search query (mode=search)",
       "type": "string"
+    },
+    "sortBy": {
+      "default": "favorite",
+      "description": "How to order emitted products.",
+      "editor": "select",
+      "enum": [
+        "favorite",
+        "priceAscending",
+        "priceDescending",
+        "pricePerAscending",
+        "pricePerDescending",
+        "customerRating"
+      ],
+      "enumTitles": [
+        "Featured / relevance",
+        "Price: low to high",
+        "Price: high to low",
+        "Unit price: low to high",
+        "Unit price: high to low",
+        "Customer rating: high to low"
+      ],
+      "prefill": "favorite",
+      "title": "Sort order",
+      "type": "string"
+    },
+    "urls": {
+      "description": "Product URLs, bare numeric product IDs, category URLs, search URLs, promotions URLs, /offers/ landing URLs, or /categories. Unsupported entries are skipped with a warning.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "URLs or product IDs (mode=byUrls)",
+      "type": "array"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Morrisons Groceries Scraper Input",
+  "title": "Morrisons UK Grocery Price & Offer Finder Input",
   "type": "object"
 }

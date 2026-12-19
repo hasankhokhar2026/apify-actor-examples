@@ -4,114 +4,333 @@
 
 # Immobiliare.it Sale & Rental Listing Data Finder
 
-Pull individual property records from Immobiliare.it, Italy's largest real-estate portal, by handing it any search page or direct listing URL. Each matching listing comes back with price, size, rooms, location, agency contact, energy rating, photos and feature details.
+Collect structured property listings from Immobiliare.it, Italy's largest real-estate portal, without a proxy, cookie, or login. Search by city or zone with filters and sorting, pass your own Immobiliare search URLs, look up specific listing IDs or agency profiles, browse the agency directory, and optionally enrich every record from its detail page for energy ratings, building data, floor plans, media, documents, dates, mortgage estimates, commercial surfaces and auction details.
 
 ## What this actor does
 
-- Crawls one or more Immobiliare.it search pages (e.g. `/vendita-case/milano/`, `/affitto-case/roma/`) and extracts every matching listing up to your limit
-- Also accepts direct listing page URLs (`/annunci/<id>/`) for exact lookups instead of a search
-- Covers both sale (`vendita`) and rental (`affitto`) listings, residential and commercial subtypes
-- Captures detailed property characteristics — heating, air conditioning, furnishing, elevator, terrace, balcony, garden, parking and cellar — whenever the listing publishes them
-- Only includes fields the listing actually has data for; a field is left out of the record rather than returned as an empty value
-- If every attempt to reach the site is blocked, the run returns a single status record explaining that instead of silently returning nothing
+- **Several ways to search:** structured `locations` search with operation/category/type filters, legacy-style `searchUrls` (including direct listing URLs), exact `listingIds` lookups, `agencyIds` profile lookups and `agencyLocations` agency-directory browsing.
+- **Complete Italian market coverage:** sale, rent, and auction listings plus residential, new-construction, office, retail, warehouse, garage, land, non-building land, building, room, and shed categories.
+- **Server-side filters and sorting:** price, surface, rooms, bedrooms, bathrooms, condition, floor band, parking, heating/cooling, garden, furnishing, elevator, cellar, pool, balcony, terrace, virtual tour, auctions, private sellers, luxury, keywords, energy rating, view, proximity radius, custom polygon, ownership type, income, low-cost, sea distance, alarm, tenant preferences, room/bed type, business license, building use, and 16 sort orders.
+- **Price-drop screening:** `onlyPriceDrops` and `minPriceDropPercent` keep discounted listings and add original price, drop amount, drop percentage, drop date and days since drop.
+- **Optional detail enrichment:** flip `includeDetails` on (or use a date filter) to add energy class, EPI, renewable EPI, building performance, year built, condo fees, floor plans, photo plans, photo tags, videos, virtual tours, documents, reference code, availability, kitchen status, publication dates, mortgage estimates, surface breakdown, auction details, work progress, building use and cadastral data.
+- **Optional agency enrichment and directory:** `includeAgencyDetails` adds a full agency profile to listing records; `agencyIds` emits full profile records; `agencyLocations` pages through the agency directory.
+- **Clean records:** every field is omitted when the source has no value, so records never contain `null`, blank strings, or empty lists; no placeholder or sentinel records are created.
+- **Automatic pagination and deduplication:** searches use batched pages (`limit=1000`) and automatically split large searches into surface bands so results beyond the old 2,000-listing ceiling can be collected up to `maxItems`, with duplicate IDs removed across slices, pages, locations, URLs, and IDs.
 
 ## Output per listing
 
-- `id` — Immobiliare.it internal listing ID
-- `url` — canonical listing URL
-- `title` — listing title
-- `price`, `priceLabel` — numeric price in EUR and the raw price text as shown on the page
-- `surface` — surface area in m²
-- `rooms`, `bathrooms` — room and bathroom counts
-- `floor`, `floorCount` — floor the unit is on, and total floors in the building
-- `address`, `city`, `province` — location text and province name or code (e.g. `MI`, `RM`)
-- `latitude`, `longitude` — geographic coordinates
-- `agency`, `agencyPhone` — listing agency name and phone number
-- `energyClass` — energy performance rating (e.g. `A4`, `B`)
-- `descriptionText` — listing description text
-- `images[]` — photo URLs (up to 30)
-- `floorPlans[]` — floor-plan image URLs (up to 10)
-- `videos[]` — listing video URLs (up to 5)
-- `virtualTourUrl` — 3D/virtual tour link, when the listing has one
-- `features[]` — feature labels as published (e.g. `ascensore`, `balcone`)
-- `contractType` — `vendita` (for sale) or `affitto` (for rent)
-- `propertySubtype` — property typology (e.g. apartment, villa)
-- `condition` — property condition as published (e.g. new, to renovate)
-- `heatingType`, `ac` — heating system and air-conditioning details
-- `furnishing` — furnishing status
-- `hasElevator`, `hasTerrace`, `hasBalcony`, `hasGarden`, `hasParking`, `cellar` — boolean amenity flags, included only when the listing confirms them
-- `condominiumFees` — monthly condo fees, when published
-- `distanceToSea`, `touristRating` — seaside/tourism-area details, for listings where they apply
-- `publishedAt`, `updatedAt` — listing publication/update dates, when available
-- `scrapedAt` — UTC timestamp of when the record was collected
+**Identity and URL**
 
-If a run can't retrieve any listings, it returns one record with `"type": "immobiliare_blocked"` describing why (for example, the site rejected every request) instead of an empty dataset.
+- `type`, `recordType` — `immobiliare_listing` for listings (`recordType` mirrors the legacy `type` marker)
+- `id` — Immobiliare.it listing ID
+- `uuid` — listing UUID when provided
+- `title` — listing title
+- `url`, `sourceUrl` — canonical `https://www.immobiliare.it/annunci/<id>/` URL (`sourceUrl` mirrors `url`)
+- `scrapedAt` — UTC timestamp in ISO 8601 format
+
+**Price and property**
+
+- `price` — numeric asking price in EUR (minimum value for range-priced projects)
+- `priceLabel` — price as displayed, including `/mese` for rentals or ranges
+- `priceCurrency` — `EUR`
+- `priceMin`, `priceMax` — numeric range bounds for project/range listings
+- `pricePerSquareMeter` — source €/m² value from detail pages
+- `originalPrice`, `priceDrop`, `priceDropPercent`, `priceDropDate`, `priceDropDaysAgo` — previous price, drop amount, drop percentage, date of the drop (ISO date) and days since the drop when the listing publishes a reduced price
+- `surface`, `surfaceLabel` — surface in m² and raw label
+- `rooms`, `roomsLabel` — minimum room count and raw label such as `3 - 4`
+- `bedrooms` — bedroom count
+- `bathrooms` — bathroom count (minimum when the source labels it with a suffix such as `3+`)
+- `floor`, `floorAbbreviation` — floor label as published and short floor code
+- `floorCount` — total floors in the building from detail pages
+- `propertySubtype` — published typology (e.g. `Trilocale`, `Appartamento`, `Progetto`)
+- `propertyCategory` — published category (e.g. `Residenziale`, `Uffici - Coworking`, `Nuove costruzioni`)
+- `condition` — published condition (e.g. `Ottimo / Ristrutturato`)
+- `isNew`, `luxury`, `visibility` — true-only flags and source visibility label when present
+- `contractType` — `vendita`, `affitto`, or `asta`
+- `contract` — raw canonical contract value: `sale`, `rent`, or `auction`
+
+**Location**
+
+- `address`, `streetNumber` — street address and house number when published
+- `city`, `cityId` — city name and Immobiliare city ID
+- `province`, `provinceCode` — province name and two-letter code (e.g. `Milano`, `MI`)
+- `region`, `macrozone`, `microzone` — region and geographic area names
+- `latitude`, `longitude` — coordinates
+- `distanceToSea` — legacy distance-to-sea label (e.g. `500 m`) published on coastal search cards; omitted when the source has no value
+
+**Agency and advertiser**
+
+- `agency`, `agencyId`, `agencyUrl`, `agencyLogo` — agency name, ID, profile URL, and logo
+- `agencyPhone` — first published agency or agent phone number
+- `agencyPhones[]` — all published agency or agent phone numbers (listing array; full set when `includeAgencyDetails` is on)
+- `agentName` — agent or supervisor display name
+- `advertiserType` — `agency` or `private`
+- `isPrivate` — true for private-seller listings (omitted for agencies)
+
+**Description, media, and features**
+
+- `descriptionText` — listing description text
+- `features[]` — published feature labels, deduplicated
+- `images[]` — all published photo URLs (full source photo list in source order; no 30-photo cap)
+- `photoCount` — number of photos published for the listing
+- `imagesOriginal[]` — original watermarked photo URLs when `removeWatermark` is on and URLs were rewritten
+- `floorPlans[]` — floor-plan image URLs, up to 10 (detail pages)
+- `photoPlanUrl` — interactive photo-plan viewer URL when published (detail pages)
+- `imageTags[]` — photo objects with `url`, `caption`, `label`, `key`, and `category` when the source tags photos (detail pages)
+- `videos[]` — video URLs, up to 5 (detail pages)
+- `virtualTourUrl` — virtual tour link when present (detail pages)
+- `hasVirtualTour` — true when a virtual tour is published
+- `documents[]` — document objects with `url`, `title`, `type`, and `format` when published (detail pages)
+- `hasElevator`, `hasBalcony`, `hasTerrace`, `hasGarden`, `hasParking`, `cellar`, `hasPool` — true-only amenity flags derived from structured fields and feature labels
+- `furnishing` — furnishing status label when published
+- `heatingType`, `ac` — heating system and air-conditioning details
+
+**Detail-page enrichment** (use `includeDetails: true`, a date filter, or fetch a listing by ID/URL)
+
+- `energyClass` — energy performance class (e.g. `A1`, `A+`, `F`)
+- `energyEpi` — EPI value as published (number or text such as `≥ 3,51`)
+- `energyRenewableEpi` — renewable EPI value when published
+- `buildingPerformance` — winter/summer building performance labels when published
+- `buildingYear` — year built
+- `referenceCode` — agency/listing reference code
+- `availability` — availability status (e.g. `libero`)
+- `kitchenStatus` — kitchen description
+- `condominiumFees` — monthly condo fees in EUR
+- `rentDeposit` — rental deposit in EUR when published
+- `availableToStudents` — true when the rental is available to students
+- `publishedAt`, `updatedAt` — listing publication and update timestamps in UTC ISO format
+- `lastUpdate` — raw last-update text as published
+- `mortgageTax`, `mortgageValue`, `mortgagePrice`, `mortgageRates[]` — mortgage estimate tax, financed amount, property price and rate table entries (`ltvPercent`, `years`, `rate`) when the source publishes a mortgage widget
+- `surfaceBreakdown[]`, `totalMainSurface`, `totalCommercialSurface` — commercial surface composition entries (`constitution`, `constitutionKey`, `surface`, `percentage`, `commercialSurface`, `floor`, `floorAbbreviation`, `surfaceType`) and totals
+- `auctionSaleDate`, `auctionSaleDateValue`, `auctionSaleType`, `auctionSaleState`, `auctionMinimumOffer`, `auctionSecurityDeposit`, `auctionMinimumRise`, `auctionPresentationDeadline`, `auctionProcedureType`, `auctionProcedureRite`, `auctionLotNumber`, `auctionLotCategory`, `auctionTotalLots`, `auctionPublishDate`, `auctionChangeDate` — auction fields when published
+- `workProgress`, `workDates` — new-construction work progress and dates when published
+- `buildingUsage` — published building use
+- `cadastrals[]` — cadastral entries with `cadastral` and optional `subCadastral`
+
+**Listing agency details** (use `includeAgencyDetails: true`)
+
+- `agencyPhones[]` — full profile phone list (superset of listing phones)
+- `agencyWebsite`, `agencyDescription`, `agencyPartnership`, `agencyImage`, `agencyAgents[]`, `agencyOpeningHours[]`, `agencyAddress`, `agencyKeyUrl`, `agencyRealEstateAds`, `agencyCity`, `agencyProvince`, `agencyRegion`, `agencyMacrozone`, `agencyLatitude`, `agencyLongitude`
+
+**Agency records** (`agencyIds` / `agencyLocations` modes)
+
+- `type`, `recordType` — `immobiliare_agency`
+- `id`, `url`, `sourceUrl`, `name`, `address`, `descriptionText`, `website`, `keyUrl`, `partnership`, `image`, `visibility`, `realEstateAds`
+- `phones[]`, `agents[]`, `openingHours[]` — profile contacts, agents (`id`, `name`, `surname`, `gender`, `role`) and opening hours (`day`, `hours`)
+- `city`, `province`, `region`, `macrozone`, `country`, `latitude`, `longitude` — profile or directory location
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `searchUrls` | array | `["https://www.immobiliare.it/vendita-case/milano/"]` | One or more Immobiliare.it search or direct listing page URLs |
-| `maxItems` | integer | `3` | Maximum number of listings to return (1–1000) |
-| `proxyConfiguration` | object | Apify residential proxy, Italy | Required Apify proxy configuration; do not change these settings |
+| `searchUrls` | array | `["https://www.immobiliare.it/vendita-case/milano/"]` | Immobiliare.it search URLs (sale, rent, auction, new constructions, city/province/zone paths, localized paths) or direct listing URLs. Query filters on the URL are honored. Used when `locations`, `listingIds`, `agencyIds` and `agencyLocations` are empty. |
+| `locations` | array | none | City, province, region, macrozone, or microzone names (e.g. `Milano`, `Roma`, `Trastevere`, `Lombardia`) for structured search. Each location is searched separately, combined, and deduplicated. Takes precedence over `listingIds`, `agencyIds`, `agencyLocations` and `searchUrls`. |
+| `listingIds` | array | none | Listing IDs (e.g. `134941985`) or `/annunci/<id>/` URLs for direct detail lookup. Duplicates are removed. Takes precedence over `agencyIds`, `agencyLocations` and `searchUrls` when `locations` is empty. |
+| `agencyIds` | array | none | Agency IDs or `/agenzie-immobiliari/<id>/<slug>/` profile URLs to emit full agency profile records. Used when `locations` and `listingIds` are empty. |
+| `agencyLocations` | array | none | City or province names (e.g. `Bologna`, `Milano`) or agency-directory URLs to browse the agency directory with pagination. Used when `locations`, `listingIds` and `agencyIds` are empty. |
+| `operation` | string | `sale` | Structured search transaction: `sale`, `rent`, or `auction`. |
+| `propertyCategory` | string | `residential` | Structured search category: `residential`, `newConstructions`, `rooms`, `buildings`, `warehouses`, `garages`, `offices`, `lands`, `sheds`, `shops`. |
+| `propertyType` | string | `any` | Optional structured typology: `any`, `apartment`, `attic`, `independentHouse`, `loft`, `rustic`, `villa`, `townhouse`, `office`, `shop`, `warehouse`, `shed`, `garage`, `land`, `agriculturalLand`, `buildingLand`, `nonBuildingLand`. |
+| `sortBy` | string | `relevance` | `relevance`, `newest`, `oldest`, `priceLowToHigh`, `priceHighToLow`, `largest`, `smallest`, `mostRooms`, `fewestRooms`, `cheapestPerM2`, `mostExpensivePerM2`, `highestFloor`, `lowestFloor`, `discounted`, `privateFirst`, `agencyFirst`. |
+| `minPrice` | integer | none | Minimum price in EUR (monthly for rentals). |
+| `maxPrice` | integer | none | Maximum price in EUR (monthly for rentals). |
+| `minSurface` | integer | none | Minimum surface in m². |
+| `maxSurface` | integer | none | Maximum surface in m². |
+| `minRooms` | integer | none | Minimum rooms (locali). |
+| `maxRooms` | integer | none | Maximum rooms (locali). |
+| `minBedrooms` | integer | none | Minimum bedrooms. |
+| `maxBedrooms` | integer | none | Maximum bedrooms. |
+| `bathrooms` | string | `any` | `any`, `1`, `2`, `3`, or `4` (4 or more; the source may return listings it labels `3+`). |
+| `condition` | string | `any` | `any`, `new`, `good`, `toRenovate`, or `excellent`. |
+| `floorType` | string | `any` | `any`, `ground`, `intermediate`, or `top` floor band. |
+| `parkingType` | string | `any` | `any`, `parkingSpace`, `singleGarage`, or `doubleGarage`. |
+| `heating` | string | `any` | `any`, `autonomous`, `centralized`, or `airConditioning`. |
+| `garden` | string | `any` | `any`, `private`, or `shared`. |
+| `furnishing` | string | `any` | `any`, `furnished`, or `notFurnished`. |
+| `energyRating` | string | `any` | Energy-efficiency bucket: `any`, `high`, `medium`, or `low`. Individual letter classes are not accepted by the source API. |
+| `view` | string | `any` | `any`, `sea`, `lake`, or `mountain`. |
+| `ownershipType` | string | `any` | `any`, `full`, `bare`, `partial`, `usufruct`, `timeshare`, `surfaceRights`, or `investment`. |
+| `incomeOnly` | boolean | `false` | Only income-producing / leased investment listings. |
+| `lowCost` | boolean | `false` | Apply the low-cost listings filter. |
+| `maxSeaDistance` | integer | none | Maximum distance to the sea in metres. |
+| `petsAllowed` | boolean | `false` | Only room listings where pets are allowed. |
+| `smokersAllowed` | boolean | `false` | Only room listings where smokers are allowed. |
+| `tenantSex` | string | `any` | Room tenant gender preference: `any`, `male`, `female`, or `mixed`. |
+| `tenantOccupation` | string | `any` | Room tenant occupation preference: `any`, `students`, `workers`, or `mixed`. |
+| `roomType` | string | `any` | Whole-room type: `any`, `single`, `double`, or `triple`. |
+| `bedType` | string | `any` | Bed-place type: `any`, `doubleRoom`, `tripleRoom`, or `multipleRoom`. |
+| `businessLicense` | string | `any` | Commercial business license filter (select from the site's license list, e.g. Bar, Ristorante, Pizzeria). API-only best-effort: site shareable URLs/SSR ignore it and live-site UI parity could not be verified. |
+| `buildingUse` | string | `any` | Building use filter: `any`, `residential`, `office`, `commercial`, `hotel`, `industrial`, or `castle`. |
+| `hasAlarmSystem` | boolean | `false` | Only listings with an alarm or surveillance system. |
+| `keywords` | array | none | Optional free-text keywords (e.g. `terrazzo`, `piscina`, `attico`) for structured search. |
+| `polygon` | string | none | Custom area polygon as `lat,lng` pairs separated by semicolons (at least 3 points). Applied with the structured location. |
+| `latitude` | number | none | Proximity-search center latitude; requires `longitude` and `radiusMeters`. |
+| `longitude` | number | none | Proximity-search center longitude; requires `latitude` and `radiusMeters`. |
+| `radiusMeters` | integer | none | Proximity radius in metres (e.g. 500, 1000, 2000). |
+| `hasElevator` | boolean | `false` | Only listings with an elevator. |
+| `hasCellar` | boolean | `false` | Only listings with a cellar. |
+| `hasPool` | boolean | `false` | Only listings with a swimming pool. |
+| `hasBalcony` | boolean | `false` | Only listings with a balcony. |
+| `hasTerrace` | boolean | `false` | Only listings with a terrace. |
+| `hasVirtualTour` | boolean | `false` | Only listings with a virtual tour. |
+| `excludeAuctions` | boolean | `false` | Exclude auction listings from sale/rent searches. |
+| `privateOnly` | boolean | `false` | Only private-seller listings; uses private-first order unless another sort is selected. |
+| `luxury` | boolean | `false` | Only luxury listings. |
+| `onlyPriceDrops` | boolean | `false` | Keep only listings with a published price reduction (client-side filter, no extra requests). |
+| `minPriceDropPercent` | number | none | Keep only listings with a price drop of at least this percentage (0–100). Implies `onlyPriceDrops`. |
+| `publishedAfter` | string | none | Keep only listings first published on/after `YYYY-MM-DD`. Fetches detail pages so dates can be checked. |
+| `publishedBefore` | string | none | Keep only listings first published on/before `YYYY-MM-DD`. Fetches detail pages so dates can be checked. |
+| `maxPages` | integer | `80` | Maximum result pages per search or URL (1–80; 25 records per page). With the default 80, searches over 1,000 results use batched pages and automatic surface-band splitting; smaller values keep classic paging. |
+| `includeDetails` | boolean | `false` | Fetch detail pages for each result to add detail-only fields. Direct listing URLs and `listingIds` always use detail pages. |
+| `includeAgencyDetails` | boolean | `false` | Fetch each agency's profile page to add full agency contacts, profile fields and listing counts to listing records. Adds one profile request per distinct agency. |
+| `removeWatermark` | boolean | `false` | Rewrite portal-watermarked photo URLs (`pwm.im-cdn.it`) to the clean CDN host (`pic.im-cdn.it`) and keep originals in `imagesOriginal`. Advertiser watermarks remain. |
+| `maxItems` | integer | `3` | Maximum records to return across all searches, URLs, IDs and agency lookups (1–10000). |
 
-### Example: sale listings in Milan
+### Example: structured apartment search in Milan
 
 ```json
 {
-  "searchUrls": ["https://www.immobiliare.it/vendita-case/milano/"],
+  "locations": ["Milano"],
+  "operation": "sale",
+  "propertyCategory": "residential",
+  "propertyType": "apartment",
+  "minPrice": 300000,
+  "maxPrice": 700000,
+  "minRooms": 3,
+  "bathrooms": "2",
+  "energyRating": "high",
+  "hasElevator": true,
+  "keywords": ["terrazzo"],
+  "sortBy": "priceLowToHigh",
+  "includeDetails": true,
+  "includeAgencyDetails": true,
+  "maxItems": 50
+}
+```
+
+### Example: rental search from a site URL in Rome
+
+```json
+{
+  "searchUrls": [
+    "https://www.immobiliare.it/affitto-case/roma/?prezzoMassimo=2000&localiMinimo=2"
+  ],
+  "maxItems": 40
+}
+```
+
+### Example: fetch specific listings by ID or URL
+
+```json
+{
+  "listingIds": ["134941985", "https://www.immobiliare.it/annunci/78647525/"],
+  "maxItems": 2
+}
+```
+
+### Example: proximity or polygon search with price-drop filter
+
+```json
+{
+  "locations": ["Milano"],
+  "operation": "sale",
+  "propertyCategory": "residential",
+  "latitude": 45.4642,
+  "longitude": 9.19,
+  "radiusMeters": 1000,
+  "onlyPriceDrops": true,
+  "minPriceDropPercent": 10,
+  "maxItems": 30
+}
+```
+
+### Example: rooms and agency directory lookups
+
+```json
+{
+  "locations": ["Milano"],
+  "operation": "rent",
+  "propertyCategory": "rooms",
+  "roomType": "single",
+  "petsAllowed": true,
   "maxItems": 20
 }
 ```
 
-### Example: rental listings in Rome
-
 ```json
 {
-  "searchUrls": ["https://www.immobiliare.it/affitto-case/roma/"],
-  "maxItems": 20
-}
-```
-
-### Example: a specific listing by URL
-
-```json
-{
-  "searchUrls": ["https://www.immobiliare.it/annunci/123456789/"],
-  "maxItems": 1
+  "agencyLocations": ["Bologna"],
+  "maxItems": 25
 }
 ```
 
 ## Use cases
 
-- **Real-estate market research** — compare asking prices and surface area across neighborhoods or cities
-- **Agency and listing monitoring** — track new or updated listings for a given search area
-- **Property aggregation** — feed structured Italian listing data into a comparison or alert tool
-- **Investment screening** — filter by province, energy class or amenities to shortlist candidate properties
-- **Relocation planning** — review photos, floor plans and agency contacts for listings in a target city
+- **Property market research** — compare asking prices, price per m², surfaces, and room counts across Milan, Rome, and other Italian cities, including keyword, energy, view, proximity and price-drop filters.
+- **Agency and portfolio intelligence** — collect agency names, phones, profile URLs, full agency profiles and private-versus-agency supply for a target area.
+- **Investment screening** — filter auctions, new constructions, offices, shops, warehouses or land with price, size, condition, income, business-license and price-drop thresholds.
+- **Relocation and buyer alerts** — pull matching sale or rental listings with photos, floor plans, energy data, mortgage estimates and virtual tours into a personal tracker, filtered by publication dates.
+- **PropTech data pipelines** — load clean, deduplicated Italian listing and agency records into spreadsheets, CRMs, valuation models, or dashboards.
+
+## Limits and limitations
+
+- **Pagination and result ceiling:** the source rejects page numbers above 80 and returns 25 listings per page. Searches with more than 1,000 results are automatically fetched in batched pages and split into surface bands (deduplicated by listing ID) so up to `maxItems` (up to 10,000) can be collected; a single unsplittable slice is still bounded by the site's 80-page / about 2,000-row server limit, and the actor reports when that cap shortens a run. Results beyond the first 1,000 may be ordered by automatic band slices rather than one global sort order.
+- **Detail-only fields need a detail fetch:** energy class, EPI, year built, condo fees, floor plans, photo plans, videos, virtual tours, documents, reference code, availability, kitchen status, publication dates, mortgage, surface breakdown, auction and work-progress fields come from listing detail pages. Enable `includeDetails`, use a date filter, or fetch listings directly by URL/ID.
+- **Agency details add requests:** `includeAgencyDetails` fetches one agency profile page per distinct agency; `agencyIds` fetches one profile page per agency; `agencyLocations` pages through the directory.
+- **Speed and pacing:** requests are paced politely and large searches or detail enrichment take longer than card-only searches. The mirror can rate-limit bursts; the actor retries with backoff.
+- **Energy classes:** the site filters only on broad high/medium/low buckets; individual A4–G letter filters are not supported by the public API.
+- **Keyword filter details:** keyword matching is server-side and covers listing text/features as the site implements it.
+- **Exact floor numbers:** the source exposes only ground, intermediate and top floor bands; filter exact floors with the emitted `floor`/`floorAbbreviation` after fetching.
+- **Bathroom buckets:** the source's 4+ bathroom filter can return listings it labels `3+`; the numeric `bathrooms` field reports the source minimum when a suffix is shown.
+- **Conditional data and label omissions:** not every listing publishes every field, and some filtered cards omit a label for the selected attribute even though the server filter applied. Missing fields are omitted rather than invented.
+- **Category and typology filters:** the legal site has no single broad `commercial` category, so choose `offices`, `shops`, `warehouses`, `sheds` or `buildings`; the source may include related subtypes when filtering by typology, so read `propertyCategory`/`propertySubtype`. `nonBuildingLand` is supported through the source's dedicated path that returns `Terreni / Terreno non edificabile` listings.
+- **Distance to sea and tourist ratings:** legacy `distanceToSea` is populated from coastal search cards' `seaDistanceValue` when published, and `maxSeaDistance` filters by distance. Legacy `touristRating` is not published by the current source and is never filled.
+- **Business license filter:** the site's shareable URLs and server-rendered search ignore the license parameter, and the Google Translate mirror blocks its filter form module; live-site/UI count parity and per-listing semantic verification are therefore unavailable. The actor forwards the site form's license option IDs to the listings API directly (counts change), but treat `businessLicense` as best-effort API-only.
+- **Emails and students availability:** agency profiles and listing pages publish phones and websites but no contact email, so no email is produced; the source did not publish any listing with `availableToStudents: true` in testing, so there is no student-availability filter.
+- **Monitoring and history:** the actor returns a current snapshot plus the latest price drop; it does not keep cross-run state or historical price/removal feeds. Compare snapshots downstream if you need change detection.
+- **Virtual tours:** virtual-tour links point to third-party providers whose availability is outside the actor's control; some may time out or be removed.
+- **Photo watermark:** optional `removeWatermark` removes the portal's overlay host; advertiser/agency watermarks remain.
+- **Source coverage and locale:** data covers the Italian market only; localized URL paths are accepted and canonicalized to Italian. The direct site blocks cookieless requests with DataDome, so the actor reads its public pages through a translation mirror without login or credentials.
+- **Legacy inputs:** old saved inputs containing `proxyConfiguration`, `location`, `type`, `types`, `searchUrl`, `listingId` or `keyword` still run. `proxyConfiguration` is ignored because no proxy is needed; legacy location/type/types keys are mapped to the structured search fields.
+- **Empty runs:** if a search has no results or every input is invalid, the dataset stays empty and the run status explains why. No sentinel or placeholder record is pushed.
 
 ## FAQ
 
-**Does this need an account or login?**
-No. Listings are read from public Immobiliare.it pages without logging in.
+**What is the data source?**
+Public Immobiliare.it property search results, listing detail pages and agency pages. The actor reads them without cookies, accounts, or API keys, using a translation mirror because the origin blocks cookieless requests.
 
-**Why does this actor require a specific proxy configuration?**
-Immobiliare.it applies bot-detection that blocks most non-residential and non-Italian traffic, so the actor is pre-configured to use an Italy-based residential proxy by default. Leaving the proxy setting as provided gives the most reliable results.
+**Do I need a proxy, cookies, or an account?**
+No. The actor works without proxy setup, login, or credentials. If an older saved task still sends `proxyConfiguration`, it is accepted and ignored.
 
-**What happens if the site blocks every request during a run?**
-Instead of returning nothing, the run pushes one record with `"type": "immobiliare_blocked"` and a message explaining what happened. Re-running the actor (which rotates to a fresh proxy session) usually resolves a temporary block.
+**Does it support sale, rent, and auction listings?**
+Yes. Use `operation` with `locations`, or paste search URLs such as `/vendita-case/milano/`, `/affitto-case/roma/`, or `/vendita-case/.../` with an auction filter. `contractType` is `vendita`, `affitto`, or `asta`.
 
-**Can I fetch a single listing instead of a whole search page?**
-Yes — pass the listing's own URL (the `/annunci/<id>/` page) in `searchUrls` instead of a search page URL, and it will be fetched directly.
+**How do I get more than 2,000 listings?**
+Request a larger `maxItems` (up to 10,000) with the default `maxPages: 80`. The actor batches pages and automatically splits the search into surface bands, deduplicates IDs and reports any unsplittable slice that still hits the site's per-slice cap. You can also narrow by location, price, category, keywords or other filters for a more targeted run.
 
-**Why are some fields, like `distanceToSea` or `condominiumFees`, often missing?**
-Those fields only apply to certain listings (e.g. coastal properties, or buildings with condo fees) and are only included when Immobiliare.it actually publishes that detail for the listing.
+**How do keyword, energy, view, proximity, polygon, room and license filters work?**
+They are structured-search filters mapped to the site's own API parameters. Proximity needs `latitude`, `longitude` and `radiusMeters`; `polygon` takes `lat,lng` pairs separated by semicolons; room and bed types work in `propertyCategory: "rooms"`; `businessLicense` is an API-only shop/commercial filter whose live-site/UI parity could not be verified (see Limits). URL query filters are passed through when you use search URLs.
 
-**Does this cover both sale and rental listings?**
-Yes — `contractType` in the output tells you whether a given record is `vendita` (sale) or `affitto` (rental), based on the search URL you provided.
+**Why are energy class, floor plans, or documents missing from some records?**
+Those fields are published on detail pages, not in search cards. Set `includeDetails: true`, use `publishedAfter`/`publishedBefore`, or fetch listing IDs/URLs directly. Even on detail pages, a field is omitted when the listing does not publish it.
 
-**Why is `maxItems` defaulted to a small number?**
-A small default keeps a quick test run fast and inexpensive; raise `maxItems` when you want a full batch of listings from a search.
+**How do price-drop filtering and date filtering work?**
+`onlyPriceDrops` and `minPriceDropPercent` filter the fetched cards without extra requests and add `originalPrice`, `priceDrop`, `priceDropPercent`, `priceDropDate` and `priceDropDaysAgo` when published. `publishedAfter`/`publishedBefore` fetch detail pages to compare publication dates, adding one detail request per listing.
+
+**How do agency profile and directory modes work?**
+Use `agencyIds` with IDs or profile URLs for full agency records, `agencyLocations` with city/province names for paginated directory records, or `includeAgencyDetails: true` on a listing search to attach profile fields to agency listings.
+
+**Can I remove the portal watermark from photos?**
+Set `removeWatermark: true` to rewrite `pwm.im-cdn.it` photo URLs to the clean `pic.im-cdn.it` host; original URLs are kept in `imagesOriginal`. Watermarks added by agencies or advertisers are not removed.
+
+**What happens when a location, URL, or listing ID is invalid?**
+Invalid entries are skipped with a warning in the log and a summary in the run status. Valid entries still produce records. If nothing can be collected, the dataset is empty rather than containing a placeholder row.
+
+**How do sale and rent prices differ?**
+`price` is the numeric asking price in EUR. Rentals show monthly rent and their `priceLabel` includes `/mese`; sale listings show the full asking price. Range-priced projects also include `priceMin` and `priceMax`.
+
+**Are the listing and image URLs stable?**
+Listing URLs point to `https://www.immobiliare.it/annunci/<id>/`, and photo, floor-plan, video, and document URLs are absolute source URLs. As with any live portal, individual listings and media can be removed or changed by Immobiliare.it over time. Automated direct requests to Immobiliare.it pages may receive an anti-bot challenge (HTTP 403), while the image, floor-plan, video, and document CDN URLs load directly.
 
 **Is this affiliated with Immobiliare.it?**
-No. This actor reads publicly available listing pages and is not affiliated with or endorsed by Immobiliare.it.
+No. This is an independent third-party tool that reads publicly available pages and is not affiliated with or endorsed by Immobiliare.it. Use it responsibly and in line with applicable terms and local law.

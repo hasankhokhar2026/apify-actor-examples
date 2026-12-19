@@ -4,121 +4,242 @@
 
 # Guitar Center New & Used Gear Price Tracker
 
-Pull Guitar Center's musical instrument catalog by department, keyword, or exact product URL — guitars, amps, drums, keyboards, DJ gear and more — with price, brand, new/used condition grading, ratings and store availability for every item.
+Collect Guitar Center product listings from the public Guitar Center catalog index: browse 18 departments, follow category paths or collections, search by keyword with full pagination, or resolve exact product URLs and SKU IDs. Every record carries current and list pricing, new or used condition with used grades, site-facing condition labels, vintage and outlet flags, ratings on Guitar Center's 0-10 scale, store availability, variants and optional full specifications. Opt-in enrichments add product-page details, gallery images, full customer reviews and store directory metadata. No login, cookie or proxy setup is needed.
 
 ## What this actor does
 
-- Browses any of 17 departments and special sections, from Guitars and Bass to New Arrivals, All Deals, Used Gear and Daily Pick
-- Searches by free-text keyword across the whole catalog
-- Looks up exact products by pasting their Guitar Center product page URL
-- Filters by brand, price range, new/used condition, used-item condition grade, and minimum rating
-- Optionally enriches each product with its full detail page — description, features, specifications and extra images
-- Fields that aren't populated for a given product (for example, used-only condition grades on a new item) are left out of the record rather than filled with a placeholder
+- **Three modes:** browse departments, category paths and collections; search one or many keywords with full pagination; look up exact products by URL or SKU ID
+- **Real catalog filters:** department, category path, collection, brand, price range, new/used condition, used grade, vintage-only, premium gear (Vintage or Platinum), outlet condition, deal type, savings program, financing offer, inventory status, serialized items, color, catalog creation date range, minimum rating and physical store availability
+- **Native sorting:** relevance, price low-to-high, price high-to-low, highest rating, newest, best sellers, used-gear product-view order and brand-sales order, plus a name A-Z batch sort
+- **Complete records:** pricing and discounts, condition and site condition labels, identifiers, canonical product URLs, image URLs at three sizes, store stock lists, promo tags, financing, variants, deals/savings, inventory status and optional descriptions, features and specifications
+- **Opt-in enrichments:** product-page details (brand logos, related articles, exact breadcrumbs, full descriptions, exact promo tags and links, availability text and dates), gallery images, full PowerReviews customer reviews and store address/hours metadata
+- **Omit-empty output:** fields the catalog does not publish for a given product are left out instead of filled with null, empty strings, empty lists or placeholder values
 
 ## Output per product
 
-- `skuId`, `productId` — internal identifiers for this specific listing
-- `title`, `color`, `brand`
-- `price`, `listPrice`, `onSale`, `discountAmount`
-- `condition` — `New` or `Used`
-- `conditionGrade` — for used items: `Excellent`, `Great`, `Good`, `Fair`, or `Poor`
-- `rating` (out of 10), `reviewCount`
-- `itemNumber`, `partNumber`, `upc`
-- `productUrl` — canonical Guitar Center product page
-- `imageUrl` (plus `imageUrlMedium`, `imageUrlThumbnail` when `fetchFullDetails` is on)
-- `storesInStock[]`, `storeCount`, `storeName` — physical stores currently carrying the item
-- `inStoreOnly` — true when this SKU can only be bought in a physical store, not online
-- `promoTags[]` — e.g. `"Price Drop"`
-- `monthlyPayment`, `financingMonths` — installment financing terms, when the listing offers them
-- `quickSpecs`, `quickFeatures` — a short spec/feature summary available on most listings even without `fetchFullDetails`
-- `variants[]`, `variantCount` — other colors or conditions of the same product, each with its own `skuId`, `title`, `condition`, `price`, `productUrl` and `imageUrl`
-- `description`, `features[]`, `specifications[]` — full detail text (requires `fetchFullDetails`)
-- `breadcrumbCategories[]`, `categoryName` — catalog placement (requires `fetchFullDetails`)
-- `brandImageUrl` — brand logo image (requires `fetchFullDetails`)
-- `inStock` — overall online availability (requires `fetchFullDetails`)
-- `relatedArticles[]` — linked buying-guide content (requires `fetchFullDetails`)
-- `recordType` — always `"product"`
-- `scrapedAt` — UTC timestamp of when the record was collected
+- `skuId`, `productId` - catalog identifiers for this listing and its product group
+- `title`, `brand`, `color` - display name, brand and color when listed
+- `department`, `categoryPath` - top-level department and the full category name path
+- `price`, `listPrice`, `onSale`, `discountAmount` - current price, list price and derived discount
+- `condition` - `New` or `Used`; `conditionGrade` - used items only: `Excellent`, `Great`, `Good`, `Fair` or `Poor`
+- `siteCondition` - site-facing condition label: `New`, `Used`, `Open Box`, `Restock` or `Platinum` (derived from catalog fields, or exact page `commerceType` when `fetchPdpDetails` is on)
+- `rating` (0-10 scale), `reviewCount` - aggregate rating; `rating` is omitted when a product has no reviews
+- `itemNumber`, `partNumber`, `upc` - Guitar Center item number, manufacturer part number and UPC when present
+- `productUrl` - canonical `https://www.guitarcenter.com/...gc` product page URL
+- `imageUrl` - primary product image at 2000x2000
+- `storesInStock[]`, `storeCount`, `storeName` - physical stores carrying the item and the used-item store label
+- `inStoreOnly` - whether the SKU is marked retail-only (the catalog currently has no positive true values)
+- `promoTags[]` - promotional sticker labels such as `On Sale`; exact page labels and order when `fetchPdpDetails` is on
+- `promoTagLinks[]` - sticker destination URLs in page order (requires `fetchPdpDetails`)
+- `monthlyPayment`, `financingMonths`, `financing` - installment terms and financing program label when offered
+- `quickSpecs`, `quickFeatures` - flattened spec and feature summaries
+- `variants[]`, `variantCount` - other colors or conditions of the same product, each with `skuId`, `title`, `condition`, `price`, `productUrl` and `imageUrl`
+- `premiumGear`, `isVintage` - premium program label (`Vintage` or `Platinum`) and a true vintage flag
+- `outletSub` - outlet sub-condition such as `Open Box`, `Blemished`, `Restock` or `Scratch and Dent`
+- `inventoryStatus`, `availability`, `inStock` - raw inventory code plus mapped labels: `1000` -> `In Stock` / `true`, `1002` -> `Pre-Order` / `false`, `1003` -> `Back-Order` / `false`
+- `priceDrop`, `savings[]`, `deals[]` - price-drop flag, savings programs and deal collections when present
+- `styleDescription`, `createdAt`, `hasVideo`, `hasSerial`, `currency` - style variant label, catalog creation timestamp in UTC, video flag, serialized-item flag when the catalog reports it and `USD` currency
+- `description`, `features[]`, `specifications[]` - cleaned long description, parsed features and parsed specification entries (requires `fetchFullDetails` or `byUrl`; with `fetchPdpDetails` the full page description and page HTML lists replace truncated or formatted catalog text when available)
+- `breadcrumbCategories[]`, `categoryName` - full category names from top level to deepest category in the catalog's primary category path (requires `fetchFullDetails` or `byUrl`)
+- `siteBreadcrumbCategories[]` - exact labels from the live site breadcrumb, including prefix and brand entries when present (requires `fetchPdpDetails`)
+- `imageUrlMedium`, `imageUrlThumbnail` - 720x720 and 86x86 image URLs (requires `fetchFullDetails` or `byUrl`)
+- `galleryImages[]` - every gallery frame URL at 2000x2000 from Guitar Center's media-set endpoint (requires `fetchGalleryImages`)
+- `reviews[]` - full customer review objects with `reviewId`, `ugcId`, `legacyId`, `internalReviewId`, `headline`, `comments`, `bottomLine`, `nickname`, `location`, `rating` (PowerReviews 1-5 scale), `helpfulVotes`, `notHelpfulVotes`, `helpfulScore`, `createdDate`, `updatedDate` and `badges` flags when present (requires `fetchReviews`)
+- `reviewSummary` - source review rollup: `averageRating` (PowerReviews 1-5), `averageRating10` (0-10 equivalent), `reviewCount`, `ratingCount`, `recommendedRatio` and `ratingHistogram` when provided (requires `fetchReviews`)
+- `storeDetails[]` - resolved store directory entries with `name`, `address`, `city`, `state`, `postalCode`, `phone`, `latitude`, `longitude`, `storePickup` and `curbside` (requires `fetchStoreDetails`)
+- `storeHours[]` - per-store day groups with `name`, `days`, `opens`, `closes` and a `closed` flag for closed days (requires `fetchStoreDetails`)
+- `availabilityText`, `availableDate` - site availability message, plus the future availability date in UTC ISO format when the page reports back-order/pre-order availability (requires `fetchPdpDetails`)
+- `brandImageUrl`, `relatedArticles[]` - brand logo URL and editorial related-article titles when the product page publishes them (requires `fetchPdpDetails`)
+- `recordType` - always `"product"`
+- `scrapedAt` - UTC timestamp of when the record was collected
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `browse` | `browse`, `search`, or `byUrl` |
-| `category` | string | `Guitars` | Department or section to browse, used in `browse` mode |
-| `searchQuery` | string | – | Free-text keyword search, used in `search` mode |
-| `productUrls` | array | – | Exact product page URLs to fetch, used in `byUrl` mode |
-| `brand` | string | – | Exact brand name to filter to (case-insensitive), e.g. `Fender` |
-| `minPrice` | integer | – | Drop products priced below this amount (USD) |
-| `maxPrice` | integer | – | Drop products priced above this amount (USD) |
-| `condition` | string | – | `New` or `Used` |
-| `conditionGrade` | string | – | For used items: `Excellent`, `Great`, `Good`, `Fair`, or `Poor` |
-| `minRating` | integer | – | Drop products rated below this (0–10 scale) |
-| `sortBy` | string | `relevance` | Re-order the collected batch: `relevance`, `priceAsc`, `priceDesc`, `ratingDesc`, or `nameAsc` |
-| `fetchFullDetails` | boolean | `false` | Fetch each product's full detail page for description, specs and extra images |
-| `maxItems` | integer | `50` | Maximum number of products to return (1–1000) |
+| `mode` | string | `browse` | `browse`, `search` or `byUrl` |
+| `searchQueries` | array | `[]` | Keyword queries for `search` mode, run sequentially with deduplication |
+| `department` | string | `All departments` | Top-level department for `browse` mode; one of 18 live departments or all departments |
+| `categoryPath` | string | – | Exact category path with 1-6 levels separated by ` > `, e.g. `Guitars > Electric Guitars > Solid Body Electric Guitars` |
+| `collection` | string | – | Site collection or category page name, e.g. `Stratocaster Guitars`, `All Deals` |
+| `productUrls` | array | `[]` | Product page URLs or SKU IDs for `byUrl` mode |
+| `brand` | string | – | Exact brand name, case-insensitive, e.g. `Fender` |
+| `minPrice` | number | – | Minimum price in USD (0-1000000) |
+| `maxPrice` | number | – | Maximum price in USD (0-1000000) |
+| `condition` | string | `(any condition)` | `New` or `Used` |
+| `conditionGrade` | string | `(any grade)` | Used grade: `Excellent`, `Great`, `Good`, `Fair` or `Poor` |
+| `vintageOnly` | boolean | `false` | Only products flagged Vintage |
+| `outletCondition` | string | `(any outlet condition)` | `Open Box`, `Blemished`, `Restock` or `Scratch and Dent` |
+| `dealType` | string | `(any deal type)` | `New Arrivals`, `Top Sellers` or `Pre-Orders` |
+| `savings` | string | `(any savings program)` | `Price Drop`, `Bundles`, `On Sale`, `Open Box Clearance`, `Outlet`, `Rebates` or `Free Gifts` |
+| `financing` | string | `(any financing offer)` | `24 Month Financing` or `48 Month Financing` |
+| `premiumGear` | string | `(any premium gear)` | `Vintage` or `Platinum` |
+| `inventoryStatus` | string | `(any inventory status)` | `1000` (In Stock), `1002` (Pre-Order) or `1003` (Back-Order) |
+| `hasSerial` | boolean | `false` | Only products with a serial number |
+| `color` | string | `(any color)` | `Black`, `Natural`, `Yellow`, `Brown`, `Burst or Fade`, `Gray`, `White`, `Multi-Colored`, `Blue`, `Red`, `Green`, `Purple`, `Orange`, `Tan` or `Pink` |
+| `createdAfter` | string | – | Catalog creation date lower bound (`YYYY-MM-DD` or ISO 8601 UTC) |
+| `createdBefore` | string | – | Catalog creation date upper bound (`YYYY-MM-DD` or ISO 8601 UTC) |
+| `minRating` | integer | – | Minimum aggregate rating on the 0-10 scale |
+| `store` | string | – | Physical store name or `City, ST`, e.g. `Hollywood` or `Hollywood, CA` |
+| `sortBy` | string | `relevance` | `relevance`, `priceAsc`, `priceDesc`, `ratingDesc`, `newest`, `bestSellers`, `nameAsc`, `usedProductViews`, `brandSales` or `brandSalesRecent` |
+| `fetchFullDetails` | boolean | `false` | Include long description, parsed features/specifications, breadcrumb categories and medium/thumbnail image URLs from the catalog record (no extra request) |
+| `fetchPdpDetails` | boolean | `false` | Fetch each product page once for brand logo, related articles, exact site breadcrumbs/condition/promo tags/links, full description, page spec/feature lists and availability text/date; includes catalog detail fields as fallback, automatically falls back to `/pdp/{skuId}` for `/Used/...` paths or blocked canonical pages, and skips pages only if both fail |
+| `fetchGalleryImages` | boolean | `false` | Fetch the media-set endpoint once per product for all `galleryImages[]` frames |
+| `fetchReviews` | boolean | `false` | Fetch full PowerReviews customer reviews and `reviewSummary` (one or more extra requests for products with reviews) |
+| `fetchStoreDetails` | boolean | `false` | Join `storesInStock[]` names against the public store directory for `storeDetails[]` and `storeHours[]` (one directory lookup per run) |
+| `maxItems` | integer | `50` | Hard cap on emitted records (1-25000) |
 
-### Example: new Fender guitars under $1000
+### Example: used Fender guitars in Excellent condition
 
 ```json
 {
   "mode": "browse",
-  "category": "Guitars",
+  "department": "Guitars",
   "brand": "Fender",
-  "condition": "New",
-  "maxPrice": 1000,
-  "maxItems": 50
+  "condition": "Used",
+  "conditionGrade": "Excellent",
+  "minPrice": 500,
+  "maxPrice": 2500,
+  "sortBy": "priceAsc",
+  "maxItems": 100
 }
 ```
 
-### Example: keyword search
+### Example: keyword search with full details
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "Fender Player",
-  "maxItems": 24
+  "searchQueries": ["Fender Player Stratocaster", "Gibson Les Paul Standard"],
+  "condition": "New",
+  "sortBy": "newest",
+  "fetchFullDetails": true,
+  "maxItems": 200
 }
 ```
 
-### Example: look up an exact product
+### Example: vintage gear available at a specific store
+
+```json
+{
+  "mode": "browse",
+  "department": "Guitars",
+  "vintageOnly": true,
+  "store": "Hollywood, CA",
+  "sortBy": "ratingDesc",
+  "maxItems": 50
+}
+```
+
+### Example: look up exact products with page enrichment
 
 ```json
 {
   "mode": "byUrl",
   "productUrls": [
-    "https://www.guitarcenter.com/Ibanez/GRX70QA-Electric-Guitar-Transparent-Blue-Burst-1313248770709.gc"
-  ]
+    "https://www.guitarcenter.com/Fender/Player-II-Stratocaster-HSS-Plus-Top-Electric-Guitar-Blue-Burst-1500000428930.gc",
+    "site5M08343004001000"
+  ],
+  "fetchPdpDetails": true,
+  "fetchGalleryImages": true,
+  "fetchReviews": true,
+  "fetchStoreDetails": true
+}
+```
+
+### Example: open-box deals in a category path
+
+```json
+{
+  "mode": "browse",
+  "categoryPath": "Guitars > Electric Guitars > Solid Body Electric Guitars",
+  "outletCondition": "Open Box",
+  "minRating": 8,
+  "maxItems": 50
 }
 ```
 
 ## Use cases
 
-- **Price tracking** — rerun a category or brand filter on a schedule to catch price drops and new deals
-- **Used-gear sourcing** — filter to `Used` plus a minimum condition grade to find well-kept secondhand instruments
-- **Market research** — compare average ratings, pricing and brand coverage across a department
-- **Store availability checks** — see which physical stores currently stock a specific product
-- **Catalog benchmarking** — pull specs and features for competitive comparison against your own listings
+- **Price tracking** - rerun saved category, brand and product filters on a schedule to watch prices, list prices and discounts over time
+- **Used and vintage sourcing** - filter used inventory by condition grade, vintage status and physical store to find secondhand gear
+- **Store availability research** - check which Guitar Center locations carry a product or narrow a department to one store, with optional address and hours metadata
+- **Catalog and spec harvesting** - export descriptions, features, specifications, gallery images and category paths for comparison or merchandising analysis
+- **Deal and promotion monitoring** - track open-box, blemished, restock, new-arrival, price-drop, financing and top-seller merchandise by department and brand
+- **Variant and SKU mapping** - collect other colors, conditions and prices in the same product group
+- **Review analysis** - pull full customer review objects and rating summaries for products with reviews using the opt-in review enrichment
+
+## Limitations
+
+- Guitar Center's catalog index does not expose full review text, brand logos, related articles, gallery frames or the complete description for every product; the actor gets those from the public product page, media-set endpoint or PowerReviews read service only when you enable the corresponding opt-in enrichment. Those enrichments add requests per product and are off by default.
+- `inStoreOnly` is retained for compatibility but is `false` or omitted because the catalog contains no retail-only true values.
+- Used listings omit UPC, manufacturer part number, color, variants, structured specs/features and ratings/reviews in both the catalog and product pages. Outlet/open-box listings omit store locations, color and variants, usually UPC, and sometimes descriptions/specs/features. New and other listings conditionally lack fields when Guitar Center does not publish them; fields are omitted rather than null.
+- The catalog index truncates very long descriptions at about 5,000 characters. `fetchPdpDetails` replaces truncated catalog text with the cleaned product-page description; without it, `description` uses the catalog text.
+- `inventoryStatus` maps verified codes `1000` (In Stock), `1002` (Pre-Order) and `1003` (Back-Order). A rare catalog lag can leave a product marked `1003` while its page says in stock; `fetchPdpDetails` exposes the page's `availabilityText` and `availableDate`.
+- The legacy `Daily Pick` browse category is no longer a filterable catalog collection; use `collection` with `All Deals` or look up a product with `byUrl`.
+- The catalog has no server-side filter for product video, minimum review count or retail-only. Use `savings: Price Drop` for price-drop products; `hasVideo` and review-count ceilings can only be checked on already-fetched rows.
+- Promo tags use catalog sticker labels by default; the product-page financing end-date suffix and exact site order appear when `fetchPdpDetails` is on.
+- Specifications/features parsed from catalog strings can differ slightly from page formatting; `fetchPdpDetails` uses the page's HTML lists when present, with the catalog parser as fallback.
+- Catalog primary `department`, `categoryPath`, `categoryName` and `breadcrumbCategories` show the catalog's primary category path and can differ from the site breadcrumb for cross-listed products or used/vintage/platinum prefixes. `fetchPdpDetails` adds exact `siteBreadcrumbCategories`.
+- Keyword search matching is typo-tolerant, so very obscure queries can still return a few similarly spelled products. Use filters to narrow results precisely.
+- The `nameAsc` sort re-orders only the records collected in the current run; no alphabetical catalog replica exists.
+- Catalog totals are approximate because results are deduplicated by product; pagination stops at `maxItems` (verified up to 25,000 rows per run) or when the source has no more results. Guitar Center's main rendered listing/search pages block cookieless clients; a separate `/plp/` SSR route returns HTTP 200 JSON-LD, but its counts/order differ from the catalog index (for example 36,894 vs 36,863 and 3,718 vs 4,122 in the Phase 6 probe), so the actor reads the public catalog index directly and does not assert rendered count/order parity. Results scale in cost and runtime with `maxItems`; use filters/partitioning for larger harvests and give large runs enough actor memory.
+- Canonical product pages under `/Used/...` paths return HTTP 403 to cookieless clients. `fetchPdpDetails` detects those paths (and retries after a canonical page failure) by using Guitar Center's `/pdp/{skuId}` page endpoint, which returns the full used PDP HTML; if both page paths fail, the actor skips page enrichment, keeps catalog fields, and adds a status note.
+- Nine legacy facet-only store names mostly lack public directory metadata. `West Springfield` is reachable only through an internal numeric `storeId=556` endpoint with no name→ID mapping; the other eight (`Gilroy`, `Mass Ave`, `West L.A.`, `Fort Wayne`, `Seattle`, `Silver Spring`, `Terre Haute` and `Times Square`) do not resolve through the store directory or legacy store query API. `store` filtering still works through the catalog facet fallback, while `storeDetails[]` and `storeHours[]` omit unresolved entries.
+- Exact rendered listing row/order parity cannot be verified from the catalog index and partial `/plp/` SSR counts disagree; region coverage is US-only and all prices are USD.
+- The platform rejects wrong-case or unknown `select` enum values against the input schema before actor code runs; use the documented enum values.
+- Internal merchandising/technical index fields (such as `productCollections`, `categoryPageIds`, `skuCondition`, `conditionTier`, `margin`, `monetaryIndex`, `_neuralsearch`, `_highlightResult`, `hasImage` and `isSerial`) are intentionally not output.
 
 ## FAQ
 
-**Does `sortBy` sort Guitar Center's entire catalog or just what this run collected?**
-It only re-orders the batch of products this run already fetched (up to `maxItems`), since the category/department pages don't offer a server-side sort option. For a more complete sorted view, narrow the results first with `category`, `brand`, `condition` or a price range, then raise `maxItems`.
+### Do I need an account, cookie or proxy?
 
-**Why is `rating` out of 10 instead of 5?**
-Guitar Center's own review system rates products on a 0–10 scale, and the actor reports that scale as-is.
+No. The actor reads Guitar Center's public catalog search index, public product pages, media-set image service and PowerReviews read service directly and needs no login, cookie, API key or proxy configuration.
 
-**Can I search instead of browsing a category?**
-Yes, with `mode: "search"`. Keyword search returns only Guitar Center's best-match results page for that keyword (roughly 24–45 items depending on relevance) rather than the full catalog — for exhaustive coverage of a topic, use `browse` mode with a category plus filters instead.
+### What is the difference between `rating` and `minRating`?
 
-**Why is `brand` a free-text field instead of a dropdown?**
-Guitar Center carries hundreds of brands across all departments, too many to list as a fixed dropdown. Enter the brand name as it appears on the site, e.g. `Fender`, `Ibanez`, or `Yamaha`.
+Guitar Center rates products on a 0-10 scale, and both `rating` and `minRating` use that same scale. Products without reviews omit `rating`, and `reviewCount` is `0` when the catalog reports zero reviews. Individual `reviews[]` ratings and `reviewSummary.averageRating` use PowerReviews' 1-5 scale; `reviewSummary.averageRating10` shows the equivalent on Guitar Center's 0-10 scale.
 
-**Why do some products have fewer fields than others?**
-Guitar Center doesn't publish every field for every listing — a new item has no `conditionGrade`, and some products skip financing terms or promo tags. The actor only includes what's actually published for that specific SKU.
+### How does `fetchFullDetails` work without extra requests?
 
-**What's the difference between fields available with and without `fetchFullDetails`?**
-Price, condition, rating and a short `quickSpecs`/`quickFeatures` summary are available on every record. Turning on `fetchFullDetails` adds one extra request per product to pull the full description, complete specifications list, breadcrumb category path and related buying guides.
+The catalog record already contains the long description, feature text, specification text, category names and image identifier. Turning on `fetchFullDetails` requests those fields and parses them into `description`, `features[]`, `specifications[]`, `breadcrumbCategories[]`, `categoryName`, `imageUrlMedium` and `imageUrlThumbnail`. `byUrl` always includes full details.
 
-**Is this affiliated with Guitar Center?**
-No. This actor reads Guitar Center's publicly listed product pages and is not affiliated with or endorsed by Guitar Center.
+### What does `fetchPdpDetails` add, and when should I use it?
+
+Use `fetchPdpDetails` when you need page-level fidelity: it makes one request per product page to add `brandImageUrl`, `relatedArticles[]`, `siteBreadcrumbCategories[]`, exact `siteCondition`, page `promoTags[]` and `promoTagLinks[]`, full descriptions beyond the catalog's 5,000-character cap, page HTML `features[]`/`specifications[]`, and `availabilityText`/`availableDate`. Catalog detail fields are still included as a fallback. For `/Used/...` paths (which return 403 on the canonical URL) and any canonical page failure, it automatically uses Guitar Center's `/pdp/{skuId}` endpoint; if both page paths fail, enrichment is skipped with a status note instead of failing the run. It is off by default because it adds requests.
+
+### Do I need `fetchFullDetails` together with `fetchPdpDetails` for descriptions and specifications?
+
+No. `fetchPdpDetails` includes the catalog detail baseline automatically, so descriptions, features, specifications, category and image-size fields are present even if `fetchFullDetails` is off. Turn on `fetchFullDetails` alone if you want the catalog detail fields without extra product-page requests.
+
+### How do gallery images and full reviews work?
+
+`fetchGalleryImages` calls Guitar Center's media-set endpoint once per product and adds every frame URL at 2000x2000 to `galleryImages[]`. `fetchReviews` calls Guitar Center's public PowerReviews read service for products with reviews and adds structured `reviews[]` objects and a `reviewSummary`; products with zero reviews need no review request. Both options add requests and are off by default.
+
+### Can `mode=search` paginate past the first results page?
+
+Yes. Each query paginates through the catalog up to the global `maxItems` cap (up to 25,000 records per run), and duplicate SKUs across pages or queries are removed.
+
+### What does `department: ""` or `All departments` mean?
+
+It applies no department filter, so the run spans all 18 Guitar Center departments subject to your other filters. Leaving the field at its default behaves the same way.
+
+### Why are some fields missing from a record?
+
+Guitar Center does not publish every field for every listing. Used items often lack UPC, features, specs and reviews; outlet items may lack store locations; not every product has variants or promo tags; some brands have no logo on their product page. Fields with no value are omitted rather than emitted as null or empty.
+
+### How do I filter by a store like Hollywood, CA?
+
+Enter either the store name (`Hollywood`) or `City, ST` (`Hollywood, CA`) in `store`. The actor resolves an exact case-insensitive store-directory name or city/state match, then falls back to Guitar Center's catalog store facet for legacy names that have no directory record. An unknown store returns zero products with a status message. Add `fetchStoreDetails` to include addresses, coordinates, pickup/curbside flags and opening hours for resolved stores.
+
+### Why does a legacy `category` or `searchQuery` input still work?
+
+Saved tasks that send the old `category` and `searchQuery` keys are mapped in code to the new department/collection filters and `searchQueries`. The old `Daily Pick` category is reported as unavailable instead of being silently ignored.
+
+### Are very large requests supported?
+
+`maxItems` accepts up to **25,000 records per run**, and the 25,000-row stress path is verified on the cloud; pagination follows the catalog until `maxItems` or source exhaustion. The catalog has roughly 146,000 distinct products, so larger harvests need to be partitioned with department/brand/price/category filters. Cost/time scale with rows requested and larger runs benefit from more actor memory. `nameAsc` still sorts only the collected batch because no alphabetical catalog replica exists.
+
+### Is this affiliated with Guitar Center?
+
+No. This is an independent third-party actor that reads Guitar Center's publicly available catalog data and is not affiliated with or endorsed by Guitar Center.

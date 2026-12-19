@@ -4,73 +4,149 @@
 
 # Mixcloud DJ Mix & Profile Stats Finder
 
-Pull DJ mixes, radio shows and creator profiles from Mixcloud by keyword, genre, or username. Each mix comes back with its play/listener stats, duration and tags; each profile comes back with its bio, follower count and cloudcast totals.
+Collect public Mixcloud cloudcast metadata, creator profile statistics, tag records, connection lists, similar mixes and playlists without an account, API key, cookies or proxy setup. Search mixes, users or tags; list a creator's catalog; read profile stats; pull followers, following, favorites or listens; resolve exact show URLs; find similar mixes; browse 130 genre feeds with popular, latest, hot or trending sorting; fetch trending mixes for 48 country markets; and list creator playlists with optional nested cloudcasts.
 
-## What this actor does
+Records are built from Mixcloud's public REST API and its public GraphQL endpoint. Every record is omit-empty at every depth: a field is included only when the source supplies a real value, and zero counts or false flags are preserved.
 
-- Searches Mixcloud for either mixes (cloudcasts) or users by keyword
-- Lists every mix published by a specific DJ, artist or radio station username
-- Browses currently trending (popular) mixes across the platform
-- Discovers mixes under one of 18 genre tags, from jazz and techno to hip-hop and drum & bass
-- Filters results by minimum play count, minimum listener count, a genre-tag substring, or a user's country
-- Fields a mix or profile doesn't have data for (such as hidden stats, or a missing bio) are left out of the record rather than shown as zero or blank
+## Modes
 
-## Output per mix (cloudcast)
+| Mode | What it returns | Main inputs |
+|---|---|---|
+| `search` | Cloudcast, user or tag records matching one or more keyword phrases | `searchQueries`, `searchType`, filters, enrichment toggles |
+| `byUser` | Every cloudcast published by one or more creators | `usernames`, filters, enrichment toggles |
+| `userProfile` | Full creator profile records with stats, flags, bio, location, primary color and cover image | `usernames`, `country` |
+| `userList` | Followers or following user profiles, or favorite/listened cloudcasts | `usernames`, `userListType`, filters, enrichment toggles |
+| `byUrl` | Exact show detail by URL or `/{username}/{slug}/` key, always enriched | `startUrls`, filters, creator/comment toggles |
+| `discover` | A genre feed sorted popular, latest, hot or trending | `genre`, `sortBy`, filters, enrichment toggles |
+| `popular` | Trending cloudcasts for a country market or worldwide | `market`, filters, enrichment toggles |
+| `similar` | Cloudcasts Mixcloud lists as similar to each requested show URL | `startUrls`, filters, enrichment toggles |
+| `playlists` | Creator playlist records, with optional nested cloudcasts | `usernames`, `includePlaylistCloudcasts`, monitoring |
 
-- `mixId` — Mixcloud's internal key for the mix
-- `name`, `slug` — mix title and URL slug
-- `mixUrl` — canonical mix page URL
-- `createdAt`, `updatedAt` — publish and last-updated timestamps
-- `playCount`, `listenerCount`, `favoriteCount`, `commentCount`, `repostCount`
-- `durationSeconds`, `durationFormatted` (e.g. `"2:01:42"`)
-- `tags[]` — genre/tag labels attached to the mix
-- `userKey`, `userName`, `userUrl` — the mix's creator
-- `coverUrl` — cover art image
-- `sourceUrl` — the request this record came from
-- `recordType` — always `"cloudcast"`
-- `scrapedAt` — UTC timestamp of when the record was collected
+Search users are automatically resolved to full profiles before country filtering. The `byUrl` mode fetches both REST detail and the GraphQL cloudcast lookup, so description, tracklist and extra flags are included without turning on `includeDetails`. GraphQL failures never discard the REST record; additive fields are skipped and the REST data is still emitted.
 
-## Output per user profile
+Cloudcast search uses the REST search endpoint for the first 1,000 results and continues beyond that ceiling with Mixcloud's GraphQL search cursor, resolving per-record REST detail so legacy fields such as `updatedAt`, listener counts, names and tag casing stay consistent. Discover feeds use the GraphQL discover cursor for all four sort orders and fall back to the REST discover feed for `popular` and `latest` if GraphQL fails.
 
-- `userKey`, `username`, `name` — identity
-- `biography` — profile bio text
-- `profileUrl` — canonical profile URL
-- `city`, `country` — location, when the user has set one
-- `createdAt`, `updatedAt` — account creation and last-updated timestamps
-- `followerCount`, `followingCount`, `cloudcastCount`, `listenCount`, `favoriteCount`
-- `isPro`, `isPremium` — subscription status flags
-- `profilePictureUrl`
-- `sourceUrl` — the request this record came from
-- `recordType` — always `"user"`
-- `scrapedAt` — UTC timestamp of when the record was collected
+## Inputs and default table
 
-## Input
+The default daily-test prefill is the smallest search run: `mode=search`, `searchQueries=["jazz"]`, `searchType=cloudcast`, `maxItems=1`, with all enrichment toggles off.
 
-| Field | Type | Default | Description |
+| Field | Type | Default | Modes and notes |
 |---|---|---|---|
-| `mode` | string | `search` | `search`, `byUser`, `popular`, or `discover` |
-| `searchQuery` | string | `jazz` | Keyword to search for, used in `search` mode |
-| `searchType` | string | `cloudcast` | `cloudcast` (mixes) or `user` (DJs/artists), used in `search` mode |
-| `username` | string | – | Mixcloud username to list all mixes from, used in `byUser` mode |
-| `genre` | string | `jazz` | Genre/tag to browse, used in `discover` mode |
-| `genreFilter` | string | – | Only keep results whose tags contain this text |
-| `minPlayCount` | integer | – | Only keep mixes with at least this many plays |
-| `minListenerCount` | integer | – | Only keep mixes with at least this many unique listeners |
-| `country` | string | – | Only keep users located in this country, used when `searchType` is `user` |
-| `maxItems` | integer | `50` | Maximum number of records to return (1–1000) |
+| `mode` | string | `search` | One of `search`, `byUser`, `userProfile`, `userList`, `byUrl`, `discover`, `popular`, `similar`, `playlists`. Prefill `search`. |
+| `searchQueries` | string array | `["jazz"]` | One keyword phrase per entry for `search`. Prefill `["jazz"]`. Legacy `searchQuery` is mapped in code when this is empty. |
+| `searchType` | string | `cloudcast` | `cloudcast`, `user` or `tag` for `search`. Prefill `cloudcast`. |
+| `usernames` | string array | none | Usernames, `@handles`, or profile URLs including `m.` and `/m/` forms for `byUser`, `userProfile`, `userList`, `playlists`. Legacy `username` is mapped in code when empty. |
+| `startUrls` | array of `{url}` or strings | `[{"url": "https://www.mixcloud.com/spartacus/party-time/"}]` | Show URLs or `/username/slug/` keys for `byUrl` and `similar`. |
+| `userListType` | string | `followers` | `followers`, `following`, `favorites` or `listens` for `userList`. |
+| `genre` | string | `jazz` | One of 130 verified genre or tag slugs for `discover`. |
+| `sortBy` | string | `popular` | `popular`, `latest`, `hot` or `trending` for `discover`. |
+| `market` | string | `GLOBAL` | Global or any of 47 country markets (`AUS`, `CAN`, `FRA`, `DEU`, `GRC`, `ITA`, `JPN`, `MYS`, `NLD`, `RUS`, `ESP`, `THA`, `GBR`, `USA`, `VNM`, `ARG`, `AUT`, `BEL`, `BRA`, `CHE`, `CHL`, `COL`, `CZE`, `DNK`, `FIN`, `HKG`, `HUN`, `IDN`, `IND`, `IRL`, `ISR`, `KEN`, `KOR`, `MEX`, `NOR`, `NZL`, `PER`, `PHL`, `POL`, `PRT`, `ROU`, `SGP`, `SWE`, `TWN`, `UKR`, `ZAF`, `ARE`) for `popular`. |
+| `genreFilter` | string | none | Keep cloudcasts whose tag names contain this text, case-insensitive. |
+| `minPlayCount` | integer | none | Keep cloudcasts with at least this many plays when the source exposes the count. |
+| `minListenerCount` | integer | none | Keep cloudcasts with at least this many unique listeners when the count is exposed. |
+| `country` | string | none | Case-insensitive exact country match for `userProfile`, `search` users, and follower/following lists. Profiles are fetched before filtering. |
+| `createdAfter` | string | none | Inclusive lower bound on cloudcast `createdAt`; accepts `YYYY-MM-DD`, `YYYY-MM`, `YYYY` or ISO datetime. |
+| `createdBefore` | string | none | Inclusive upper bound on cloudcast `createdAt`; same accepted formats. |
+| `includeDetails` | boolean | `false` | Fetch per-show REST detail plus GraphQL lookup for cloudcast records in list modes. This adds description, tracklist, featuring artists, extra flags, hosts and `updatedAt` where available. For `userList` followers/following it enriches user records through each full profile. `byUrl` is always detailed. |
+| `includeCreatorDetails` | boolean | `false` | Add flat `user*` creator profile fields to emitted cloudcasts. Each unique creator profile is fetched once per run. |
+| `includeComments` | boolean | `false` | Add all public comment pages per cloudcast in a nested `comments` array; deleted placeholder rows without an author are skipped. |
+| `includePlaylistCloudcasts` | boolean | `false` | For `playlists`, fetch every cloudcast in each playlist and nest the cloudcast records in a `cloudcasts` array. Adds per-playlist requests and is off by default. |
+| `onlyNewItems` | boolean | `false` | Emit only records that are new or changed versus the saved state for `monitorScope`, adding `monitoringStatus` (`new` or `updated`). State persists across runs in the named key-value store `mixcloud-scraper-monitor-state`. |
+| `monitorScope` | string | `mixcloud-monitor` | State key selector for monitoring; saved under `monitor_<scope>`. Pattern `^[A-Za-z0-9_-]{1,80}$`. |
+| `maxItems` | integer | `50` | Hard cap on emitted records, from 1 to 100,000. Prefill `1`. Source ceilings still apply. |
 
-### Example: search for jazz mixes
+Every cloudcast filter is applied to cloudcast-producing paths (`search` with `searchType=cloudcast`, `byUser`, `userList` with `favorites`/`listens`, `byUrl`, `discover`, `popular`, `similar`, and nested `playlists` cloudcasts). Tag search and user profile modes ignore cloudcast-only filters. For `playlists`, filters also apply to nested cloudcasts when `includePlaylistCloudcasts` is enabled.
+
+## Output fields
+
+### Cloudcast records (`recordType: "cloudcast"`)
+
+| Field | Description |
+|---|---|
+| `mixId` | Mixcloud key, e.g. `/user/slug/`. |
+| `name`, `slug` | Show title and URL slug. |
+| `mixUrl` | Canonical Mixcloud page URL. |
+| `createdAt`, `updatedAt` | Publish and last-updated timestamps when available. Trending and discover GraphQL records omit `updatedAt` until `includeDetails` adds REST detail; GraphQL-continued search resolves REST detail and includes `updatedAt`. |
+| `playCount`, `listenerCount`, `favoriteCount`, `commentCount`, `repostCount` | Engagement counts; zero values are preserved. |
+| `durationSeconds`, `durationFormatted` | Audio length in seconds and as `M:SS` or `H:MM:SS`. |
+| `tags` | Array of tag names. |
+| `userKey`, `userName`, `userUrl` | Creator identity on the cloudcast. |
+| `coverUrl` | Best available cover image URL. |
+| `sourceUrl` | API request that produced the record. |
+| `recordType`, `scrapedAt` | Record kind and UTC collection timestamp. |
+| `description` | Show description from REST detail, with GraphQL as fallback. |
+| `tracklist` | Array of `{artistName, songName}` rows or `{chapter}` rows from GraphQL sections when published. |
+| `featuringArtists` | Array of featuring artist names from GraphQL. |
+| `coverPrimaryColor` | Cover primary color string when reported. GraphQL list nodes and REST detail carry it; REST list modes batch-fill it through GraphQL public-field lookups. |
+| `hiddenStats` | Boolean flag on every cloudcast record: GraphQL nodes/batch lookups report it when hidden; REST absence reliably implies false and is emitted as `false`. |
+| `hosts` | Array of host summaries with `userKey`, `username`, `name`, `userUrl` and `profilePictureUrl` from REST detail or GraphQL `creatorAttributions` when present. |
+| `audioType`, `audioQuality` | GraphQL audio type and quality codes. |
+| `isExclusive`, `isPlayable` | Booleans from GraphQL when present. |
+| `restrictedReason` | Restriction reason from GraphQL when present. |
+| `previewUrl` | Audio preview URL from GraphQL when present. |
+| `comments` | Nested array of comment records across all public pages when `includeComments` is enabled and comments exist. |
+| `listenTime` | Listen timestamp on `listens` cloudcast records. |
+| `userBiography`, `userCity`, `userCountry`, `userFollowerCount`, `userFollowingCount`, `userCloudcastCount`, `userListenCount`, `userFavoriteCount`, `userIsPro`, `userIsPremium`, `userProfilePictureUrl` | Flat creator profile fields when `includeCreatorDetails` is enabled. |
+| `monitoringStatus` | `new` or `updated` when `onlyNewItems` emits the record. |
+
+Nested comment objects contain `commentKey`, `commentText`, `commentUrl`, `authorUsername`, `authorName`, `authorUrl` and `commentedAt`.
+
+### User profile records (`recordType: "user"`)
+
+| Field | Description |
+|---|---|
+| `userKey`, `username`, `name` | Profile identity. |
+| `biography`, `profileUrl` | Bio text and canonical page URL. |
+| `city`, `country` | Location when the creator set it. |
+| `createdAt`, `updatedAt` | Account timestamps. |
+| `followerCount`, `followingCount`, `cloudcastCount`, `listenCount`, `favoriteCount` | Profile statistics; zero values are preserved. |
+| `isPro`, `isPremium` | Subscription flags. |
+| `profilePictureUrl` | Profile image URL. |
+| `profilePrimaryColor` | Profile primary color reported by Mixcloud. |
+| `coverPictureUrl` | Profile cover image URL (largest uploaded size) when the creator uploaded a cover. |
+| `sourceUrl`, `recordType`, `scrapedAt` | Provenance and timestamps. |
+| `monitoringStatus` | Present when monitoring emits the profile. |
+
+### Tag records (`recordType: "tag"`)
+
+Tag search records contain `name`, `tagKey`, `tagUrl`, `sourceUrl`, `scrapedAt`, and `monitoringStatus` when monitoring is enabled. They never fabricate cloudcast or user fields.
+
+### Playlist records (`recordType: "playlist"`)
+
+| Field | Description |
+|---|---|
+| `playlistKey`, `playlistUrl` | Mixcloud playlist key (`/user/playlists/slug/`) and canonical page URL. |
+| `name`, `slug`, `description` | Playlist title, slug and description when published. |
+| `cloudcastCount` | Number of cloudcasts in the playlist as reported by Mixcloud. |
+| `createdAt`, `updatedAt` | Playlist timestamps. |
+| `userKey`, `username`, `userName`, `userUrl`, `profilePictureUrl` | Playlist owner identity and picture. |
+| `cloudcasts` | Nested cloudcast records when `includePlaylistCloudcasts` is enabled and the playlist has cloudcasts. |
+| `sourceUrl`, `recordType`, `scrapedAt` | Provenance and timestamps. |
+| `monitoringStatus` | Present when monitoring emits the playlist. |
+
+## Examples
+
+### Search jazz mixes
+
+```json
+{
+  "mode": "search",
+  "searchQueries": ["jazz", "spiritual jazz"],
+  "searchType": "cloudcast",
+  "maxItems": 30
+}
+```
+
+### Legacy keyword and username inputs still work
 
 ```json
 {
   "mode": "search",
   "searchQuery": "jazz",
   "searchType": "cloudcast",
-  "maxItems": 30
+  "maxItems": 20
 }
 ```
-
-### Example: everything published by one station
 
 ```json
 {
@@ -80,53 +156,171 @@ Pull DJ mixes, radio shows and creator profiles from Mixcloud by keyword, genre,
 }
 ```
 
-### Example: popular well-listened mixes right now
+### Resolve exact show detail by URL
 
 ```json
 {
-  "mode": "popular",
-  "minListenerCount": 500,
+  "mode": "byUrl",
+  "startUrls": [
+    {"url": "https://www.mixcloud.com/spartacus/party-time/"}
+  ],
+  "includeComments": true,
+  "includeCreatorDetails": true,
+  "maxItems": 1
+}
+```
+
+### Find similar mixes for show URLs
+
+```json
+{
+  "mode": "similar",
+  "startUrls": [
+    "https://www.mixcloud.com/JazzDiscover/top-new-smooth-jazz-90-mins-of-smooth-jazz-mix-july-2022/"
+  ],
   "maxItems": 20
 }
 ```
 
-### Example: discover techno mixes
+### Creator profile stats
+
+```json
+{
+  "mode": "userProfile",
+  "usernames": ["https://www.mixcloud.com/NTSRadio/"],
+  "country": "United Kingdom",
+  "maxItems": 5
+}
+```
+
+### Creator followers or favorites with detail
+
+```json
+{
+  "mode": "userList",
+  "usernames": ["NTSRadio"],
+  "userListType": "favorites",
+  "includeDetails": true,
+  "maxItems": 20
+}
+```
+
+### Discover hot or trending genre mixes
 
 ```json
 {
   "mode": "discover",
   "genre": "techno",
+  "sortBy": "trending",
+  "minPlayCount": 100,
   "maxItems": 40
 }
 ```
 
-## Use cases
+### Trending mixes in the United Kingdom
 
-- **Music discovery** — surface the most-played or most-listened mixes in a genre
-- **DJ and station research** — pull a creator's full catalog and stats in one call
-- **Radio monitoring** — track a specific station's output over time by rerunning `byUser`
-- **Playlist curation** — build genre-based mix lists filtered by minimum plays or listeners
-- **Creator outreach** — find active DJs in a genre or country before reaching out
+```json
+{
+  "mode": "popular",
+  "market": "GBR",
+  "maxItems": 50
+}
+```
+
+### List playlists with their cloudcasts
+
+```json
+{
+  "mode": "playlists",
+  "usernames": ["ibizasonica"],
+  "includePlaylistCloudcasts": true,
+  "maxItems": 5
+}
+```
+
+### Monitoring new uploads
+
+```json
+{
+  "mode": "byUser",
+  "usernames": ["NTSRadio"],
+  "createdAfter": "2026-01-01",
+  "onlyNewItems": true,
+  "monitorScope": "nts-watch",
+  "maxItems": 100
+}
+```
+
+## Limits and data behavior
+
+- **Search:** Cloudcast search reads the REST endpoint for the first 1,000 raw results and then continues through Mixcloud's GraphQL search cursor with per-record REST detail so existing fields such as `updatedAt`, `listenerCount`, names and tag casing stay consistent. User and tag search stop at the REST API's 1,000-result ceiling (`offset + limit <= 1000`); the run reports that shortfall in the status message.
+- **Discover:** All four `sortBy` values use Mixcloud's GraphQL discover cursor (`popular`, `latest`, `hot`, `trending`), which returns the full feed beyond the old ~1,000 REST ceiling. `hot` matches the live default genre page order. GraphQL ordering differs from the legacy REST popular/latest feed order; if GraphQL fails, `popular` and `latest` fall back to the REST feed and the status message says so. GraphQL discover records omit `updatedAt` until `includeDetails` adds REST detail; GraphQL-continued search resolves REST detail and includes `updatedAt`.
+- **Trending:** `popular` reads Mixcloud's GraphQL market trending list. Each market source list is short (commonly around 99 items; some markets are shorter). `first` is always kept at or below 100 and cursor paging advances until the source ends or `maxItems` is reached; the status message reports source end and the short market lists.
+- **Genres and markets:** 130 verified genre/tag slugs and 48 trending market codes (Global plus 47 countries) are exposed. Genre aliases such as `drum-bass`/`drum-and-bass` and `rb`/`r-n-b`/`rnb` can return overlapping feeds because Mixcloud treats them as related tags. Empty markets outside the 48 supported codes are not offered.
+- **Tracklist and featuring artists:** Sections come from Mixcloud's public GraphQL lookup and are conditional on the show having published sections. REST detail sections are empty. When a creator did not publish sections, no tracklist or featuring artists are fabricated.
+- **Comments:** Every public comment page is fetched when `includeComments` is enabled; deleted placeholder rows without an author are skipped. `commentCount` is Mixcloud's GraphQL public `comments.totalCount`, which matches author-present public comment rows across all modes; the raw REST count includes deleted placeholders and is not emitted. If a GraphQL public-field lookup fails, the status message says so and the REST count is kept as fallback.
+- **Similar mixes:** `similar` uses Mixcloud's REST similar endpoint per show. Mixcloud returns one short list per show (some shows have no similar list); duplicates across requested show URLs are removed before emission.
+- **Playlists:** `playlists` reads each owner's playlist list and fetches each playlist's detail so counts and timestamps are populated. `includePlaylistCloudcasts` is opt-in because it adds per-playlist cloudcast requests; when enabled, the full playlist cloudcast list is nested and duplicates are removed within the playlist.
+- **Profile and show metadata:** `profilePrimaryColor`, `coverPictureUrl`, `coverPrimaryColor`, `hiddenStats`, `hosts`, descriptions, tags, bios and locations are emitted only when the source supplies them. REST list modes batch one GraphQL public-field lookup per up to 100 records to fill accurate public `commentCount`, `coverPrimaryColor` and `hiddenStats`; REST detail and GraphQL list nodes fill the same fields when available, and REST absence for `hiddenStats` reliably implies `false`. A failed batch lookup adds a status note and keeps REST fields.
+- **Deduplication:** Search, discover, trending, similar, playlists and multi-query/multi-user runs remove duplicate natural keys before enrichment and emission. Mixcloud search can return duplicate source keys; unique emitted counts are reported honestly.
+- **Monitoring:** `onlyNewItems` uses content fingerprints that ignore `scrapedAt`, `sourceUrl` and `monitoringStatus`, so unchanged records are skipped while changed stats or metadata emit as `updated`. State is saved across runs in the named key-value store `mixcloud-scraper-monitor-state` under `monitor_<monitorScope>`.
+- **Input behavior:** A malformed `createdAfter` or `createdBefore` value is ignored with a warning; an inverted range emits zero cloudcasts cleanly. Unknown old keys are ignored with a log line.
+- **Access:** No cookies, account, API key, proxy input or browser are required. The actor reads public JSON endpoints with retries on throttling and server errors.
+
+## Known hard limits
+
+- **Audio streams/downloads:** Official Mixcloud REST responses do not expose public direct stream or download URLs; the GraphQL `streamInfo` value is an opaque encrypted token, not a public URL. Download/stream extraction is out of scope for this metadata actor. The public `previewUrl` when present is the only audio URL emitted.
+- **City and artist discover pages:** Mixcloud retired city/artist discover endpoints (`ResourceDeprecatedException`); only tag-based genre feeds are supported. Mixcloud's GraphQL CITY/ARTIST discover types also ignore the slug and return an unfiltered generic list, so they are not exposed.
+- **Source-missing fields:** Some creators leave descriptions empty, omit a bio/city/country, upload no profile cover, publish no tracklist sections, tag no genres, or have no hosts. Those fields are omitted rather than fabricated.
+- **Hidden stats:** When a creator hides play/listener statistics, Mixcloud's GraphQL returns no play value and REST detail reports zero counts with `hiddenStats: true`. No true value exists to recover; the zero/omitted values and `hiddenStats` flag reflect the source.
+- **`updatedAt`:** Mixcloud's GraphQL cloudcast type has no updated timestamp. GraphQL-sourced trending and discover rows omit `updatedAt` until `includeDetails` fetches REST detail; GraphQL-continued search resolves REST detail and includes it. `byUser`, `userList` favorites/listens, REST fallback discover and REST search rows include it from REST.
+- **User/tag search ceiling:** REST user and tag search still stop at 1,000 results (`offset + limit <= 1000`) because the proven cursor continuation applies to cloudcast search; narrow the keyword or use `searchType=cloudcast` for larger result sets.
+- **Trending market size:** Each market's trending list ends at the source (commonly around 99 items), and market trending is not partitionable by genre/tag in Mixcloud's public API. Split by market using the 48 codes for broader coverage.
+- **Unofficial GraphQL contract:** Mixcloud's public GraphQL endpoint is an unversioned web surface. Direct GET queries avoid persisted-query hash drift, and REST fallback keeps REST-only modes working if GraphQL fails or changes; additive GraphQL fields are omitted with a status note rather than failing the run.
+- **Logged-out web UI parity:** Logged-out Mixcloud web routes redirect or render curated lists differently from public API/GraphQL feeds (for example `/search/` redirects to `/`, `/discover/.../popular/` redirects to `/genres/...` featured lists, and some market pages show a different default market label). The actor reads the public JSON/GraphQL sources directly, so row order is compared against those sources rather than logged-out HTML.
 
 ## FAQ
 
-**Do I need a Mixcloud account or API key?**
-No. All data here is publicly accessible without logging in or using a key.
+**Do I need a Mixcloud account or API key?** No. The REST API and public GraphQL endpoint used here are readable without authentication.
 
-**Can I pull every mix from a specific DJ or station?**
-Yes — use `byUser` mode with their username, found in their profile URL (`mixcloud.com/{username}/`).
+**Why did old `popular` runs show a user named `hot`?** The former implementation called `/hot/cloudcasts/`, which is the catalog of the username `hot`. `popular` now returns real market trending cloudcasts from Mixcloud's GraphQL query. Existing cloudcast field names are unchanged.
 
-**Which genres can I use in `discover` mode?**
-Jazz, Techno, House, Hip-Hop, Drum & Bass, Ambient, Deep House, Funk, Soul, Reggae, Classical, Pop, Rock, Trance, Rap, Electronica, World, and Indie.
+**Why did old `discover` runs return nothing?** The former code called removed `/categories/.../cloudcasts/` paths. `discover` now uses Mixcloud's GraphQL discover cursor for popular, latest, hot and trending, with a REST popular/latest fallback.
 
-**Why do some mixes show no play or listener count at all?**
-Some creators hide their stats on Mixcloud; for those mixes the `playCount` and `listenerCount` fields are simply left out rather than shown as zero.
+**Why does discover order differ from older runs and why is `updatedAt` missing?** The GraphQL discover cursor uses Mixcloud's modern feed ordering, which differs from the legacy REST feed order; `hot` matches the live default genre page. Discover and trending GraphQL nodes have no updated timestamp, so `updatedAt` is absent until `includeDetails` fetches REST detail.
 
-**Does `searchType` affect every mode, or just `search`?**
-Just `search` — it chooses whether a keyword search returns mixes or user profiles. The other modes (`byUser`, `popular`, `discover`) always return mixes.
+**Which genres can I use?** The picker contains 130 verified slugs: jazz, techno, house, hip-hop, drum-bass, ambient, deep-house, funk, soul, reggae, classical, pop, rock, trance, rap, electronica, world, indie, afrobeats-afropop, bass-club-music, blues, chillout, classical-music, country, dancehall, disco, drum-and-bass, dub, dubstep, edm, folk, garage-ukg, hardcore-hard-dance, jungle, metal, punk, rb, reggaeton, latin, latin-jazz, salsa, bachata, cumbia, bossa-nova, brazilian, afrobeat, afrobeats, amapiano, house-music, deep-techno, tech-house, minimal, progressive-house, hard-techno, psytrance, hardstyle, grime, drill, trap, hiphop, r-n-b, rnb, neo-soul, gospel, spiritual-jazz, smooth-jazz, jazz-funk, soulful-house, soulful, disco-house, nu-disco, funk-soul, old-school, 80s, 90s, soundtrack, anime, lofi, lo-fi, experimental, spoken-word, podcast, radio-show, talk, comedy, news, electronic, orchestral, opera, swing, bebop, blues-rock, hard-rock, heavy-metal, punk-rock, indie-rock, alternative, world-music, soca, kuduro, kwaito, afro-house, afro-tech, gqom, bollywood, desi, arabic, turkish, flamenco, fado, chanson, schlager, k-pop, j-pop, city-pop, vaporwave, synthwave, ambient-dub, dub-techno, idm, breakbeat, dnb, uk-garage, bassline, speed-garage, hardcore, happy-hardcore, gabber, progressive-trance and psy-trance. `drum-bass` and `drum-and-bass` return the same underlying feed on Mixcloud.
 
-**How current is the data?**
-Each run queries Mixcloud directly, so stats and catalog contents reflect what's live at the time the run executes.
+**Which markets can I use for trending?** Global plus 47 countries: AUS, CAN, FRA, DEU, GRC, ITA, JPN, MYS, NLD, RUS, ESP, THA, GBR, USA, VNM, ARG, AUT, BEL, BRA, CHE, CHL, COL, CZE, DNK, FIN, HKG, HUN, IDN, IND, IRL, ISR, KEN, KOR, MEX, NOR, NZL, PER, PHL, POL, PRT, ROU, SGP, SWE, TWN, UKR, ZAF and ARE. Each market's trending list is short (commonly around 99 items); split by market for coverage.
 
-**Is this affiliated with Mixcloud?**
-No. This actor reads Mixcloud's publicly available data and is not affiliated with or endorsed by Mixcloud.
+**What happens with legacy `searchQuery` and `username` inputs?** Both are mapped in code to `searchQueries` and `usernames` when the newer arrays are absent or empty. Old production-style inputs continue to run, and old genre values remain accepted.
+
+**Can I pull every mix from a creator?** Yes. Use `byUser` with their username or profile URL and a `maxItems` value large enough for their catalog. Creator cloudcast lists allow deep offsets; the actor stops at `maxItems`, catalog end or an error and reports shortfalls.
+
+**Can I get more than 1,000 search results?** Yes for cloudcast search: after the REST 1,000 cap the actor continues through Mixcloud's GraphQL search cursor and resolves REST detail per record. User and tag search still stop at the REST 1,000 ceiling; narrow the keyword or switch to cloudcast search.
+
+**How are similar mixes and playlists handled?** `similar` accepts show URLs and returns the short similar list Mixcloud exposes per show, removing duplicates across input URLs. `playlists` accepts creator usernames, fetches each playlist's detail, and optionally nests every cloudcast with `includePlaylistCloudcasts` (off by default because it adds per-playlist requests).
+
+**Why are some profile, cloudcast or playlist fields missing?** Missing fields are omitted rather than written as null, empty strings, empty arrays or empty objects. Some creators hide stats, omit a bio, location, cover or description, do not publish tracklists, tag no genres or have no hosts; Mixcloud's REST list payloads also omit cover primary color and only include `hiddenStats` when true. Zero counts, false boolean flags and comments/cloudcasts with real values are kept.
+
+**Why does `commentCount` match the number of public nested comments?** The actor emits Mixcloud's GraphQL public `comments.totalCount`, which matches author-present public comment rows; `includeComments` fetches all public pages and skips deleted placeholder rows lacking an author. Mixcloud's raw REST `comment_count` includes deleted placeholders and is not emitted; if a GraphQL lookup fails, the status message notes it and the REST count is kept as fallback.
+
+**Why are audio stream or download links not included?** Mixcloud's official API excludes stream and download URLs, and the GraphQL stream token is an opaque encrypted value, not a public URL. Stream/download extraction is out of scope for this metadata actor; the public `previewUrl` field is emitted when Mixcloud provides one.
+
+**Why do some shows lack tracklists or featuring artists?** Tracklist sections and featuring artists come from Mixcloud's GraphQL lookup and exist only when the creator published them. REST detail sections are always empty, and nothing is fabricated when the source has none.
+
+**Why does a trending or discover cloudcast lack `updatedAt`?** Mixcloud's GraphQL cloudcast type does not expose an updated timestamp. Leave `includeDetails` off to keep the fast GraphQL record, or turn it on to fetch REST detail and populate `updatedAt` and any additional REST fields.
+
+**Why do some users lack a cover image or primary color?** `coverPictureUrl` is emitted only when the creator uploaded a cover; Mixcloud's GraphQL `hasCoverPicture` flag confirms many profiles have no cover. `profilePrimaryColor` is emitted when the REST profile reports one.
+
+**Why is a city or artist discover page not available?** Mixcloud retired city/artist discover pages and returns a deprecation error; only tag-based genre feeds are supported.
+
+**How does `byUrl` handle a mix of valid and invalid links?** Valid URLs still emit their show records. Invalid or unsupported URLs, reserved paths and duplicate URL forms are skipped and summarized in the run status message.
+
+**How are tracklists, comments and creator details attached?** They are additive fields on the cloudcast record. Tracklist and extra flags come from GraphQL, creator details come from the creator's public profile endpoint and comments come from all public comment pages. None of them create extra dataset rows.
+
+**Does `includeDetails` change results for `byUrl` or `userProfile`?** No. `byUrl` already fetches REST detail and the GraphQL lookup, and profile modes already fetch full profiles. `includeDetails` is for list-style cloudcast modes such as search, creator catalogs, favorites, listens, discover and trending.
+
+**How current is the data?** Each run queries Mixcloud live, so counts, catalogs and profile data reflect what is public at run time.
+
+**Is this affiliated with Mixcloud?** No. This actor reads publicly available Mixcloud data and is not affiliated with or endorsed by Mixcloud.
