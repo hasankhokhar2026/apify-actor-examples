@@ -1,9 +1,9 @@
 {
-  "description": "Search Care.com caregiver listings by category and US city, or fetch a single caregiver's full public profile by URL.",
+  "description": "Collect public Care.com caregiver listings, family job postings, and child care or senior living center profiles by category and US city, by detail URL, or from listing and directory hub URLs.",
   "properties": {
     "availabilityFilter": {
       "default": "any",
-      "description": "Only emit caregivers whose disclosed availability matches. Care.com only discloses this on individual profile pages (mode=getProfiles) — it is never populated by searchCaregivers, so setting this to anything but Any while searching will drop every record.",
+      "description": "Only emit caregiver records whose disclosed availability matches. Care.com discloses availability only on individual profile pages: use mode=getProfiles, or set includeDetails=true in searchCaregivers mode to enrich before filtering. In searchCaregivers mode without includeDetails, fullTime/partTime drops every caregiver record with an explanatory status message; job and center records are unaffected.",
       "editor": "select",
       "enum": [
         "any",
@@ -16,19 +16,19 @@
         "Part-time only"
       ],
       "prefill": "any",
-      "title": "Availability filter (mode=getProfiles only)",
+      "title": "Availability filter",
       "type": "string"
     },
     "backgroundCheckOnly": {
       "default": false,
-      "description": "Only emit caregivers with a completed Care.com background/care check (caregiver categories only — has no effect on Caregiver Job Postings or Child Care Centers/Assisted Living categories).",
+      "description": "Only emit caregiver records with a completed Care.com background/care check. Centers and job postings have no such field and pass through.",
       "prefill": false,
       "title": "Background-checked only",
       "type": "boolean"
     },
     "category": {
       "default": "babysitters",
-      "description": "Which kind of caregiver to search for (mode=searchCaregivers). Care.com covers child care, senior care, pet care, housekeeping, and tutoring verticals — plus family-posted job listings and business/center directories (child care centers, senior living communities), which return a different record shape (see README).",
+      "description": "Care.com category slug to search (mode=searchCaregivers). Covers caregiver verticals, family job postings, child care and senior living directories, and mixed categories such as senior-care and house-cleaning that also return provider businesses.",
       "editor": "select",
       "enum": [
         "babysitters",
@@ -42,7 +42,29 @@
         "tutors",
         "caregiver-jobs",
         "child-care-centers",
-        "assisted-living"
+        "assisted-living",
+        "overnight-babysitters",
+        "mothers-helpers",
+        "caregivers",
+        "companion-care",
+        "pet-sitters",
+        "housekeepers",
+        "private-tutors",
+        "child-care-jobs",
+        "nanny-jobs",
+        "babysitting-jobs",
+        "senior-care-jobs",
+        "pet-care-jobs",
+        "part-time-jobs",
+        "full-time-jobs",
+        "jobs",
+        "day-care",
+        "preschools",
+        "family-day-care",
+        "nanny-agencies",
+        "senior-living",
+        "independent-living",
+        "memory-care"
       ],
       "enumTitles": [
         "Babysitters (child care)",
@@ -54,53 +76,113 @@
         "Dog Walkers",
         "Housekeepers / House Cleaners",
         "Tutors",
-        "Caregiver Job Postings (families hiring, not caregiver profiles)",
-        "Child Care Centers / Daycares (businesses, not caregiver profiles)",
-        "Assisted Living / Senior Living Communities (businesses, not caregiver profiles)"
+        "Caregiver Job Postings (families hiring)",
+        "Child Care Centers / Daycares (businesses)",
+        "Assisted Living / Senior Living Communities (businesses)",
+        "Overnight Babysitters",
+        "Mother's Helpers",
+        "Caregivers",
+        "Companion Care",
+        "Pet Sitters (pet-sitters)",
+        "Housekeepers (housekeepers)",
+        "Private Tutors",
+        "Child Care Jobs",
+        "Nanny Jobs",
+        "Babysitting Jobs",
+        "Senior Care Jobs",
+        "Pet Care Jobs",
+        "Part-Time Jobs",
+        "Full-Time Jobs",
+        "All Care Jobs",
+        "Day Care Centers",
+        "Preschools",
+        "Family Day Care",
+        "Nanny Agencies",
+        "Senior Living Communities",
+        "Independent Living Communities",
+        "Memory Care Communities"
       ],
       "prefill": "babysitters",
-      "title": "Caregiver category",
+      "title": "Category",
       "type": "string"
     },
     "city": {
       "default": "Chicago",
-      "description": "US city name to search in (mode=searchCaregivers).",
+      "description": "US city name for searchCaregivers when locations is empty. Use a city name, not a ZIP code (Care.com listing URLs do not accept ZIP codes).",
       "editor": "textfield",
       "prefill": "Chicago",
       "title": "City",
       "type": "string"
     },
     "customCategorySlug": {
-      "description": "Care.com has 150+ niche category pages beyond the dropdown above (e.g. `dog-sitters`, `newborn-nannies`, `overnight-nannies`, `date-night-babysitters`, `home-organizers`, `independent-living`). Paste any slug from a care.com/<slug>/<city-st> URL here to override the Category dropdown. Leave empty to use Category. The actor auto-detects whether the slug is a caregiver, job-posting, or business/center category from the page's own data.",
+      "description": "Any other Care.com category slug from a care.com/<slug>/<city-state> URL (for example `newborn-nannies`, `dog-sitters`, or a long-tail service from a city services hub). Overrides Category; the actor detects whether the page returns caregivers, providers, or jobs from the payload.",
       "editor": "textfield",
       "title": "Custom category slug (advanced, overrides Category)",
       "type": "string"
     },
+    "includeDetails": {
+      "default": false,
+      "description": "When true, fetch each search result's detail page (caregiver profile, center page, or job page) and merge the richer fields into the listing record. Costs one extra request per result; failed detail fetches fall back to the listing record without stopping the run. Also enables availabilityFilter in searchCaregivers mode.",
+      "prefill": false,
+      "title": "Include detail-page enrichment",
+      "type": "boolean"
+    },
     "includeMarketStats": {
       "default": true,
-      "description": "When true, emit one extra summary record per search with local-market data for the chosen category+city: total caregiver count, average years of experience, average review rating/count, and min/avg/max hourly rate (identified by `recordType: \"marketStats\"`, separate from the caregiver records). Only applies to caregiver categories — never emitted for Caregiver Job Postings or Child Care Centers/Assisted Living.",
-      "prefill": true,
-      "title": "Include local market stats record (mode=searchCaregivers)",
+      "description": "When true, emit one extra summary record (`recordType: \"marketStats\"`) per caregiver-category listing query with local supply, rating, rate, FAQ, and article data. Emitted only for listing pages that contain caregiver results, and not counted toward maxItems.",
+      "prefill": false,
+      "title": "Include local market stats record",
       "type": "boolean"
+    },
+    "includeProviders": {
+      "default": false,
+      "description": "When true, caregiver-category pages that mix individual caregivers with provider businesses (verified on senior-care and house-cleaning) also emit the `recordType: \"center\"` provider records. Provider-only categories always emit providers regardless of this flag; default false preserves legacy caregiver-only mixed-page behavior.",
+      "prefill": false,
+      "title": "Include provider businesses on mixed pages",
+      "type": "boolean"
+    },
+    "locations": {
+      "default": [],
+      "description": "Optional list of US locations for searchCaregivers. Each entry accepts `City, ST`, `City, State Name`, or a `city-state` slug such as `new-york-ny` or `washington-dc`. When non-empty, searches every valid entry combined with the category and ignores city/state. Invalid entries are skipped with a warning; ZIP codes are rejected because Care.com listing URLs do not support them.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Locations (overrides City + State)",
+      "type": "array"
+    },
+    "maxHourlyRate": {
+      "description": "Drop caregiver records whose `hourlyRateFrom` is greater than this value or missing (0-1000). No effect on center or job records, which do not expose a caregiver hourly rate.",
+      "maximum": 1000,
+      "minimum": 0,
+      "title": "Max hourly rate",
+      "type": "integer"
     },
     "maxItems": {
       "default": 60,
-      "description": "Hard cap on emitted records.",
-      "maximum": 2000,
+      "description": "Hard cap on emitted listing, profile, center, and job records; marketStats summary records are not counted. Monitor mode counts only emitted new/changed records.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 60,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
+    "maxReviewsPerProfile": {
+      "default": 20,
+      "description": "Maximum number of nested `reviews[]` kept on profile and enriched caregiver records. Care.com embeds at most 20 reviews per profile; set 0 to omit the reviews list.",
+      "maximum": 20,
+      "minimum": 0,
+      "prefill": 20,
+      "title": "Max reviews per profile",
+      "type": "integer"
+    },
     "minRating": {
-      "description": "Drop records with an average review rating below this (1-5). Applies to caregiver categories and to Child Care Centers/Assisted Living (both expose a rating); has no effect on Caregiver Job Postings, which have no rating. Records with no reviews are dropped if this is set.",
+      "description": "Drop records with an average rating below this value (1-5). Applies to caregiver and center records; records with no rating are dropped when set. Job postings have no rating field and pass through.",
       "maximum": 5,
       "minimum": 1,
       "title": "Min average review rating",
       "type": "integer"
     },
     "minYearsExperience": {
-      "description": "Drop caregivers with fewer years of experience than this (mode=searchCaregivers, caregiver categories only — has no effect on Caregiver Job Postings or Child Care Centers/Assisted Living categories, which have no years-of-experience field).",
+      "description": "Drop caregiver records with fewer than this many years of experience. Applies to caregiver records only; job and center records have no years-of-experience field and pass through.",
       "maximum": 60,
       "minimum": 0,
       "title": "Min years of experience",
@@ -108,33 +190,45 @@
     },
     "mode": {
       "default": "searchCaregivers",
-      "description": "What to fetch.",
+      "description": "Choose searchCaregivers to browse Care.com category/city listing pages (caregivers, jobs, centers, and mixed pages) or getProfiles to fetch specific caregiver, center, or job detail URLs.",
       "editor": "select",
       "enum": [
         "searchCaregivers",
         "getProfiles"
       ],
       "enumTitles": [
-        "Search caregivers by category + city",
-        "Get caregiver profile(s) by URL"
+        "Search listings by category + city/state",
+        "Fetch detail pages by URL (caregiver, center, or job)"
       ],
       "prefill": "searchCaregivers",
       "title": "Mode",
       "type": "string"
     },
+    "monitorMode": {
+      "default": false,
+      "description": "When true, compare tracked fields against state stored in a persistent named key-value store (`CARE_COM_MONITOR_STATE`) and emit only records that are new or changed since the previous run. A first run emits everything; unchanged records are skipped but still scanned. Storage failures fall back to emitting all matching records.",
+      "prefill": false,
+      "title": "Monitor mode (new and changed records only)",
+      "type": "boolean"
+    },
     "profileUrls": {
       "default": [],
-      "description": "Full care.com profile URLs, e.g. `https://www.care.com/p/arianag861/cc`. Get these from search results.",
+      "description": "Care.com caregiver `/p/<id>/<service>`, center `/b/l/<slug>/<city-state>`, or job `/job/<vertical>/<state>/<city>/<id>-<slug>` URLs; relative `/p/...` paths are also accepted. Deduplicated by natural key, so the same caregiver's different service pages are kept separate.",
       "editor": "stringList",
-      "prefill": [
-        "https://www.care.com/p/arianag861/cc"
-      ],
-      "title": "Profile URLs (mode=getProfiles)",
+      "title": "Detail URLs (mode=getProfiles)",
+      "type": "array"
+    },
+    "startUrls": {
+      "default": [],
+      "description": "Optional Care.com URLs that take precedence over generated search queries and profileUrls. Accepts category+city listing pages (including `-pageN`), directory hubs (`all-states`, `all-cities/<state>`, `/all-services/<city-state>`), caregiver profiles (`/p/...`), centers (`/b/l/...`), and job detail pages (`/job/...`). Only care.com hosts are fetched; invalid URLs are skipped.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Start URLs (listing, hub, or detail URLs)",
       "type": "array"
     },
     "state": {
       "default": "IL",
-      "description": "US state for the city above (mode=searchCaregivers).",
+      "description": "Two-letter US state code for the city above (mode=searchCaregivers).",
       "editor": "select",
       "enum": [
         "AL",

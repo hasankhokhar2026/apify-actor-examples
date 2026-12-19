@@ -1,22 +1,233 @@
 {
-  "description": "Search US court opinions from CourtListener. Search by keyword, filter by court, jurisdiction, and date range. Optionally provide an API token for higher rate limits.",
+  "description": "Search and enrich US court opinions, federal dockets, oral arguments, judges, courts, and citations from CourtListener's public website. No account or API key required.",
   "properties": {
-    "apiToken": {
-      "description": "Optional API token from courtlistener.com for higher rate limits. Required for getCaseDetail mode. Free to register at https://www.courtlistener.com/register/",
+    "appointer": {
+      "description": "Filter judges by appointing person.",
       "editor": "textfield",
-      "isSecret": true,
-      "title": "CourtListener API Token",
+      "title": "Appointer",
+      "type": "string"
+    },
+    "assignedTo": {
+      "description": "Filter dockets by assigned judge name.",
+      "editor": "textfield",
+      "title": "Assigned judge",
+      "type": "string"
+    },
+    "attachmentNumber": {
+      "description": "Filter dockets by attachment number.",
+      "editor": "textfield",
+      "title": "Attachment number",
+      "type": "string"
+    },
+    "attorney": {
+      "description": "Filter dockets by attorney name.",
+      "editor": "textfield",
+      "title": "Attorney name",
+      "type": "string"
+    },
+    "birthCity": {
+      "description": "Filter judges by city of birth.",
+      "editor": "textfield",
+      "title": "Birth city",
+      "type": "string"
+    },
+    "bornAfter": {
+      "description": "Judge born-date lower bound in YYYY-MM-DD format.",
+      "editor": "textfield",
+      "sectionCaption": "Judge filters",
+      "sectionDescription": "These fields apply to searchJudges mode. bornState is applied as a client-side post-filter over the judge card Born text.",
+      "title": "Born on or after",
+      "type": "string"
+    },
+    "bornBefore": {
+      "description": "Judge born-date upper bound in YYYY-MM-DD format.",
+      "editor": "textfield",
+      "title": "Born on or before",
+      "type": "string"
+    },
+    "bornState": {
+      "default": "",
+      "description": "Client-side post-filter for judges using the Born state on each result; records without a born state are kept.",
+      "editor": "select",
+      "enum": [
+        "",
+        "AL",
+        "AK",
+        "AZ",
+        "AR",
+        "CA",
+        "CO",
+        "CT",
+        "DE",
+        "DC",
+        "FL",
+        "GA",
+        "HI",
+        "ID",
+        "IL",
+        "IN",
+        "IA",
+        "KS",
+        "KY",
+        "LA",
+        "ME",
+        "MD",
+        "MA",
+        "MI",
+        "MN",
+        "MS",
+        "MO",
+        "MT",
+        "NE",
+        "NV",
+        "NH",
+        "NJ",
+        "NM",
+        "NY",
+        "NC",
+        "ND",
+        "OH",
+        "OK",
+        "OR",
+        "PA",
+        "RI",
+        "SC",
+        "SD",
+        "TN",
+        "TX",
+        "UT",
+        "VT",
+        "VA",
+        "WA",
+        "WV",
+        "WI",
+        "WY",
+        "AS",
+        "GU",
+        "MP",
+        "PR",
+        "VI"
+      ],
+      "enumTitles": [
+        "Any state or territory",
+        "Alabama",
+        "Alaska",
+        "Arizona",
+        "Arkansas",
+        "California",
+        "Colorado",
+        "Connecticut",
+        "Delaware",
+        "District of Columbia",
+        "Florida",
+        "Georgia",
+        "Hawaii",
+        "Idaho",
+        "Illinois",
+        "Indiana",
+        "Iowa",
+        "Kansas",
+        "Kentucky",
+        "Louisiana",
+        "Maine",
+        "Maryland",
+        "Massachusetts",
+        "Michigan",
+        "Minnesota",
+        "Mississippi",
+        "Missouri",
+        "Montana",
+        "Nebraska",
+        "Nevada",
+        "New Hampshire",
+        "New Jersey",
+        "New Mexico",
+        "New York",
+        "North Carolina",
+        "North Dakota",
+        "Ohio",
+        "Oklahoma",
+        "Oregon",
+        "Pennsylvania",
+        "Rhode Island",
+        "South Carolina",
+        "South Dakota",
+        "Tennessee",
+        "Texas",
+        "Utah",
+        "Vermont",
+        "Virginia",
+        "Washington",
+        "West Virginia",
+        "Wisconsin",
+        "Wyoming",
+        "American Samoa",
+        "Guam",
+        "Northern Mariana Islands",
+        "Puerto Rico",
+        "U.S. Virgin Islands"
+      ],
+      "prefill": "",
+      "title": "Birth state or territory",
       "type": "string"
     },
     "caseIds": {
-      "description": "List of CourtListener cluster IDs to fetch details for (for getCaseDetail mode).",
+      "default": [],
+      "description": "Opinion cluster IDs or /opinion/ URLs to fetch in getCaseDetail mode.",
       "editor": "stringList",
-      "title": "Case Cluster IDs (for getCaseDetail mode)",
+      "prefill": [],
+      "title": "Opinion cluster IDs or URLs",
       "type": "array"
+    },
+    "caseName": {
+      "description": "Filter by case name in opinion, docket, and oral-argument searches.",
+      "editor": "textfield",
+      "title": "Case name filter",
+      "type": "string"
+    },
+    "cause": {
+      "description": "Filter dockets by cause of action.",
+      "editor": "textfield",
+      "title": "Cause of action",
+      "type": "string"
+    },
+    "citation": {
+      "description": "Filter opinions by reporter citation (for example '410 U.S. 113'). In citationLookup mode it is used as a fallback when citationText is blank.",
+      "editor": "textfield",
+      "title": "Citation filter",
+      "type": "string"
+    },
+    "citationText": {
+      "description": "One citation per line to resolve in citationLookup mode (for example '410 U.S. 113'). Each line is resolved through CourtListener's public citation tool.",
+      "editor": "textarea",
+      "sectionCaption": "Citation lookup and pasted URLs",
+      "sectionDescription": "Use citationLookup for reporter citations, or getByUrl for specific CourtListener opinion, docket, audio, and judge pages.",
+      "title": "Citation text",
+      "type": "string"
+    },
+    "citedByMax": {
+      "description": "Only opinions cited at most this many times (maps to cited_lt).",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Maximum citations",
+      "type": "integer"
+    },
+    "citedByMin": {
+      "description": "Only opinions cited at least this many times (maps to cited_gt).",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Minimum citations",
+      "type": "integer"
+    },
+    "citesCaseId": {
+      "description": "Opinion cluster ID (digits only) to find opinions citing it. Adds cites:(ID) to the query, combined with searchQuery using AND.",
+      "editor": "textfield",
+      "title": "Cites case ID",
+      "type": "string"
     },
     "court": {
       "default": "",
-      "description": "Filter by specific court ID (e.g. 'scotus' for Supreme Court, 'ca9' for 9th Circuit, 'ca2' for 2nd Circuit). Leave blank for all courts.",
+      "description": "Filter by one court ID. Leave blank for all courts. Use courtIds for multiple or arbitrary court IDs.",
       "editor": "select",
       "enum": [
         "",
@@ -35,11 +246,42 @@
         "cadc",
         "cafc",
         "dcd",
-        "ohioctapp",
-        "nysupct",
+        "armfor",
+        "cal",
         "calctapp",
+        "ny",
+        "nysupct",
+        "tex",
         "texapp",
-        "armfor"
+        "texcrimapp",
+        "fla",
+        "fladistctapp",
+        "ga",
+        "ill",
+        "illappct",
+        "pa",
+        "pasuperct",
+        "ohio",
+        "ohioctapp",
+        "mich",
+        "michctapp",
+        "nj",
+        "njsuperctappdiv",
+        "nc",
+        "ncctapp",
+        "va",
+        "wash",
+        "washctapp",
+        "mass",
+        "massappct",
+        "ariz",
+        "arizctapp",
+        "colo",
+        "coloctapp",
+        "conn",
+        "connappct",
+        "md",
+        "mdctspecapp"
       ],
       "enumTitles": [
         "All Courts",
@@ -58,31 +300,136 @@
         "D.C. Circuit Court of Appeals",
         "Federal Circuit Court of Appeals",
         "US District Court, District of Columbia",
-        "Ohio Court of Appeals",
-        "New York Supreme Court",
+        "Court of Appeals for the Armed Forces",
+        "California Supreme Court",
         "California Court of Appeal",
+        "New York Court of Appeals",
+        "New York Supreme Court",
+        "Texas Supreme Court",
         "Texas Courts of Appeals",
-        "Court of Appeals for the Armed Forces"
+        "Texas Court of Criminal Appeals",
+        "Florida Supreme Court",
+        "Florida District Courts of Appeal",
+        "Georgia Supreme Court",
+        "Illinois Supreme Court",
+        "Illinois Appellate Court",
+        "Pennsylvania Supreme Court",
+        "Pennsylvania Superior Court",
+        "Ohio Supreme Court",
+        "Ohio Court of Appeals",
+        "Michigan Supreme Court",
+        "Michigan Court of Appeals",
+        "New Jersey Supreme Court",
+        "New Jersey Superior Court Appellate Division",
+        "North Carolina Supreme Court",
+        "North Carolina Court of Appeals",
+        "Virginia Supreme Court",
+        "Washington Supreme Court",
+        "Washington Court of Appeals",
+        "Massachusetts Supreme Judicial Court",
+        "Massachusetts Appeals Court",
+        "Arizona Supreme Court",
+        "Arizona Court of Appeals",
+        "Colorado Supreme Court",
+        "Colorado Court of Appeals",
+        "Connecticut Supreme Court",
+        "Connecticut Appellate Court",
+        "Maryland Court of Appeals",
+        "Maryland Court of Special Appeals"
       ],
       "prefill": "",
       "title": "Court",
       "type": "string"
     },
-    "decisionDateMax": {
-      "description": "Filter cases decided on or before this date (YYYY-MM-DD format). Example: 2024-12-31",
+    "courtIds": {
+      "description": "Optional comma- or space-separated court IDs combined with the Court field (for example: 'ca9,ca2' or 'nysd dcd'). Works in court-filtered modes and listCourts.",
       "editor": "textfield",
-      "title": "Decision Date (to)",
+      "title": "Additional court IDs",
+      "type": "string"
+    },
+    "decisionDateMax": {
+      "description": "Latest decision date in YYYY-MM-DD format (filed date for opinions and dockets; argued date for oral arguments).",
+      "editor": "textfield",
+      "title": "Decision date to",
       "type": "string"
     },
     "decisionDateMin": {
-      "description": "Filter cases decided on or after this date (YYYY-MM-DD format). Example: 2000-01-01",
+      "description": "Earliest decision date in YYYY-MM-DD format (filed date for opinions and dockets; argued date for oral arguments).",
       "editor": "textfield",
-      "title": "Decision Date (from)",
+      "title": "Decision date from",
+      "type": "string"
+    },
+    "description": {
+      "description": "Filter docket searches by document description text.",
+      "editor": "textfield",
+      "sectionCaption": "Docket filters",
+      "sectionDescription": "These fields apply to searchDockets mode. They target RECAP dockets and their latest documents.",
+      "title": "Docket document description",
+      "type": "string"
+    },
+    "docketNumber": {
+      "description": "Filter opinions, dockets, or oral arguments by docket number.",
+      "editor": "textfield",
+      "title": "Docket number filter",
+      "type": "string"
+    },
+    "documentNumber": {
+      "description": "Filter dockets by RECAP document number.",
+      "editor": "textfield",
+      "title": "Document number",
+      "type": "string"
+    },
+    "entryDateMax": {
+      "description": "Latest docket entry date in YYYY-MM-DD format.",
+      "editor": "textfield",
+      "title": "Docket entry date to",
+      "type": "string"
+    },
+    "entryDateMin": {
+      "description": "Earliest docket entry date in YYYY-MM-DD format.",
+      "editor": "textfield",
+      "title": "Docket entry date from",
+      "type": "string"
+    },
+    "includeAuthorities": {
+      "default": false,
+      "description": "Fetch the authorities subpage and emit authorities[] for opinions. Implies detail fetching; adds one request per opinion.",
+      "prefill": false,
+      "title": "Include authorities",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "Fetch each result's detail page for opinions, dockets, judges, or oral arguments. Adds one request per emitted record.",
+      "prefill": false,
+      "sectionCaption": "Detail enrichment and limits",
+      "sectionDescription": "Detail toggles add extra requests per record. Full text, authorities, and summaries imply detail fetching for opinions.",
+      "title": "Include detail-page fields",
+      "type": "boolean"
+    },
+    "includeFullText": {
+      "default": false,
+      "description": "Add fullText from the opinion page (opinions only). Large payloads; implies detail fetching.",
+      "prefill": false,
+      "title": "Include full opinion text",
+      "type": "boolean"
+    },
+    "includeSummaries": {
+      "default": false,
+      "description": "Fetch the summaries subpage and emit summaries[] for opinions. Implies detail fetching; adds one request per opinion.",
+      "prefill": false,
+      "title": "Include judge-written summaries",
+      "type": "boolean"
+    },
+    "judge": {
+      "description": "Filter by judge in opinion and oral-argument searches; maps to assigned judge for dockets and to judge name for judge searches.",
+      "editor": "textfield",
+      "title": "Judge filter",
       "type": "string"
     },
     "jurisdiction": {
       "default": "",
-      "description": "Filter by jurisdiction type: F=Federal, S=State, C=Committee, T=Territory. Leave blank for all.",
+      "description": "Filter by grouped jurisdiction using the bundled court directory: Federal includes appellate, district, bankruptcy, and special federal courts; State includes state supreme, appellate, trial, and special courts.",
       "editor": "select",
       "enum": [
         "",
@@ -92,62 +439,214 @@
         "T"
       ],
       "enumTitles": [
-        "All Jurisdictions",
+        "All jurisdictions",
         "Federal",
         "State",
         "Committee",
-        "Territory/Other"
+        "Territory"
       ],
       "prefill": "",
-      "title": "Jurisdiction",
+      "title": "Jurisdiction group",
       "type": "string"
     },
     "jurisdictionSlug": {
-      "description": "The jurisdiction slug for getCasesByJurisdiction mode (e.g. 'cal' for California, 'ny' for New York, 'tex' for Texas, 'us' for federal).",
+      "description": "Court ID to browse in getCasesByJurisdiction mode (for example 'cal' is the California Supreme Court only, not every California court; use courtIds for multiple courts).",
       "editor": "textfield",
-      "title": "Jurisdiction Slug (for getCasesByJurisdiction mode)",
+      "title": "Court slug for browsing",
       "type": "string"
     },
     "maxItems": {
       "default": 50,
-      "description": "Maximum number of cases to return (1â€“1000).",
+      "description": "Hard cap on emitted records (1-1000). Search modes stop at the website's 100-page ceiling or when results run out.",
       "maximum": 1000,
       "minimum": 1,
-      "prefill": 50,
-      "title": "Max Items",
+      "prefill": 3,
+      "title": "Max items",
       "type": "integer"
     },
     "mode": {
       "default": "searchCases",
-      "description": "Operation mode. 'searchCases' searches by keyword. 'getCasesByJurisdiction' gets cases from a specific jurisdiction. 'getCaseDetail' fetches specific cases by cluster ID (requires apiToken).",
+      "description": "What to collect. Search modes use CourtListener's public search pages; detail modes read specific pages or citation results.",
       "editor": "select",
       "enum": [
         "searchCases",
+        "searchDockets",
+        "searchOralArguments",
+        "searchJudges",
+        "listCourts",
+        "getCaseDetail",
         "getCasesByJurisdiction",
-        "getCaseDetail"
+        "citationLookup",
+        "getByUrl"
       ],
       "enumTitles": [
-        "Search Cases (by keyword, filters)",
-        "Get Cases by Jurisdiction",
-        "Get Case Detail (by cluster IDs)"
+        "Search court opinions",
+        "Search federal dockets (RECAP)",
+        "Search oral arguments",
+        "Search judges",
+        "List courts",
+        "Get opinion detail by cluster ID",
+        "Browse opinions by court slug",
+        "Look up citation",
+        "Fetch pasted CourtListener URLs"
       ],
       "prefill": "searchCases",
+      "sectionCaption": "Mode and core inputs",
+      "sectionDescription": "Choose a mode, then fill the query or identifiers that mode needs. Enrichment toggles at the bottom add extra page requests.",
       "title": "Mode",
       "type": "string"
     },
-    "searchQuery": {
-      "description": "Keyword(s) to search for in case opinions. Supports boolean operators: AND, OR, NOT. Example: 'freedom of speech', 'first amendment school'",
+    "natureOfSuit": {
+      "description": "Filter dockets by nature-of-suit value.",
       "editor": "textfield",
-      "prefill": "freedom of speech",
-      "title": "Search Query",
+      "title": "Nature of suit",
       "type": "string"
     },
-    "status": {
+    "neutralCite": {
+      "description": "Filter opinions by neutral citation.",
+      "editor": "textfield",
+      "title": "Neutral citation filter",
+      "type": "string"
+    },
+    "orderBy": {
+      "default": "score desc",
+      "description": "Result ordering. Options that are not valid for the selected mode fall back to relevance with a warning.",
+      "editor": "select",
+      "enum": [
+        "score desc",
+        "dateFiled desc",
+        "dateFiled asc",
+        "citeCount desc",
+        "citeCount asc",
+        "entry_date_filed desc",
+        "entry_date_filed asc",
+        "dateArgued desc",
+        "dateArgued asc",
+        "name_reverse asc",
+        "dob desc,name_reverse asc",
+        "dob asc,name_reverse asc",
+        "dod desc,name_reverse asc"
+      ],
+      "enumTitles": [
+        "Relevance",
+        "Newest cases first",
+        "Oldest cases first",
+        "Most cited first",
+        "Least cited first",
+        "Newest docket entry first",
+        "Oldest docket entry first",
+        "Newest argued first",
+        "Oldest argued first",
+        "Judge name (A to Z)",
+        "Born newest first",
+        "Born oldest first",
+        "Died newest first"
+      ],
+      "prefill": "score desc",
+      "title": "Sort order",
+      "type": "string"
+    },
+    "partyName": {
+      "description": "Filter dockets by party name.",
+      "editor": "textfield",
+      "title": "Party name",
+      "type": "string"
+    },
+    "politicalAffiliation": {
       "default": "",
-      "description": "Filter by publication status of the opinion.",
+      "description": "Filter judges by political affiliation.",
       "editor": "select",
       "enum": [
         "",
+        "d",
+        "r",
+        "i",
+        "g",
+        "l",
+        "f",
+        "w",
+        "j",
+        "u",
+        "z"
+      ],
+      "enumTitles": [
+        "Any affiliation",
+        "Democratic",
+        "Republican",
+        "Independent",
+        "Green",
+        "Libertarian",
+        "Federalist",
+        "Whig",
+        "Jacksonian",
+        "Unaffiliated",
+        "Unknown"
+      ],
+      "prefill": "",
+      "title": "Political affiliation",
+      "type": "string"
+    },
+    "referredTo": {
+      "description": "Filter dockets by referred judge name.",
+      "editor": "textfield",
+      "title": "Referred judge",
+      "type": "string"
+    },
+    "school": {
+      "description": "Filter judges by school attended.",
+      "editor": "textfield",
+      "title": "School attended",
+      "type": "string"
+    },
+    "searchQuery": {
+      "description": "Keywords or CourtListener search operators (AND, OR, NOT, quotes, parentheses, cites:(ID), citation:\"...\", citeCount ranges). Used by opinion, docket, oral-argument, and judge search modes.",
+      "editor": "textfield",
+      "prefill": "freedom of speech",
+      "title": "Search query",
+      "type": "string"
+    },
+    "selectionMethod": {
+      "default": "",
+      "description": "Filter judges by how they were selected.",
+      "editor": "select",
+      "enum": [
+        "",
+        "e_part",
+        "e_non_part",
+        "a_pres",
+        "a_gov",
+        "a_legis",
+        "a_judge",
+        "ct_trans"
+      ],
+      "enumTitles": [
+        "Any method",
+        "Partisan election",
+        "Non-partisan election",
+        "Appointment (President)",
+        "Appointment (Governor)",
+        "Appointment (Legislature)",
+        "Appointment (Judge)",
+        "Court transition"
+      ],
+      "prefill": "",
+      "title": "Selection method",
+      "type": "string"
+    },
+    "semanticSearch": {
+      "default": false,
+      "description": "Use CourtListener semantic search for opinion queries (opinion searches only).",
+      "prefill": false,
+      "title": "Semantic search",
+      "type": "boolean"
+    },
+    "status": {
+      "default": "",
+      "description": "Precedential status filter for opinion searches. Blank keeps CourtListener's default Published-only results; choose All statuses to include every status.",
+      "editor": "select",
+      "enum": [
+        "",
+        "All",
         "Published",
         "Unpublished",
         "Errata",
@@ -157,24 +656,33 @@
         "Unknown"
       ],
       "enumTitles": [
-        "All Statuses",
+        "Published (default)",
+        "All statuses",
         "Published",
         "Unpublished",
         "Errata",
-        "Separate Opinion",
-        "In-Chambers",
+        "Separate opinion",
+        "In-chambers",
         "Relating-to orders",
         "Unknown"
       ],
       "prefill": "",
-      "title": "Publication Status",
+      "title": "Publication status",
       "type": "string"
+    },
+    "urls": {
+      "default": [],
+      "description": "Opinion, docket, audio, or judge URLs for getByUrl mode. Relative paths like /opinion/108713/roe-v-wade/ are accepted.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "CourtListener URLs",
+      "type": "array"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Case Law Scraper Input",
+  "title": "CourtListener Case Law Research Input",
   "type": "object"
 }

@@ -4,58 +4,88 @@
 
 # BrighterMonday Kenya Jobs by Industry & Experience Scraper
 
-BrighterMonday.co.ke is the job board most Kenyan employers post to first, spanning everything from entry-level retail roles to executive positions across Nairobi, Mombasa and beyond. This actor queries the live site with the same filters job seekers use — industry, location, experience level, job function — and returns each matching listing as a structured record, optionally enriched with the full job description and disclosed salary from the listing's own page.
+BrighterMonday.co.ke is where many Kenyan employers publish openings first, from entry-level retail and accounting roles through senior technical and management jobs. This actor searches the live job board by keywords, location, industry, job function, experience level, employment type and sort order, or fetches a specific list of listing URLs, and returns each match as a clean structured record. Search runs can stay card-only for speed or enrich every listing from its detail page for full descriptions, exact dates, disclosed salary ranges, qualifications and remote-work details.
 
 ## What this actor does
 
-- Runs a keyword search across BrighterMonday with location, industry, experience-level, job-function, employment-type and salary-range filters, or fetches a specific set of listing URLs directly
-- Pulls company name, location, employment type, category and industry for every matching job
-- Optionally follows each listing to its detail page for the full description text, salary breakdown, application deadline and requirements
-- Applies salary-range and keyword filters after fetching, so jobs with undisclosed salary are never silently dropped
-- Returns only fields the listing actually discloses — undisclosed salary or missing deadline simply don't appear in the record
+- **Two modes:** `search` for keyword and filter discovery, or `byUrls` to enrich specific BrighterMonday listing URLs you already have
+- **Server-side filters:** one or more search keywords, location, experience level, industry, job function and work type, plus `latest`, `featured` and `popular` sort orders
+- **Card-only or detail-enriched:** set `includeFullDescription` to `false` for fast search-card records, or keep it `true` to follow each listing for its full description and requirements
+- **Multi-query with deduplication:** runs every keyword in order, skips duplicate listings by `jobId`, and applies `maxItems` as a single cap across the whole run
+- **Additive records:** keeps the original job fields and adds `summary`, raw `salaryText`, `postedText`, `educationRequirement`, `languageRequirement`, `workingHours`, `applicantLocation`, `isRemote`, `companyProfileUrl`, `companyLogoUrl`, `hasSkillAssessment` and `searchQuery` when available
+- **Clean, truthful output:** fields the listing does not disclose are omitted — no `null`, blank strings, empty arrays, empty objects, "Confidential" salary numbers or "Unspecified" placeholders
+- **No account required:** reads public server-rendered pages without login, cookies, browser automation or user-supplied proxy setup
+
+## Modes
+
+- **`search`** — sends keyword and filter parameters to BrighterMonday's public search results, 16 listings per page, and paginates until `maxItems` is reached or the source is exhausted. With `includeFullDescription: true` each listing's detail page is also fetched and merged into the card record. With `false` only card-visible fields are emitted.
+- **`byUrls`** — skips discovery and fetches detail pages for the normalized, de-duplicated `listingUrls` you provide (up to `maxItems`). Invalid, missing or non-job URLs are skipped, and `salary`/`employmentType`/`containsKeyword` filters still apply. Records from this mode never include `searchQuery`.
 
 ## Output per job
 
-- `jobId` — BrighterMonday's internal listing ID
-- `title`, `companyName`, `location`
-- `employmentType` — `fullTime` / `partTime` / `contract` / `internship` / `temporary` / `volunteer`
-- `category`, `industry`
-- `experienceLevel`, `experienceMonths`
-- `salaryMin`, `salaryMax`, `salaryCurrency`, `salaryPeriod` — only present when the employer discloses pay
-- `descriptionHtml`, `descriptionText` — full job description, when `includeFullDescription` is enabled
-- `datePosted`, `validThrough` — posting and application-deadline timestamps
-- `isFeatured`, `isNew`, `isDirectApply`
-- `addressRegion`, `addressCountry`
-- `sourceUrl` — canonical listing URL on brightermonday.co.ke
-- `recordType: "job"`, `scrapedAt`
+Every record includes `recordType: "job"` and `scrapedAt` (UTC ISO timestamp). Any field that is unknown or not disclosed for a particular listing is omitted rather than emitted empty.
+
+- `sourceUrl` — canonical BrighterMonday listing URL
+- `jobId` — BrighterMonday's internal numeric listing ID on card-only search records; detail-enriched search and `byUrls` records keep the listing slug code (legacy behavior)
+- `title`, `companyName`
+- `location` — location bucket shown for the job, e.g. `Nairobi`, `Mombasa`, `Rest of Kenya`, `Remote (Work From Home)`
+- `employmentType` — normalized `fullTime` / `partTime` / `contract` / `internship` / `temporary` / `volunteer`
+- `category` — job function / occupational category
+- `industry` — industry label when disclosed
+- `experienceLevel`, `experienceMonths` — experience level text and required months
+- `descriptionHtml`, `descriptionText` — full job description (detail enrichment only)
+- `datePosted`, `validThrough` — exact posting and application-deadline timestamps (detail enrichment only)
+- `salaryCurrency`, `salaryMin`, `salaryMax`, `salaryPeriod` — disclosed numeric pay range and pay period (detail JSON-LD, or parsed from card salary text)
+- `isFeatured` — `true` when the card shows BrighterMonday's Featured badge (a small set of promoted listings); omitted for other cards
+- `isNew` — true when the card posting badge says `New (posted Today)` or an old-style new badge is present
+- `isDirectApply` — whether the listing offers direct application (detail enrichment only)
+- `addressRegion`, `addressCountry` — address fields from the listing location when present
+- `summary` — card snippet, or the detail page's "Job summary" text when no card snippet exists
+- `salaryText` — raw disclosed salary label when it is not "Confidential", e.g. `KSh 30,000 - 45,000`, `KSh Commission Only`
+- `isSalaryConfidential` — `true` when the card salary label is `Confidential`, `false` when another salary label is shown; omitted when no salary label exists
+- `postedText` — relative posted badge text from the card, e.g. `Posted Yesterday`, `New (posted Today)`
+- `educationRequirement` — minimum qualification from the listing detail, e.g. `Bachelors`, `Diploma`
+- `languageRequirement`, `workingHours`, `applicantLocation` — labels shown on the detail page when present
+- `isRemote` — `true` for remote/work-from-home signals, `false` when a non-remote location is known; omitted when location is unknown
+- `companyProfileUrl` — BrighterMonday company profile URL when the detail page links one
+- `companyLogoUrl` — employer logo URL when a real logo is present; placeholder logos are omitted
+- `hasSkillAssessment` — `true` when the card shows a skill-assessment badge
+- `searchQuery` — the keyword that produced the record in `search` mode; omitted when browsing all jobs and in `byUrls` mode
+- `recordType`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `mode` | string | `search` | `search` (keyword + filters) or `byUrls` (fetch specific listings) |
-| `searchQuery` | string | `accountant` | Free-text keyword; leave empty to browse all current listings (mode=search) |
-| `location` | string | – | BrighterMonday location region, e.g. `nairobi`, `mombasa`, `remote` |
-| `experienceLevel` | string | – | `no-experience` / `graduate-trainee` / `entry-level` / `mid-level` / `senior-level` / `executive-level` |
-| `industry` | string | – | One of 22 industries, e.g. `it-telecoms`, `banking-finance-insurance` |
-| `jobFunction` | string | – | Job category/function, e.g. `sales`, `software-data`, `human-resources` |
-| `employmentType` | string | – | `fullTime` / `partTime` / `contract` / `internship` / `temporary` / `volunteer` |
-| `sortBy` | string | `relevance` | `relevance` (featured) or `popular` |
-| `minSalary` / `maxSalary` | integer | – | Salary bounds in local currency units; undisclosed-salary jobs always pass through |
-| `containsKeyword` | string | – | Case-insensitive substring filter on title, description and company name |
-| `listingUrls` | array | – | Direct BrighterMonday listing URLs to fetch (mode=byUrls) |
-| `includeFullDescription` | boolean | `true` | Fetch each listing's detail page for full description, salary and deadline |
-| `maxItems` | integer | `30` | Hard cap on emitted records (1-1000) |
+| `searchQueries` | array | `["accountant"]` | One or more keywords to search in order (mode=search); leave empty to browse all current listings. Daily prefill: `["accountant"]` |
+| `location` | string | – | Location region: `kenya`, `eldoret`, `kisumu`, `mombasa`, `nairobi`, `nakuru`, `thika`, `trans-nzoia`, `rest-kenya`, `outside-kenya`, `remote` |
+| `experienceLevel` | string | – | `no-experience`, `graduate-trainee`, `entry-level`, `mid-level`, `senior-level`, `executive-level` |
+| `industry` | string | – | One of 22 industries, e.g. `it-telecoms`, `banking-finance-insurance`, `real-estate` |
+| `jobFunction` | string | – | One of 26 job functions, e.g. `sales`, `software-data`, `human-resources` |
+| `employmentType` | string | – | `fullTime`, `partTime`, `contract`, `internship`, `temporary`, `volunteer`. Mapped to BrighterMonday's server work-type bucket and matched exactly on each job; the site pairs Contract & Temporary and Internship & Volunteer (see Limitations) |
+| `sortBy` | string | `latest` | `latest` (newest), `featured`, or `popular`; legacy `relevance` is accepted as an alias for `latest` |
+| `minSalary` | integer | – | Drop jobs whose disclosed salary is below this (local currency units, e.g. KES); undisclosed salaries pass through |
+| `maxSalary` | integer | – | Drop jobs whose disclosed salary is above this (local currency units, e.g. KES); undisclosed salaries pass through. If `minSalary` is greater than `maxSalary`, the run emits 0 records with a clear status message |
+| `containsKeyword` | string | – | Case-insensitive substring filter on title, description text and company name |
+| `listingUrls` | array | `[]` | Direct BrighterMonday listing URLs to fetch (mode=byUrls). `http`, bare-domain, trailing-slash, query-string and bare-slug forms are normalized |
+| `includeFullDescription` | boolean | `true` | Fetch each listing's detail page for full description, requirements, exact dates and salary (mode=search). Daily prefill: `false` |
+| `maxItems` | integer | `30` | Hard cap on emitted unique records (1–1000). Daily prefill: `1` |
+
+Saved inputs that still use the legacy `searchQuery` string or `sortBy: "relevance"` continue to work: `searchQuery` is read when `searchQueries` is absent or empty, and `relevance` maps to `latest`.
 
 ### Example: mid-level IT roles in Nairobi
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "developer",
+  "searchQueries": ["developer", "software engineer"],
   "location": "nairobi",
   "industry": "it-telecoms",
   "experienceLevel": "mid-level",
+  "employmentType": "fullTime",
+  "sortBy": "latest",
+  "includeFullDescription": true,
   "maxItems": 50
 }
 ```
@@ -65,10 +95,24 @@ BrighterMonday.co.ke is the job board most Kenyan employers post to first, spann
 ```json
 {
   "mode": "search",
+  "searchQueries": ["graduate trainee"],
   "experienceLevel": "entry-level",
   "minSalary": 30000,
   "sortBy": "popular",
+  "includeFullDescription": false,
   "maxItems": 40
+}
+```
+
+### Example: browse all current listings with card-only speed
+
+```json
+{
+  "mode": "search",
+  "searchQueries": [],
+  "sortBy": "latest",
+  "includeFullDescription": false,
+  "maxItems": 200
 }
 ```
 
@@ -79,41 +123,63 @@ BrighterMonday.co.ke is the job board most Kenyan employers post to first, spann
   "mode": "byUrls",
   "listingUrls": [
     "https://www.brightermonday.co.ke/listings/sales-and-marketing-representative-ernmpj",
-    "https://www.brightermonday.co.ke/listings/school-principal-454mp8"
+    "https://www.brightermonday.co.ke/listings/school-principal-454mp8",
+    "https://www.brightermonday.co.ke/listings/uiux-designer-j6r4vw"
   ]
 }
 ```
 
 ## Use cases
 
-- **Recruitment agencies** — track which Kenyan employers are hiring right now, by industry and experience tier
-- **Compensation research** — collect disclosed salary ranges across roles and industries for benchmarking
-- **Job aggregation** — refresh a meta job board or alert feed with new BrighterMonday listings on a schedule
-- **Labor market analysis** — compare hiring volume across industries, regions and experience levels in Kenya
-- **Sales prospecting** — spot companies actively expanding a department as an outreach signal
+- **Recruitment agencies** — monitor which Kenyan employers are hiring by industry, region and seniority
+- **Compensation research** — collect disclosed salary ranges and raw salary labels across roles for benchmarking
+- **Job aggregation** — refresh an alerts feed or niche board with new BrighterMonday listings on a schedule
+- **Labor market analysis** — compare hiring volume across industries, counties and experience levels
+- **Career coaching** — pull live requirements, qualifications and remote-work signals for target roles
+- **Sales prospecting** — spot companies expanding a function or opening multiple requisitions
+
+## Limitations
+
+- **Featured listings:** BrighterMonday displays a Featured badge on a small number of promoted cards (3 listings observed in a 192-card live sample). Matching records carry `isFeatured: true`; other cards omit the field. `sortBy: "featured"` changes result ordering, and the badge appears on cards when a promoted listing matches the query or browse view.
+- **Work-type granularity:** BrighterMonday's server work-type buckets are `full-time`, `part-time`, `contract` and `internship-graduate`. The site pairs Contract & Temporary (cards and JSON-LD both report `contract` / `CONTRACTOR`) and Internship & Volunteer (both report `internship` / `["INTERN", "VOLUNTEER"]`), so standalone `temporary` and `volunteer` labels are not exposed even on detail pages. Use `employmentType: "contract"` for the Contract & Temporary bucket or `"internship"` for Internship & Volunteer, or leave `employmentType` unset and inspect output. Selecting `temporary` or `volunteer` only matches standalone tokens if the site starts exposing them (currently 0 live results).
+- **Result ordering:** `latest`, `featured` and `popular` reproduce BrighterMonday's own sort tabs. The default `latest` ordering can mix promoted or ranked listings rather than being strictly chronological by `datePosted`.
+- **Client-side filters:** salary bounds and `containsKeyword` are applied by the actor after fetching because the site exposes no server parameters for them. A restrictive filter can scan the whole result set before stopping (no silent early cut): an impossible keyword on a 1,056-job query took 66 pages / 67 requests / ~80 s locally, and browse-all is ~258 pages. Use a narrower query or server facets first; `maxItems` caps emitted records. A salary-only filter still passes undisclosed-salary jobs, as documented above.
+- **Source size and page size:** search pages return 16 listings each; the source held 4,114 open jobs during the 2026-12-19 verification (258 pages), while `maxItems` is capped at 1,000 per run. To cover more than 1,000, run partitions in separate jobs and deduplicate on `jobId`/`sourceUrl`: the public listing sitemap has 27 job-function slices, each under 610 jobs (sum = live total), so ~4–5 runs of 1,000 or the 26 named `jobFunction` facets cover the board. Location and industry facets also keep each slice under 1,000; use narrower queries or server filters if you need only part of the board.
+- **Detail data availability:** exact dates, full descriptions and some requirement labels exist only on detail pages (`includeFullDescription: true` in search mode, or `byUrls`). Availability is conditional and varies by employer template: in a 32-page live detail sample, description/language/applicant location/location/dates filled 32/32, education 23/32, working hours 30/32, company profile URL 5/32, real company logo 10/32, and salary 9/32. Missing or "Unspecified" source values are omitted from output rather than guessed.
+- **Robots.txt and site terms:** BrighterMonday's `robots.txt` disallows query-parameter search paths (`/*q=*`, `/*sort=*`, `/*experience=*`, `/*page=*`, etc.) and `/api/` and `/ajax/`. This actor requests only public server-rendered `/jobs` search pages and `/listings/...` detail pages, does not call `/api/` or `/ajax/` endpoints or use cookies/logins, and does not bypass access controls; review the site's terms before large-scale or high-frequency use.
+- **Kenya only:** the actor targets `brightermonday.co.ke`; other BrighterMonday country sites are out of scope.
 
 ## FAQ
 
-**Do I need to log in or use cookies?**
-No, every listing scraped is publicly visible on brightermonday.co.ke without an account.
+**Do I need to log in or supply cookies?**
+No. Every listing read by this actor is public on brightermonday.co.ke and works without an account, cookies, tokens or API keys.
 
-**Why don't all jobs have a `salaryMin`/`salaryMax`?**
-Many employers mark pay as "Confidential." Rather than inventing a number, the actor leaves those fields out entirely for that job.
+**Why do some jobs lack `salaryMin` and `salaryMax`?**
+Many employers label pay as "Confidential" or provide non-numeric text such as "Commission Only" or "Less than 15,000". The actor never invents numbers: those numeric fields are omitted, `isSalaryConfidential` records a confidential label, and `salaryText` preserves other disclosed raw labels.
+
+**What is the difference between `salaryText` and `salaryMin`/`salaryMax`?**
+`salaryText` is the exact label shown on the listing card. `salaryMin`, `salaryMax` and `salaryCurrency` are parsed numeric values when the label or detail page provides them; `KSh` values are normalized to currency `KES`.
 
 **Which locations can I filter on?**
-A Kenya-wide option plus Nairobi, Mombasa, Kisumu, Nakuru, Eldoret, Thika, Trans Nzoia, Rest of Kenya, Outside Kenya and Remote.
+Kenya-wide plus Eldoret, Kisumu, Mombasa, Nairobi, Nakuru, Thika, Trans Nzoia, Rest of Kenya, Outside Kenya and Remote (Work From Home).
 
 **Is `employmentType` an exact site filter?**
-BrighterMonday's own search page doesn't expose employment type as a URL parameter, so the actor applies that filter itself after fetching results — the output is still exact, it's just filtered client-side rather than server-side.
+It combines BrighterMonday's server work-type bucket with an exact match on each record's normalized employment type. BrighterMonday pairs Contract & Temporary in its contract bucket and Internship & Volunteer in its internship-graduate bucket, and reports those paired values on detail pages too, so standalone `temporary`/`volunteer` jobs are not separately identifiable today. Use `contract` or `internship` for those bucket-wide filters.
 
 **How current are the listings?**
-Each run queries brightermonday.co.ke live, so results reflect whatever is posted at run time, with no caching layer in between.
+Each run queries the live site with no cached dataset in between, so results reflect what is posted at run time and your filters.
 
 **Can I skip the detail-page fetch to run faster?**
-Yes, set `includeFullDescription` to `false` to get only the fields visible on the search results page (title, company, location, employment type, category), which is quicker for large `maxItems` values.
+Yes. Set `includeFullDescription` to `false` in `search` mode to emit only search-card fields such as title, company, location, employment type, category, summary, salary text and posted text. Detail-only fields such as the full description, exact dates and qualifications are then omitted.
 
-**What's the difference between `search` and `byUrls` mode?**
-`search` discovers listings through BrighterMonday's own filters and keyword matching; `byUrls` skips discovery entirely and fetches full detail for a specific list of listing links you already have.
+**What is the difference between `search` and `byUrls` mode?**
+`search` discovers jobs through keywords, filters and pagination. `byUrls` skips discovery and fetches full detail records for the specific listing links you already have, de-duplicating and skipping invalid or unavailable URLs.
+
+**Why did a legacy input with `searchQuery` or `sortBy: "relevance"` keep working?**
+Legacy input keys are mapped in the actor: `searchQuery` becomes a single search query when `searchQueries` is absent or empty, and `relevance` maps to the current `latest` ordering.
+
+**Do I need to configure a proxy?**
+No proxy setup is required. The actor connects to BrighterMonday automatically with no user-supplied proxy configuration.
 
 **Is this affiliated with BrighterMonday?**
-No. This is an independent, third-party actor that reads BrighterMonday's public listings; it has no affiliation with BrighterMonday or its parent company.
+No. This is an independent third-party actor that reads BrighterMonday's public job listings; it has no affiliation with BrighterMonday or its parent company.

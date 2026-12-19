@@ -1,5 +1,5 @@
 {
-  "description": "Search BrighterMonday.co.ke job listings by keyword/location/industry/experience, or fetch full job details from listing URLs.",
+  "description": "Search BrighterMonday.co.ke job listings by one or more keywords, location, industry, job function, experience level and employment type, or fetch full details for specific listing URLs.",
   "properties": {
     "containsKeyword": {
       "description": "Case-insensitive substring filter applied to title, description, and company name.",
@@ -8,7 +8,7 @@
       "type": "string"
     },
     "employmentType": {
-      "description": "Filter results to a specific employment type (applied client-side, mode=search).",
+      "description": "Filter to an employment type (mode=search). Uses BrighterMonday's server work-type bucket and matches each job's normalized employment type. The site pairs Contract & Temporary in its contract bucket and Internship & Volunteer in its internship bucket, so standalone temporary/volunteer jobs are not separately exposed today; use contract or internship for those buckets.",
       "editor": "select",
       "enum": [
         "fullTime",
@@ -53,8 +53,8 @@
     },
     "includeFullDescription": {
       "default": true,
-      "description": "Fetch each listing's detail page for full description/salary/deadline (mode=search). Slower but much richer output.",
-      "prefill": true,
+      "description": "Fetch each listing's detail page for full description, salary, requirements and exact dates (mode=search). Slower but much richer output.",
+      "prefill": false,
       "title": "Include full job description",
       "type": "boolean"
     },
@@ -219,7 +219,7 @@
       "description": "Hard cap on emitted records.",
       "maximum": 1000,
       "minimum": 1,
-      "prefill": 30,
+      "prefill": 1,
       "title": "Max items",
       "type": "integer"
     },
@@ -246,34 +246,45 @@
         "byUrls"
       ],
       "enumTitles": [
-        "Search jobs (keyword + filters)",
+        "Search jobs (keywords + filters)",
         "Fetch specific job listing URLs"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
-    "searchQuery": {
-      "default": "accountant",
-      "description": "Free-text keyword search (mode=search). Leave empty to browse all current listings.",
-      "editor": "textfield",
-      "prefill": "accountant",
-      "title": "Search query",
-      "type": "string"
+    "searchQueries": {
+      "default": [
+        "accountant"
+      ],
+      "description": "One or more free-text keywords to search (mode=search). Each query is searched in order and jobs are deduplicated across queries. Leave empty to browse all current listings.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "accountant"
+      ],
+      "title": "Search queries",
+      "type": "array"
     },
     "sortBy": {
-      "default": "relevance",
-      "description": "Result ordering (mode=search).",
+      "default": "latest",
+      "description": "Result ordering (mode=search). `relevance` is accepted as a legacy alias for `latest`.",
       "editor": "select",
       "enum": [
-        "relevance",
-        "popular"
+        "latest",
+        "featured",
+        "popular",
+        "relevance"
       ],
       "enumTitles": [
-        "Relevance / Featured",
-        "Most popular"
+        "Latest (newest)",
+        "Featured",
+        "Popular",
+        "Latest (legacy relevance)"
       ],
-      "prefill": "relevance",
+      "prefill": "latest",
       "title": "Sort by",
       "type": "string"
     }

@@ -1,8 +1,8 @@
 {
-  "description": "Search C&A, browse by category, or fetch product pages by URL.",
+  "description": "Search C&A by keyword, browse a category, fetch products from URLs, or look up products by article ID across 15 European storefronts.",
   "properties": {
     "category": {
-      "description": "Department or category page to browse.",
+      "description": "Department or category page to browse (mode=browseByCategory).",
       "editor": "select",
       "enum": [
         "women",
@@ -63,17 +63,66 @@
       "title": "Contains keyword",
       "type": "string"
     },
+    "includeProductDetails": {
+      "default": false,
+      "description": "Enrich each search or category row with product-page details (description, attributes, materials, care, image gallery). Uses one extra request per emitted product.",
+      "prefill": false,
+      "title": "Include product details",
+      "type": "boolean"
+    },
+    "market": {
+      "default": "eu/en",
+      "description": "Storefront market and language for localized product names, URLs, prices and currency.",
+      "editor": "select",
+      "enum": [
+        "eu/en",
+        "de/de",
+        "at/de",
+        "ch/de",
+        "ch/fr",
+        "ch/it",
+        "fr/fr",
+        "be/fr",
+        "be/nl",
+        "nl/nl",
+        "pl/pl",
+        "es/es",
+        "es/ca",
+        "eu/cz",
+        "eu/ro"
+      ],
+      "enumTitles": [
+        "Europe · English (EUR)",
+        "Germany · Deutsch (EUR)",
+        "Austria · Deutsch (EUR)",
+        "Switzerland · Deutsch (CHF)",
+        "Switzerland · Français (CHF)",
+        "Switzerland · Italiano (CHF)",
+        "France · Français (EUR)",
+        "Belgium · Français (EUR)",
+        "Belgium · Nederlands (EUR)",
+        "Netherlands · Nederlands (EUR)",
+        "Poland · Polski (PLN)",
+        "Spain · Español (EUR)",
+        "Spain · Català (EUR)",
+        "Czechia · Čeština (CZK)",
+        "Romania · Română (EUR)"
+      ],
+      "prefill": "eu/en",
+      "title": "Market",
+      "type": "string"
+    },
     "maxItems": {
       "default": 50,
       "description": "Hard cap on emitted records.",
-      "maximum": 1000,
+      "maximum": 5000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "minDiscountPercent": {
-      "description": "Only emit products discounted by at least this percentage.",
+      "description": "Only emit sale products whose computed discount is at least this percentage.",
       "maximum": 100,
       "minimum": 1,
       "title": "Min discount %",
@@ -86,12 +135,14 @@
       "enum": [
         "search",
         "browseByCategory",
-        "byUrl"
+        "byUrl",
+        "byProductId"
       ],
       "enumTitles": [
-        "Search products",
-        "Browse by category",
-        "Fetch products from URLs"
+        "Search products by keyword",
+        "Browse a category",
+        "Fetch products from URLs",
+        "Look up products by ID"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -105,21 +156,32 @@
       "type": "boolean"
     },
     "priceMax": {
-      "description": "Drop products priced above this.",
+      "description": "Drop products priced above this, in the selected market's currency.",
       "maximum": 100000,
       "minimum": 0,
-      "title": "Max price (EUR)",
+      "title": "Max price",
       "type": "integer"
     },
     "priceMin": {
-      "description": "Drop products priced below this.",
+      "description": "Drop products priced below this, in the selected market's currency.",
       "maximum": 100000,
       "minimum": 0,
-      "title": "Min price (EUR)",
+      "title": "Min price",
       "type": "integer"
     },
+    "productIds": {
+      "default": [],
+      "description": "C&A article IDs, `usim/color` pairs, or product URLs (mode=byProductId), e.g. `2270106`, `2270106/1`.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Product IDs (mode=byProductId)",
+      "type": "array"
+    },
     "proxyConfiguration": {
-      "description": "Optional Apify proxy. Only used lazily if C&A blocks the direct request (403/429). Leave empty for the zero-cost default.",
+      "description": "Optional Apify proxy. Only used lazily if C&A blocks the direct request (403/429). Leave disabled for the zero-cost default.",
       "editor": "proxy",
       "prefill": {
         "useApifyProxy": false
@@ -129,7 +191,7 @@
     },
     "searchQuery": {
       "default": "jeans",
-      "description": "Free-text query (mode=search), e.g. `jeans`, `kleid`, `shirt`.",
+      "description": "Free-text product query (mode=search), e.g. `jeans`, `kleid`, `t-shirt`.",
       "editor": "textfield",
       "prefill": "jeans",
       "title": "Search query",
@@ -137,18 +199,22 @@
     },
     "sortBy": {
       "default": "relevance",
-      "description": "Applied to the fetched results in the output order.",
+      "description": "Sort order. `discountDesc` is an opt-in client-side global sort: it scans all sale matches in the query/category (slower on broad catalogues) because C&A has no server discount sort.",
       "editor": "select",
       "enum": [
         "relevance",
         "priceLowToHigh",
         "priceHighToLow",
+        "newest",
+        "salePriority",
         "discountDesc"
       ],
       "enumTitles": [
         "Relevance (site order)",
         "Price: low to high",
         "Price: high to low",
+        "Newest first",
+        "Sale priority (sale items first)",
         "Biggest discount first"
       ],
       "prefill": "relevance",
@@ -157,7 +223,7 @@
     },
     "startUrls": {
       "default": [],
-      "description": "c-and-a.com product page URLs to fetch (mode=byUrl).",
+      "description": "c-and-a.com product page URLs to fetch (mode=byUrl). Accepts full product URLs in any supported market.",
       "editor": "stringList",
       "prefill": [],
       "title": "Product URLs (mode=byUrl)",
@@ -165,7 +231,7 @@
     },
     "sustainableOnly": {
       "default": false,
-      "description": "Only emit products flagged as sustainable (#WearTheChange).",
+      "description": "Only emit products flagged as sustainable (#WearTheChange). Filtered client-side because C&A has no server-side sustainability facet; broad queries may scan several result pages.",
       "prefill": false,
       "title": "Sustainable only",
       "type": "boolean"

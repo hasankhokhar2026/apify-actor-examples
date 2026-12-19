@@ -1,11 +1,11 @@
 {
   "actorOutputSchemaVersion": 1,
-  "description": "Caregiver listings and profiles from Care.com — name, city, rate range, experience, ratings, background-check status, reviews, and (profile mode) self-reported weekly availability schedule. Search mode also supports family-posted job listings and child care center/senior living community directories (with phone number and estimated monthly rate), plus one optional local-market-stats summary record per caregiver-category run.",
+  "description": "Public Care.com records across caregivers, family job postings, provider centers, and local market summaries: identity, location, rates, experience, ratings and review breakdowns, background checks, schedules, provider contacts, offerings, opening hours, and provenance fields with empty values omitted.",
   "properties": {
     "caregivers": {
-      "description": "Dataset containing all scraped records — individual caregiver records by default, or job-posting/center records (`recordType: \"job\"` / `\"center\"`) when a job-postings or center-directory category is selected.",
+      "description": "Dataset containing all scraped records, distinguished by `recordType`: `caregiver` (search listings and profiles), `job` (family job postings), `center` (child care, senior living, and agency providers), and `marketStats` (optional local market summary). Empty values are omitted.",
       "template": "{{links.apiDefaultDatasetUrl}}/items",
-      "title": "Care.com caregivers, jobs, or centers",
+      "title": "Care.com caregiver, job, center, and market records",
       "type": "string"
     }
   },

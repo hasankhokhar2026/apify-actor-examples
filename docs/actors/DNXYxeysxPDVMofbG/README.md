@@ -4,66 +4,81 @@
 
 # C&A Fashion Catalog Price & Discount Scraper
 
-C&A runs one of Europe's larger clothing catalogues, split across women's, men's, kids' and babies' lines plus a running sale section. This actor queries that catalogue by keyword or by department and returns each product's price, discount, sizes, colours and material details, with an optional deeper pull of a product's own page for care instructions and full attribute lists.
+Scrape the C&A European online catalogue for women's, men's, kids' and babies' fashion across 15 localized markets. Search by keyword, browse full category catalogues, paste product URLs or look up article IDs, and get localized prices, discounts, per-size stock, colour variants, materials and care details — with no login and no proxy required.
 
 ## What this actor does
 
-- **Three modes:** `search`, `browseByCategory`, `byUrl`
-- **Full catalogue search:** keyword search across C&A's live product index — `jeans`, `kleid`, `t-shirt`
-- **Category browse:** 23 curated departments including Women, Men, Kids, Babies and Sale with real product data embedded server-side
-- **Filters:** price range (EUR), min discount %, on-sale only, sustainable (#WearTheChange) only, keyword-in-name
-- **Rich product fields:** sizes with availability, colours + colour codes, current price, strike price, lowest price in last 30 days, discount flag
-- **Full detail pages:** product attributes, materials, care instructions, breadcrumbs, image galleries
-- **Empty fields are omitted**
+- **Four modes:** `search`, `browseByCategory`, `byUrl`, `byProductId`
+- **15 European markets:** localized names, prices and currencies (EUR, CHF, PLN, CZK) from `eu/en` to `eu/ro`
+- **Full catalogue pagination:** keyword search and category browse walk every 60-item result page, deduplicating by product ID
+- **Filters and sorting:** price range in the market currency, on-sale only, minimum discount, sustainable only, name keyword, plus server sorts (relevance, price, newest, sale priority) and biggest-discount-first
+- **Stock and variants:** per-size availability, quantity, SKU and item codes, colour variants, product-level `inStock`
+- **Product detail enrichment:** optionally add description, attributes, materials, care instructions and image galleries to search or category rows
+- **Empty fields are omitted** from every record
 
-## Output per product
+## Output per listing record (`search`, `browseByCategory`; `recordType: "product"`)
 
 - `productId` — C&A article number (usim)
 - `name`, `brand`, `flag` (NEW / SALE), `isSustainable`, `collectionLabel`
-- `price` — current gross price in EUR
-- `strikePrice` — pre-discount price in EUR
-- `onSale`, `discountPercent`, `discountFlag`, `lowestPrice30Days`
-- `colors[]`, `colorCodes[]`, `sizes[]` (available sizes only)
-- `imageUrl` — CDN product image
-- `productUrl`, `sourceUrl`
+- `country`, `language` — selected storefront market
+- `category` (browse mode), `categoryIpimId`, `searchQuery` (search mode)
+- `price`, `strikePrice`, `lowestPrice30Days`, `currency`
+- `onSale`, `discountPercent` (computed from strike price), `discountFlag` (C&A's own label)
+- `inStock` — product-level availability (real `false` is kept)
+- `colors[]`, `colorCodes[]`, `sizes[]` (purchasable sizes only)
+- `sizeStock[]` — primary variant's sizes as `{size, availability, inStock, quantity, skuId, itemUsim, publishedDate}`
+- `variants[]` — per-colour `{color, colorCode, inStock, isAvailable, imageUrl, images[], price, strikePrice, discountPercent, discountFlag, lowestPrice30Days, currency, modelInfo, sizes[], sizeStock[]}`
+- `isNew`, `isBestseller`, `isPremium`, `isLargeSizes`, `isOnlineExclusive`, `isMaternityWear`, `isMadeInGermany`, `isSoftTouch`, `isMultipack`, `isSet` — emitted when true
+- `modelInfo`, `imageUrl`, `productUrl`, `sourceUrl`
+- With `includeProductDetails`: also `shortDescription`, `attributes[]`, `breadcrumb[]`, `materials[]`, `materialDetails[]`, `careInstructions[]`, `qualityLabels[]`, `manufacturer`, `imageUrls[]`
 - `recordType: "product"`, `scrapedAt`
 
-## Output per product detail (mode = `byUrl`)
+## Output per product detail (`byUrl`, `byProductId`; `recordType: "productDetail"`)
 
-- `productId`, `name`, `brand`, `shortDescription`, `flag`
-- `price`, `strikePrice`, `currency`, `onSale`, `discountPercent`
-- `attributes[]` — labelled attribute list (leg shape, closure, collection…)
-- `materials[]` — fabric composition
-- `careInstructions[]` — washing/care labels
-- `breadcrumb[]`, `colors[]`, `sizes[]`, `imageUrls[]`, `isBestseller`, `isSustainable`
-- `sourceUrl`
+- `productId`, `name`, `brand`, `shortDescription`, `flag`, `collectionLabel`
+- `country`, `language`, `category`, `categoryIpimId`, `breadcrumb[]`
+- `price`, `strikePrice`, `lowestPrice30Days`, `currency`, `discountFlag`
+- `onSale`, `discountPercent`, `inStock`
+- `colors[]`, `colorCodes[]`, `sizes[]` (purchasable sizes only)
+- `sizeStock[]`, `variants[]` (including `colorImageUrl` per colour)
+- `attributes[]` — labelled product attributes, including unlabelled generic descriptions
+- `materials[]` — composition and included materials (deduplicated)
+- `materialDetails[]` — grouped `{part, name, materials[], links[]}` for outer material, lining, padding and included materials
+- `careInstructions[]`, `qualityLabels[]`, `manufacturer` (`{name, address, contact}`), `modelInfo`
+- `isBestseller`, `isSustainable`, `isNew`, `isPremium`, `isLargeSizes`, `isOnlineExclusive`, `isMaternityWear`, `isMadeInGermany`, `isSoftTouch`, `isMultipack`, `isSet` — emitted when true
+- `imageUrl`, `imageUrls[]`, `productUrl`, `sourceUrl`
 - `recordType: "productDetail"`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` / `browseByCategory` / `byUrl` |
-| `searchQuery` | string | `jeans` | Free-text query (mode=search) |
-| `category` | string | – | Department to browse: `women`, `women-dresses`, `women-jeans`, `women-tops`, `women-jumpers`, `women-trousers`, `women-blouses`, `women-swimwear`, `men`, `men-t-shirts`, `men-jeans`, `men-jumpers`, `men-trousers`, `men-shirts`, `kids`, `kids-girls`, `kids-boys`, `babies`, `babies-jeans`, `sale`, `large-sizes` (mode=browseByCategory) |
+| `mode` | string | `search` | `search` / `browseByCategory` / `byUrl` / `byProductId` |
+| `searchQuery` | string | `jeans` | Free-text product query (mode=search) |
+| `category` | string | – | Department or category to browse (mode=browseByCategory): `women`, `women-clothing`, `women-dresses`, `women-jeans`, `women-tops`, `women-jumpers`, `women-trousers`, `women-blouses`, `women-swimwear`, `men`, `men-clothing`, `men-t-shirts`, `men-jeans`, `men-jumpers`, `men-trousers`, `men-shirts`, `kids`, `kids-girls`, `kids-boys`, `babies`, `babies-jeans`, `sale`, `large-sizes` |
 | `startUrls` | array | – | Product page URLs to fetch (mode=byUrl) |
-| `priceMin` / `priceMax` | int | – | Price filter in EUR |
-| `minDiscountPercent` | int | – | Only products discounted at least this % |
+| `productIds` | array | – | Article IDs (`2270106`), `usim/color` pairs (`2270106/1`) or product URLs (mode=byProductId) |
+| `market` | string | `eu/en` | Storefront market: `eu/en`, `de/de`, `at/de`, `ch/de`, `ch/fr`, `ch/it`, `fr/fr`, `be/fr`, `be/nl`, `nl/nl`, `pl/pl`, `es/es`, `es/ca`, `eu/cz`, `eu/ro` |
+| `priceMin` | int | – | Minimum price in the selected market's currency |
+| `priceMax` | int | – | Maximum price in the selected market's currency |
+| `minDiscountPercent` | int | – | Minimum computed discount percentage (1–100) |
 | `onSaleOnly` | boolean | `false` | Only currently discounted products |
-| `sustainableOnly` | boolean | `false` | Only #WearTheChange sustainable products |
-| `containsKeyword` | string | – | Only products whose name contains this text |
-| `sortBy` | string | `relevance` | `relevance` / `priceLowToHigh` / `priceHighToLow` / `discountDesc` |
-| `maxItems` | int | `50` | Hard cap (1–1000) |
-| `proxyConfiguration` | object | – | Optional; only used lazily if C&A blocks a request |
+| `sustainableOnly` | boolean | `false` | Only products flagged sustainable (#WearTheChange). Applied client-side; broad queries may scan several result pages |
+| `containsKeyword` | string | – | Only products whose name contains this text (case-insensitive) |
+| `sortBy` | string | `relevance` | `relevance` / `priceLowToHigh` / `priceHighToLow` / `newest` / `salePriority` / `discountDesc` (`discountDesc` is an opt-in client-side global sort that scans all sale matches) |
+| `maxItems` | int | `50` | Hard cap on emitted records (1–5000) |
+| `includeProductDetails` | boolean | `false` | Enrich search/category rows with product-page fields (one extra request per emitted product) |
+| `proxyConfiguration` | object | – | Optional; only used when a direct request is blocked. Leave disabled for the zero-cost default |
 
 ## Examples
 
-### Example: search sale jeans under €50
+### Example: sale jeans under €50, biggest discount first
 
 ```json
 {
   "mode": "search",
   "searchQuery": "jeans",
+  "market": "eu/en",
   "priceMax": 50,
   "onSaleOnly": true,
   "sortBy": "discountDesc",
@@ -71,53 +86,60 @@ C&A runs one of Europe's larger clothing catalogues, split across women's, men's
 }
 ```
 
-### Example: browse women's dresses
+### Example: browse women's jeans in the Swiss German storefront with stock detail
 
 ```json
 {
   "mode": "browseByCategory",
-  "category": "women-dresses",
-  "maxItems": 60
+  "category": "women-jeans",
+  "market": "ch/de",
+  "includeProductDetails": true,
+  "maxItems": 100
 }
 ```
 
-### Example: sustainable tops only
-
-```json
-{
-  "mode": "search",
-  "searchQuery": "t-shirt",
-  "sustainableOnly": true,
-  "maxItems": 25
-}
-```
-
-### Example: fetch a product page from a URL
+### Example: fetch product pages from URLs
 
 ```json
 {
   "mode": "byUrl",
   "startUrls": [
     "https://www.c-and-a.com/eu/en/shop/straight-jeans-lycra-2244321/1"
-  ]
+  ],
+  "market": "eu/en"
+}
+```
+
+### Example: look up article IDs across a German market
+
+```json
+{
+  "mode": "byProductId",
+  "productIds": ["2270106", "2270106/1"],
+  "market": "de/de",
+  "maxItems": 5
 }
 ```
 
 ## Use cases
 
-- **Competitive pricing** — track C&A prices and discounts against other European fashion retailers
-- **Assortment monitoring** — daily snapshots of departments and their size availability
-- **Sustainability analytics** — monitor the #WearTheChange assortment
-- **Fashion trend research** — model names, colours, and material compositions by season
-- **Marketplace feeds** — enrich product catalogs with care instructions and materials
+- **Competitive pricing** — track C&A prices and discounts across multiple European storefronts
+- **Stock monitoring** — watch per-size quantity and availability changes for selected products
+- **Assortment reporting** — export full category catalogues with colours, sizes and flags
+- **Sustainability analytics** — monitor #WearTheChange products with the sustainable-only filter
+- **Catalog enrichment** — attach materials, care instructions, attributes and galleries to a product feed
 
 ## FAQ
 
-- **What is the data source?** C&A's public product search service and category/product pages on c-and-a.com. This is a third-party actor and is not affiliated with C&A.
-- **Which market does this cover?** The European (EU/EN) storefront with prices in EUR. Categories map to the C&A EU online shop.
-- **How fresh is the data?** Live — every run hits the current catalogue; nothing is cached.
-- **Why are some prices missing a strike price?** Only products currently discounted carry a strike price and discount percentage; full-price products omit those fields.
-- **What does `lowestPrice30Days` mean?** C&A's own "lowest price in the last 30 days" — a C&A transparency feature shown on product cards.
-- **Why are `sizes[]` limited to available ones?** The actor lists only sizes that are currently purchasable; sold-out sizes are omitted.
-- **Do I need a proxy?** No. The actor works on the free plan without one. If configured, the proxy is only used as a fallback when C&A blocks a direct request.
-- **Is there a cap on how many products one run can return?** Yes, `maxItems` caps a run at up to 1000 records.
+- **What is the data source?** C&A's public catalogue data and product pages on c-and-a.com. This is a third-party actor and is not affiliated with C&A.
+- **Which markets are covered?** Fifteen European storefronts: EU English, Germany, Austria, Switzerland (German, French and Italian), France, Belgium (French and Dutch), Netherlands, Poland, Spain (Spanish and Catalan), Czechia and Romania. Prices are returned in the market's own currency (EUR, CHF, PLN or CZK).
+- **Why does `discountPercent` differ from `discountFlag` sometimes?** `discountFlag` is the label C&A displays, while `discountPercent` is calculated from the current price and strike price. Both are kept so you can use either.
+- **Why do `sizes[]` omit some sizes?** `sizes[]` lists only sizes that can currently be purchased. Sold-out sizes remain visible in `sizeStock[]` with `inStock: false`, `availability: "NOT_AVAILABLE"` and `quantity: 0`.
+- **What does `inStock: false` mean?** No size is currently purchasable. C&A sometimes keeps the product- and variant-level availability flag `true` while every size is `NOT_AVAILABLE`; the actor checks per-size availability first, so such a product is emitted with `inStock: false` and its sold-out sizes remain in `sizeStock[]` (`inStock: false`, `availability: "NOT_AVAILABLE"`, `quantity: 0`). A real `false` is preserved rather than omitted.
+- **What does `lowestPrice30Days` mean?** C&A's own lowest price in the last 30 days for that product, shown during discount periods.
+- **How does `sustainableOnly` work?** C&A does not expose a server-side sustainability facet, so the actor filters on the product's `isSustainable` flag client-side. For a narrow query or category it usually finishes on the first page; on a broad catalogue with few sustainable matches it may scan up to the full result set (60 products per page, one request per page). Use a narrower `searchQuery` or category with `sustainableOnly` to keep runs small.
+- **Why does `discountDesc` take longer on broad queries?** C&A has no server sort by discount percentage (server sorts are relevance, price ascending/descending, newest and sale priority), so `discountDesc` scans every sale match in the query/category, sorts them globally by computed `discountPercent`, then fills remaining slots with non-sale products if needed. Examples: "jeans" (about 150 sale matches) takes 3 result-page requests; the full Sale category (about 2,100 products) takes 35 page requests and roughly 20 seconds locally. Prefer `onSaleOnly` with `maxItems`, a narrower category or `salePriority` when you do not need a global discount order.
+- **Why might a category return at most 60 products?** If C&A's category listing endpoint is temporarily unavailable, the actor falls back to the category page, which exposes only its first 60 products, and reports that in the run status message.
+- **Are there limits on broad searches?** Yes. On very large result sets C&A's own gateway can return a GraphQL `INTERNAL_SERVER_ERROR` at the final or trailing page (for example, a German `kleid` search with 8,188 hits failed on its last expected page, and the full Women category failed on its last expected page). The actor stops gracefully, keeps the records already emitted and reports the shorter count in the status message. Split broad searches by category, price range or other facets to cover the tail; smaller result sets usually page to the end.
+- **Do I need a proxy?** No. The actor works without a proxy by default. If you configure `proxyConfiguration`, it is only used lazily when C&A blocks a direct request.
+- **How fresh is the data?** Live — every run reads the current catalogue; nothing is cached between runs.

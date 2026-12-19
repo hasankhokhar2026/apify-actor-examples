@@ -4,56 +4,172 @@
 
 # CourtListener US Court Opinion & Case Law Scraper
 
-CourtListener is the Free Law Project's open legal database, covering US Supreme Court opinions back to the founding era alongside every circuit court of appeals, federal district courts and most state supreme/appellate courts. This actor searches that database by keyword or jurisdiction, or pulls full case-cluster detail for specific cases you already know the ID for, and returns each case as a structured record with citations, court, judges and an opinion excerpt.
+Research US case law from CourtListener's public pages with no account, API key, or browser login. Search court opinions, federal RECAP dockets, oral argument recordings, and judges; browse a court's docket of opinions; resolve reporter citations; or fetch specific CourtListener URLs. Optional toggles add full opinion text, PDF links, authorities, and judge-written summaries.
 
 ## What this actor does
 
-- Searches cases by keyword, with support for boolean operators (`AND`, `OR`, `NOT`) in the query
-- Filters a search by court, jurisdiction type (federal/state/committee/territory), decision-date range and publication status
-- Pulls every case under one jurisdiction (e.g. all California opinions) without a keyword
-- Fetches full cluster detail — docket, panel, procedural history, Supreme Court Database ID — for specific cases by cluster ID
-- Empty fields are omitted from records rather than returned as null
+- **Nine research modes:** keyword and filtered opinion search, docket search, oral-argument search, judge search, court directory listing, opinion detail by cluster ID, browse by court slug, citation lookup, and pasted-URL fetching.
+- **Deep opinion filters:** court lists, grouped jurisdiction, filed-date range, publication status (including an explicit All option), case name, judge, citation, neutral citation, docket number, citation-count bounds, `cites:(ID)` graph queries, semantic search, and verified sort orders.
+- **More than opinions:** RECAP docket cards with parties, attorneys, causes, and latest documents; oral-argument metadata with duration and MP3 links; judge profiles with birth details, education, appointments, and financial disclosures; and a bundled court directory.
+- **Citation graph research:** resolve citations through the public citation tool; search for opinions citing a cluster; and optionally attach an opinion's cited authorities and judge-written summaries.
+- **No credentials required:** public CourtListener pages are the primary source. All data is real and extracted from the public pages; empty values are omitted at every depth instead of emitted as `null`, `""`, `[]`, or `{}`.
 
-## Output per case
+## Data source, legal, and access notes
 
-- `clusterId` — CourtListener's cluster ID for the case (groups the majority opinion with any dissents/concurrences)
-- `caseName`, `caseNameFull`, `caseNameShort` — short, full and short-form case names (`caseNameShort` only from cluster lookups)
-- `caseUrl`, `sourceUrl` — link to the case on CourtListener
-- `decisionDate`, `dateArgued` — dates filed and argued
-- `docketNumber`, `docketId`, `docketUrl` — docket identifiers (cluster lookups only for `docketUrl`)
-- `citations[]` — reporter citations for the case
-- `neutralCite`, `lexisCite` — neutral and Lexis citations, when available
-- `court`, `courtName`, `courtCitationString` — court ID, full name and citation abbreviation
-- `jurisdictionType`, `jurisdictionTypeName` — Federal/State/Committee/Territory
-- `status`, `precedentialStatus` — publication status (cluster lookups expose the raw `precedentialStatus` value too)
-- `source` — CourtListener's internal source code for the opinion
-- `judge`, `panelNames`, `attorney` — authoring/panel judges and attorneys of record
-- `suitNature`, `procedural_history`, `posture`, `syllabus` — case background fields, when published
-- `citeCount` — number of times the case has been cited by other opinions
-- `opinionSnippet` — text excerpt from the opinion
-- `opinionDownloadUrls[]` — links to the full opinion document(s)
-- `opinionIds[]` — related opinion IDs within the cluster
-- `scdbId`, `scdbDecisionDirection` — Supreme Court Database ID and decision direction (SCOTUS cases)
-- `blocked` — whether CourtListener has flagged the case as blocked from search indexing
-- `recordType: "case"`, `scrapedAt`
+CourtListener is an open legal database operated by the non-profit Free Law Project. This actor reads CourtListener's public website and bundles a snapshot of CourtListener's publicly readable court directory. It is not operated by, endorsed by, or affiliated with Free Law Project.
+
+CourtListener's REST API v4 data endpoints (including search, clusters, opinions, dockets, people, audio, and citation lookup) now return `401 Authentication credentials were not provided` without an API token, and older API versions return anonymous-access errors (`403`) or deprecation (`410`). This actor therefore does not require or use an API token. The open court directory endpoint is still anonymously readable and was used to build the bundled directory snapshot.
+
+CourtListener's `robots.txt` disallows generic automated crawlers (`User-agent: *` / `Disallow: /`). This actor accesses public pages at a polite pace for user-requested research, does not bypass logins or purchase gates, and does not download PDF or audio binaries. Review CourtListener's terms of service and data policies before high-volume use, and keep requests modest.
+
+## Modes
+
+| Mode | Plain name | What it returns | Main inputs |
+|---|---|---|---|
+| `searchCases` | Search court opinions | Opinion records from public opinion search | `searchQuery`, court/jurisdiction/date/status/citation/citation-count filters, `citesCaseId`, `semanticSearch`, `orderBy` |
+| `searchDockets` | Search federal dockets (RECAP) | Docket records with latest document cards | `searchQuery`, court, case name, description, party, attorney, nature of suit, cause, document/attachment, assigned/referred judge, entry dates |
+| `searchOralArguments` | Search oral argument audio | Oral-argument records with date argued, duration, and docket number | `searchQuery`, court, case name, judge, docket number, argued-date range |
+| `searchJudges` | Search judges | Judge profile summaries from search cards | `searchQuery`, court, judge name, born dates, birth city, `bornState`, school, appointer, selection method, political affiliation |
+| `listCourts` | List courts | Court records from the bundled directory | `court`, `courtIds`, `jurisdiction`, `maxItems` |
+| `getCaseDetail` | Get opinion detail by cluster ID | Detailed opinion record from `/opinion/{id}/` | `caseIds`, enrichment toggles |
+| `getCasesByJurisdiction` | Browse opinions by court slug | Opinion search results for one court with `q=*` | `jurisdictionSlug`, date/status filters, `orderBy` |
+| `citationLookup` | Resolve a citation | Citation lookup records for resolved opinions or disambiguation matches | `citationText` (or fallback `citation`) |
+| `getByUrl` | Fetch pasted CourtListener URLs | Opinion, docket, oral-argument, or judge records from pasted URLs | `urls`, enrichment toggles |
+
+## Defaults and daily-test prefill
+
+| Field | Default | Daily-test prefill |
+|---|---|---|
+| `mode` | `searchCases` | `searchCases` |
+| `searchQuery` | – | `freedom of speech` |
+| `court` | `""` | `""` |
+| `jurisdiction` | `""` | `""` |
+| `status` | `""` (Published default) | `""` |
+| `orderBy` | `score desc` | `score desc` |
+| `semanticSearch` | `false` | `false` |
+| `bornState` | `""` | `""` |
+| `selectionMethod` | `""` | `""` |
+| `politicalAffiliation` | `""` | `""` |
+| `caseIds` | `[]` | `[]` |
+| `urls` | `[]` | `[]` |
+| `includeDetails` | `false` | `false` |
+| `includeFullText` | `false` | `false` |
+| `includeAuthorities` | `false` | `false` |
+| `includeSummaries` | `false` | `false` |
+| `maxItems` | `50` | `3` |
+
+The daily prefill runs one opinion search for `freedom of speech`, emits three records, uses no enrichment requests, and needs no token, cookie, or proxy configuration.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `searchCases` | `searchCases` / `getCasesByJurisdiction` / `getCaseDetail` |
-| `apiToken` | string | – | CourtListener API token; required for `getCaseDetail`, optional elsewhere for higher rate limits |
-| `searchQuery` | string | – | Keyword(s), supports `AND`/`OR`/`NOT` (mode=searchCases) |
-| `court` | string | – | Court ID, e.g. `scotus`, `ca9`, `ca2` (mode=searchCases) |
-| `jurisdiction` | string | – | `F` (Federal) / `S` (State) / `C` (Committee) / `T` (Territory) (mode=searchCases) |
-| `decisionDateMin` | string | – | Only cases decided on/after this date (`YYYY-MM-DD`) |
-| `decisionDateMax` | string | – | Only cases decided on/before this date (`YYYY-MM-DD`) |
-| `status` | string | – | Publication status filter, e.g. `Published`, `Unpublished` |
-| `caseIds` | array | – | Cluster IDs to fetch (mode=getCaseDetail) |
-| `jurisdictionSlug` | string | – | Jurisdiction/court slug, e.g. `cal`, `ny`, `tex` (mode=getCasesByJurisdiction) |
-| `maxItems` | integer | `50` | Maximum number of cases to return (1-1000) |
+| `mode` | string | `searchCases` | One of the nine modes listed above. |
+| `searchQuery` | string | – | Keywords or CourtListener operators (`AND`, `OR`, `NOT`, quotes, parentheses, `cites:(ID)`, `citation:"..."`, ranges). Used by search modes. |
+| `court` | string | `""` | Single court ID from the curated dropdown. Leave blank for all courts. |
+| `courtIds` | string | – | Optional comma- or space-separated court IDs combined with `court` for arbitrary or multi-court filters. |
+| `jurisdiction` | string | `""` | Grouped jurisdiction: `F` Federal, `S` State, `C` Committee, `T` Territory. Federal expands across appellate, district, bankruptcy, and special federal courts. |
+| `decisionDateMin` | string | – | Start date `YYYY-MM-DD` (filed date for opinions/dockets, argued date for oral arguments). |
+| `decisionDateMax` | string | – | End date `YYYY-MM-DD` (filed date for opinions/dockets, argued date for oral arguments). |
+| `status` | string | `""` | Opinion publication status. Blank keeps CourtListener's Published-only default; `All` sends every status checkbox. |
+| `caseIds` | array | `[]` | Numeric cluster IDs or `/opinion/` URLs for `getCaseDetail`. Duplicates are removed. |
+| `jurisdictionSlug` | string | – | Single court ID to browse in `getCasesByJurisdiction` (for example `cal` is the California Supreme Court only). |
+| `caseName` | string | – | Case-name filter for opinion, docket, and oral-argument searches. |
+| `judge` | string | – | Judge filter for opinions/oral arguments; assigned-judge filter for dockets; judge-name filter for judge searches. |
+| `citation` | string | – | Reporter-citation filter for opinions; fallback citation in `citationLookup` when `citationText` is blank. |
+| `neutralCite` | string | – | Neutral-citation filter for opinions. |
+| `docketNumber` | string | – | Docket-number filter for opinions, dockets, and oral arguments. |
+| `citedByMin` | integer | – | Minimum citation count for opinions (maps to `cited_gt`). Range 0–1,000,000. |
+| `citedByMax` | integer | – | Maximum citation count for opinions (maps to `cited_lt`). Range 0–1,000,000. |
+| `citesCaseId` | string | – | Digits-only cluster ID to find opinions citing it; combined with `searchQuery` using `AND`. |
+| `semanticSearch` | boolean | `false` | Use CourtListener semantic search for opinions. |
+| `orderBy` | string | `score desc` | Sort order. Mode-invalid options fall back to relevance with a warning. |
+| `description` | string | – | Docket document-description filter. |
+| `partyName` | string | – | Docket party-name filter. |
+| `attorney` | string | – | Docket attorney-name filter. |
+| `natureOfSuit` | string | – | Docket nature-of-suit filter. |
+| `cause` | string | – | Docket cause-of-action filter. |
+| `documentNumber` | string | – | Docket document-number filter. |
+| `attachmentNumber` | string | – | Docket attachment-number filter. |
+| `assignedTo` | string | – | Docket assigned-judge filter. |
+| `referredTo` | string | – | Docket referred-judge filter. |
+| `entryDateMin` | string | – | Docket entry-date start `YYYY-MM-DD`. |
+| `entryDateMax` | string | – | Docket entry-date end `YYYY-MM-DD`. |
+| `bornAfter` | string | – | Judge born-date lower bound `YYYY-MM-DD`. |
+| `bornBefore` | string | – | Judge born-date upper bound `YYYY-MM-DD`. |
+| `birthCity` | string | – | Judge birth-city filter. |
+| `bornState` | string | `""` | Judge birth state/territory post-filter using the card's Born text; judges without a born state are kept. |
+| `school` | string | – | Judge school-attended filter. |
+| `appointer` | string | – | Judge appointer filter. |
+| `selectionMethod` | string | `""` | Judge selection-method code: `e_part`, `e_non_part`, `a_pres`, `a_gov`, `a_legis`, `a_judge`, `ct_trans`. |
+| `politicalAffiliation` | string | `""` | Judge political-affiliation code: `d`, `r`, `i`, `g`, `l`, `f`, `w`, `j`, `u`, `z`. |
+| `citationText` | string | – | One citation per line for `citationLookup`. |
+| `urls` | array | `[]` | Opinion, docket, audio, or judge URLs for `getByUrl`. Relative paths are accepted. |
+| `includeDetails` | boolean | `false` | Fetch each result's detail page for opinions, dockets, judges, or oral arguments. |
+| `includeFullText` | boolean | `false` | Add `fullText` from the opinion page (opinions only; implies detail fetching). |
+| `includeAuthorities` | boolean | `false` | Add `authorities[]` from the opinion authorities page (opinions only; implies detail fetching). |
+| `includeSummaries` | boolean | `false` | Add `summaries[]` from the opinion summaries page (opinions only; implies detail fetching). |
+| `maxItems` | integer | `50` | Hard output cap, 1–1000. Daily-test prefill uses `3`. |
 
-### Example: keyword search filtered to one court
+## Output fields
+
+Every record includes `recordType`, `sourceUrl` (canonical page URL), and `scrapedAt` (UTC ISO timestamp). Empty values are omitted at every depth.
+
+### Opinion records (`recordType: "case"`)
+
+- `clusterId`, `caseUrl`, `sourceUrl`, `caseName`
+- `caseNameFull`, `caseNameShort` — legacy-compatible fields, emitted only when the source provides them
+- `docketNumber`, `docketNumberFull`, `docketId`, `docketUrl`
+- `decisionDate`, `dateArgued`
+- `status`, `precedentialStatus`
+- `citations[]` — objects with `cite` plus parsed `volume`, `reporter`, `page` when parseable; `None known` sentinels are dropped
+- `neutralCite`, `lexisCite`
+- `court`, `courtName`, `courtCitationString`, `jurisdictionType`, `jurisdictionTypeName`
+- `judge`, `panelNames[]`, `attorney`
+- `suitNature`, `source`, `procedural_history`, `posture`, `syllabus` — emitted when available
+- `citeCount`, `opinionSnippet`, `opinionTypes[]`, `opinionDownloadUrls[]`, `opinionIds[]`
+- `scdbId`, `scdbDecisionDirection`, `blocked` — legacy-compatible fields when the source provides them
+- `fullText` — when `includeFullText` is enabled
+- `authorities[]` — when `includeAuthorities` is enabled; each has `caseName`, `citation`, `decisionDate`, `status`, `court`, `courtId`, `citedCount`, `caseUrl`
+- `summaries[]` — when `includeSummaries` is enabled; each has `summary`, `date`, `caseName`, `caseUrl`, `court`
+
+### Docket records (`recordType: "docket"`)
+
+- `docketId`, `docketUrl`, `sourceUrl`, `caseName`, `docketNumber`
+- `court`, `courtName`, `courtCitationString`, `jurisdictionType`
+- `decisionDate` (filed), `dateTerminated`, `suitNature`, `cause`, `juryDemand`, `judge` (assigned), `referredTo`
+- `parties[]`, `attorneys[]`
+- `recapDocuments[]` — `documentNumber`, `attachmentNumber` when present, `description`, `entryDateFiled`, `pageCount`, `absoluteUrl`, `pdfUrl`
+- `docketEntries[]` — with `includeDetails`; each has `entryNumber`, `dateFiled`, `description`, and nested `documents[]` with `documentNumber`, `attachmentNumber`, `description`, `pdfUrl`, `archiveUrl`
+
+### Oral argument records (`recordType: "oralArgument"`)
+
+- `audioId`, `sourceUrl`, `caseName`, `court`, `courtName`, `courtCitationString`, `jurisdictionType`, `jurisdictionTypeName`
+- `dateArgued`, `docketNumber`, `duration`, `durationSeconds`, `judge`, `snippet`
+- `audioUrl`, `transcriptAvailable` — with `includeDetails` or `getByUrl`
+
+### Judge records (`recordType: "judge"`)
+
+- `personId`, `sourceUrl`, `fullName`, `courts[]`, `courtIds[]`, `court` (single-court judges)
+- `born`, `bornYear`, `dobCity`, `dobState`, `race[]`, `gender`, `religion`
+- `politicalAffiliations[]`, `selectionMethods[]`, `abaRatings[]`, `appointers[]`, `schools[]`, `deceased`
+- `fjcId`, `positions[]`, `educations[]`, `nonJudicialPositions[]`, `financialDisclosureCount`, `disclosureUrls[]` — with `includeDetails` or `getByUrl`
+
+### Court records (`recordType: "court"`)
+
+- `courtId`, `fullName`, `shortName`, `citationString`, `jurisdiction`, `url`
+- `startDate`, `endDate`, `inUse`, `hasOpinionScraper`, `hasOralArgumentScraper`, `position`
+- `parentCourt`, `appealsTo[]`, `pacerCourtId` when present
+
+### Citation lookup records (`recordType: "citationLookup"`)
+
+- Resolved match: `sourceCitation`, `normalizedCitations[]`, `clusterId`, `caseName`, `decisionDate`, `caseUrl`, `sourceUrl`, `court`, `courtName`, `citations[]`, and other opinion fields available on the resolved opinion page
+- Multiple matches: one record per match with `matchIndex` and `totalMatches`
+- Failed lookup: `sourceCitation`, `normalizedCitations[]`, `statusCode`, `errorMessage`, `sourceUrl` pointing to the citation tool
+
+## Examples
+
+### Keyword search with court, date, and status filters
 
 ```json
 {
@@ -61,61 +177,134 @@ CourtListener is the Free Law Project's open legal database, covering US Supreme
   "searchQuery": "first amendment",
   "court": "scotus",
   "decisionDateMin": "2010-01-01",
+  "decisionDateMax": "2024-12-31",
+  "status": "Published",
   "maxItems": 25
 }
 ```
 
-### Example: every case from one jurisdiction
+### Find opinions citing a cluster and include full text
+
+```json
+{
+  "mode": "searchCases",
+  "citesCaseId": "4637556",
+  "includeFullText": true,
+  "maxItems": 10
+}
+```
+
+### Search federal dockets with filters and detail entries
+
+```json
+{
+  "mode": "searchDockets",
+  "searchQuery": "patent infringement",
+  "court": "ca9",
+  "natureOfSuit": "830 Patent",
+  "entryDateMin": "2024-01-01",
+  "includeDetails": true,
+  "maxItems": 20
+}
+```
+
+### Browse one court's opinions
 
 ```json
 {
   "mode": "getCasesByJurisdiction",
   "jurisdictionSlug": "cal",
+  "orderBy": "dateFiled desc",
   "maxItems": 100
 }
 ```
 
-### Example: full detail for known cases
+### Fetch a known opinion with authorities and summaries
 
 ```json
 {
   "mode": "getCaseDetail",
-  "apiToken": "YOUR_COURTLISTENER_TOKEN",
-  "caseIds": ["4637556", "9501490"],
-  "maxItems": 10
+  "caseIds": ["108713"],
+  "includeFullText": true,
+  "includeAuthorities": true,
+  "includeSummaries": true,
+  "maxItems": 1
+}
+```
+
+### Resolve reporter citations
+
+```json
+{
+  "mode": "citationLookup",
+  "citationText": "410 U.S. 113\n191 F.3d 256"
+}
+```
+
+### Fetch pasted CourtListener pages
+
+```json
+{
+  "mode": "getByUrl",
+  "urls": [
+    "https://www.courtlistener.com/opinion/108713/roe-v-wade/",
+    "https://www.courtlistener.com/audio/99709/atlas-data-privacy-corp-v-we-inform-llc/"
+  ]
 }
 ```
 
 ## Use cases
 
-- **Legal research** — pull every opinion matching a keyword before narrowing by hand
-- **Litigation support** — track a jurisdiction's recent decisions on a given topic or statute
-- **Academic study** — build a corpus of opinions by court or date range for citation analysis
-- **Compliance monitoring** — watch for new published opinions in a specific area of law
-- **Case tracking** — fetch full detail on specific cases you're already following by cluster ID
+- **Legal research** — pull opinions for a doctrine, court, date window, or citation graph before reading full text.
+- **Litigation monitoring** — track new federal docket activity in a district or circuit with party, cause, or document filters.
+- **Citation analysis** — resolve a list of reporter citations and gather citation counts, cited authorities, and judge-written summaries.
+- **Judicial research** — compare judges by court, school, appointer, selection method, political affiliation, or birth state.
+- **Academic corpora** — build structured opinion datasets with full text for text analysis, preserving court and date metadata.
+- **Case verification** — look up known cluster IDs or paste CourtListener URLs to obtain normalized records and open PDF links.
+
+## Limitations and hard limits
+
+- **No user credentials required.** The REST API v4 data endpoints currently reject anonymous requests with `401`; the actor uses the public website instead. Saved tasks that still pass `apiToken` continue to run; the key is ignored with a notice.
+- **Website pagination ceiling:** public search stops at page 100. That is roughly 2,000 opinions, oral arguments, or judges per query slice, and roughly 1,000 dockets or semantic results. Use narrower date, court, query, or citation partitions for deeper pulls.
+- **No RECAP filings-only search:** the website exposes dockets and latest document cards, not a filings-only `rd` search. Docket detail pages expose entries and available PDF links.
+- **No parenthetical-bundle mode:** the website's parenthetical search is too heavy for normal runs and is not exposed.
+- **Cited-by tab is unreliable:** the actor does not scrape the cited-by tab; use `citesCaseId` (mapped to `cites:(ID)` search) to find citing opinions.
+- **Judge birth-state filter is client-side:** the website ignores a born-state URL parameter, so `bornState` filters returned results by the card's Born text; judges without a birth state are kept.
+- **Conditional fields:** court detail, judges, PDF links, and opinion types appear only when the public page provides them. Missing fields are omitted, never fabricated.
+- **Audio links:** `audioUrl` points to CourtListener's stored MP3 copy. Some court-hosted original audio links on audio pages are dead (observed HTTP 404), so the actor does not emit them.
+- **Court directory links:** court records come from a bundled snapshot (~2,965 courts) of the open CourtListener court API. The live anonymous API reports more rows (~3,365) but aggressively throttles bursts (HTTP 429). `sourceUrl` is the API resource URI and can return HTTP 429 to anonymous callers; the actor makes no API requests at runtime, each court record also carries the court's own `url`, and fields the snapshot does not provide are omitted.
+- **Enrichment cost:** `includeDetails`, `includeFullText`, `includeAuthorities`, and `includeSummaries` add extra page requests per record and can make large runs slower.
+- **Page layout changes:** parsers cover current and older opinion date layouts and test fixtures, but upstream HTML changes can require updates.
+- **Access challenge:** the public site uses a browser challenge. The actor handles it automatically and fails soft with a status message if a network is blocked; no cookies or proxy setup are needed from users.
 
 ## FAQ
 
-**Do I need an API key to use this?**
-No for `searchCases` and `getCasesByJurisdiction` — those work without any credential, though a free CourtListener token raises the rate limit. `getCaseDetail` does require a token; register for free at courtlistener.com.
+**Do I need a CourtListener API token?**
+No. Every mode works without a token or account. The actor reads public CourtListener pages; optional `apiToken` values from old saved tasks are ignored with a notice.
 
-**How do I get the full opinion text, not just a snippet?**
-`opinionSnippet` is a short excerpt from the search index. For the full text, follow `opinionDownloadUrls`, which links to the case's full opinion document.
+**Why not use the official API?**
+CourtListener's API v4 search and data endpoints now require authentication and return `401` anonymously; older API versions return `403` or `410`. The public website remains readable without credentials, so the actor uses website search, detail pages, the citation tool, and a bundled snapshot of the open court directory.
 
 **What is a cluster ID?**
-CourtListener groups related opinions on the same case — majority, dissent, concurrence — into one "cluster." `clusterId` is that cluster's unique identifier, and it's what you pass to `getCaseDetail`.
+CourtListener groups the majority opinion, dissents, and concurrences for one case into a cluster. `clusterId` is that cluster's identifier and is what `getCaseDetail` accepts.
 
-**Can I use boolean search operators?**
-Yes, `searchQuery` supports `AND`, `OR` and `NOT`, e.g. `"free speech" AND "first amendment" NOT obscenity`.
+**How do I get full opinion text?**
+Set `includeFullText: true` in an opinion search, browse, or detail run. The full text comes from the opinion page and can be large; it is off by default.
 
-**What's the difference between `searchCases` and `getCasesByJurisdiction`?**
-`searchCases` matches a keyword query, optionally narrowed by court/jurisdiction/date/status filters. `getCasesByJurisdiction` skips the keyword entirely and returns every case under one jurisdiction slug.
+**What is the difference between `searchCases` and `getCasesByJurisdiction`?**
+`searchCases` runs a keyword or operator query with optional filters. `getCasesByJurisdiction` browses `q=*` for one court slug and applies date and status filters. A slug like `cal` is the California Supreme Court only; use `courtIds` for multiple courts.
 
-**Why do some cases have `scdbId` and others don't?**
-`scdbId` and `scdbDecisionDirection` come from the Supreme Court Database and only populate for US Supreme Court cases.
+**Why are some fields missing from a record?**
+Public pages differ by court, era, and document type. For example, some opinions lack PDF links, some judges lack birth details, and many opinions lack a citation count. Empty fields are omitted rather than emitted as null or placeholders.
 
-**Why are fields like `procedural_history` or `panelNames` sometimes missing?**
-CourtListener only publishes those fields for some cases depending on the court and how the opinion was indexed; when absent, the field is left out of the record.
+**Why did my large request stop at fewer than `maxItems`?**
+The website caps search results at page 100. The status message reports when the page ceiling or source exhaustion was reached. Split the query by date, court, citation, or keyword to get more records.
 
-**Is this affiliated with CourtListener or the Free Law Project?**
-No. This is an independent, third-party actor that reads CourtListener's public data; it is not operated by or affiliated with the Free Law Project.
+**How does `bornState` work?**
+The website does not filter judges by birth state server-side, so the actor filters returned judge cards by the state shown in the Born field. Judges whose card lacks a birth state pass through.
+
+**Can I get the audio or PDF files?**
+The actor returns links to CourtListener storage copies for PDFs and MP3s (plus any other PDF links present on opinion pages), but does not download the binaries. Those links are public and can be fetched separately; some external court-hosted original audio links were found to be dead and are not emitted.
+
+**Is this affiliated with CourtListener or Free Law Project?**
+No. This is an independent third-party tool that reads CourtListener's public data. CourtListener and Free Law Project are not affiliated with this actor.

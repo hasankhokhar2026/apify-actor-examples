@@ -4,216 +4,223 @@
 
 # Care.com Caregiver, Job & Center Listings Scraper
 
-Care.com's public pages cover three different kinds of listings in one site: individual caregivers (babysitters, nannies, senior caregivers, home health aides, special-needs caregivers, pet sitters, dog walkers, housekeepers, tutors), job postings families place when they're hiring, and business directories for child care centers and senior living communities. This actor searches any of those by category and US city, or fetches a specific caregiver's full public profile by URL, returning rates, experience, ratings, background-check status and reviews as structured records. No login, no cookies, no proxy required.
+Care.com publishes three distinct public record families on its SEO pages: independent caregiver listings and profiles, job posts written by families who need care, and directory businesses such as child care centers, preschools, nanny agencies, and senior living communities. This actor turns those pages into structured JSON with rate ranges, experience, ratings, review breakdowns, background-check signals, availability, provider contacts, programs, and provenance fields. Start from a category plus one or many US cities, or hand it listing pages, directory hub pages, and individual detail URLs. No login, cookies, or user-supplied credentials are needed.
 
 ## What this actor does
 
-- **Two modes:** `searchCaregivers` (browse a category + city listing page) and `getProfiles` (fetch full detail for specific caregiver profile URLs)
-- **12 categories** in the dropdown: 9 individual-caregiver verticals (child care, senior care, pet care, housekeeping, tutoring), plus **Caregiver Job Postings** (families hiring — a different record shape, see below), **Child Care Centers**, and **Assisted Living / Senior Living Communities** (businesses, not individual caregivers). A free-text override covers 150+ further niche category pages Care.com publishes (e.g. `dog-sitters`, `overnight-nannies`, `date-night-babysitters`, `independent-living`) — the actor auto-detects whether an unlisted slug is a caregiver, job, or center category from the page's own data.
-- **Filters:** minimum years of experience, minimum average review rating, background-check-only, availability (full-time / part-time) — these only apply to individual-caregiver categories (`minRating` also applies to center categories); job postings have no filterable fields, so filters are ignored for that category
-- **Automatic pagination** across a category+city's full result set, up to `maxItems`
-- **Local market stats** — one extra summary record per caregiver-category search with category+city-level caregiver supply/pricing data (toggle with `includeMarketStats`)
-- **Empty fields are omitted** — every record only contains what the public listing actually discloses
+- **Two entry modes:** `searchCaregivers` walks category and location listing pages; `getProfiles` fetches individual caregiver, center, or job detail URLs.
+- **Universal `startUrls`:** paste listing pages, `-pageN` pages, `/all-states`, `/all-cities/<state>`, `/all-services/<city-state>` hubs, or caregiver/center/job detail URLs; hubs are expanded into their listing pages.
+- **Multi-location batching:** `locations` accepts `City, ST`, `City, State Name`, or `city-state` slugs and combines every valid location with the category.
+- **Mixed listing pages:** categories such as `senior-care` and `house-cleaning` can contain both independent caregivers and provider businesses; set `includeProviders` to include the provider records, while provider-only categories emit providers automatically.
+- **Optional detail enrichment:** `includeDetails` fetches each result's profile, center, or job page to add review breakdowns, education, availability, provider programs/hours, and job preferences.
+- **Filters:** minimum experience, minimum rating, maximum hourly rate, background-check-only, and availability (the last works in `getProfiles` mode or in search mode with `includeDetails`).
+- **Monitoring:** `monitorMode` stores tracked-field fingerprints and emits only new or changed records on later runs.
+- **Clean output:** fields the source does not disclose are omitted at every nesting level; no nulls, blank strings, or empty containers are pushed.
 
-## Output per caregiver
+## Output per caregiver (`recordType: "caregiver"`)
 
-**From `searchCaregivers`:**
-- `publicId`, `profileUrl`, `serviceCode`, `category`
+Listing records include:
+
+- `recordType` — `"caregiver"`
+- `publicId`, `profileUrl`, `serviceCode`, `category`, `serviceProfileId`
 - `displayName`, `city`, `state`, `age`, `imageUrl`, `isPremium`
-- `yearsOfExperience`, `avgReviewRating`, `numberOfReviews`, `hiredTimes`, `hasBackgroundCheck`
-- `bioTitle`, `experienceSummary`, `isAiAssistedBio` (whether Care.com's own AI-assist tool helped write the bio — disclosed for every caregiver category checked)
+- `yearsOfExperience`, `avgReviewRating`, `numberOfReviews`, `hiredTimes`, `hasBackgroundCheck`, `responseTimeMinutes`
+- `bioTitle`, `experienceSummary`, `isAiAssistedBio`
 - `hourlyRateFrom`, `hourlyRateTo`, `currencyCode`
-- `qualities[]`, `supportedServices[]` — flattened from the vertical-specific certification/service flags Care.com discloses for that category
-- `latestReview` (`rating`, `comment`, `reviewerName`), `reviews[]` (up to 5)
+- `qualities[]`, `supportedServices[]`
+- `latestReview` (`rating`, `comment`, `reviewerName`, `reviewDate` when disclosed)
+- `reviews[]` (up to 5 on listing cards, with `rating`, `comment`, `reviewerName`, `reviewId`, `ratingDimensions`, `reviewDate` when present)
+- `sourceUrl` — listing page URL the record came from
+- `scrapedAt` — UTC ISO timestamp added at push time
 
-**Local market stats record** (`searchCaregivers` mode only, one per run when `includeMarketStats` is true, identified by `recordType: "marketStats"`):
-- `category`, `city`, `state`, `zipcode`, `latitude`, `longitude`
-- `totalProviders` — total caregivers Care.com lists for this category+city
-- `avgYearsOfExperience`, `totalReviewCount`, `avgReviewRating`
-- `avgHourlyRate`, `minHourlyRate`, `maxHourlyRate`, `currencyCode`
-- `localFaqs[]` (`question`, `answer`) — Care.com's published "common questions about hiring a &lt;category&gt; in &lt;city&gt;" Q&A content (pricing guidance, how to find/choose a caregiver, booking lead time, etc.), HTML-stripped to plain text. Not emitted for the special-needs category, which Care.com doesn't publish this content for.
-- `relatedArticles[]` (`title`, `url`, `description`, `imageUrl`, `publishedDate`) — Care.com's editorial blog content linked from the category+city page (parenting/caregiving tips), HTML-stripped to plain text. Not emitted for job-posting or center-directory categories.
+Profile records (`getProfiles` or `includeDetails`) keep those fields and add:
 
-**From `getProfiles`** — everything above (except the market-stats fields, which are search-only), plus:
-- `serviceProfileId` — a stable numeric ID for this caregiver's specific service listing (join key distinct from the alphanumeric `publicId`; not populated on special-needs profiles, which use a differently-shaped payload with no such field — see note below)
-- `memberId` — a stable UUID for the caregiver's underlying Care.com member account (a third join key alongside `publicId`/`serviceProfileId`; populated on every vertical including special-needs)
-- `servicesOffered[]` — every vertical this caregiver has an active listing in (e.g. a caregiver may offer both child care and pet care), independent of which vertical's URL was fetched; not populated on special-needs profiles
-- `firstName`, `zip`
-- `languages[]`, `badges[]`, `isVaccinated`
+- `memberId`, `firstName`, `zip`, `languages[]`, `badges[]`, `isVaccinated`, `verifications[]`, `gender`
 - `backgroundChecks[]` (`checkName`, `completedAt`)
-- `education[]`
-- `numberOfChildren`, `ageGroups[]` (child care only)
-- `petSpeciesCaredFor[]` (pet care only) — e.g. "Cares For Dogs", "Cares For Cats"
-- `subjects[]`, `generalSubjects[]`, `otherSubjects` (tutoring only) — specific subjects taught, their general categories, and any caregiver-entered free-text subject
-- `additionalJobInterests[]` (all verticals) — extra job types the caregiver is open to beyond their primary category, e.g. "Transportation", "Meal Prep Laundry", "Pet Help"
-- `similarProfiles[]` (`profileUrl`, `displayName`, `city`, `imageUrl`, `avgReviewRating`) — other caregivers Care.com surfaces as similar/nearby on the same profile page, up to 5
-- `reviews[]` (up to 20 — matching the maximum Care.com's own profile page embeds, with `reviewDate`, `careType`, `verifiedByCareCom`, and `reviewerType` (`Seeker` / `Provider`, when disclosed)) — for special-needs profiles this is always exactly 1 review (Care.com only discloses the single most recent review for that vertical, not a full list)
-- `availability` (`Full Time` / `Part Time`) — only disclosed on individual profile pages, never on search listing pages
-- `oneTimeRates[]` — per-unit one-time pricing where the caregiver's vertical discloses it (e.g. child care: `numberOfChildren` + `rate`; pet care: `activity` + `activityRateUnit` + `rate`)
-- `gender`, `verifications[]` — disclosed on special-needs caregiver profiles
-- `isAiAssistedBio` — whether Care.com's AI-assist tool helped write the bio; disclosed on child-care and special-needs profile pages, not disclosed on senior-care/pet-care/housekeeping/tutoring profile pages (omitted there rather than faked)
-- `weeklySchedule` — the caregiver's self-reported recurring weekly availability, e.g. `{"Monday": ["6:00 AM - 6:00 PM"], "Saturday": ["8:00 AM - 12:00 PM", "2:00 PM - 6:00 PM"]}`; omitted when the caregiver hasn't filled one in
+- `education[]` — legacy readable strings
+- `educationDetails[]` — structured entries with `school`, `degreeLevel`, `year`, and `currentlyAttending`
+- `ratingDimensions` — profile-level averages such as `overall`, `punctuality`, `dependability`, `communication`, `skillSet`, and `qualityOfCare`
+- `reviews[]` — capped by `maxReviewsPerProfile` (default 20, matching Care.com's embedded ceiling), each with `reviewId`, `ratingDimensions`, `careType`, `verifiedByCareCom`, and `reviewerType` when disclosed
+- `availability` (`Full Time` / `Part Time`), `weeklySchedule`, `oneTimeRates[]`, `servicesOffered[]`
+- `numberOfChildren`, `ageGroups[]`, `petSpeciesCaredFor[]`, `subjects[]`, `generalSubjects[]`, `otherSubjects`, `additionalJobInterests[]`
+- `similarProfiles[]` (`profileUrl`, `displayName`, `city`, `imageUrl`, `avgReviewRating`)
+- `sourceUrl`, `scrapedAt`
 
-**Note on special needs caregivers:** Care.com serves special-needs profile pages (`/p/<id>/sn`) from a differently shaped API response than every other vertical. The actor detects and normalizes this automatically — `getProfiles` on a special-needs URL returns the same field set as any other vertical (minus a few fields, like individual `reviews[]`, that vertical simply doesn't expose on its own).
+## Output per center/provider (`recordType: "center"`)
 
-## Output for Caregiver Job Postings (`category: caregiver-jobs`)
-
-A different record shape (`recordType: "job"`) — a family's job listing, not a caregiver's own profile:
-- `jobId`, `jobDetailUrl`, `title`, `jobType` (`Full Time` / `Part Time`), `category`
-- `startDate`, `city`, `state`, `description`
-- `hourlyRateFrom`, `hourlyRateTo`, `currencyCode`
-- `seekerAvatarUrl` — the posting family's avatar image
-
-## Output for Child Care Centers / Assisted Living (`category: child-care-centers` / `assisted-living`)
-
-A different record shape (`recordType: "center"`) — a business, not an individual caregiver:
+- `recordType` — `"center"`
 - `providerId`, `name`, `category`, `profileUrl`, `logoUrl`, `isPremium`, `licenseVerified`
-- `addressLine1`, `city`, `state`, `zip`, `latitude`, `longitude`, `distanceFromSearchLocationMiles`
-- `avgReviewRating`, `numberOfReviews`, `latestReview` (`rating`, `comment`, `reviewerName`, `reviewDate`)
-- `reviews[]` (up to 10 — a fuller review list distinct from `latestReview` above, with `rating`, `comment`, `reviewerName`, `reviewDate` when disclosed)
-- `description`
-- `phoneNumber` — the contact phone number Care.com displays for this business
-- `estimatedMonthlyRate`, `currencyCode` — Care.com's displayed cost estimate for this business (more commonly disclosed on Assisted Living listings than Child Care Centers)
-- `isPayPerLead` — whether this is a sponsored/pay-per-lead listing
-- `tourRequestAvailable` — whether this business has online tour-scheduling enabled on its Care.com listing
-- `discountOffers[]` (`audience`, `percentageOff` or `amountOff`, `currencyCode`) — a per-membership-tier promotional discount Care.com publishes on some center listings (e.g. "Premium" members get 5% off); omitted when the listing has no active offer
-- `philosophies[]`, `schoolTypes[]` (child care centers, e.g. "Montessori", "Day Care")
-- `amenities[]`, `supportedLanguages[]` (senior living communities — amenities flattened from Care.com's nested care-services/facility-amenities/food-amenities/room-type flags into readable labels, e.g. "Care Services: Hospice Care", "Room Types: One Bedroom")
-- `images[]` (`url`, `thumbnailUrl`) — this business's public photo gallery, distinct from the single `logoUrl` above
-- `license` (`status`, `name`, `verifiedDate`) — Care.com's license-verification record for this business, when disclosed (more detailed than the boolean `licenseVerified` above)
-- `searchMatchReason` — why this business matched the searched city, e.g. "Postal Code Match" or "User Radius Match"
-- `centerType` — Care.com's own business-account classification, e.g. "National Account", when disclosed
-- `adsStatus` — whether this listing currently has active Care.com advertising, when disclosed
-- `showsPhoneLeadIcon` — whether Care.com displays a "click to call" phone icon on this listing
+- `addressLine1`, `addressLine2`, `city`, `state`, `zip`, `latitude`, `longitude`, `distanceFromSearchLocationMiles`
+- `avgReviewRating`, `numberOfReviews`, `latestReview`, `reviews[]` (up to 10, with `rating`, `comment`, `reviewerName`, `reviewDate` when disclosed)
+- `description`, `phoneNumber`, `leadPhoneNumber`, `timeZone`
+- `estimatedMonthlyRate`, `currencyCode`, `isPayPerLead`
+- `tourRequestAvailable`, `discountOffers[]`, `philosophies[]`, `schoolTypes[]`, `amenities[]`, `supportedLanguages[]`, `images[]`
+- `license` (`status`, `name`, `verifiedDate`, `certified`, `administrativeArea`)
+- `offerings[]` — normalized age programs (`name`, `ageMinMonths`, `ageMaxMonths`)
+- `openingHours` — weekly map of day to time ranges, e.g. `{"Monday": ["6:30 AM - 6:00 PM"]}`
+- `lastUpdated` — provider's last-modified timestamp when disclosed
+- `searchMatchReason`, `centerType`, `adsStatus`, `showsPhoneLeadIcon`
+- Detail pages additionally expose `providerType`, richer `license` fields, and `similarProviders[]` (`name`, `profileUrl`, `city`, `state`, `avgReviewRating`, `logoUrl`)
+- `sourceUrl`, `scrapedAt`
+
+## Output per job posting (`recordType: "job"`)
+
+- `recordType` — `"job"`
+- `jobId`, `jobDetailUrl`, `title`, `jobType`, `category`, `startDate`, `city`, `state`, `description`
+- `hourlyRateFrom`, `hourlyRateTo`, `currencyCode`, `seekerAvatarUrl`
+- Detail pages add `postDate`, `zip`, `seekerName`, `serviceType`, `schedule`, and `jobPreferences` (boolean flags, `numberOfChildren`, `childrenAgeGroups[]` with `ageGroup` and `count`, `additionalDetails[]`)
+- `sourceUrl`, `scrapedAt`
+
+## Output per local market summary (`recordType: "marketStats"`)
+
+Emitted once per caregiver-category listing query when `includeMarketStats` is true, and not counted toward `maxItems`:
+
+- `recordType` — `"marketStats"`
+- `category`, `city`, `state`, `zipcode`, `latitude`, `longitude`
+- `totalProviders`, `avgYearsOfExperience`, `totalReviewCount`, `avgReviewRating`
+- `avgHourlyRate`, `minHourlyRate`, `maxHourlyRate`, `currencyCode`
+- `localFaqs[]` (`question`, `answer`) — HTML stripped to plain text
+- `relatedArticles[]` (`title`, `url`, `description`, `imageUrl`, `publishedDate`) — HTML stripped to plain text
+- `sourceUrl`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `searchCaregivers` | `searchCaregivers` / `getProfiles` |
-| `category` | string | `babysitters` | One of the 12 curated categories (dropdown) — 9 caregiver verticals + Caregiver Job Postings + Child Care Centers + Assisted Living |
-| `customCategorySlug` | string | – | Any care.com category slug, overrides `category` |
-| `city` | string | `Chicago` | US city (mode=searchCaregivers) |
-| `state` | string | `IL` | US state, 2-letter code (mode=searchCaregivers) |
-| `profileUrls` | array | – | Full `care.com/p/...` profile URLs (mode=getProfiles) |
-| `minYearsExperience` | int | – | Drop caregivers below this years-of-experience (caregiver categories only) |
-| `minRating` | int | – | Drop records below this average rating (1-5) — caregiver and center categories only |
-| `backgroundCheckOnly` | bool | `false` | Only emit background-checked caregivers (caregiver categories only) |
-| `availabilityFilter` | string | `any` | `any` / `fullTime` / `partTime` — only applies to `getProfiles` (see FAQ) |
-| `includeMarketStats` | bool | `true` | Emit one extra `recordType: "marketStats"` summary record per caregiver-category search (mode=searchCaregivers) |
-| `maxItems` | int | `60` | Hard cap on emitted records (1-2000) |
+| `mode` | string | `searchCaregivers` | `searchCaregivers` (listing pages) or `getProfiles` (detail URLs) |
+| `category` | string | `babysitters` | Care.com category slug; 34 verified options span caregivers, jobs, and center directories |
+| `customCategorySlug` | string | – | Any care.com category slug; overrides `category` |
+| `city` | string | `Chicago` | US city for search mode when `locations` is empty (not a ZIP code) |
+| `state` | string | `IL` | Two-letter US state code for `city` |
+| `locations` | array | `[]` | Optional list of `City, ST`, `City, State Name`, or `city-state` slugs; overrides `city`/`state` when non-empty |
+| `startUrls` | array | `[]` | Optional care.com listing, hub, profile, center, or job URLs; takes precedence over generated searches and `profileUrls` |
+| `profileUrls` | array | `[]` | Detail URLs for `mode=getProfiles`: caregiver `/p/`, center `/b/l/`, or job `/job/` |
+| `includeDetails` | boolean | `false` | Fetch each search result's detail page and merge richer fields (enables search-mode availability filtering) |
+| `maxReviewsPerProfile` | integer | `20` | Maximum nested reviews on profile/enriched caregiver records (0–20; 0 omits reviews) |
+| `minYearsExperience` | integer | – | Drop caregivers below this years-of-experience value |
+| `minRating` | integer | – | Drop caregiver and center records below this average rating (1–5) |
+| `maxHourlyRate` | integer | – | Drop caregivers whose hourly rate is missing or above this value (0–1000); no effect on jobs/centers |
+| `backgroundCheckOnly` | boolean | `false` | Keep only background-checked caregivers |
+| `includeProviders` | boolean | `false` | Include provider records mixed into caregiver-category pages |
+| `availabilityFilter` | string | `any` | `any`, `fullTime`, or `partTime`; requires `getProfiles` or `includeDetails=true` for search |
+| `includeMarketStats` | boolean | `true` | Emit one `recordType: "marketStats"` summary per caregiver-category listing query |
+| `monitorMode` | boolean | `false` | Emit only new or changed records using stored fingerprints |
+| `maxItems` | integer | `60` | Hard cap on emitted caregiver, provider, and job records (1–10,000) |
 
-### Example: search nannies in New York
+### Example: caregiver search with a strict filter
 
 ```json
 {
   "mode": "searchCaregivers",
   "category": "nannies",
-  "city": "New York",
-  "state": "NY",
-  "minYearsExperience": 3,
-  "backgroundCheckOnly": true,
+  "locations": ["Chicago, IL", "Austin, TX"],
+  "minRating": 4,
+  "maxHourlyRate": 35,
+  "includeDetails": true,
+  "maxReviewsPerProfile": 5,
   "maxItems": 100
 }
 ```
 
-### Example: fetch specific profiles
+### Example: fetch caregiver, center, and job detail pages
 
 ```json
 {
   "mode": "getProfiles",
   "profileUrls": [
     "https://www.care.com/p/arianag861/cc",
-    "https://www.care.com/p/susana4010/sc"
-  ]
+    "https://www.care.com/b/l/bright-beginnings/chicago-il",
+    "https://www.care.com/job/specialneeds/ny/new-york/36043994-needed-local-special-needs-caregiver"
+  ],
+  "maxReviewsPerProfile": 10
 }
 ```
 
-### Example: niche category via custom slug
+### Example: expand a directory hub into city listings
 
 ```json
 {
   "mode": "searchCaregivers",
-  "customCategorySlug": "overnight-nannies",
-  "city": "Los Angeles",
-  "state": "CA"
+  "startUrls": [
+    "https://www.care.com/babysitters/all-states",
+    "https://www.care.com/all-services/chicago-il"
+  ],
+  "includeMarketStats": false,
+  "maxItems": 500
 }
 ```
 
-### Example: caregiver job postings
+### Example: mixed senior-care pages with provider businesses
 
 ```json
 {
   "mode": "searchCaregivers",
-  "category": "caregiver-jobs",
-  "city": "Austin",
-  "state": "TX",
-  "maxItems": 50
+  "category": "senior-care",
+  "city": "New York",
+  "state": "NY",
+  "includeProviders": true,
+  "includeDetails": true,
+  "maxItems": 200
 }
 ```
 
-### Example: child care centers
+### Example: monitor a saved search for changes
 
 ```json
 {
   "mode": "searchCaregivers",
   "category": "child-care-centers",
-  "city": "Denver",
-  "state": "CO",
-  "minRating": 4
+  "city": "Chicago",
+  "state": "IL",
+  "includeDetails": true,
+  "monitorMode": true,
+  "maxItems": 100
 }
 ```
 
 ## Use cases
 
-- **Family/agency sourcing tools** — bulk-collect caregiver candidates for a city/category
-- **Rate benchmarking** — analyze hourly rate ranges by category and metro area
-- **Background-check compliance audits** — filter to only verified caregivers
-- **Local labor-market research** — caregiver supply, experience levels, and review distributions by city
-- **Review/reputation analysis** — aggregate caregiver review text and ratings
+- **Care staffing and agency sourcing** — build city-by-city caregiver lists with rates, experience, and background-check signals.
+- **Rate and supply benchmarking** — compare hourly ranges and market summaries across categories and metros.
+- **Child care and senior living research** — collect provider addresses, phones, programs, opening hours, and ratings.
+- **Family job boards** — track care job postings with schedules, rates, and care preferences.
+- **Reputation monitoring** — follow provider and caregiver rating changes with `monitorMode`.
+- **Lead enrichment** — resolve pasted Care.com detail URLs into complete structured records.
+
+## Limitations and data notes
+
+- Care.com's public pages are fronted by Akamai and can return HTTP 403/451 to scripted requests. The actor tries a direct request, then a browser-TLS client with warm-up/retry, then an Apify datacenter `AUTO` connection when available; it never uses cookies, user credentials, paid residential proxies, or third-party proxy services. If every allowed connection is blocked, the run stops with a clear status message and emits no fabricated rows.
+- Facility-template pages (`child-care-centers`, `day-care`, `preschools`, `family-day-care`) can repeat page 1 when a `-pageN` URL is requested. The actor detects a repeated page by natural keys and stops that query early instead of looping; expect roughly the first 20 providers per such category/city query. Split by category or use detail URLs for more.
+- Care.com's public profile payload embeds at most 20 reviews per profile. When a caregiver has more reviews, Care.com shows a "Read all reviews" control backed by a `nextPageToken` on its session GraphQL endpoint; this cookieless actor does not fetch that tokenized page, so `maxReviewsPerProfile` caps at 20 and `numberOfReviews` can be higher than the number of emitted reviews.
+- Center detail records include the first embedded review page on Care.com's newer center template (or the reviews in the legacy JSON-LD block). `numberOfReviews` reflects Care.com's total review count while `reviews[]` contains only the embedded page (capped at 10); records with no published reviews omit the review fields.
+- The actor covers the United States market only. Care.com's UK, Canada, and Australia portals use different URL schemes and HTML templates (for example `/en-gb/profiles/...` and `/en-ca/profiles/...`) without the US `__NEXT_DATA__` payload, so those listings and profiles are not parsed.
+- Care.com listing URLs do not accept ZIP codes; supply a US city and state (or `locations` entries) instead. A ZIP-like `city`, `locations` entry, or `startUrls` listing URL is rejected with an explanatory status message.
+- Caregiver phone numbers and email addresses are gated behind Care.com accounts and are not collected; public provider phone fields and website-free center details are included where Care.com publishes them.
+- `availability` appears only on individual profile pages, so `availabilityFilter` works in `getProfiles` mode or in search mode with `includeDetails=true`; without details, a full-time/part-time filter in search mode stops early with an explanation.
+- `maxHourlyRate` and the other caregiver filters do not apply to job postings; center records honor `minRating` only.
+- Some center listings use Care.com's legacy provider profile template, which exposes core business details (name, address, phone, description, rating, reviews) instead of the newer center payload; those records omit newer detail-only fields such as offerings, opening hours, or similar providers. Provider logo URLs that Care.com truncates with an ellipsis are omitted.
+- The actor is independent and not affiliated with Care.com.
 
 ## FAQ
 
-**Does this require a Care.com account or login?**  No. All data comes from Care.com's public SEO listing and profile pages, which are indexed by search engines and viewable without logging in.
+**Do I need a Care.com account, cookies, or an API key?** No. The actor reads public SSR pages and profiles without login, cookies, or credentials.
 
-**Why do some caregivers have no `hourlyRateFrom`/`hourlyRateTo`?**  Not every caregiver discloses a rate on their public profile; those fields are omitted rather than filled with a placeholder.
+**Why did a run finish with zero records?** The status message distinguishes zero listings, filters that removed every record, duplicate-only results, invalid URLs, detail-page failures, and Akamai blocks. Check the status before changing inputs.
 
-**What's the difference between `category` and `customCategorySlug`?**  `category` is a curated dropdown of 9 verified, high-traffic categories. Care.com actually publishes 150+ narrower category pages (age-specific, language-specific, schedule-specific, etc.) — paste any of those URL slugs into `customCategorySlug` to use it instead.
+**How do I collect more than 20 providers from a child care category?** Facility-template pagination repeats page 1 on Care.com (confirmed on `-page2`, `?page=2`, and cache-busted requests). The actor stops early with a repeated-page status instead of looping; run separate cities or categories, or pass individual `/b/l/...` detail URLs through `startUrls`/`getProfiles`.
 
-**How many results can I get per search?**  Care.com paginates 20 caregivers per page; the actor walks pages automatically up to `maxItems` or the category+city's total result count, whichever is smaller.
+**Can I scrape Care.com UK, Canada, or Australia?** No. Those portals use separate URL structures and templates, not the US listing payload this actor parses. Use US `City, ST` locations, US hubs, and US `/p/`, `/b/l/`, `/job/` detail URLs.
 
-**What does `qualities` vs `supportedServices` mean?**  Care.com tracks different fields per vertical: child-care caregivers have qualities like "CPR Trained" and services like "Meal Preparation"; pet-care caregivers have qualities like "NAPPS Certified" and services like "Does Pet Walking". The actor flattens whichever boolean flags are `true` for that caregiver's vertical into readable labels.
+**What is the difference between `category` and `customCategorySlug`?** `category` lists the verified high-traffic slugs; `customCategorySlug` accepts any other slug from a `care.com/<slug>/<city-state>` URL and overrides the dropdown. The actor detects whether the page returns caregivers, providers, or jobs from its payload.
 
-**Is `avgReviewRating` out of 5?**  Yes.
+**Does `includeDetails` slow a run down?** Yes: it makes one extra request per listing result, plus detail pacing. It is off by default and disabled in the daily prefill; failed detail requests fall back to the listing record.
 
-**Can I look up a caregiver in a category not in the dropdown?**  Yes — use `customCategorySlug` with any slug from a `care.com/<slug>/<city-state>` URL (see Care.com's [full category directory](https://www.care.com/care-directory)).
+**How does `monitorMode` decide what changed?** It fingerprints the tracked attributes for each record type (rates, ratings, review counts, availability, provider contact/programs/hours, job details) in a persistent named key-value store (`CARE_COM_MONITOR_STATE`), so state carries across scheduled runs. New or changed records are emitted; unchanged ones are skipped. If storage cannot be read or written, the run falls back to emitting all matching records with a warning.
 
-**Why does `availabilityFilter` only work with `getProfiles`?**  Care.com discloses a caregiver's full-time/part-time availability only on their individual profile page, not on category+city search listing pages. Setting `availabilityFilter` while `mode=searchCaregivers` will exclude every record, since the field is never present to match against — leave it on `any` for that mode.
+**Why are some fields absent on some records?** Care.com does not disclose every field for every vertical or listing. Empty values are omitted instead of being replaced with nulls, empty strings, or placeholders; `recordType` tells you which shape a record follows.
 
-**Does `oneTimeRates` appear for every caregiver?**  No — only caregivers who disclosed one-time/per-unit pricing on their public profile (in addition to, or instead of, an hourly range) will have it, and only in `getProfiles` mode. It's shaped differently per vertical: child-care caregivers price per number of children, pet-care caregivers price per activity (sitting, boarding, dog walking, etc.).
+**Are provider offers and opening hours always available?** They come from the provider payload when Care.com publishes them, mostly on child care categories; otherwise the fields are omitted. Age ranges are normalized to months so `MONTH`, `YEAR`, and `WEEK` values compare consistently.
 
-**What is `similarProfiles`?**  Care.com's own profile pages surface a "similar caregivers" or "nearby caregivers" module linking to a handful of other public profiles in the same category/area. The actor captures those links (`getProfiles` mode only) so you can discover more candidates without a separate search.
+**What does `startUrls` accept?** Care.com listing pages (including `-pageN`), directory hubs (`all-states`, `all-cities/<state>`, `/all-services/<city-state>`), profile `/p/` URLs, center `/b/l/` URLs, and job `/job/` URLs. Non-care.com hosts are rejected without fetching.
 
-**Why do only pet-care/tutoring profiles have `petSpeciesCaredFor`/`subjects`?**  Those are vertical-specific fields Care.com only collects for that category — a house cleaner's profile has no "subjects taught" field to disclose, so it's correctly omitted rather than emitted empty.
-
-**What is `localFaqs`?**  Care.com publishes a "common questions" Q&A block on every caregiver-category+city page (average rate, how to find a caregiver, how far in advance to book, etc.) — the actor captures it as part of the `marketStats` record, with HTML markup stripped down to plain text. It's not published for the special-needs category.
-
-**What is `servicesOffered`?**  Many caregivers list themselves across more than one Care.com vertical (e.g. child care + pet care). `getProfiles` mode surfaces the full list of verticals a caregiver is active in, not just the one implied by the URL you fetched. Not populated on special-needs profiles.
-
-**What is `tourRequestAvailable`?**  Whether a Child Care Center / Assisted Living listing has Care.com's online tour-request/scheduling feature turned on — most listings don't, some do.
-
-**What is `relatedArticles`?**  Care.com links a handful of its own parenting/caregiving blog posts from each caregiver-category+city page (e.g. seasonal activity ideas, caregiver hiring guides). The actor captures these as part of the `marketStats` record — title, URL, a short description, a cover image, and publish date — with HTML markup stripped down to plain text. Not published for job-posting or center-directory categories.
-
-**What is the `marketStats` record?**  When `mode=searchCaregivers`, the actor emits one extra record per run (`recordType: "marketStats"`) with category+city-level data Care.com publishes alongside the listing itself: total caregiver count, average years of experience, average review rating/count, and the min/avg/max hourly rate for that category+city. It's a single summary, not per-caregiver, so it's kept separate from the caregiver records rather than repeated on every one. Set `includeMarketStats` to `false` to skip it.
-
-**What is `isAiAssistedBio`?**  Care.com now flags whether a caregiver's bio text was written with the help of its own AI-assist tool. It's a genuine boolean disclosed alongside the bio itself (both `true` and `false` are real signals, not placeholders) — populated on every caregiver-category search result, and on `getProfiles` for the child-care and special-needs verticals; the other verticals' profile-page bio payload simply doesn't carry the field, so it's omitted there rather than faked.
-
-**Why doesn't `getProfiles` return `serviceProfileId` for special-needs caregivers?**  Care.com's special-needs vertical (service code `sn`) serves a differently-shaped API response that simply has no `serviceProfileId` field at all (see the note on special-needs profiles above) — it's omitted rather than faked.
-
-**What's the difference between the caregiver categories and `caregiver-jobs`/`child-care-centers`/`assisted-living`?**  The 9 caregiver categories return individual caregivers' own listings (`recordType` absent, i.e. the default caregiver shape). `caregiver-jobs` returns job postings *families* have placed, hiring for a caregiver (`recordType: "job"`) — Care.com serves this from the same URL pattern and payload shape as a caregiver search, just with a different result list populated. `child-care-centers` and `assisted-living` return *businesses* (daycares, preschools, senior living communities), not individual people (`recordType: "center"`).
-
-**Why are `minYearsExperience`/`backgroundCheckOnly`/`availabilityFilter` ignored when searching `caregiver-jobs` or center categories?**  Job postings and center listings simply have no years-of-experience, background-check, or availability field to filter on — Care.com never discloses those for a job posting or a business. Rather than silently dropping every record (the way an impossible `availabilityFilter` used to), those filters are treated as inapplicable no-ops for those two categories. `minRating` still works for center categories since centers do have their own review rating.
-
-**Why does `curl`-ing a `profileUrl`/`imageUrl` from the output return HTTP 403?**  Care.com blocks plain scripted HTTP requests to its pages regardless of the headers they send. Every output URL loads normally in a real web browser and is exactly what this actor itself successfully retrieves — a 403 from a manual `curl` check is a scripted-verification quirk, not a sign of a broken or dead link.
-
-**Is this affiliated with Care.com?**  No. This is an independent, third-party actor that reads Care.com's public listing and profile pages; it is not operated by or affiliated with Care.com.
+**Why do some `curl` checks on profile or image URLs return 403?** Care.com's edge blocks plain scripted clients even though the URLs come from the public SSR payload and open normally in a browser. Provider logos on S3 and center photos on CloudFront return 200 with `image/*` content types from a clean client, while Care.com-hosted page and profile-image URLs can return 403 to a manual `curl`. A 403 from a manual `curl` does not mean the link is dead.
