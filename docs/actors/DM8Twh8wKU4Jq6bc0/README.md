@@ -4,63 +4,51 @@
 
 # Computrabajo LatAm Job Search & Detail Scraper
 
-Computrabajo runs a separate job board for each of 19 Latin American countries, from Argentina to Venezuela, under one shared platform. This actor searches any of those country sites by keyword, browses a fixed job category or a single city, lists every open role from one employer, or pulls full posting detail — description, salary, requirements, skills — for specific job URLs. No login, no API key, no cookies required.
+Collect public job postings from Computrabajo's 19 Latin American country sites without logging in, supplying cookies, or configuring a proxy. The actor supports keyword searches, fixed category browsing, city/region browsing, one employer's open roles, and full posting details by URL or by 32-character offer ID.
 
-## What this actor does
+## Modes
 
-- **Five modes:** `search` (keyword search), `byCategory` (browse a fixed taxonomy without a keyword), `byCity` (browse every open posting in one city, any category/keyword), `byCompany` (all active postings from one employer's company page), `jobDetails` (fetch full details for specific job URLs)
-- **19 countries:** Argentina, Bolivia, Chile, Colombia, Costa Rica, Cuba, República Dominicana, Ecuador, El Salvador, Guatemala, Honduras, México, Nicaragua, Panamá, Paraguay, Perú, Puerto Rico, Uruguay, Venezuela
-- **Filters:** city/region, workplace type (remote/hybrid), date posted, sort order, experience required, minimum salary tier, disability-inclusive postings, contract type / work schedule text match
-- **Full detail enrichment (optional):** visits each job posting page for description, salary, contract type, work schedule, education level, experience required, languages, skills, and keywords
-- **Empty fields are omitted** — every returned field has a real, non-null value
+| `mode` | What it does |
+|---|---|
+| `search` | Keyword search on one country site, with optional city, workplace, date, sort, schedule, experience, salary-tier and disability filters. |
+| `byCategory` | Browse one of Computrabajo's 23 job categories across any of the 19 countries. |
+| `byCity` | Browse every open posting in a city or region using its site slug (e.g. `bogota-dc`, `ciudad-de-mexico`, `lima`). |
+| `byCompany` | List active postings from one employer page. Both classic `/empresas/ofertas-de-trabajo-de-...` URLs and short mini-site URLs are accepted. |
+| `jobDetails` | Fetch full details for specific job URLs (`jobUrls`) and/or 32-character offer IDs (`jobIds`). |
 
-## Output per job
+## Countries
 
-- `offerId` — Computrabajo internal offer ID
-- `title` — job title
-- `companyName`, `companyUrl`, `companyLogoUrl`
-- `city`, `region`, `country`, `countryCode`
-- `workplaceType` — `remote` / `hybrid` (omitted when on-site / not indicated)
-- `description` — full job description text
-- `industry`
-- `employmentType` — e.g. `FULL_TIME`
-- `contractType` — e.g. "Contrato a término indefinido"
-- `workSchedule` — e.g. "Tiempo Completo"
-- `educationLevel`, `experienceRequired`, `ageRequired` — e.g. "entre 30 y 48 años" (omitted when the posting has no age requirement / "Indiferente")
-- `drivingLicense[]` — required driving-license categories, e.g. `["A1", "A2"]` (omitted when the posting has no license requirement)
-- `travelRequired` — "Si" / "No" willingness-to-travel requirement (omitted when the posting has no travel-availability bullet)
-- `languages[]`, `knowledge[]`, `keywords[]`
-- `skills[]` — additional named skill tags beyond `knowledge` (omitted when the posting's skill tags are already fully covered by `knowledge`, which is the common case)
-- `offerTags[]` — any other posting badges/chips Computrabajo shows that don't map to a dedicated field (e.g. "Turno Nocturno", vacancy-count badges); omitted when the posting has none beyond contract type/schedule/workplace/salary, which are already captured in their own fields
-- `salaryAmount`, `salaryCurrency`, `salaryPeriod` — only present when the employer discloses a real salary (Computrabajo shows "A convenir" for undisclosed pay, which is never emitted as a fake `0`)
-- `datePosted`, `validThrough` — ISO dates
-- `postedRelative` — e.g. "Hace 3 días"
-- `sourceUrl` — canonical job posting URL
-- `recordType: "jobListing"`, `scrapedAt`
+Argentina (`ar`), Bolivia (`bo`), Chile (`cl`), Colombia (`co`), Costa Rica (`cr`), Cuba (`cu`), República Dominicana (`do`), Ecuador (`ec`), El Salvador (`sv`), Guatemala (`gt`), Honduras (`hn`), México (`mx`), Nicaragua (`ni`), Panamá (`pa`), Paraguay (`py`), Perú (`pe`), Puerto Rico (`pr`), Uruguay (`uy`), Venezuela (`ve`).
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` / `byCategory` / `byCity` / `byCompany` / `jobDetails` |
-| `country` | string | `co` | Two-letter country code (mode=search/byCategory/byCity) |
-| `searchQuery` | string | `vendedor` | Keyword, job title, or skill (mode=search) |
-| `category` | string | `informatica-y-telecom` | Fixed job category slug (mode=byCategory) |
-| `jobUrls` | array | – | Full job posting URLs (mode=jobDetails) |
-| `companyUrl` | string | – | Full Computrabajo company page URL (mode=byCompany), e.g. the `companyUrl` field from a search/byCategory result. Both URL shapes Computrabajo uses are supported. |
-| `city` | string | – | City / department name, e.g. `bogota-dc`, `lima`. **Required for mode=byCity** (browses every posting in that city); optional narrowing filter for mode=search/byCategory |
-| `workplaceType` | string | `any` | `any` / `remote` / `hybrid` — enforced at the source URL in `search` mode; strictly excludes untagged records in `byCategory`/`byCity`/`byCompany` modes |
-| `datePosted` | string | `any` | `any` / `urgent` / `today` / `3days` / `week` / `15days` / `month` |
-| `sortBy` | string | `relevance` | `relevance` / `date` / `salary` |
-| `experienceLevel` | string | `any` | Required experience: `any` / `noExperience` / `1year` / `2years` / `3to4years` / `5to10years` / `10plusYears` (mode=search/byCategory/byCity) |
-| `minSalaryTier` | integer | `0` | Minimum disclosed-salary tier, `0`–`17` (mode=search/byCategory/byCity). Tiers are relative to each country's local currency — 0 disables the filter |
-| `disabilityInclusive` | boolean | `false` | Only return postings explicitly tagged as open to candidates with disabilities (mode=search/byCategory/byCity) |
-| `contractTypeContains` | string | – | Free-text, case/accent-insensitive substring filter on the `contractType` output field, e.g. `indefinido`, `temporal` (requires `fetchFullDetails=true`) |
-| `workScheduleContains` | string | – | Free-text, case/accent-insensitive substring filter on the `workSchedule` output field, e.g. `tiempo completo`, `medio tiempo`, `tiempo parcial` (requires `fetchFullDetails=true`) |
-| `fetchFullDetails` | boolean | `true` | Visit each job page for full description/salary/skills |
-| `maxItems` | integer | `20` | Hard cap on returned records (1–500) |
+| `mode` | string | `search` | `search`, `byCategory`, `byCity`, `byCompany`, or `jobDetails`. |
+| `country` | string | `co` | Country site code from the 19 supported countries. Also used for bare `jobIds`. |
+| `searchQuery` | string | `vendedor` | Keyword, role, or skill for `mode=search`. |
+| `category` | string | `informatica-y-telecom` | Category slug for `mode=byCategory`. One value works across all 19 sites; Mexico's localized category path is resolved automatically. |
+| `jobUrls` | array | `[]` | Full job URLs or 32-character offer IDs for `mode=jobDetails`. IDs use `country`. |
+| `jobIds` | array | `[]` | 32-character Computrabajo offer IDs for `mode=jobDetails`, using `country`. |
+| `companyUrl` | string | — | Employer page URL for `mode=byCompany` (classic `/empresas/...` or short `/<slug>` shape). |
+| `city` | string | — | City/region slug for `mode=byCity` (required there) or a narrowing city filter for `search`/`byCategory`. Use the slug shown in the site URL, e.g. `bogota-dc`, `buenos-aires-en-caseros`, `ciudad-de-mexico`. |
+| `workplaceType` | string | `any` | `any`, `remote`, `hybrid`, or `onsite`. On Computrabajo a card without a remote/hybrid tag is on-site. |
+| `datePosted` | string | `any` | `any`, `urgent`, `today`, `3days`, `week`, `15days`, or `month`. |
+| `sortBy` | string | `relevance` | `relevance`, `date`, or `salary`. |
+| `employmentType` | string | `any` | `any`, `fullTime`, `partTime`, `hourly`, or `internship` (search/byCategory/byCity). |
+| `experienceLevel` | string | `any` | `any`, `noExperience`, `1year`, `2years`, `3to4years`, `5to10years`, or `10plusYears`. |
+| `minSalaryTier` | integer | `0` | Relative disclosed-salary tier (0 disables; countries define between 5 and 22 tiers, tier 1 lowest). |
+| `disabilityInclusive` | boolean | `false` | Keep only postings explicitly tagged as open to candidates with disabilities. |
+| `contractTypeContains` | string | — | Case/accent-insensitive substring filter on `contractType`; requires `fetchFullDetails=true`. |
+| `workScheduleContains` | string | — | Case/accent-insensitive substring filter on `workSchedule`; requires `fetchFullDetails=true`. |
+| `fetchFullDetails` | boolean | `true` | Visit each job page for description, requirements, skills, structured salary, company data, dates and benefits. |
+| `maxItems` | integer | `20` | Hard cap on returned records (1–10000). |
 
-### Example: search remote data jobs in Colombia posted this week
+All 17 fields from the previous version remain supported. Extra compatibility aliases are also accepted in code when canonical fields are absent: `query`/`keyword`/`searchQueries`, `location`, `countryCode`, `maxJobs`/`maxResults`/`limit`, `includeDetails`/`scrapeDetails`, `postedWithin`, `remoteOnly`.
+
+### Examples
+
+Search remote jobs in Colombia posted this week:
 
 ```json
 {
@@ -73,7 +61,7 @@ Computrabajo runs a separate job board for each of 19 Latin American countries, 
 }
 ```
 
-### Example: browse the IT category in Mexico, sorted by salary
+Browse the IT category in Mexico sorted by salary (the actor maps the Mexico-specific category path automatically):
 
 ```json
 {
@@ -85,68 +73,81 @@ Computrabajo runs a separate job board for each of 19 Latin American countries, 
 }
 ```
 
-### Example: every job in a city, any category
+Browse every posting in a city:
 
 ```json
 {
   "mode": "byCity",
   "country": "co",
-  "city": "medellin",
+  "city": "bogota-dc",
+  "employmentType": "fullTime",
   "datePosted": "week",
   "maxItems": 30
 }
 ```
 
-### Example: list all open roles at one company
+List one employer's current openings:
 
 ```json
 {
   "mode": "byCompany",
-  "companyUrl": "https://co.computrabajo.com/empresas/ofertas-de-trabajo-de-as-talento-sas-06CFD3F8EEA8A8FD",
+  "companyUrl": "https://co.computrabajo.com/summar",
   "maxItems": 50
 }
 ```
 
-### Example: fetch full details for specific job URLs
+Fetch full details for a job URL or an offer ID:
 
 ```json
 {
   "mode": "jobDetails",
+  "country": "co",
   "jobUrls": [
-    "https://co.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-cientifico-de-datos-python-y-r-python-y-r-en-bogota-dc-A07C908FD7DDE2D261373E686DCF3405"
-  ]
+    "https://co.computrabajo.com/ofertas-de-trabajo/oferta-de-trabajo-de-asesora-de-ventasasesora-comercialvendedora-en-ibague-E3B3C839B4F3191661373E686DCF3405"
+  ],
+  "jobIds": ["E3B3C839B4F3191661373E686DCF3405"],
+  "maxItems": 2
 }
 ```
 
-## Use cases
+## Output fields
 
-- **Job market research** — track salary ranges, in-demand skills, and hiring volume by category or city across Latin America
-- **Recruiting & sourcing** — pull fresh openings matching a role or skill set
-- **Competitive intelligence** — monitor which companies are hiring and for what roles
-- **Labor market dashboards** — feed structured job data into BI tools
+Every dataset row is one job and omits fields the source does not provide. All records include `sourceUrl`, `recordType` (`jobListing`) and `scrapedAt` (UTC ISO timestamp).
 
-## FAQs
+- Identity and dates: `offerId`, `title`, `datePosted`, `validThrough`, `postedRelative`, `sourceUrl`
+- Company: `companyName`, `companyUrl`, `companyLogoUrl`, `companyId`, `companyRating` (1–5 when reviewed), `companyVerified`, `isConfidentialCompany`, `companyAbout`, `companyReviewCount`, `companyRecommendPercent`, `benefits` (employer-provided benefit labels when published)
+- Location and work arrangement: `city`, `region`, `country`, `countryCode`, `workplaceType` (`onsite`, `remote`, or `hybrid`)
+- Salary: `salaryText` (exact label, including `A convenir`), `salaryAmount` (numeric when disclosed), `salaryCurrency` (ISO code derived from the displayed symbol/text and country), `salaryPeriod` (`MONTH`, `BIWEEKLY`, `WEEK`, `DAY`, `HOUR`, `YEAR`)
+- Details: `description`, `industry` (Computrabajo job category label), `employmentType` (e.g. `FULL_TIME`), `contractType`, `workSchedule`, `educationLevel`, `experienceRequired`, `experienceYears`, `ageRequired`, `drivingLicense[]`, `travelRequired`, `languages[]`, `knowledge[]`, `skills[]`, `keywords[]`, `offerTags[]`
+- Actions and flags: `applyUrl`, `isUrgent`, `isFeatured`, `isNew`
 
-**Does this actor require login, cookies, or an API key?**
-No. It scrapes publicly available job listing pages.
+### Data quality notes
 
-**Which countries are supported?**
-All 19 countries Computrabajo operates in — pick the country via the `country` input field.
+- **Salary currency** is not copied from the page's JSON-LD because Computrabajo sometimes emits the wrong currency there. It is derived from the salary text (`US$`, `Q`, `S/`, `₡`, etc.) and the country site. On Cuba's multi-country site a bare `$` is ambiguous, so `salaryAmount` is kept and `salaryCurrency` is omitted unless the text names a currency.
+- **`industry`** is the category label from Computrabajo's own dictionary (via its public job JSON) rather than the page's JSON-LD, which often contains a generic default. When the JSON endpoint is unavailable, the JSON-LD value is used as fallback.
+- **Confidential employers** are flagged with `isConfidentialCompany: true`; their placeholder text (`Importante empresa del sector…`) is not emitted as a company name or URL.
+- **JSON-LD-less pages** are supported: detail extraction also parses the rendered HTML and merges Computrabajo's public job JSON (`api-mcp.computrabajo.com`) when the page omits structured data.
+- **`workplaceType`**: Computrabajo tags cards as remote/hybrid; absence of a tag is on-site, consistent with detail pages.
+- **`benefits`** are employer-level benefits published on the company profile (not every posting has them).
 
-**Why do some jobs have no salary field?**
-Most employers on Computrabajo list salary as "A convenir" (negotiable/undisclosed). The actor only includes `salaryAmount` when a real number is published — it never fabricates a placeholder value.
+## Data source and access
 
-**How many jobs can I scrape per run?**
-Up to 500 per run via `maxItems`. For larger volumes, run the actor multiple times with different search queries, categories, or cities.
+Public Computrabajo country sites are server-rendered HTML with an undocumented public JSON endpoint behind the job page. No account, cookie, API key or proxy is used. Requests go directly to the country site; if an IP-level block occurs, the actor falls back to a cookieless public web mirror and raw-HTML reader automatically. Only public job-posting data is collected; no candidate profiles, CVs, emails or phone numbers are extracted.
 
-**What does `fetchFullDetails` control?**
-When `true` (default), the actor visits each job's individual page to extract the full description, salary, requirements, and skills — more complete data, more requests. Set to `false` for a faster run that returns only listing-page fields (title, company, city, workplace type).
+## FAQ and limitations
 
-**How do I get all jobs from a specific employer?**
-Run once with `mode=search` or `mode=byCategory`, copy the `companyUrl` field from a result posted by the employer you want, then run again with `mode=byCompany` and that `companyUrl` — this returns every currently active posting from that company.
+**Do I need a proxy or login?** No. There is no proxy input, no cookie and no API key. The actor automatically uses the cheapest working cookieless route.
 
-**Why are `contractTypeContains`/`workScheduleContains` text filters instead of dropdowns?**
-Computrabajo's exact contract-type and work-schedule wording differs by country (e.g. Colombia's "Contrato a término indefinido" vs. Mexico's "Contrato por tiempo indeterminado" describe the same concept). A case/accent-insensitive substring match works across every country's phrasing without needing a 19-country enum. Both require `fetchFullDetails=true`, since that's where these fields are parsed from.
+**How many rows can one query return?** Computrabajo serves at most 499 result pages of 20 jobs per search/browse query (about 9,980 rows). The actor stops at that ceiling and sets a status message. Split large pulls by city, category or keyword to go past it.
 
-**How does `minSalaryTier` work if I don't know local currency amounts?**
-Computrabajo groups disclosed salaries into 17 tiers per country, each scaled to that country's local currency (e.g. tier 1 is the lowest published threshold in Colombian pesos on `co.computrabajo.com`, and the lowest threshold in Mexican pesos on `mx.computrabajo.com`). You don't need to know the exact amount — just pick a relative tier (1 = lowest, 17 = highest) to filter for better-paying postings within whichever country you're searching.
+**Why is `salaryAmount` missing on some jobs?** Employers often publish `A convenir` (negotiable) or omit pay. `salaryText` retains the exact label; numeric salary fields are present only when a real amount is disclosed.
+
+**Why does `minSalaryTier` accept 0–22?** Each country defines its own number of salary tiers in local currency (for example Colombia 18, Chile 22, Mexico 10). Tier 1 is the lowest threshold. A value above a country's highest tier returns no matches.
+
+**Which filters work in `byCompany`?** `datePosted`, `sortBy`, `workplaceType` and `maxItems` apply to company pages. `employmentType`, `experienceLevel`, `minSalaryTier` and `disabilityInclusive` apply to `search`, `byCategory` and `byCity`. `contractTypeContains` and `workScheduleContains` need `fetchFullDetails=true`.
+
+**What about city slugs?** Use the slug from the Computrabajo URL. Many countries use a region-prefixed slug (for example `buenos-aires-en-caseros`, `pichincha-en-quito`, `distrito-capital-en-caracas`); a plain city page such as `bogota-dc`, `ciudad-de-mexico`, `lima`, or `santiago` also works.
+
+**Can I search multiple countries or keywords in one run?** Each run targets one country/query. Run once per combination and deduplicate on `offerId`; `sourceUrl` and `scrapedAt` support change monitoring.
+
+**Not collected:** employer external websites, recruiter contact details, candidate data, incremental change feeds, or notifications. Use `offerId`, `scrapedAt` and `isConfidentialCompany` to build your own monitoring pipeline.

@@ -1,6 +1,25 @@
 {
-  "description": "Pull US Census / ACS data from the Census Reporter API — table estimates by geography, geography search, or table metadata.",
+  "description": "Pull US Census / ACS data from Census Reporter — table estimates and comparisons by geography, geography and place profiles, geography hierarchy, table and filter metadata, and catalog search.",
   "properties": {
+    "catalogType": {
+      "default": "all",
+      "description": "Which index `searchCatalog` queries: tables, topics, place profiles, or all of them ranked together.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "table",
+        "topic",
+        "profile"
+      ],
+      "enumTitles": [
+        "All — tables, topics and places ranked together",
+        "Tables only",
+        "Documentation topics only",
+        "Place profiles only"
+      ],
+      "title": "Catalog Result Type",
+      "type": "string"
+    },
     "commonTable": {
       "default": "",
       "description": "Optional quick-pick of a well-known ACS table, added to `Table IDs` above. Used in `getData` and `tableDetail` modes.",
@@ -8,87 +27,175 @@
       "enum": [
         "",
         "B01001",
+        "B01002",
         "B01003",
-        "B19013",
-        "B25077",
         "B02001",
-        "B15003",
-        "B23025",
-        "B17001",
+        "B03002",
         "B08301",
-        "B25064"
+        "B11001",
+        "B15003",
+        "B17001",
+        "B19001",
+        "B19013",
+        "B19301",
+        "B23025",
+        "B25001",
+        "B25003",
+        "B25064",
+        "B25077"
       ],
       "enumTitles": [
         "None (use Table IDs field only)",
         "B01001 — Age & Sex",
+        "B01002 — Median Age",
         "B01003 — Total Population",
-        "B19013 — Median Household Income",
-        "B25077 — Median Home Value",
         "B02001 — Race",
-        "B15003 — Educational Attainment",
-        "B23025 — Employment Status",
-        "B17001 — Poverty",
+        "B03002 — Hispanic or Latino Origin by Race",
         "B08301 — Means of Transportation to Work",
-        "B25064 — Median Gross Rent"
+        "B11001 — Household Type",
+        "B15003 — Educational Attainment",
+        "B17001 — Poverty Status",
+        "B19001 — Household Income",
+        "B19013 — Median Household Income",
+        "B19301 — Per Capita Income",
+        "B23025 — Employment Status",
+        "B25001 — Housing Units",
+        "B25003 — Tenure",
+        "B25064 — Median Gross Rent",
+        "B25077 — Median Home Value"
       ],
-      "title": "Common Table",
+      "title": "Quick-pick Table",
+      "type": "string"
+    },
+    "comparisonGeoId": {
+      "description": "Optional second geography ID (or profile URL) for `getData` mode. Each emitted row gets the comparison geography's estimate, margin of error, difference and percent difference. Example: \"01000US\" to compare each state against the United States.",
+      "editor": "textfield",
+      "title": "Comparison Geography ID",
       "type": "string"
     },
     "geoIds": {
-      "description": "Comma-separated Census Reporter geography IDs, e.g. \"01000US\" (United States) or \"04000US06\" (California). You can also use the \"children of\" form SUMLEVEL|PARENT, e.g. \"040|01000US\" for all states. Used in `getData` mode.",
+      "description": "Comma-separated Census Reporter geography IDs or profile URLs, e.g. \"01000US\" (United States), \"04000US06\" (California), \"https://censusreporter.org/profiles/16000US4805000-austin-tx/\". You can also use the \"children of\" form SUMLEVEL|PARENT, e.g. \"040|01000US\" for all states, or paste a Census Reporter data-table URL. Used in `getData`, `profile` and `geoDetail` modes (`profile` and `geoDetail` need concrete geographies).",
       "editor": "textfield",
       "prefill": "01000US",
-      "title": "Geo IDs",
+      "title": "Geography IDs or URLs",
       "type": "string"
+    },
+    "includeGeoDetails": {
+      "default": false,
+      "description": "In `searchProfiles` mode, fetch each matching geography's population, land/water area, square miles, density and parent hierarchy (adds two extra requests per result).",
+      "prefill": false,
+      "title": "Include Geography Details",
+      "type": "boolean"
+    },
+    "includeGeometry": {
+      "default": false,
+      "description": "In `geoDetail` mode, include the GeoJSON boundary geometry of the geography. Large geographies produce big records.",
+      "prefill": false,
+      "title": "Include Boundary Geometry",
+      "type": "boolean"
     },
     "maxItems": {
       "default": 200,
-      "description": "Maximum number of records to return.",
+      "description": "Maximum number of records to return (error records are reported separately).",
       "maximum": 5000,
       "minimum": 1,
-      "prefill": 200,
+      "prefill": 1,
       "title": "Max Items",
       "type": "integer"
     },
     "mode": {
       "default": "getData",
-      "description": "What to scrape: ACS table estimates by geography, search for geographies, or fetch table metadata.",
+      "description": "What to scrape: ACS table data by geography, search geographies by name, geography profile metrics, geography metadata and hierarchy, table metadata and columns, tabulation families, table/column keyword search, or ranked catalog search.",
       "editor": "select",
       "enum": [
         "getData",
         "searchProfiles",
-        "tableDetail"
+        "tableDetail",
+        "profile",
+        "geoDetail",
+        "tabulationDetail",
+        "searchTables",
+        "searchCatalog"
       ],
       "enumTitles": [
-        "Get data (table estimates by geography)",
-        "Search geographies",
-        "Table detail (metadata)"
+        "Get data — ACS table estimates by geography",
+        "Search geographies by name",
+        "Table detail — metadata and column list",
+        "Geography profile — demographics, economics, housing, social metrics",
+        "Geography detail — metadata, area, population and hierarchy",
+        "Tabulation detail — all table variants by release",
+        "Search tables and columns by keyword",
+        "Search catalog — ranked tables, topics and places"
       ],
       "prefill": "getData",
       "title": "Mode",
       "type": "string"
     },
+    "profileSection": {
+      "default": "",
+      "description": "Optional filter for `profile` mode: return metrics from one profile section only.",
+      "editor": "select",
+      "enum": [
+        "",
+        "demographics",
+        "economics",
+        "families",
+        "housing",
+        "social"
+      ],
+      "enumTitles": [
+        "All sections",
+        "Demographics",
+        "Economics",
+        "Families",
+        "Housing",
+        "Social"
+      ],
+      "title": "Profile Section",
+      "type": "string"
+    },
     "release": {
       "default": "acs2024_5yr",
-      "description": "American Community Survey release to query. Used in `getData` mode.",
+      "description": "American Community Survey release to query. Used in `getData` and `tableDetail` modes. `latest` lets Census Reporter pick the newest release that covers your tables and geographies.",
       "editor": "select",
       "enum": [
         "acs2024_5yr",
-        "acs2024_1yr"
+        "acs2024_1yr",
+        "latest"
       ],
       "enumTitles": [
         "ACS 2024 5-Year Estimates (2020-2024) — all geographies",
-        "ACS 2024 1-Year Estimates (2024) — large geographies only"
+        "ACS 2024 1-Year Estimates (2024) — large geographies only",
+        "Latest available release for the requested tables and geographies"
       ],
       "prefill": "acs2024_5yr",
       "title": "ACS Release",
       "type": "string"
     },
     "searchQuery": {
-      "description": "Place, county, or state name to search for (used in `searchProfiles` mode). Example: \"California\".",
+      "description": "Place, county, state, table or topic name to search for. Used in `searchProfiles`, `searchTables` and `searchCatalog` modes. Example: \"California\" or \"median household income\".",
       "editor": "textfield",
       "prefill": "California",
       "title": "Search Query",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "default",
+      "description": "Result order. `default` keeps the source order (API relevance for searches, geography/table/column order for data). `name` sorts alphabetically by the record's display name. `estimateDescending` and `estimateAscending` sort `getData` rows by estimate.",
+      "editor": "select",
+      "enum": [
+        "default",
+        "name",
+        "estimateDescending",
+        "estimateAscending"
+      ],
+      "enumTitles": [
+        "Default — source or API relevance order",
+        "Name — alphabetical by display name",
+        "Estimate descending — largest values first (getData)",
+        "Estimate ascending — smallest values first (getData)"
+      ],
+      "title": "Sort By",
       "type": "string"
     },
     "sumlevel": {
@@ -151,7 +258,7 @@
       "type": "string"
     },
     "tableIds": {
-      "description": "Comma-separated Census table IDs to fetch, e.g. \"B19013,B01003\". Used in `getData` and `tableDetail` modes. Combined with `Common Table` below if both are set.",
+      "description": "Comma-separated Census table IDs or Census Reporter table URLs, e.g. \"B19013,B01003\" or \"https://censusreporter.org/tables/B19013/\". Used in `getData`, `tableDetail` and `tabulationDetail` modes (in `tabulationDetail`, table IDs are converted to their tabulation code, e.g. B19013 -> 19013). Combined with `Quick-pick Table` below if both are set.",
       "editor": "textfield",
       "prefill": "B19013",
       "title": "Table IDs",

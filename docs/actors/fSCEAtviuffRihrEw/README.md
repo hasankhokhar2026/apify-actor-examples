@@ -4,112 +4,177 @@
 
 # Company Name to Website & Social Profile Resolver
 
-Give this actor a list of company names and it returns each company's official website plus its LinkedIn, X/Twitter, Facebook, Instagram, YouTube, TikTok and GitHub links, without you having to search and click through to each one yourself.
+Turn a spreadsheet of company names, a list of domains — or a mixture of both — into a clean dataset of official websites, social profiles, contact pages, public contact details and site metadata. Built for cookieless, key-free enrichment at batch scale, with honest confidence values and provenance on every row.
 
 ## What this actor does
 
-- Resolves a plain company name — "OpenAI", "Stripe", "Porsche AG" — to its canonical root website, even for generic or ambiguous brand names
-- Reads that company's own homepage for outbound links to known social platforms and returns them as flat, ready-to-use columns
-- Accepts an optional country hint (`"US"`, `"Germany"`, `"Japan"`…) to pick the right regional domain for multinational brands that run different sites per market
-- Automatically retries a company's homepage once if the first request is blocked, so a single blocked site doesn't stop the batch
-- Fields that cannot be populated (e.g. a company without a TikTok account) are omitted from the record instead of returned as null
+- **Three input modes:** resolve company names (`byName`), read a list of domains or website URLs (`byDomain`), or pass a mixed list through `auto`
+- **More than a domain guess:** returns the canonical website, its registrable domain, a confidence level, the source that won, and provenance sources for auditing
+- **Eleven social platforms:** LinkedIn, X/Twitter, Facebook, Instagram, YouTube, TikTok, GitHub, Crunchbase, Pinterest, Threads and Bluesky — as flat columns and as a deduplicated `socialLinks` array with handle and source
+- **Site details:** contact, about and careers page links, public contact emails and phone numbers, page title, description, language and logo URL
+- **Branching logic that fits real batches:** platform filters, minimum confidence, minimum social profile count, domain deduplication, sorting and record caps; unresolved companies produce explanatory error records instead of stopping the run
+- **Omit-empty output:** fields the company does not have are left out of the record, never written as `null`, `""` or an empty list
 
 ## Output per company
 
-- `companyName` — the company name you provided, echoed back verbatim
-- `officialWebsite` — canonical root URL of the company's primary site
-- `matchConfidence` — `"low"` when the chosen domain could not be fully verified as the company's own site; absent when the match was verified, so treat `low` records as needing manual review
-- `linkedin`, `twitter`, `facebook`, `instagram`, `youtube`, `tiktok`, `github` — flat per-platform columns, each holding the company's profile URL on that platform
-- `socialLinks[]` — full list of `{platform, url}` objects, including any platform not covered by the flat columns above
-- `searchQuery` — the query used to resolve the official site, useful if you want to audit a result
-- `scrapedAt` — ISO-8601 UTC timestamp of when the record was produced
-- `type: "company_domain_error"`, `reason`, `message` — present instead of the fields above when a company could not be resolved at all (see FAQ); `reason` is `no_domain_match`, `resolve_error` or `invalid_input`
+Resolved records contain these fields (only non-empty fields are written):
+
+- `companyName` — the company name you provided (in `byName`), or the name derived from the site metadata (in `byDomain`)
+- `inputValue` — the original input string when it differs from `companyName` (domain inputs)
+- `domain` — registrable domain, e.g. `stripe.com` or `rethinkaccountancy.co.uk`
+- `officialWebsite` — canonical root URL of the company's website
+- `matchConfidence` — `high`, `medium` or `low`; use `low` and `medium` as review flags
+- `matchSource` — how the website was found: `wikidata`, `clearbit`, `search`, `directProbe` or `domainInput`
+- `sources` — provenance tags for evidence used, e.g. `["wikidata", "homepage", "jsonld", "contactPage"]`
+- `wikidataId` — matching Wikidata entity ID when an entity record was used
+- `searchQuery` — the lookup query used for name resolution (`byName` only)
+- `sourceUrl` — URL of the source page the record describes
+- `websiteTitle`, `websiteDescription`, `websiteLanguage`, `logoUrl` — homepage metadata
+- `contactPage`, `aboutPage`, `careersPage` — same-site page links discovered on the homepage
+- `contactEmails`, `contactPhones` — public role/contact details published on the site (deduplicated and capped)
+- `socialLinks[]` — one best profile per detected platform, each with `{platform, url, handle, source}`
+- `linkedin`, `twitter`, `facebook`, `instagram`, `youtube`, `tiktok`, `github`, `crunchbase`, `pinterest`, `threads`, `bluesky` — flat per-platform profile URLs
+- `mode` — the input mode that produced the record
+- `recordType` — `"company"` for resolved records
+- `scrapedAt` — ISO-8601 UTC timestamp of record creation
+
+Unresolved companies produce an error record instead of a half-filled company row:
+
+- `type: "company_domain_error"`, `recordType: "company_domain_error"`, `reason`, `message`
+- `reason` is one of `invalid_input`, `invalid_domain`, `no_domain_match` or `resolve_error`
+- `reason`, `message`, plus any available `companyName`, `searchQuery`, `inputValue`, `mode` and `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `companies` | array | – | One company name per entry, e.g. `"OpenAI"`, `"Porsche AG"` |
-| `country` | string | – | Optional country hint, e.g. `"US"`, `"Germany"`, `"Japan"`, to disambiguate multinational brands |
-| `maxSocialLinks` | integer | `10` | Cap on the number of social links returned per company |
-| `autoProxyFallback` | boolean | `true` | Automatically retry a company's homepage through a fallback connection if the first request is blocked |
-| `proxyConfiguration` | object | – | Force every request through a configured proxy instead of only retrying blocked ones; most users should leave `autoProxyFallback` on instead |
+| `mode` | string | `byName` | `byName` resolves company names, `byDomain` reads domains/URLs, `auto` detects each entry as a name or domain |
+| `companies` | array | - | Company names, or mixed names/domains in `auto` mode. Example: `["OpenAI", "Stripe"]` |
+| `domains` | array | - | Domains or website URLs. Example: `["stripe.com", "https://openai.com"]` |
+| `countryCode` | string | Any country | Country/locale hint (ISO 3166-1 alpha-2). Legacy full names and locale forms like `Germany` or `de-DE` are also accepted |
+| `platforms` | array | - | Restrict output to selected social platforms; empty returns every detected platform |
+| `includeContactInfo` | boolean | `true` | Fetch the discovered contact page for extra emails, phones and profiles (one extra request per company) |
+| `includeUnresolved` | boolean | `true` | Emit explanatory error records for unresolved companies; off keeps only resolved rows |
+| `minSocialLinks` | integer | `0` | Drop records with fewer than this many social profiles (0–50) |
+| `minConfidence` | string | `any` | Minimum match confidence to keep: `any`, `low`, `medium` or `high` |
+| `dedupeByDomain` | boolean | `false` | Keep only the first record per resolved website domain |
+| `maxSocialLinks` | integer | `10` | Maximum number of social profile links returned per company (1–50) |
+| `sortBy` | string | `inputOrder` | Sort by `inputOrder`, `companyName`, `confidence` or `socialCount` |
+| `sortOrder` | string | `asc` | Sort direction: `asc` or `desc` |
+| `maxItems` | integer | `50` | Hard cap on dataset records (1–1000); inputs are processed in order until this many pass filters |
 
-### Example: a short batch with a country hint
+### Example: company names with a country hint
 
 ```json
 {
-  "companies": ["OpenAI", "Stripe", "Porsche AG"],
-  "country": "US",
+  "mode": "byName",
+  "companies": ["Porsche", "Porsche AG"],
+  "countryCode": "DE",
   "maxSocialLinks": 10,
-  "autoProxyFallback": true
+  "maxItems": 5
 }
 ```
 
-### Example: resolving a regional brand name
+### Example: enrich a domain list without any searching
 
 ```json
 {
-  "companies": ["Porsche"],
-  "country": "Germany"
+  "mode": "byDomain",
+  "domains": ["stripe.com", "https://www.shopify.com/", "openai.com/about"],
+  "includeContactInfo": true,
+  "platforms": ["linkedin", "github", "twitter"],
+  "maxItems": 10
 }
 ```
 
-### Example: large batch, fewer social links per company
+### Example: mixed names and domains with confidence filtering
 
 ```json
 {
-  "companies": ["Shopify", "Zendesk", "Notion", "Figma", "Canva"],
-  "maxSocialLinks": 3
+  "mode": "auto",
+  "companies": ["OpenAI", "stripe.com", "Rethink Accounting"],
+  "domains": ["github.com"],
+  "countryCode": "GB",
+  "minConfidence": "medium",
+  "minSocialLinks": 1,
+  "sortBy": "socialCount",
+  "sortOrder": "desc",
+  "dedupeByDomain": true,
+  "maxItems": 20
 }
 ```
 
-## How a domain is chosen
+### Example: only unresolved companies for manual follow-up
 
-The actor doesn't just take the top search result for a company name. Every candidate domain is ranked and checked:
+```json
+{
+  "mode": "byName",
+  "companies": ["Zxqjv Nonsense Company"],
+  "includeUnresolved": true,
+  "includeContactInfo": false,
+  "maxItems": 1
+}
+```
 
-1. **Name-token matching** — the host must contain a meaningful part of the company name; generic descriptor words like "Accounting" or "Consulting" never count on their own
-2. **Country-TLD preference** — with a `country` hint, the local country-code domain wins over a same-named site in another market
-3. **Label similarity** — the domain label closest to the full company name wins over a shorter, looser match
-4. **Title verification** — the candidate page's title must actually mention the brand before it's accepted; same-name organizations in an unrelated business are skipped
-5. **Rescue search** — if nothing verifies, the actor tries a reworded variant of the company name before settling for a low-confidence match
+## How website matching works
+
+The actor combines open, cookieless evidence rather than trusting one search result:
+
+1. **Open entity lookup** finds the company's recorded official website and known social accounts.
+2. **Public company index** adds candidate domains with strict name matching so subsidiaries, regional arms and unrelated similarly named organizations are not selected.
+3. **Direct domain checks** test plausible domains derived from the name, including country-code and spelling-variant forms for small or local firms.
+4. **Page verification** opens the best candidates and checks the page title against the brand and its business descriptor.
+5. **Site extraction** reads structured data (`Organization` / `sameAs` / contact points), meta tags, homepage links and optionally the contact page for profiles, contact details and metadata.
+6. **Search fallback** runs only when the open sources do not produce a verified site, with rate limiting and strict host matching.
+
+Every row says which path won in `matchSource` and what evidence was used in `sources`.
 
 ## Use cases
 
-- **Lead generation and sales enrichment** — take a raw list of company names from a conference sheet or export and attach each one's website and handles
-- **CRM hygiene** — fill in missing domain and social fields across existing CRM accounts
-- **Investor and market research** — map the online presence of an industry's key players in one run
-- **Competitive tracking** — pull every competitor's social handles so you can follow them in a monitoring tool
-- **Recruiting outreach** — resolve a target employer's domain as a first step toward finding a contact pattern
+- **CRM cleanup and lead routing** — fill missing company websites and social columns from a raw name export
+- **Sales and partnership research** — enrich target-account lists with LinkedIn, X and GitHub profiles plus contact pages
+- **Recruiting and market mapping** — attach websites, careers pages and metadata to an employer list
+- **Competitive monitoring** — collect social handles and website metadata for a market segment in one batch
+- **Agency and SEO audits** — spot companies with no detectable social presence or missing site metadata
+- **Research and OSINT workflows** — resolve ambiguous names using a country hint and confidence flags
 
 ## FAQ
 
-**Do I need to configure a proxy myself?**
-No. `autoProxyFallback` is on by default and automatically retries a company's homepage if the first request is blocked, so most runs need no proxy setup at all.
+**Do I need API keys, cookies or a proxy?**
+No. The actor is cookieless and key-free, and it needs no proxy setup for normal runs. It uses public websites and open public records, and it reports what it could not verify instead of guessing.
 
-**What happens if a company has no discoverable website?**
-A record is still emitted, but with `type: "company_domain_error"` and a `reason`/`message` explaining why (for example `no_domain_match` when search results exist but none cleanly matches the name), instead of `officialWebsite` and the social fields — so you can filter on `type` to find unresolved companies for manual follow-up.
+**What do the confidence values mean?**
+`high` means the website came from a verified page title match or an authoritative entity/index record that answered. `medium` means an authoritative record identified the site but the homepage itself could not be fetched (for example, an anti-bot wall). `low` means the best candidate could not be title-verified and deserves a manual look. Filter with `minConfidence` to keep only stronger rows.
 
-**What if my company has multiple legitimate domains, like regional sites?**
-Use the `country` hint to bias the match — setting `country: "Germany"` for "Porsche" returns the German site rather than the global `.com`.
+**Why are some fields missing on a company that clearly has a website?**
+Fields are omitted when the source does not publish them or the site blocks automated access. A blocked homepage can still yield an official website and known social profiles from open records, but its title, description, logo and contact details may be absent. Nothing is written as a null or placeholder.
 
-**Does the actor verify that a social link is still active?**
-No, it extracts whatever links currently appear on the company's homepage. A defunct account can still appear if the homepage still references it.
+**What happens when a company cannot be resolved?**
+With `includeUnresolved` on, you get a `company_domain_error` row with a reason and message. With it off, that company is skipped and only resolved rows are written.
 
-**How accurate is the website detection for common or generic names?**
-Directory sites like Wikipedia, LinkedIn company pages and Crunchbase are filtered out so a real corporate site wins. For very generic names (e.g. "Apple", "Shell"), supplying a country hint meaningfully improves accuracy.
+**How does the country hint affect results?**
+It biases matching toward the company's local site and country-code domain — useful for brands that run different sites per market — and it is also included in the lookup query. Saved tasks that still send the old `country` field with a country name (`Germany`) or a locale (`de-DE`) are mapped automatically.
 
-**Does this use an AI model to pick the website?**
-No, matching is based on deterministic name and domain comparison plus page-title verification, so results are reproducible for the same input.
+**Are saved tasks with `autoProxyFallback` or `proxyConfiguration` still working?**
+Yes. Those old fields are accepted and ignored; the actor works without proxy configuration. When either field is present, the run status notes that it was ignored.
 
-**Why might two very similar company names resolve differently?**
-Because the actor verifies each candidate page's own title against the company name — two similarly spelled companies in different industries or countries will usually land on different, correctly verified domains.
+**Does the actor crawl the whole website?**
+No. It reads the homepage, optionally one discovered contact page when `includeContactInfo` is on (plus a couple of common contact/about fallbacks if no links were found), and reports same-site contact, about and careers links found on the homepage.
 
-**Why do very short brand names like "EY" or "TK" sometimes come back unresolved?**
-Names that short are treated as too ambiguous to match safely against a host name, so the actor reports them as unresolved rather than guessing a domain that may well be wrong.
+**Are the emails and phone numbers personal data?**
+The actor extracts only contact details the company publishes on its own site or in its structured data, preferring role mailboxes such as `info@`, `contact@` and `sales@` on the company's own domain. Placeholder addresses and image filenames are filtered out. Review applicable privacy rules before using contact data for outreach.
 
-**Can every company's social links be fully extracted?**
-Most can. A small minority of corporate sites block automated requests entirely, in which case that company's record may come back with only a website and partial or no social links rather than a complete set.
+**Are the social profiles checked to be active?**
+Profiles are the accounts the company links or declares in structured/open records. The actor does not log in to social networks, so a dormant account that the company still links can appear, and a network that hides links behind a login wall may be missing.
 
-**Is this affiliated with any of the companies it looks up?**
-No. This is an independent, third-party actor that reads companies' own public homepages; it has no affiliation with any company it resolves.
+**How many records can one run produce?**
+`maxItems` accepts 1–1000 records per run, and `maxSocialLinks` accepts 1–50 profiles per company. Records are processed in input order until `maxItems` pass the active filters; sorting is applied to that collected set.
+
+**Why can an official website link or social profile be blocked when I open it from a script?**
+Some corporate sites and social networks reject automated requests (HTTP 403/405/999) or redirect by region; the canonical website URL still comes from verified public records. Logo URLs are checked at run time and only emitted when they return an image, while profile links are reported as the company declares or links them and are not live-logged-in.
+
+**Is this affiliated with the companies or platforms it looks up?**
+No. This is an independent tool that reads public web pages and open records. It has no affiliation with any company, social network or directory it resolves.
+
+**Why are some very short names or obscure local firms unresolved?**
+A guess is only accepted when there is real evidence such as a matching open entity record or a candidate page whose title verifies the brand. When no candidate verifies, the actor emits an error row instead of inventing a website.

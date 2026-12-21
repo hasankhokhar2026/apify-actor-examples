@@ -4,55 +4,99 @@
 
 # Census Reporter ACS Table & Geography Data Scraper
 
-Census Reporter packages the Census Bureau's American Community Survey into an API that's far easier to query than the Bureau's own endpoints. This actor uses that API to pull table estimates for any geography — nation, state, county, place, ZCTA and more — look up which geography ID matches a place name, or fetch a table's own metadata, without needing a Census API key.
+Census Reporter turns the US Census Bureau's American Community Survey (ACS) into a clean public API on top of a searchable geography database. This actor exposes the whole public surface in one no-key Apify actor: ACS table estimates for any supported geography, side-by-side geography comparisons, place profile indicators with national/state context, geography metadata and parent hierarchies, table and column metadata, tabulation families, geography search, table/column keyword search, and ranked catalog search.
 
-## What this actor does
+No registration, API key, cookie, or proxy is needed. Census Reporter asks clients to identify themselves with a project-specific User-Agent; the actor sends one, paces requests politely and retries transient failures.
 
-- Fetches ACS table estimates for one or more geographies and one or more table IDs in a single call
-- Looks up Census Reporter geography IDs by searching a place, county or state name
-- Fetches a table's own metadata: title, universe, subject area and column breakdown
-- Includes a quick-pick list of 10 commonly used ACS tables (population, income, home value, race, education, poverty and more) alongside free-form table ID entry
-- If a request fails or an invalid table/geography is given, the actor returns an error record describing why instead of stopping the run
-- Empty fields are omitted from records
+## Modes
 
-## Output per record
+| Mode | What it returns | Record type |
+|---|---|---|
+| `getData` | ACS estimates, margins of error, percentages and optional comparison values for one or more tables and geographies | `data` |
+| `searchProfiles` | Matching geographies (name, ID, summary level, relevance score) with optional area/population/hierarchy enrichment | `profile` |
+| `profile` | Full Census Reporter profile indicators for one or more geographies: demographics, economics, families, housing and social metrics with comparison values | `profileMetric` |
+| `geoDetail` | Geography metadata (population, land/water area, square miles, density), parent hierarchy and optional GeoJSON boundary | `geoDetail` |
+| `tableDetail` | Table title, universe, subject area, topics, denominator column and the complete ordered column list | `tableDetail` |
+| `tabulationDetail` | A table family's metadata plus every table variant available in the 1-year, 3-year and 5-year releases | `tabulationDetail` |
+| `searchTables` | Keyword matches on table names and column names, with table/column context | `tableSearchResult` |
+| `searchCatalog` | Ranked full-text results across tables, documentation topics and place profiles | `catalogResult` |
 
-**Mode `getData` (`recordType: "data"`)** — one row per geography/table/column estimate:
-- `geoId`, `geographyName`, `parentGeoId` — the geography and, for sub-geographies, its parent
-- `tableId`, `tableTitle`, `tableUniverse` — the ACS table and what population it covers
-- `columnId`, `columnName`, `columnIndent` — the specific estimate column and its nesting depth within the table
-- `estimate`, `marginOfError` — the ACS estimate value and its margin of error
-- `release`, `releaseName`, `releaseYears` — which ACS release the estimate comes from
-- `sourceUrl` — the Census Reporter API request this record came from
+Invalid IDs, unavailable tables and fetch failures are reported as `recordType: "error"` records (`error`, `message`, `input`, `sourceUrl`) so one bad ID does not abort the rest of a batch.
 
-**Mode `searchProfiles` (`recordType: "profile"`)** — one row per matching geography:
-- `fullGeoid` — Census Reporter geography ID, usable as a `geoIds` input for `getData`
-- `fullName` — the geography's full display name
-- `sumlevel`, `sumlevelName` — Census summary level code and its readable name (e.g. "County", "Place")
-- `sourceUrl`
+## Output fields
 
-**Mode `tableDetail` (`recordType: "tableDetail"`)** — one row per table:
-- `tableId`, `title`, `simpleTitle` — the table ID and its full/short titles
-- `universe`, `subjectArea` — what population the table covers and its subject category
-- `topics[]` — topic tags Census Reporter assigns to the table
-- `denominatorColumnId` — the column used as the denominator for percentage calculations
-- `columns[]` — every column in the table with its ID and label
-- `sourceUrl`
+Every record also carries `scrapedAt` (UTC ISO timestamp). Empty fields are omitted everywhere.
+
+### `getData` — `recordType: "data"`
+
+One row per geography × table × column with an estimate:
+
+- Legacy fields: `geoId`, `geographyName`, `parentGeoId`, `tableId`, `tableTitle`, `tableUniverse`, `columnId`, `columnName`, `columnIndent`, `estimate`, `marginOfError`, `release`, `releaseName`, `releaseYears`, `sourceUrl`
+- Table math: `denominatorColumnId`, `percentOfTable` (estimate ÷ the table's denominator column × 100, when the table defines one)
+- Comparisons (when `comparisonGeoId` is set): `comparisonGeoId`, `comparisonGeographyName`, `comparisonEstimate`, `comparisonMarginOfError`, `differenceFromComparison`, `percentDifferenceFromComparison`
+- Links: `tableUrl` (Census Reporter table view for that geography), `profileUrl` (geography profile page)
+
+### `searchProfiles` — `recordType: "profile"`
+
+- Legacy fields: `fullGeoid`, `fullName`, `sumlevel`, `sumlevelName`, `sourceUrl` (the Census Reporter search page for your query, which opens cleanly in a browser)
+- Search metadata: `score` (when returned by the full-text index), `profileUrl`
+- With `includeGeoDetails`: `population`, `landAreaSqMeters`, `waterAreaSqMeters`, `squareMiles`, `populationDensity`, and `parents[]` (`geoId`, `name`, `sumlevel`, `sumlevelName`, `relation`, `coverage`)
+
+### `profile` — `recordType: "profileMetric"`
+
+One row per indicator shown on the geography's Census Reporter profile page:
+
+- Geography: `geoId`, `geographyName`, `simpleName`, `sumlevel`, `sumlevelName`, `population`, `landAreaSqMeters`, `waterAreaSqMeters`, `squareMiles`, `populationDensity`
+- Release: `release`, `releaseName`, `releaseYear`
+- Hierarchy: `parents[]` (`relation`, `geoId`, `name`, `simpleName`, `sumlevel`, `sumlevelName`, `population`, `landAreaSqMeters`), `comparatives[]`
+- Indicator: `category` (e.g. `economics.income`), `metric`, `metricName`, `value`, `marginOfError`, `numerator`, `numeratorMarginOfError`, `index`, `errorRatio`, `tableId`, `tableUniverse`, `acsRelease`
+- Comparisons: `comparisons[]` with `key` (e.g. `nation`, `state`, `county`, `CBSA`), `value`, `marginOfError`, `numerator`, `numeratorMarginOfError`, `index`, `errorRatio`, `geoId`, `geographyName`
+- Links: `profileUrl`, `sourceUrl`
+
+### `geoDetail` — `recordType: "geoDetail"`
+
+`geoId`, `displayName`, `simpleName`, `sumlevel`, `sumlevelName`, `population`, `landAreaSqMeters`, `waterAreaSqMeters`, `squareMiles`, `populationDensity`, `geoRelease`, `parents[]` (`geoId`, `name`, `sumlevel`, `sumlevelName`, `relation`, `coverage`), `profileUrl`, `sourceUrl`, and `geometry` when `includeGeometry` is true.
+
+### `tableDetail` — `recordType: "tableDetail"`
+
+Legacy fields `tableId`, `title`, `simpleTitle`, `universe`, `subjectArea`, `topics[]`, `denominatorColumnId`, `columns[]` (`columnId`, `name`, `indent`, `parentColumnId`), `sourceUrl`, plus `release` and `tableUrl`.
+
+### `tabulationDetail` — `recordType: "tabulationDetail"`
+
+`tabulationCode`, `title`, `simpleTitle`, `universe`, `subjectArea`, `topics[]`, `tablesByRelease` (`fiveYr[]`, `oneYr[]`, `threeYr[]`), `sourceUrl`.
+
+### `searchTables` — `recordType: "tableSearchResult"`
+
+`resultType` (`table` or `column`), `tableId`, `tableName`, `simpleTableName`, `universe`, `topics[]`, `columnId` and `columnName` (for column matches), `uniqueKey`, `tableUrl`, `sourceUrl`.
+
+### `searchCatalog` — `recordType: "catalogResult"`
+
+Common fields: `resultType` (`table`, `topic`, `profile`), `score`, `url`, `sourceUrl`. Type-specific fields: tables add `tableId`, `tabulationCode`, `tableName`, `simpleTableName`, `topics[]`, `subtables[]`, `uniqueKey`; profiles add `fullGeoid`, `fullName`, `sumlevel`, `sumlevelName`, `profileUrl`; topics add `topicName`, `topicUrl`.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `getData` | `getData` (table estimates by geography) / `searchProfiles` (find geography IDs) / `tableDetail` (table metadata) |
-| `release` | string | `acs2024_5yr` | `acs2024_5yr` (all geographies) or `acs2024_1yr` (large geographies only) (mode=getData) |
-| `tableIds` | string | – | Comma-separated Census table IDs, e.g. `B19013,B01003` (mode=getData, tableDetail) |
-| `commonTable` | string | – | Quick-pick well-known table, added to `tableIds` (mode=getData, tableDetail) |
-| `geoIds` | string | – | Comma-separated geography IDs, or `SUMLEVEL\|PARENT` form like `040\|01000US` for all states (mode=getData) |
-| `searchQuery` | string | – | Place, county or state name to search for (mode=searchProfiles) |
-| `sumlevel` | string | – | Restrict `searchProfiles` results to one Census summary level |
-| `maxItems` | integer | `200` | Maximum number of records to return (1-5000) |
+| `mode` | string | `getData` | What to scrape (see the mode table above) |
+| `release` | string | `acs2024_5yr` | ACS release: `acs2024_5yr`, `acs2024_1yr`, or `latest` (`getData`, `tableDetail`) |
+| `tableIds` | string | – | Comma-separated table IDs or table URLs, e.g. `B19013,B01003` (`getData`, `tableDetail`, `tabulationDetail`) |
+| `commonTable` | string | None (use Table IDs field only) | Quick-pick table added to `tableIds` (`getData`, `tableDetail`) |
+| `geoIds` | string | – | Comma-separated geography IDs, profile/data-table URLs, or `SUMLEVEL\|PARENT` tokens (`getData`, `profile`, `geoDetail`) |
+| `searchQuery` | string | – | Place, county, state, table or topic query (`searchProfiles`, `searchTables`, `searchCatalog`) |
+| `sumlevel` | string | All summary levels | Narrow `searchProfiles` to one Census summary level code |
+| `sortBy` | string | `default` | `default`, `name`, `estimateDescending`, `estimateAscending` |
+| `comparisonGeoId` | string | – | Geography ID or profile URL to compare every `getData` row against |
+| `profileSection` | string | All sections | Limit `profile` metrics to `demographics`, `economics`, `families`, `housing` or `social` |
+| `catalogType` | string | `all` | Index for `searchCatalog`: `all`, `table`, `topic`, `profile` |
+| `includeGeoDetails` | boolean | false | Add area, population, density and parents to `searchProfiles` results |
+| `includeGeometry` | boolean | false | Add GeoJSON boundary geometry to `geoDetail` records |
+| `maxItems` | integer | 200 | Maximum records to return (1–5000) |
 
-### Example: median household income by state
+`mode` is the only required field. The daily-test prefill requests one median-household-income row for the United States (`mode=getData`, `tableIds=B19013`, `geoIds=01000US`, `maxItems=1`).
+
+### Examples
+
+Median household income for all states:
 
 ```json
 {
@@ -64,68 +108,159 @@ Census Reporter packages the Census Bureau's American Community Survey into an A
 }
 ```
 
-### Example: find a geography ID for a place
-
-```json
-{
-  "mode": "searchProfiles",
-  "searchQuery": "Austin",
-  "sumlevel": "160",
-  "maxItems": 20
-}
-```
-
-### Example: table metadata lookup
-
-```json
-{
-  "mode": "tableDetail",
-  "tableIds": "B01001",
-  "maxItems": 5
-}
-```
-
-### Example: multiple tables for one geography
+Compare California against the United States and add table percentages (sex by age):
 
 ```json
 {
   "mode": "getData",
-  "tableIds": "B01003,B19013,B25077",
+  "release": "acs2024_1yr",
+  "tableIds": "B01001",
   "geoIds": "04000US06",
+  "comparisonGeoId": "01000US",
   "maxItems": 100
 }
 ```
 
+Find counties named Cook, enriched with population and parents:
+
+```json
+{
+  "mode": "searchProfiles",
+  "searchQuery": "Cook County",
+  "sumlevel": "050",
+  "includeGeoDetails": true,
+  "maxItems": 10
+}
+```
+
+Pull the economics section of Chicago's profile:
+
+```json
+{
+  "mode": "profile",
+  "geoIds": "https://censusreporter.org/profiles/16000US1714000-chicago-il/",
+  "profileSection": "economics",
+  "maxItems": 100
+}
+```
+
+Geography metadata and hierarchy for a ZIP Code Tabulation Area:
+
+```json
+{
+  "mode": "geoDetail",
+  "geoIds": "86000US60601",
+  "maxItems": 1
+}
+```
+
+Table metadata for two tables:
+
+```json
+{
+  "mode": "tableDetail",
+  "release": "acs2024_5yr",
+  "tableIds": "B19013,B01001",
+  "maxItems": 5
+}
+```
+
+Every table variant in the B19013 family:
+
+```json
+{
+  "mode": "tabulationDetail",
+  "tableIds": "B19013",
+  "maxItems": 5
+}
+```
+
+Keyword search across table and column names:
+
+```json
+{
+  "mode": "searchTables",
+  "searchQuery": "heating fuel",
+  "maxItems": 20
+}
+```
+
+Ranked catalog search across tables, topics and places:
+
+```json
+{
+  "mode": "searchCatalog",
+  "searchQuery": "median household income",
+  "catalogType": "all",
+  "maxItems": 20
+}
+```
+
+## How it works
+
+- Data: `api.censusreporter.org/1.0/data/show/<release>` (estimates, margins of error, table metadata)
+- Geography search: `api.censusreporter.org/2.1/full-text/search?type=profile` with automatic fallback to `api.censusreporter.org/1.0/geo/search`
+- Table/column search: `api.censusreporter.org/1.0/table/search`
+- Catalog search: `api.censusreporter.org/2.1/full-text/search` (`type=all|table|topic|profile`)
+- Geography metadata & parents: `api.censusreporter.org/1.0/geo/tiger2024/<geoid>` and `/parents`
+- Profiles: the indicator JSON that Census Reporter embeds in `censusreporter.org/profiles/<geoid>/`
+- Table metadata: `api.censusreporter.org/2.0/table/<release>/<table_id>`
+- Tabulations: `api.censusreporter.org/1.0/tabulation/<tabulation_code>`
+
+Requests are paced (at least ~0.5 s apart), retried with exponential backoff on 5xx/network errors, and 429 responses honour `Retry-After` when it is short enough to finish within the run.
+
 ## Use cases
 
-- **Demographic research** — pull population, age, race and income breakdowns for any US geography
-- **Real estate analysis** — compare median home value and gross rent across counties or metro areas
-- **Grant writing and policy analysis** — cite ACS estimates with margins of error for a specific district or county
-- **Urban planning** — look up geography IDs for places by name, then pull their full demographic profile
-- **Data journalism** — build state-by-state or county-by-county comparisons for a story in one run
+- **Demographic research**: pull population, age, race, income and education estimates for any US geography
+- **Location comparison**: annotate every state, county or place row with the national or state difference and percent difference
+- **Real estate and housing analysis**: median home value, gross rent, tenure and housing-unit indicators
+- **Grant writing and local reporting**: cite ACS estimates with margins of error and compare a place to its county, state and nation
+- **Data journalism and dashboards**: one run for a complete place profile or a state-by-state table
+- **Catalog exploration**: find the right table ID or column by keyword before requesting data
 
 ## FAQ
 
 **Do I need a Census Bureau or Census Reporter API key?**
-No. Census Reporter's public API doesn't require registration or a key for any of the three modes.
+No. All modes use Census Reporter's public endpoints and pages with no registration, key or cookie.
 
-**What's the difference between the two ACS releases?**
-`acs2024_5yr` pools five years of surveys and is available for every geography, down to census tracts. `acs2024_1yr` uses a single year's sample and is only published for larger geographies (roughly 65,000+ population).
+**Which ACS releases are available?**
+Census Reporter's API only serves the 2024 ACS 1-year (`acs2024_1yr`) and 2024 ACS 5-year (`acs2024_5yr`) releases (its server allow-list contains only those two), plus `latest`, which lets the API choose the newest release that contains the requested tables and geographies. Older yearly releases (for example `acs2023_5yr`, `acs2020_1yr`), 3-year releases (for example `acs2018_3yr`) and future `acs2025_*` releases are not hosted by Census Reporter and return "release isn't supported"; Census Reporter itself points users to data.census.gov for other releases. For historical years use data.census.gov or api.census.gov (the official Census API now requires a key).
 
-**How do I find a geography's ID?**
-Use `mode=searchProfiles` with a place, county or state name; the `fullGeoid` in each result is what you pass into `geoIds` for `getData`.
+**Why do I get an empty result at `acs2024_1yr` for a small place or tract?**
+The ACS 1-year release only publishes geographies with roughly 65,000+ residents. Use `acs2024_5yr` or `release: "latest"` for counties, tracts, block groups and small places.
 
-**What does the `SUMLEVEL|PARENT` form of `geoIds` do?**
-It requests every child geography of a given summary level under a parent — for example `040|01000US` returns all 50 states plus DC under the nation.
+**What does `SUMLEVEL|PARENT` do in `geoIds`?**
+It expands to every child geography of that summary level under a parent, e.g. `040|01000US` for all states or `050|04000US06` for California counties. The API returns the whole group in one response and rejects any single request that expands to more than 10,000 geographies with `You requested too many geoids. The maximum is 10000. Please contact us for bulk data.` Use a smaller parent or split the job across runs: for example `150|05000US17031` (Chicago's 4,002 block groups) works, California's 9,129 tracts (`140|04000US06`) fit under the cap, while California's ~25,000 block groups (`150|04000US06`) and all US tracts (`140|01000US`) must be requested county by county across multiple runs. `maxItems` still caps the records emitted per run.
 
-**Why would I get a `recordType: "error"` record instead of data?**
-If a table ID doesn't exist, a geography ID is invalid, or Census Reporter's API doesn't respond, the actor returns a record describing the failure instead of silently stopping, so you can see exactly which table/geo combination didn't work.
+**How do comparisons work?**
+Either pass multiple geographies in `geoIds` (including `comparisonGeoId` as a second ID) or set `comparisonGeoId` alone. With `comparisonGeoId`, the actor fetches both geographies in one request, emits only the geographies you asked for, and adds the comparison estimate, margin of error, absolute difference and percent difference to each row.
 
-**What does `marginOfError` mean?**
-ACS estimates are survey-based, not a full count, so every estimate carries a published margin of error at a 90% confidence interval; `marginOfError` is that value in the same units as `estimate`.
+**Where do profile numbers come from?**
+Census Reporter renders its place profile pages with an embedded `profileData` JSON object containing every indicator and its comparison values (nation, state, county, CBSA, place). The actor parses that embedded JSON; it is the same data the site's charts and embeddable widgets use.
 
-**Can I request more than one table in a single `getData` call?**
-Yes, pass a comma-separated list in `tableIds`; if the combined request fails (a table unavailable for the chosen release/geography), the actor retries each table individually so the tables that do have data still come through.
+**Why does `profile` use 1-year data for some places and 5-year for others?**
+Census Reporter chooses the profile release automatically per geography (large geographies get the 1-year release; smaller ones get 5-year). The `releaseName` and `release` fields on each record tell you which release was used. Use `getData` with an explicit `release` when you need a specific release.
+
+**Can I get more than 10 search results?**
+Yes. `maxItems` controls the search result limit (the full-text index accepts up to 1000 per query). `searchProfiles` filters `sumlevel` after fetching a larger candidate pool, and falls back to the geography typeahead endpoint when needed.
+
+**Why do table IDs like S0101, S1501, DP05 or CP02 return "Invalid table ID"?**
+Census Reporter only serves ACS detailed tables (IDs starting with B or C, plus their lettered race iterations such as B19013A). Subject tables (S…), data profiles (DP…) and comparison profiles (CP…) are not in its database: `tableDetail`, `tabulationDetail` and `getData` return errors for them and `searchTables` returns no matches. Use the equivalent B/C detailed tables here, or download S/DP/CP products from data.census.gov.
+
+**Why is `parentGeoId` sometimes missing in `getData` records?**
+Census Reporter's `data/show` response only includes each geography's name, not its parent ID. `parentGeoId` is kept from upstream when present; use `geoDetail` for the full parent hierarchy with coverage percentages, or `profile` for the profile page's comparative parents (which follow the site's one-parent-per-relation view; `geoDetail` lists every parent, e.g. both counties covered by Chicago).
+
+**Does the actor export CSV, Excel or Shapefile files like the Census Reporter website?**
+The dataset itself can be exported to JSON/CSV/Excel from Apify in the usual way. Census Reporter's download endpoint returns ZIP archives (even for CSV/GeoJSON) and Shapefile/KML conversions; the actor does not unpack those. For boundaries use `geoDetail` with `includeGeometry` (GeoJSON), and for tabular data use `getData` or dataset export.
+
+**Why might a run return a `fetch_failed` error record mentioning HTTP 429?**
+Census Reporter rate-limits aggressive bursts per IP with `Retry-After` (sometimes several minutes). The actor paces requests at about two per second, sleeps briefly for short `Retry-After` values and retries, but if the server asks for a long pause it emits an error record and a status message instead of hanging. Wait for the indicated time or narrow the request.
+
+**Which geographies have profiles?**
+Profiles exist for the geographies Census Reporter publishes pages for (nation, states, counties, places, ZCTAs, tracts, block groups, metro areas, congressional districts, school districts, tribal areas, etc.). If a geography has no profile page, `profile` emits a `profile_not_found` error record.
+
+**Why is `geometry` omitted from `geoDetail` by default?**
+Boundary GeoJSON can be megabytes for large areas. Enable `includeGeometry` only for the geographies you need, ideally with `maxItems` small; it works best for a single geography per run.
 
 **Is this affiliated with Census Reporter or the US Census Bureau?**
-No. This is an independent, third-party actor built on Census Reporter's public API; it is not operated by or affiliated with Census Reporter or the US Census Bureau.
+No. This is an independent, third-party actor that reads Census Reporter's public API and pages; it is not operated by or affiliated with Census Reporter or the US Census Bureau.
