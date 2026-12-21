@@ -4,138 +4,180 @@
 
 # Dice.com Tech Job Search & Visa Sponsorship Scraper
 
-Dice.com is a dedicated job board for US technology, IT, engineering and cybersecurity roles. This actor searches it by keyword, location and filters — including visa sponsorship and remote status — and returns each posting's company, salary, employment type and full description as structured data. No Dice account, login or cookies required.
+Collect US tech job postings from **Dice.com** without a login, cookies, or proxy setup. Search by keyword and location, apply Dice's own filters (remote/hybrid/on-site, employment type, direct employer or recruiter, Easy Apply, visa sponsorship, posting age), or paste job and company links. Get full descriptions, skills, parsed salary ranges, contract terms, application details, employer job feeds, similar roles, and company profiles as clean JSON.
 
 ## What this actor does
 
-- Searches Dice.com by keyword, title or skill, or accepts specific Dice search/job URLs directly
-- Pages through search results automatically instead of stopping at the first page, so a single run can return hundreds of jobs
-- Filters by employment type, remote/hybrid/on-site status, employer type (direct employer vs. recruiter/staffing agency), Easy Apply, visa sponsorship, date posted, minimum salary, search radius and include/exclude keywords
-- Returns the full job description and structured salary breakdown by default, with a faster lightweight mode available when only summary fields are needed
-- Empty fields are omitted rather than filled with guesses or placeholders
+- **Five modes:** `search` (keyword search with filters), `byUrls` (Dice search, job, direct-apply or company URLs), `byJobIds` (full details for specific job IDs/URLs), `company` (one employer's open jobs plus optional profile details), and `related` (Dice's Similar Jobs list for seed jobs).
+- **Dice's own filters:** employment type, workplace type, employer type, Easy Apply, visa sponsorship, posting age, location with radius, salary floor/ceiling, include/exclude keywords, and experience-level keywords.
+- **Full job records:** descriptions, Dice-tagged skills, parsed salary min/max/currency/period, contract types and terms, travel requirement, sponsor badge, application method/URL/email, workplace and location details, dates and stable job GUID.
+- **Company intelligence:** list a company's complete open-job feed, or attach company profile details (description, website, headquarters, offices, size, founding year, tech stack, awards, social links, benefits, open job count).
+- **Clean by design:** empty fields are omitted at every depth, duplicate jobs are removed by GUID, and a single informational record explains genuinely empty results.
 
 ## Output per job
 
-- `type: "job_dice"`, `id`, `guid` — Dice's own stable job identifiers (`guid` is reliable for de-duplicating across runs)
-- `url` — direct link to the job posting
-- `title`, `company`, `companyUrl`, `companyLogoUrl`
-- `clientBrandId`, `companyProfileId` — Dice's internal employer identifiers, when present on the listing
-- `location` — city, state, postal code, country, or a region/display name for remote-friendly listings
-- `salary` — salary as displayed on the listing; `salaryDetails` — parsed minimum, maximum, currency and unit, when the employer publishes pay; `salaryUnit` — pay period (e.g. "YEAR"), from the job-detail page
-- `employmentType` — Full-Time, Part-Time, Contract, Third-Party, or a combination
-- `employerType` — Direct Hire, Recruiter or Other
-- `workplaceTypes` — Remote, Hybrid and/or On-Site
-- `jobLocationType` — workplace-type label parsed from the job-detail page, when `includeJobDetails` is on
-- `easyApply`, `willingToSponsor`, `isRemote` — boolean flags, when confirmed on the listing
-- `score` — Dice's own search-relevance score for the listing, when returned
-- `applicantCountry` — country Dice restricts applicants to, when stated on the job-detail page
-- `postedAt`, `modifiedDate`, `applyBefore` — posting and application-window dates
-- `descriptionHtml`, `descriptionText` — full job description (or a short `summary` when `includeJobDetails` is off)
-- `skills[]` — extracted skill/technology tags
-- `rank` — the job's position within its search results
-- `scrapedAt` — when the record was collected
+- `recordType` — `job` for job records (or `jobSearchEmpty` for the informational empty-result record)
+- `type` — `job_dice` (or `job_dice_blocked` for the empty-result record)
+- `id`, `guid` — Dice's internal job id and UUID GUID
+- `url`, `sourceUrl` — canonical Dice job-detail URL
+- `title`, `company`, `companyLogoUrl`, `companyUrl`, `companyPageUrl`, `clientBrandId`, `companyProfileId`
+- `location` — `city`, `state`, `region`, `country`, `postalCode`, `displayName` when published
+- `postedAt`, `modifiedDate`, `applyBefore` — posted, last-modified and valid-through timestamps
+- `employmentType` — canonical `FULL_TIME`, `PART_TIME`, `CONTRACTS`, `THIRD_PARTY` (comma-joined when a job carries several)
+- `employerType` — `Direct Hire`, `Recruiter` or `Other`
+- `workplaceTypes[]` — `Remote`, `Hybrid` and/or `On-Site`
+- `isRemote` — present and `true` only when Dice marks the job remote
+- `workFromHomeAvailable` — Dice's work-from-home availability flag when present
+- `easyApply`, `willingToSponsor` — boolean flags when Dice confirms them
+- `score` — Dice's search-relevance score on listing records
+- `salary` — pay exactly as Dice displays it (raw text)
+- `salaryDetails` — parsed `min`/`max` or single `value`, plus `currency` and `unit` when known; structured only when the source has a numeric pay figure
+- `salaryUnit` — canonical pay period when known (`YEAR`, `HOUR`, `MONTH`, `WEEK`, `DAY`)
+- `summary` — listing summary from the search card
+- `descriptionHtml`, `descriptionText` — full job description from the job page (HTML and cleaned text)
+- `skills[]` — Dice-tagged skills/technologies listed on the job page
+- `applicationType` — how Dice sends applications (`APPLY_TO_URL`, `APPLY_TO_EMAIL`, etc.)
+- `applyUrl`, `applyEmail`, `applyEmailCc` — application destination, email or CC email when published
+- `contractTypes[]` — `CONTRACT_W2`, `CONTRACT_CORP_TO_CORP`, `CONTRACT_INDEPENDENT` when Dice tags the contract
+- `contractTerm` — contract duration shown on the job page (e.g. `12 Months`, `2 Years`)
+- `travelRequired` — `true`/`false` when Dice shows a travel badge
+- `jobLocationType` — e.g. `TELECOMMUTE`
+- `applicantCountry` — country Dice restricts applicants to, when stated
+- `rank` — position of the listing in its search/company results (0-based)
+- `relatedToJobId` — seed job GUID on records returned by `related` mode
+- `companyDetails` — optional object (when `includeCompanyDetails` is on): `name`, `profileId`, `profileUrl`, `website`, `logoUrl`, `description`, `aboutTitle`, `headquarters`, `offices[]`, `officePolicy`, `employeeCount`, `foundedYear`, `techStack[]`, `awards[]`, `socialLinks[]`, `benefits[]`, `openJobCount`
+- `scrapedAt` — UTC timestamp when the record was saved
 
-If a search genuinely returns no matching jobs, the actor emits one informational record instead of an empty, ambiguous dataset: `type: "job_dice_blocked"`, `requestedUrls`, `searchTerm`, `location`, `employmentType`, `workType`, `message`, `scrapedAt`.
+When no job matches a valid request, one informational record is saved with `type: "job_dice_blocked"`, `message`, `mode`, the request targets that were used (`requestedUrls`, `searchTerm`, `location`, `employmentType`, `workType`, `employerType`, `company`, `jobIds`, `searchTerms`) and `scrapedAt`.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `startUrls` | array | `["https://www.dice.com/jobs?q=python"]` | Dice search or job-detail URLs to scrape |
-| `searchTerm` | string | – | Keyword, job title or skill, used when no `startUrls` are supplied |
-| `location` | string | – | City, state or ZIP code to search near |
-| `employmentType` | string | `any` | `any` / `FULL_TIME` / `PART_TIME` / `CONTRACTS` / `THIRD_PARTY` |
-| `workType` | string | `any` | `any` / `remote` / `hybrid` / `on-site` |
-| `employerType` | string | `any` | `any` / `Direct Hire` / `Recruiter` / `Other` |
-| `easyApply` | boolean | `false` | Only jobs with Dice's one-click Easy Apply |
-| `willingToSponsor` | boolean | `false` | Only jobs where the employer is open to visa sponsorship |
-| `radius` | integer | – | Search radius around `location` |
-| `radiusUnit` | string | `mi` | `mi` or `km`, unit for `radius` |
-| `maxItems` | integer | `3` | Maximum number of jobs to return (1-500) |
-| `maxPages` | integer | `3` | How many pages of search results (~30 jobs/page) to collect per search (1-25) |
-| `includeJobDetails` | boolean | `true` | Fetch each job's full description and structured salary breakdown; turn off for a faster, lighter pass |
-| `salaryMin` | integer | – | Only jobs with a published salary at or above this amount; jobs without a published salary are still included |
-| `datePostedDays` | integer | – | Only jobs posted within the last N days |
-| `includeKeywords` | array | – | Keep only jobs mentioning at least one of these words |
-| `excludeKeywords` | array | – | Drop jobs mentioning any of these words |
-| `proxyConfiguration` | object | enabled | Proxy used automatically for reliable access to Dice.com |
+| `mode` | string | `search` | `search`, `byUrls`, `byJobIds`, `company` or `related`. |
+| `searchTerm` | string | – | Keyword, title, skill or company for `search`; optional keyword narrowing in `company` mode. |
+| `searchTerms` | array | `[]` | Multiple search terms; when set, replaces `searchTerm` and results are deduplicated by GUID. |
+| `location` | string | – | US city, state or ZIP to search near (e.g. `Austin, TX`); leave empty for anywhere. |
+| `radius` | integer | – | Distance around `location` (1–500; used only with `location`). |
+| `radiusUnit` | string | `mi` | `mi` or `km`. |
+| `experienceLevel` | string | `any` | `any`, `intern`, `entry`, `senior` or `principal`; narrows search by adding Dice's own level keyword to the query. |
+| `employmentTypes` | array | `[]` | Any of `FULL_TIME`, `PART_TIME`, `CONTRACTS`, `THIRD_PARTY`; empty means all. |
+| `workplaceTypes` | array | `[]` | Any of `Remote`, `Hybrid`, `On-Site`; empty means all. |
+| `employerTypes` | array | `[]` | Any of `Direct Hire`, `Recruiter`, `Other`; empty means all. |
+| `easyApply` | boolean | `false` | Only jobs with Dice Easy Apply. |
+| `willingToSponsor` | boolean | `false` | Only jobs where the employer is open to visa sponsorship. |
+| `datePostedDays` | integer | – | Only jobs posted within the last N days (1–365); Dice's 1/3/7-day quick filters are used where possible. |
+| `salaryMin` | integer | – | Only jobs with a published salary minimum at or above this amount; jobs without numeric pay still pass. |
+| `salaryMax` | integer | – | Only jobs with a published salary maximum at or below this amount; jobs without numeric pay still pass. |
+| `includeKeywords` | array | `[]` | Keep only jobs containing at least one of these words in title or description. |
+| `excludeKeywords` | array | `[]` | Drop jobs containing any of these words in title or description. |
+| `startUrls` | array | `[]` | Dice search, job-detail, direct-apply, `/company-profile/<id>` or `/company/<id>` URLs (`byUrls`, or legacy `startUrls` in `search`). |
+| `jobIds` | array | `[]` | Dice job UUIDs or job URLs: jobs to fetch in `byJobIds`, or seed jobs for `related`. |
+| `company` | string | – | Employer name, company-profile URL or `/company/<id>` URL (`company` mode). |
+| `includeJobDetails` | boolean | `true` | Fetch each job page for full description, skills, structured salary, contract/apply/travel/sponsor details. Turn off for a faster listing-only run. |
+| `includeCompanyDetails` | boolean | `false` | Attach a `companyDetails` object on records with a Dice company profile ID (adds requests per company). |
+| `maxItems` | integer | `50` | Maximum job records to return (1–5000). |
+| `maxPages` | integer | `3` | Maximum result pages per search/feed (1–250); Dice caps one search query at 25 pages. |
 
-### Example: remote Python roles with visa sponsorship
+Saved tasks using the older single-value `employmentType`, `workType`, `employerType` or `proxyConfiguration` inputs keep working: those keys are mapped automatically and are not required to be filled.
+
+### Example: remote Python roles open to visa sponsorship
 
 ```json
 {
+  "mode": "search",
   "searchTerm": "python developer",
-  "workType": "remote",
+  "workplaceTypes": ["Remote"],
   "willingToSponsor": true,
+  "employmentTypes": ["FULL_TIME", "CONTRACTS"],
   "maxItems": 50
 }
 ```
 
-### Example: direct-employer contract roles near a city
+### Example: full details for specific jobs or a pasted URL list
 
 ```json
 {
-  "searchTerm": "devops engineer",
-  "location": "Austin, TX",
-  "radius": 25,
-  "employmentType": "CONTRACTS",
-  "employerType": "Direct Hire",
+  "mode": "byJobIds",
+  "jobIds": [
+    "da404c70-851f-4cfc-9da4-71c5dc8ffb94",
+    "https://www.dice.com/job-detail/77bdc2b1-61ea-4ec8-b27a-215c1f625a49"
+  ],
+  "includeJobDetails": true
+}
+```
+
+### Example: one employer's jobs with company profile details
+
+```json
+{
+  "mode": "company",
+  "company": "Capital One",
+  "includeCompanyDetails": true,
+  "includeJobDetails": false,
   "maxItems": 40
 }
 ```
 
-### Example: recent postings above a salary floor
+### Example: similar jobs for a seed posting
 
 ```json
 {
-  "searchTerm": "cybersecurity analyst",
-  "salaryMin": 110000,
-  "datePostedDays": 7,
-  "maxItems": 60
-}
-```
-
-### Example: fast, lightweight pass from search URLs
-
-```json
-{
-  "startUrls": ["https://www.dice.com/jobs?q=react&location=New+York"],
+  "mode": "related",
+  "jobIds": ["https://www.dice.com/job-detail/da404c70-851f-4cfc-9da4-71c5dc8ffb94"],
   "includeJobDetails": false,
-  "maxItems": 100
+  "maxItems": 4
 }
 ```
 
 ## Use cases
 
-- **Recruiting and talent sourcing** — pull fresh tech postings to see which companies are hiring and for what skills
-- **Salary and compensation benchmarking** — collect real posted salary ranges by role, location and employment type
-- **Job board and alert apps** — feed structured Dice.com listings into your own site, newsletter or Slack/email alert
-- **Staffing agency lead generation** — find companies and recruiters actively hiring, filtered by direct-hire vs. third-party postings
-- **Labor market research** — track demand trends for specific technologies, certifications or job titles over time
-- **Visa sponsorship and remote-work search** — filter specifically for jobs offering sponsorship or remote/hybrid arrangements
+- **Recruiting and sourcing** — find fresh tech roles by skill, city, workplace type, employer type and visa sponsorship, then export company and application details.
+- **Compensation research** — collect published salary ranges and hourly rates as structured numbers alongside role, location and contract type.
+- **Job boards and alerts** — feed deduplicated postings and full descriptions into a newsletter, Slack channel, ATS or internal job board.
+- **Staffing and contract intelligence** — see W2 / Corp-to-Corp / Independent contract tags, contract duration, travel requirements and recruiter vs. direct-hire postings.
+- **Employer and market mapping** — pull a company's open roles and profile (tech stack, offices, size, benefits) or follow similar roles around a seed job.
+- **Labor-market analysis** — track demand for specific technologies and skills across locations, industries and time.
 
 ## FAQ
 
-**Do I need a Dice.com account, API key or cookies?**
-No. This actor reads the same public job search and job-detail pages any visitor can see without logging in.
+**Do I need a Dice.com account, cookies or an API key?**
+No. The actor reads public job search, job-detail and company pages that any visitor can open without signing in.
 
-**Do I need to configure a proxy myself?**
-No, a proxy is applied automatically on every run for reliable access, at no extra setup on your part.
+**Do I need to configure a proxy?**
+No. The actor chooses a working connection to Dice.com automatically; just fill in the input and run.
 
 **How many jobs can I get from one search?**
-Dice typically surfaces up to a few hundred results per distinct search/filter combination; for broader coverage, run multiple searches with different keywords, locations or filters.
+Dice exposes at most 25 result pages per search query (30 listings per page), so a single query/filter combination yields at most 750 jobs. Use `searchTerms`, different locations or filters to cover more, or use `company` mode for an employer's full feed. Results are always deduplicated by job GUID.
 
-**Why is `willingToSponsor` sometimes missing even though I filtered for it?**
-The filter itself works correctly, but Dice doesn't display this flag on every matching listing — treat its presence as best-effort rather than guaranteed on every record.
+**Can I sort by newest or salary?**
+Dice's job search does not expose a sort order, so results follow Dice's relevance order. Use `datePostedDays` to focus on recent postings or `salaryMin`/`salaryMax` to narrow by pay.
 
-**What's the difference between the two detail modes?**
-With `includeJobDetails` on (the default), each job gets its full description and a parsed salary range, taking slightly longer per job. With it off, you get everything visible on the search-results page in a faster pass, without the full description text.
+**How does `experienceLevel` work?**
+Dice's own site implements its experience-level selector by adding a keyword to the search query (for example Senior adds "senior"). The actor mirrors that behavior; Dice does not publish a separate structured experience-level field.
 
-**Can I search for remote-only or visa-sponsorship jobs specifically?**
-Yes, use `workType: "remote"` and/or `willingToSponsor: true` to narrow results to exactly those listings.
+**Why is `salaryDetails` sometimes missing?**
+Only employer-published numeric pay is parsed. Listings that say "Depends on Experience", "DOE", "Hourly", "Competitive" or show no pay keep the raw `salary` text without a structured breakdown; nothing is estimated or guessed.
 
-**Is the salary data real?**
-Yes, `salary` and `salaryDetails` reflect exactly what the employer published on Dice; nothing is estimated or inferred, and jobs without published pay simply omit those fields.
+**Why is `willingToSponsor` missing on some jobs?**
+Dice only displays an "Able to Sponsor" badge on some postings. The sponsorship filter uses Dice's own server-side filter, and the boolean field is included when the job page shows the badge.
+
+**Why is `skills` or `companyDetails` missing on some records?**
+Dice only lists skills on some job pages and only publishes certain company-profile sections for some employers. Empty fields are omitted rather than filled with placeholders.
+
+**What does `related` return?**
+Dice embeds a "Similar Jobs" list of up to 4 postings on a job page. The actor returns those postings with `relatedToJobId` pointing to the seed job; there is no pagination for that widget.
 
 **Is this affiliated with Dice.com?**
-No. This is an independent, third-party actor that reads Dice's public listings; it is not operated by or affiliated with Dice.com or DHI Group.
+No. This is an independent third-party tool that reads Dice's publicly accessible listings; it is not operated by or affiliated with Dice.com or DHI Group.
+
+## Limitations and data source
+
+Data comes from Dice.com's publicly accessible job search, job-detail and company-profile pages. Key limits to plan around:
+
+- **Search ceiling:** 25 pages × 30 listings = up to 750 jobs per search query/filter combination; split searches by keyword, location, employment type, employer type or workplace to reach more.
+- **Company search with filters:** a filtered `company` search uses Dice's company-filtered search results and inherits the 750-result cap; unfiltered company mode walks the employer's full job feed.
+- **Related jobs:** up to 4 similar jobs per seed posting.
+- **No sort or salary estimates:** only Dice's relevance order and employer-published pay exist.
+- **Conditional fields:** skills, benefits, awards, tech stack, contract/apply details, travel and sponsor badges appear only when Dice publishes them on the relevant page.
+- **US market:** Dice.com listings are primarily US tech roles; location inputs follow Dice's US location handling.

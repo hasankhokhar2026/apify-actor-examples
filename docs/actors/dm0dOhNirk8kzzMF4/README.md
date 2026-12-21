@@ -4,105 +4,176 @@
 
 # CvOnline Lithuania & Estonia Job Listings Scraper
 
-CvOnline runs the job portals at cvonline.lt and cv.ee, two of the most used recruitment sites in the Baltics. This actor searches either portal by keyword or pulls specific job pages by URL, returning title, company, salary range, employment type and work-location details for each listing.
+Collect job postings from CV-Online's Lithuanian portal (`cvonline.lt`) and Estonian portal (`cv.ee`) as structured records. Search by keyword, browse a category, city, county or country, pull every vacancy from an employer, or fetch specific job URLs and IDs. Each record covers pay, workplace type, location, company profile, description sections, categories, languages, benefits and application links; empty fields are omitted instead of being returned as null. No account, login or proxy setup is required.
 
 ## What this actor does
 
-- Searches job listings by keyword on either the Lithuanian (cvonline.lt) or Estonian (cv.ee) portal
-- Fetches specific job listings directly by URL instead of searching
-- Returns salary as both a formatted range string and separate min/max numbers when the employer discloses pay
-- Reports whether a listing is remote-friendly and whether it's flagged suitable for refugees
-- Empty fields are omitted from records
+- **Six modes:** keyword/filter search, category browse, location browse, employer scrape, job URLs or IDs, and job ID lookup
+- **Both portals:** Lithuania (`cvonline.lt`) and Estonia (`cv.ee`) with local town, county and country names resolved
+- **Filters and sorting:** category, working time, workplace type, language, minimum salary, pay period, posted-within-days, quick apply, refugee-friendly, remote-only, with-salary, fuzzy keywords, five sort orders and pagination without duplicates
+- **Full job details:** descriptions in text, HTML and sections; PDF/image attachments and external ad pages linked; salary ranges and period; employer logo, cover, gallery, website, video and about text; benefits; application link; view count and status
+- **Clean records:** empty fields are omitted at every depth, and recruiter contact details are never collected
 
 ## Output per job
 
-- `jobId` — the portal's internal vacancy ID
-- `title` — job title
-- `description` — job description with HTML markup stripped
-- `company` — employer name
-- `companyLogoUrl` — employer logo image
-- `salary` — formatted salary range string, e.g. "2500–4000 EUR"
-- `salaryMin`, `salaryMax`, `currency`, `salaryType` — structured salary figures (`salaryType` is `monthly` or `hourly`), when disclosed
-- `employmentType` — e.g. "Full-time", "Part-time"
-- `workLocation` — on-site / remote / hybrid, as published
-- `isRemote` — whether the listing offers remote work
-- `suitableForRefugees` — whether the employer flagged the role as suitable for refugees
-- `quickApply` — whether the listing supports CvOnline's quick-apply flow
-- `datePosted`, `expiresAt` — publication and expiration dates
-- `jobUrl` — direct link to the listing
-- `sourceUrl` — the page the record was scraped from (the specific job URL in `byUrl` mode, or the search-results page in `search` mode)
-- `recordType: "job"`, `scrapedAt`
+- `jobId` — CV-Online vacancy ID
+- `title` — job title as published
+- `description` — full job description as plain text (with section headings when available)
+- `descriptionHtml` — raw HTML of the description sections
+- `descriptionSections` — array of `{title, content}` plain-text sections
+- `descriptionType` — `text`, `file` or `external`
+- `descriptionFileUrl`, `descriptionFileName` — link and name when the ad is an attached PDF or image
+- `descriptionUrl` — employer's own ad page when the ad is hosted outside CV-Online
+- `company`, `companyId` — employer name and CV-Online employer ID
+- `companyLogoUrl`, `companyCoverUrl`, `companyGalleryUrls` — employer media links
+- `companyAbout`, `companyWebsite`, `companyVideoUrl`, `companyRegCode` — employer profile details
+- `companyUrl` — employer's job listing page on the portal
+- `salary` — formatted range such as `2500–4000 EUR`, `From 1800 EUR` or `Up to 3500 EUR`
+- `salaryMin`, `salaryMax`, `currency` — numeric pay range and currency (`EUR`) when disclosed
+- `salaryType` — `monthly` or `hourly`
+- `employmentType` — comma-separated labels such as `Full-time` or `Part-time, Full-time`
+- `employmentTypes` — array of working-time labels
+- `workTimes` — raw working-time codes such as `FULL_TIME`, `FIXED_TERM` or `WORK_AFTER_CLASSES`
+- `vacancyType` — listing type published by the portal (for example `REGULAR`)
+- `workLocation` — `On-site`, `Hybrid` or `Remote`
+- `remoteWorkType` — raw code `ON_SITE`, `HYBRID` or `FULLY_REMOTE`
+- `isRemote` — whether the posting offers remote work
+- `flexibleSchedule` — whether flexible hours are flagged
+- `portal` — source portal (`cvonline.lt` or `cv.ee`)
+- `countryCode`, `country`, `county`, `city` — resolved workplace location
+- `address` — workplace address when published
+- `categories`, `categoryCodes` — resolved category labels and raw category codes
+- `languages`, `languageNames`, `primaryLanguage` — requested languages and posting language
+- `keywords` — employer-provided keywords
+- `skills` — skills when published by the source
+- `benefits` — additional benefits text when published
+- `screeningQuestions` — screening questions attached to the application
+- `applyUrl` — external application link when the employer provides one
+- `quickApply` — whether the posting supports CV-Online Quick Apply
+- `suitableForRefugees` — whether the role is flagged suitable for refugees
+- `datePosted`, `expiresAt`, `renewedAt` — publication, deadline and renewal dates
+- `status` — posting status (`PUBLISHED` or `EXPIRED`)
+- `viewCount` — portal view counter
+- `isPromoted` — whether the posting has a paid promotion
+- `jobUrl` — canonical link to the vacancy page
+- `sourceUrl` — page the record was collected from (search page in list modes, supplied URL in `byUrl`, canonical job link in `byId`)
+- `recordType: "job"`, `scrapedAt` — record metadata
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` or `byUrl` |
-| `searchQuery` | string | `python developer` | Job keyword or title to search for (mode=search) |
+| `mode` | string | `search` | `search`, `category`, `location`, `company`, `byUrl` or `byId` |
+| `keywords` | array | `[]` | Words to search in titles, descriptions, skills and employer names; multiple keywords are OR-combined (search, category, location, company). The legacy `searchQuery` value is accepted too |
+| `jobUrls` | array | `[]` | Job posting URLs or numeric vacancy IDs (mode=byUrl) |
+| `jobIds` | array | `[]` | Vacancy IDs or job URLs (mode=byId); portal is detected automatically |
+| `company` | string | – | Employer name, employer ID or employer page URL (mode=company) |
+| `location` | string | – | City, county or country name or portal ID, accents optional (mode=location; also filters search, category and company) |
 | `country` | string | `lt` | `lt` (cvonline.lt, Lithuania) or `ee` (cv.ee, Estonia) |
-| `jobUrls` | array | – | Specific job page URLs to scrape (mode=byUrl) |
-| `maxItems` | integer | `20` | Maximum number of job records to return (1-500) |
+| `category` | string | `any` | One of 33 portal job categories; required and non-any for mode=category |
+| `workTime` | string | `any` | `PART_TIME`, `FULL_TIME`, `FULL_TIME_WITH_SHIFTS`, `FIXED_TERM`, `FREELANCE`, `PRACTICE` or `WORK_AFTER_CLASSES` |
+| `remoteWorkType` | string | `any` | `ON_SITE`, `HYBRID` or `FULLY_REMOTE` |
+| `language` | string | `any` | One of the 45 portal language codes (for example `en`, `lt`, `et`, `ru`) |
+| `minSalary` | integer | – | Minimum advertised pay in EUR (0–100000) using the portal salary filter |
+| `salaryPeriod` | string | `any` | Keep `monthly` or `hourly` paid jobs (or `any`) |
+| `sortBy` | string | `RELEVANCE` | `RELEVANCE`, `LATEST`, `EXPIRING`, `SALARY` or `PERSONALIZATION` |
+| `postedWithinDays` | integer | – | Keep jobs published or renewed in the last 1–365 days |
+| `fuzzySearch` | boolean | `false` | Allow approximate keyword matches |
+| `quickApplyOnly` | boolean | `false` | Only Quick Apply jobs |
+| `refugeeFriendlyOnly` | boolean | `false` | Only roles flagged suitable for refugees |
+| `remoteOnly` | boolean | `false` | Only hybrid or fully remote jobs |
+| `onlyWithSalary` | boolean | `false` | Drop jobs that do not publish a salary range |
+| `includeDetails` | boolean | `true` | Fetch each job's detail record for full descriptions, employer profile, address, benefits and apply link (search, category, location and company modes); adds one request per job |
+| `maxItems` | integer | `20` | Maximum job records emitted (1–10000) |
 
-### Example: search in Lithuania
+### Example: Python jobs in Lithuania with details
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "python developer",
+  "keywords": ["python"],
   "country": "lt",
+  "includeDetails": true,
+  "maxItems": 25
+}
+```
+
+### Example: remote IT jobs in Tallinn, newest first
+
+```json
+{
+  "mode": "search",
+  "keywords": ["developer"],
+  "country": "ee",
+  "location": "Tallinn",
+  "category": "INFORMATION_TECHNOLOGY",
+  "remoteWorkType": "FULLY_REMOTE",
+  "sortBy": "LATEST",
   "maxItems": 30
 }
 ```
 
-### Example: search in Estonia
+### Example: all jobs from one employer
 
 ```json
 {
-  "mode": "search",
-  "searchQuery": "accountant",
-  "country": "ee",
-  "maxItems": 20
+  "mode": "company",
+  "company": "Lidl",
+  "country": "lt",
+  "maxItems": 50
 }
 ```
 
-### Example: scrape specific job pages
+### Example: specific job pages or IDs
 
 ```json
 {
   "mode": "byUrl",
   "jobUrls": [
-    "https://www.cvonline.lt/en/vacancy/1579523"
+    "https://www.cvonline.lt/en/vacancy/1690481",
+    "https://www.cv.ee/en/vacancy/1691267"
   ]
+}
+```
+
+```json
+{
+  "mode": "byId",
+  "jobIds": ["1690481", "1691267"]
 }
 ```
 
 ## Use cases
 
-- **Recruitment research** — track open roles across the Lithuanian and Estonian markets
-- **Salary benchmarking** — collect disclosed salary ranges by role and country
-- **HR analytics** — monitor hiring volume and employment-type mix over time
-- **Job aggregation** — feed Baltic listings into a wider regional job board
-- **Workforce planning** — compare remote-work availability across roles and employers
+- **Recruitment research** — map open roles and hiring employers across Lithuania and Estonia
+- **Salary benchmarking** — compare disclosed monthly and hourly pay ranges by role, category, city and language
+- **Job board and alert feeds** — schedule keyword or category searches and deduplicate by `jobId`
+- **Employer prospecting** — pull every active vacancy for a target company with its profile and application links
+- **Workplace and benefits analysis** — study remote/hybrid shares, flexible schedules and published benefits
+- **Applicant resources** — collect full vacancy descriptions, requirements sections and screening questions for career sites
 
 ## FAQ
 
-**Which countries does this cover?**
-Lithuania via cvonline.lt and Estonia via cv.ee — pick either with the `country` input.
+**Which countries are covered?** Lithuania through `cvonline.lt` and Estonia through `cv.ee`. Choose the portal with `country`; `byUrl` detects the portal from each URL, and `byId` tries the selected portal first and then the other.
 
-**Do I need to log in?**
-No, all listings and job pages are publicly accessible without an account.
+**Do I need an account, cookies or a proxy?** No. All vacancy data is public and the actor works without login, cookies or proxy configuration. Set nothing extra; just choose your mode and run.
 
-**What language should my search query be in?**
-English queries work on both portals' search, though listing titles and descriptions may appear in the local language, English, or both.
+**Why is `searchQuery` not in the form?** It has been replaced by the `keywords` list, which accepts several terms at once. Existing tasks that still send `searchQuery` continue to work and are mapped to a single keyword automatically.
 
-**Why do some jobs have no `salary` field?**
-Not every employer discloses a salary range on CvOnline; the field, along with `salaryMin`/`salaryMax`, is left out rather than filled with a placeholder.
+**Why do some jobs have no salary fields?** Many employers do not publish pay. When salary is missing, `salary`, `salaryMin`, `salaryMax`, `currency` and `salaryType` are omitted rather than filled with zero or null. The portal also does not label salary as gross or net in its structured data, so no gross/net claim is made.
 
-**What's the difference between `workLocation` and `isRemote`?**
-`workLocation` is the published label (on-site, remote or hybrid), while `isRemote` is a plain boolean derived from that same setting, convenient for quick filtering.
+**Why is `description` missing on some records?** Some employers publish their ad as a PDF or image, or link to a page on their own website. Those records carry `descriptionType` (`file` or `external`) plus `descriptionFileUrl` or `descriptionUrl` instead of text; all other fields are still filled.
 
-**How many listings can a search return?**
-The actor pages through live search results on the portal until it reaches `maxItems` or the portal has no more matching listings, so the number returned simply follows how many current vacancies match your `searchQuery`.
+**What is the difference between `workLocation` and `remoteWorkType`?** `workLocation` is the friendly label (`On-site`, `Hybrid`, `Remote`) while `remoteWorkType` keeps the portal code (`ON_SITE`, `HYBRID`, `FULLY_REMOTE`). Use `remoteOnly` to keep hybrid and fully remote roles, or `remoteWorkType` to pick exactly one.
 
-**Is this affiliated with CvOnline?**
-No. This is an independent, third-party actor that reads CvOnline's public job listings; it is not operated by or affiliated with CvOnline.
+**How do the salary, posted-date and salary-period filters work?** `minSalary` uses the portal's own minimum-salary filter. `postedWithinDays` and `salaryPeriod` are applied to the fetched results, so the actor may read more pages to find matching jobs; `sortBy: "LATEST"` is recommended when using `postedWithinDays`.
+
+**How many jobs can a query return?** The portals list roughly 1,000–1,200 active vacancies per country. The actor pages through results until it reaches `maxItems` or the portal runs out of matches, and deduplicates by `jobId` across pages.
+
+**Can I get recruiter names, emails or phone numbers?** No. Contact details shown on vacancy pages are deliberately excluded for privacy; use `jobUrl` or `applyUrl` to apply.
+
+**Why are latitude and longitude absent?** The portals do not publish coordinates for vacancies; only town, county, country and an optional address are available.
+
+**Why is there no employer directory mode, "only new" switch or pasted search URL field?** The public vacancy service returns vacancies rather than a separate employer directory; use `mode: "company"` to get all jobs for an employer, with the employer profile included on each record. For new-job monitoring, schedule a search with `postedWithinDays` (and `sortBy: "LATEST"`) and deduplicate by `jobId` on your side. To reproduce a search URL from the site, use the matching `keywords`, `category`, `location`, `workTime`, `remoteWorkType`, `language`, `minSalary`, `quickApplyOnly`, `refugeeFriendlyOnly` and `sortBy` fields.
+
+**Is this affiliated with CV-Online?** No. This is an independent third-party actor that reads publicly visible job listings from cvonline.lt and cv.ee; it is not operated by or affiliated with CV-Online.

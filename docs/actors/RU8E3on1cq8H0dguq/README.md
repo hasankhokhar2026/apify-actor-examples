@@ -4,121 +4,274 @@
 
 # Edmunds New & Used Car Inventory Price Scraper
 
-Edmunds is one of the most used car-shopping research sites in the US, combining dealer inventory listings with its own True Market Value pricing guidance. This actor searches that inventory near any ZIP code by make, model, year, price and mileage, or looks up a specific vehicle by VIN, returning price, specs and dealer details for each result.
+Pull live new, used and certified pre-owned vehicle listings from Edmunds for any US market, or look up exact VINs, model trim catalogs and Edmunds URLs. Every record carries the asking price, MSRP, Edmunds market value and deal rating, price history, loan and lease payment estimates, mileage, powertrain and fuel specs, MPG, colors, features, history flags, photos and dealer details. No Edmunds account, login, API key or proxy setup is required.
 
 ## What this actor does
 
-- Searches used inventory, new inventory, or both combined, centered on a ZIP code and search radius
-- Filters by make, model, year range, price range and maximum mileage
-- Looks up a specific vehicle directly by VIN instead of searching
-- Surfaces Edmunds' own True Market Value figure alongside the listing price when Edmunds publishes one for that vehicle
-- Empty fields are omitted from records
+- **Search inventory** by ZIP code and radius, make, model, year or year range, price range, maximum mileage, body style, transmission, engine/fuel type, drivetrain, trim, exterior/interior color, deal rating, history indicator and seller type
+- **Pick a mode for the job:** legacy `usedCars`, `newCars`, `searchInventory`, `vehicleDetails` and `trueMarketValue`, plus `modelSpecs` and `byUrl`
+- **Look up vehicles by VIN**, including batches of VINs and VIN-page URLs
+- **Paste Edmunds URLs** — search links, model pages, VIN pages and trim/features-specs pages
+- **Fetch model and trim specifications** for any make, model and year: MSRP, invoice price, colors, standard and optional features, grouped specs and model photos
+- **Full vehicle history & dealer context** — owners, accidents, title, usage type, frame/salvage/theft/lemon flags, dealer contact, coordinates, distance and dealer website listing
+- **Pagination, sorting and de-duplication** built in; empty fields are omitted from records
 
 ## Output per vehicle
 
-- `vin` — Vehicle Identification Number
-- `year`, `make`, `model`, `trim`
-- `price` — listing price in USD
-- `msrp` — manufacturer's suggested retail price, for new vehicles
-- `trueMarketValue` — Edmunds' own fair-market pricing estimate, when published for this vehicle
+- `vin` — 17-character Vehicle Identification Number
+- `vehicleId` — Edmunds inventory/vehicle identifier
+- `stockNumber` — dealer stock number
+- `condition` — `used`, `cpo` (certified pre-owned) or `new`
+- `isCertified` — true when the vehicle is certified pre-owned
+- `inTransit` — true when the listing is marked in transit to the dealer
+- `isPrivateParty` — true for private-seller listings
+- `year` — model year
+- `make`, `model`, `trim` — vehicle make, model and trim
+- `title` — human-readable "year make model trim"
+- `style` — full Edmunds style description
+- `styleId`, `modelId` — Edmunds style and model year identifiers
+- `bodyType` — body style such as SUV, Sedan or Pickup
+- `vehicleStyle` — Edmunds vehicle style label
+- `submodel` — submodel name
 - `mileage` — odometer reading in miles
-- `exteriorColor`, `interiorColor`
-- `transmission`, `engine`, `fuelType`
-- `dealerName`, `dealerCity`, `dealerState`
-- `imageUrl` — primary vehicle photo
-- `listingUrl` — link to the vehicle's page on Edmunds
-- `scrapedAt` — ISO-8601 timestamp of when the record was captured
+- `price` — current listing price in USD
+- `advertisedPrice` — dealer advertised price when different from the displayed price
+- `priceSource` — source label for the advertised price
+- `priceCurrency` — always `USD`
+- `msrp` — manufacturer's suggested retail price (total MSRP when published)
+- `baseMsrp`, `totalMsrp`, `dealerMsrp` — base MSRP, total MSRP and dealer-stated MSRP
+- `destinationFee`, `docFee` — destination charge and dealer documentation fee when published
+- `edmundsSuggestedPrice` — Edmunds Suggested Price when Edmunds publishes it
+- `estimatedMonthlyPayment` — Edmunds estimated monthly loan payment for the listing
+- `estimatedLoanAmount`, `estimatedLoanMonthlyPayment` — Edmunds payment-calculator loan estimate for the listing
+- `estimatedLoanAprPercent`, `estimatedLoanTermMonths` — finance rate and term used in the loan estimate (calculator defaults: 60 months at 2.5% APR)
+- `estimatedLeaseMonthlyPayment`, `estimatedLeaseMonthlyPaymentWithTaxes` — Edmunds payment-calculator lease estimate for new vehicles, before and after taxes
+- `estimatedLeaseDueAtSigning`, `estimatedLeaseDueAtSigningWithTaxes` — estimated amount due at signing
+- `estimatedLeaseTotalCost` — total of lease payments across the 36-month lease estimate
+- `estimatedLeaseAprPercent`, `estimatedLeaseTermMonths` — lease APR and term used by the estimate
+- `estimatedLeaseResidualPercent` — residual-value percentage assumed for the lease estimate (60%)
+- `estimatedLeaseGrossCapCost`, `estimatedLeaseNetCapCost` — gross and net capitalized cost used by the lease estimate
+- `trueMarketValue` — Edmunds market value estimate for the vehicle in its region
+- `trueMarketValueNational` — national market value estimate
+- `dealRating` — Edmunds price rating: `Great`, `Good`, `Fair`, `Above Market`, `Low Data Quality`, `Not Enough Sample` or `Title Issues Reported`
+- `dealRatingNational` — national price rating
+- `greatPriceMax`, `goodPriceMax`, `fairPriceMax` — price thresholds behind the rating
+- `savingsVsMarket` — market value minus asking price (positive means listed below market)
+- `savingsPercent` — savings as a percentage of market value
+- `priceHistory` — list of historical price snapshots as `{date, price}` objects, oldest first (`date` is ISO-8601 UTC, `price` in USD)
+- `priceHistoryCount` — number of price snapshots in `priceHistory`
+- `totalPriceChange` — net price change in USD from the first to the most recent snapshot (negative means price dropped)
+- `lastPriceChange` — price change in USD from the previous snapshot to the latest (present when at least two snapshots exist)
+- `evEligible` — whether the listing is flagged EV-eligible
+- `engine` — composed engine summary
+- `engineSize` — engine displacement in liters
+- `cylinders` — cylinder count
+- `engineType` — gas, hybrid, plug-in hybrid, electric, diesel, mild hybrid, flex-fuel or natural gas
+- `horsepower` — engine power in horsepower
+- `fuelType` — fuel grade/type as Edmunds lists it
+- `transmission` — transmission type
+- `driveTrain` — driven wheels
+- `doors` — door count
+- `seats` — seating capacity
+- `mpgCity`, `mpgHighway`, `mpgCombined` — EPA fuel economy
+- `mpgElectricCity`, `mpgElectricHighway`, `mpgElectricCombined` — EPA electric economy for EVs/plug-ins
+- `batteryCapacityKwh` — battery capacity in kWh
+- `exteriorColor`, `exteriorColorGeneric` — exterior paint name and generic color family
+- `interiorColor`, `interiorColorGeneric` — interior color name and generic color family
+- `features` — notable equipment and feature highlights
+- `options` — listed vehicle options
+- `editorialLabels` — Edmunds editorial strengths for the vehicle
+- `edmundsRecommendedTrim`, `edmundsTopRated` — Edmunds editorial recommendation flags
+- `owners` — reported owner count
+- `accidents` — reported accident count
+- `cleanTitle` — clean-title indicator
+- `isOneOwner` — one-owner indicator
+- `freeHistoryReport` — free history report indicator
+- `noAccidents` — no-accidents indicator
+- `personalUseOnly` — personal-use-only indicator
+- `usageType` — reported usage such as Personal Use or Lease
+- `hasFrameDamage`, `hasSalvageHistory`, `hasTheftHistory`, `hasLemonHistory` — vehicle history flags
+- `historyProvider` — history data provider
+- `listedSince` — ISO-8601 UTC timestamp when the listing was first published
+- `firstPublishedDate` — ISO-8601 UTC first-published timestamp
+- `updatedAt` — ISO-8601 UTC last-update timestamp
+- `daysOnEdmunds` — days the vehicle has been listed
+- `estimatedDaysToSell` — Edmunds estimated days to sell (when positive)
+- `dealerId`, `franchiseId` — Edmunds dealer rooftop and franchise identifiers
+- `dealerName`, `dealerStreet`, `dealerCity`, `dealerState`, `dealerStateName`, `dealerZip` — dealer name and address
+- `dealerPhone`, `dealerPhoneTrackable` — dealer phone numbers
+- `dealerLatitude`, `dealerLongitude` — listing/dealer coordinates
+- `distanceMiles` — distance from the search ZIP code in miles
+- `dealerRating`, `dealerReviewCount` — dealer sales rating and review count when Edmunds publishes them
+- `dealerListingUrl` — the vehicle's page on the dealer's own website when available
+- `imageUrl` — primary vehicle photo URL
+- `photos` — all vehicle photo URLs
+- `photoCount` — number of photos
+- `description` — seller/dealer description
+- `listingUrl` — canonical Edmunds vehicle page URL
+- `sourceUrl` — same canonical Edmunds vehicle page URL
+- `recordType` — `vehicle`
+- `scrapedAt` — ISO-8601 UTC timestamp when the record was captured
+
+## Output per model spec (mode = `modelSpecs`)
+
+- `make`, `model`, `year`, `trim` — vehicle identity
+- `title` — "year make model trim"
+- `style` — full style/trim name
+- `styleId` — Edmunds style identifier
+- `msrp` — base manufacturer's suggested retail price
+- `invoicePrice` — dealer invoice price when published
+- `priceCurrency` — `USD`
+- `seats` — seating capacity
+- `exteriorColors`, `interiorColors` — available color names
+- `specifications` — grouped spec values by category (Engine, Drive Train, Fuel, Measurements, seating, Warranty)
+- `features` — standard feature names
+- `optionalFeatures` — optional features and packages with category and price when published
+- `imageUrl`, `photos`, `photoCount` — model photos matching the style
+- `sourceUrl` — canonical Edmunds model page URL
+- `recordType` — `modelSpec`
+- `scrapedAt` — ISO-8601 UTC capture timestamp
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `usedCars` | `usedCars` / `newCars` / `searchInventory` (new + used) / `vehicleDetails` (by VIN) / `trueMarketValue` (same combined search as `searchInventory`, with TMV surfaced when available) |
-| `make` | string | – | Vehicle make, e.g. `Toyota`, `Ford`, `Honda` |
-| `model` | string | – | Vehicle model, e.g. `Camry`, `F-150` |
-| `year` | integer | – | Specific model year filter |
-| `zipCode` | string | `90210` | US ZIP code to search around |
-| `radius` | integer | `100` | Search radius in miles from `zipCode` (10-500) |
-| `minPrice` / `maxPrice` | integer | – | Listing price range in USD |
-| `minYear` / `maxYear` | integer | – | Model year range |
-| `maxMileage` | integer | – | Maximum odometer miles |
-| `vins` | array | – | VINs to look up directly (mode=vehicleDetails) |
-| `maxItems` | integer | `20` | Maximum number of records to return (1-1000) |
+| `mode` | string | `usedCars` | `usedCars`, `newCars`, `searchInventory`, `vehicleDetails`, `trueMarketValue`, `modelSpecs` or `byUrl` |
+| `make` | string | - | Vehicle make from the dropdown, e.g. `Toyota`, `Ford` |
+| `model` | string | - | Vehicle model, e.g. `Camry`, `F-150`, `CR-V` |
+| `year` | integer | - | Exact model year (1990-2035); overrides minYear/maxYear |
+| `minYear` | integer | - | Oldest model year (1990-2035) |
+| `maxYear` | integer | - | Newest model year (1990-2035) |
+| `minPrice` | integer | - | Minimum listing price in USD (0-2,000,000) |
+| `maxPrice` | integer | - | Maximum listing price in USD (0-2,000,000) |
+| `maxMileage` | integer | - | Maximum mileage in miles (0-500,000) |
+| `zipCode` | string | `90210` | 5-digit US ZIP code; clear it for a nationwide search |
+| `radius` | integer | `100` | Search radius in miles (1-500) |
+| `bodyType` | string | - | `SUV`, `Sedan`, `Pickup`, `Hatchback`, `Coupe`, `Minivan`, `Convertible`, `Station Wagon` or `Full Size Van` |
+| `transmission` | string | - | `Automatic`, `Manual`, `Automated Manual` or `Direct Drive` |
+| `engineType` | string | - | `gas`, `hybrid`, `plug-in hybrid`, `electric`, `diesel`, `mild hybrid`, `flex-fuel (FFV)` or `natural gas (CNG)` |
+| `driveTrain` | string | - | `all wheel drive`, `front wheel drive`, `four wheel drive` or `rear wheel drive` |
+| `trim` | string | - | Trim level, e.g. `SE`; in modelSpecs mode filters returned styles |
+| `exteriorColor` | string | - | Generic exterior color family (18 colors) |
+| `interiorColor` | string | - | Generic interior color family (18 colors) |
+| `dealType` | string | - | `Great`, `Good` or `Fair` price rating |
+| `historyInfo` | string | - | `freeHistoryReport`, `isOneOwner`, `noAccidents`, `personalUseOnly` or `cleanTitle` |
+| `sellerType` | string | - | `Dealer` or `Private Seller` |
+| `dealerId` | integer | - | Dealer rooftop ID from a previous record, to restrict results to one dealership |
+| `sortBy` | string | `bestMatch` | `bestMatch`, `bestDeals`, `priceAsc`, `priceDesc`, `mileageAsc`, `mileageDesc`, `newest`, `oldest`, `yearNewest`, `yearOldest` or `distance` |
+| `vins` | array | `[]` | VINs or Edmunds VIN-page URLs for `mode=vehicleDetails`; duplicates are read once |
+| `startUrls` | array | `[]` | Edmunds search/model/VIN/trim-spec URLs for `mode=byUrl` |
+| `maxItems` | integer | `20` | Maximum records to return (1-10,000) across the run |
 
-### Example: used Camrys near a ZIP code
+### Example: used Toyota Camry near Beverly Hills
 
 ```json
 {
   "mode": "usedCars",
   "make": "Toyota",
   "model": "Camry",
+  "minYear": 2020,
+  "maxYear": 2025,
+  "maxPrice": 35000,
   "zipCode": "90210",
-  "maxItems": 30
-}
-```
-
-### Example: new trucks within a price and year range
-
-```json
-{
-  "mode": "newCars",
-  "make": "Ford",
-  "model": "F-150",
-  "minYear": 2024,
-  "maxPrice": 55000,
-  "radius": 200,
+  "radius": 100,
+  "sortBy": "bestDeals",
   "maxItems": 40
 }
 ```
 
-### Example: low-mileage combined inventory search
+### Example: new electric SUV under a price cap
 
 ```json
 {
-  "mode": "searchInventory",
-  "make": "Honda",
-  "maxMileage": 30000,
+  "mode": "newCars",
+  "bodyType": "SUV",
+  "engineType": "electric",
+  "maxPrice": 60000,
   "zipCode": "10001",
-  "maxItems": 50
+  "radius": 150,
+  "sortBy": "priceAsc",
+  "maxItems": 30
 }
 ```
 
-### Example: look up a specific vehicle by VIN
+### Example: look up specific VINs
 
 ```json
 {
   "mode": "vehicleDetails",
-  "vins": ["1HGCM82633A123456"]
+  "vins": ["4T1DAACK2SU612970", "1FTEX1KP7SKD79958"],
+  "maxItems": 10
+}
+```
+
+### Example: model and trim specifications
+
+```json
+{
+  "mode": "modelSpecs",
+  "make": "Toyota",
+  "model": "camry",
+  "year": 2025,
+  "trim": "SE",
+  "maxItems": 5
+}
+```
+
+### Example: paste Edmunds URLs
+
+```json
+{
+  "mode": "byUrl",
+  "startUrls": [
+    {
+      "url": "https://www.edmunds.com/inventory/srp.html?inventorytype=used%2Ccpo&make=honda&model=honda%7Ccr-v&zip=60601&radius=75"
+    },
+    {
+      "url": "https://www.edmunds.com/toyota/camry/2025/trims/"
+    }
+  ],
+  "maxItems": 40
 }
 ```
 
 ## Use cases
 
-- **Car shopping** — compare price, mileage and True Market Value across listings matching your criteria
-- **Dealer inventory monitoring** — track a make/model's local availability and pricing over time
-- **Price analysis** — compare listing price against Edmunds' own TMV estimate to spot under- or over-priced vehicles
-- **Market research** — survey inventory depth and pricing for a vehicle segment across regions
-- **VIN lookups** — pull full specs and current price for specific vehicles you already have the VIN for
+- **Car shoppers and brokers** — compare asking price, mileage, market value and deal rating for local inventory
+- **Dealerships and market analysts** — track competitor stock, days on market, price positioning and trim availability across regions
+- **Pricing and residual-value teams** — collect MSRP, invoice, market value, price thresholds and equipment for valuation models
+- **Inventory monitoring** — schedule searches to spot new listings, price changes and dealer inventory shifts
+- **VIN research** — enrich a list of VINs with full specs, history flags, equipment and dealer context
+- **Automotive content and catalog teams** — pull model and trim specifications, features, colors and photos
 
 ## FAQ
 
 **Do I need an Edmunds account or API key?**
-No. The actor reads Edmunds' public inventory search and vehicle data, which doesn't require authentication.
+No. The actor reads publicly available Edmunds vehicle data and requires no login, cookie, API key or token.
+
+**Do I need to configure a proxy?**
+No. The actor connects to Edmunds automatically; just fill in your filters and run it.
 
 **What does True Market Value mean?**
-It's Edmunds' own fair-market pricing estimate for a vehicle, shown alongside the dealer's listing price when Edmunds has published one for that make/model/trim.
+Edmunds' own estimate of what a vehicle is worth in its local market, based on comparable listings. `savingsVsMarket` compares that figure with the asking price; the price thresholds (`greatPriceMax`, `goodPriceMax`, `fairPriceMax`) show the bands behind the deal rating.
 
-**What's the difference between `searchInventory` and `trueMarketValue` mode?**
-Both run the same combined new-and-used inventory search; `trueMarketValue` is there for when TMV pricing is specifically what you're after, but the results and fields returned are the same either way.
+**Why are some fields missing on some records?**
+Edmunds does not publish every data point for every vehicle. Private-seller listings have no dealer name or address, brand-new listings often have no ownership or accident history, some vehicles have no photos yet, and some new or low-data vehicles have no market value estimate. Loan and lease estimates require a 5-digit search ZIP code, so they are omitted for nationwide searches with an empty `zipCode`; lease estimates are emitted for new vehicles only. A listing with no price changes still emits its current `priceHistory` point with `totalPriceChange` 0 and no `lastPriceChange`. Missing fields are left out of the record instead of being set to null or a placeholder.
 
-**Why do some listings have no `trueMarketValue`?**
-Edmunds doesn't publish a TMV figure for every vehicle; when it's not available, the field is left out of the record rather than estimated.
+**How many listings can one search return?**
+Edmunds caps a single search at 10,000 results. Use `maxItems` up to 10,000; to collect more, split the search by model year, price range or ZIP code. VIN lookups are not limited by the search cap; pass as many VINs as you like and the actor processes them in batches.
 
-**Can I search without specifying a make or model?**
-Yes, `make` and `model` are optional — leaving them out returns all inventory matching your ZIP code, radius and other filters.
+**Can I search the whole country?**
+Yes. Clear `zipCode` (leave it empty) to search nationwide, or enter a 5-digit US ZIP code with a radius from 1 to 500 miles.
 
-**How precise is the location search?**
-`zipCode` plus `radius` define the search area the same way Edmunds' own site does; results are dealer listings located within that radius.
+**What is the difference between the search modes?**
+`usedCars` searches used and certified pre-owned inventory, `newCars` searches new inventory, `searchInventory` and `trueMarketValue` search all three conditions, and `vehicleDetails` looks up exact VINs. Both search modes and lookups return the same rich vehicle fields.
 
-**Is this affiliated with Edmunds?**
-No. This is an independent, third-party actor that reads Edmunds' public listings; it is not operated by or affiliated with Edmunds.com, Inc.
+**Why do Edmunds listing page links return an error to curl?**
+Edmunds protects its web pages against automated page requests, so a plain curl/bot request to a listing page can return 403 even though the page opens normally in a browser. The canonical `listingUrl` and `sourceUrl` are still the correct Edmunds pages, and all data and photo URLs in the dataset are retrieved and verified by the actor.
+
+**Does the actor include manufacturer incentives, price history or lease terms?**
+The actor includes price history snapshots from Edmunds listing display data (`priceHistory`, `priceHistoryCount`, `totalPriceChange`, `lastPriceChange`), EV eligibility, MSRP, market value, deal rating and price thresholds, plus Edmunds payment-calculator estimates for loans and leases (monthly payment, due at signing, total lease cost, APR and term; loan estimates use the calculator's default 60-month/2.5% terms and lease estimates for new vehicles assume a 60% residual). Itemized manufacturer incentive programs are not part of the public data the actor reads, so those fields are not emitted. Loan and lease estimates are based on default calculator terms for the search ZIP code and are not lender or dealer offers.
+
+**Is this actor affiliated with Edmunds?**
+No. This is an independent, third-party actor that reads publicly visible Edmunds listings and catalog data. It is not operated by or affiliated with Edmunds.com, Inc.

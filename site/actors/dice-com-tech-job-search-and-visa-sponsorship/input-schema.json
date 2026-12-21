@@ -1,129 +1,196 @@
 {
+  "description": "Search Dice.com tech jobs by keyword, filter by workplace, employment type, employer type, Easy Apply, visa sponsorship, date and pay, or scrape job URLs/IDs, employer job feeds and similar jobs.",
   "properties": {
+    "company": {
+      "description": "Employer to list open jobs for (mode=company): the exact Dice company name, a company profile URL (/company-profile/<id>), or a company URL (/company/<id>). Example: `Capital One` or `https://www.dice.com/company-profile/3a49da6b-f646-4a86-a7fb-6800d711de1c`.",
+      "editor": "textfield",
+      "title": "Company",
+      "type": "string"
+    },
     "datePostedDays": {
-      "description": "Only include jobs posted within the last N days.",
+      "description": "Only include jobs posted within the last N days. Dice's native quick filters are used for 1, 3 and 7 days; other values are checked against each job's posting date.",
       "editor": "number",
       "maximum": 365,
       "minimum": 1,
-      "title": "Posted Within (days)",
+      "title": "Posted within (days)",
       "type": "integer"
     },
     "easyApply": {
       "default": false,
-      "description": "Only include jobs with Dice's one-click Easy Apply.",
-      "title": "Easy Apply Only",
+      "description": "Only include jobs that can be applied to through Dice Easy Apply.",
+      "prefill": false,
+      "title": "Easy Apply only",
       "type": "boolean"
     },
-    "employerType": {
-      "default": "any",
-      "description": "Filter by whether the job was posted by the direct employer, a recruiter/staffing agency, or other.",
+    "employerTypes": {
+      "default": [],
+      "description": "Only include jobs from any selected poster type: direct employer, recruiter/staffing agency or other. Leave empty for all.",
       "editor": "select",
-      "enum": [
-        "any",
-        "Direct Hire",
-        "Recruiter",
-        "Other"
-      ],
-      "enumTitles": [
-        "Any",
-        "Direct Hire",
-        "Recruiter",
-        "Other"
-      ],
-      "title": "Employer Type",
-      "type": "string"
+      "items": {
+        "enum": [
+          "Direct Hire",
+          "Recruiter",
+          "Other"
+        ],
+        "enumTitles": [
+          "Direct Hire",
+          "Recruiter",
+          "Other"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Employer types",
+      "type": "array",
+      "uniqueItems": true
     },
-    "employmentType": {
-      "default": "any",
-      "description": "Filter by employment type: full-time, part-time, contract, or third-party/staffing.",
+    "employmentTypes": {
+      "default": [],
+      "description": "Only include jobs matching any selected employment type. Leave empty for all. Full-time, part-time, contract or third-party/staffing postings.",
       "editor": "select",
-      "enum": [
-        "any",
-        "FULL_TIME",
-        "PART_TIME",
-        "CONTRACTS",
-        "THIRD_PARTY"
-      ],
-      "enumTitles": [
-        "Any",
-        "Full-Time",
-        "Part-Time",
-        "Contract",
-        "Third-Party"
-      ],
-      "title": "Employment Type",
-      "type": "string"
+      "items": {
+        "enum": [
+          "FULL_TIME",
+          "PART_TIME",
+          "CONTRACTS",
+          "THIRD_PARTY"
+        ],
+        "enumTitles": [
+          "Full-time",
+          "Part-time",
+          "Contract",
+          "Third-party"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Employment types",
+      "type": "array",
+      "uniqueItems": true
     },
     "excludeKeywords": {
       "default": [],
-      "description": "Drop jobs where title or description contains any of these keywords (case-insensitive).",
+      "description": "Drop jobs whose title or description contains any of these words (case-insensitive, literal text).",
       "editor": "stringList",
       "prefill": [],
-      "title": "Exclude Keywords",
+      "title": "Exclude keywords",
       "type": "array"
+    },
+    "experienceLevel": {
+      "default": "any",
+      "description": "Narrow search results using Dice's experience-level behavior: Intern, Entry level, Senior or Principal adds that level as a keyword to the search query (mode=search and filtered mode=company). Dice does not expose a separate experience-level facet or structured field.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "intern",
+        "entry",
+        "senior",
+        "principal"
+      ],
+      "enumTitles": [
+        "Any",
+        "Intern",
+        "Entry level",
+        "Senior",
+        "Principal"
+      ],
+      "prefill": "any",
+      "title": "Experience level",
+      "type": "string"
+    },
+    "includeCompanyDetails": {
+      "default": false,
+      "description": "When on, include a `companyDetails` object (description, website, logo, headquarters, offices, office policy, employee count, founding year, tech stack, awards, social links, benefits and open job count when available) on records that carry a Dice company profile ID. Adds extra requests per company.",
+      "prefill": false,
+      "title": "Attach company details",
+      "type": "boolean"
     },
     "includeJobDetails": {
       "default": true,
-      "description": "When on (default), include each job's full description and a structured salary breakdown. When off, return only the data already shown on the search-results page — faster, but without the full description.",
-      "title": "Fetch Full Job Details",
+      "description": "Fetch each job's detail page for the full description, skills, structured salary with pay period, contract type/term, travel, application method and sponsor badge. Turn off for a faster, cheaper listing-only run.",
+      "prefill": false,
+      "sectionCaption": "Output and enrichment",
+      "sectionDescription": "Controls how many jobs are returned and how much extra detail is fetched.",
+      "title": "Fetch full job details",
       "type": "boolean"
     },
     "includeKeywords": {
       "default": [],
-      "description": "Job must contain at least one of these keywords in title or description (case-insensitive).",
+      "description": "Keep only jobs whose title or description contains at least one of these words (case-insensitive, literal text).",
       "editor": "stringList",
       "prefill": [],
-      "title": "Include Keywords",
+      "title": "Include keywords",
+      "type": "array"
+    },
+    "jobIds": {
+      "default": [],
+      "description": "Dice job GUIDs (UUIDs) or job-detail/direct-apply URLs to fetch (mode=byJobIds), or seed jobs whose Similar Jobs list to fetch (mode=related). Duplicates are removed.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Job IDs or URLs",
       "type": "array"
     },
     "location": {
-      "description": "City / ZIP used as the `location` query param when building a URL from searchTerm.",
+      "description": "US city, state or ZIP to search near, e.g. `Austin, TX` or `New York, NY` (mode=search, and keyword search in mode=company). Leave empty for anywhere in the US.",
       "editor": "textfield",
       "title": "Location",
       "type": "string"
     },
     "maxItems": {
-      "default": 3,
-      "description": "Maximum jobs per run.",
+      "default": 50,
+      "description": "Maximum number of job records to return.",
       "editor": "number",
-      "maximum": 500,
+      "maximum": 5000,
       "minimum": 1,
       "prefill": 3,
-      "title": "Max Items",
+      "title": "Max items",
       "type": "integer"
     },
     "maxPages": {
       "default": 3,
-      "description": "How many pages of search results (≈30 jobs/page) to collect per search, in addition to the Max Items cap.",
+      "description": "Maximum result pages to walk per search query. Dice caps a single search query at 25 pages (30 listings per page on /jobs, 20 on company job feeds); unfiltered company job feeds can have many more pages.",
       "editor": "number",
-      "maximum": 25,
+      "maximum": 250,
       "minimum": 1,
-      "prefill": 3,
-      "title": "Max Search Pages Per Query",
+      "prefill": 1,
+      "title": "Max pages per search",
       "type": "integer"
     },
-    "proxyConfiguration": {
-      "default": {
-        "useApifyProxy": true
-      },
-      "description": "Apify proxy (free datacenter group), required for reliable access to Dice.com and enabled automatically on every run. Optionally choose a proxy country here.",
-      "editor": "proxy",
-      "prefill": {
-        "useApifyProxy": true
-      },
-      "title": "Proxy Configuration",
-      "type": "object"
+    "mode": {
+      "default": "search",
+      "description": "What to fetch. search = keyword/company search with filters; byUrls = scrape Dice search, job, direct-apply or company URLs from startUrls; byJobIds = fetch full job details for jobIds; company = list one employer's open jobs (by name or profile/company URL); related = fetch Dice's Similar Jobs list for seed jobs in jobIds.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byUrls",
+        "byJobIds",
+        "company",
+        "related"
+      ],
+      "enumTitles": [
+        "Search jobs",
+        "Scrape Dice URLs (search, job, company)",
+        "Fetch jobs by job ID or URL",
+        "List jobs at a company",
+        "Find similar jobs for seed jobs"
+      ],
+      "prefill": "search",
+      "sectionCaption": "Search and filters",
+      "sectionDescription": "Search options and filters. Filters also apply to URL, company and related modes where the source data carries the field.",
+      "title": "Mode",
+      "type": "string"
     },
     "radius": {
-      "description": "Distance from Location to search within. Only applied when Location is also set.",
+      "description": "Distance around `location` to include (only used when location is set).",
       "editor": "number",
+      "maximum": 500,
       "minimum": 1,
-      "title": "Search Radius",
+      "title": "Search radius",
       "type": "integer"
     },
     "radiusUnit": {
       "default": "mi",
-      "description": "Unit for the Search Radius field.",
+      "description": "Unit for the search radius.",
       "editor": "select",
       "enum": [
         "mi",
@@ -133,61 +200,88 @@
         "Miles",
         "Kilometers"
       ],
-      "title": "Radius Unit",
+      "prefill": "mi",
+      "title": "Radius unit",
       "type": "string"
     },
-    "salaryMin": {
-      "description": "Only include jobs with a published salary at or above this amount. Jobs without a published salary are still included.",
+    "salaryMax": {
+      "description": "Only include jobs whose published salary maximum (or single value) is at most this amount. Jobs without a published numeric salary are still included. If salaryMin is greater than salaryMax no jobs match.",
       "editor": "number",
+      "maximum": 10000000,
       "minimum": 0,
-      "title": "Minimum Salary",
+      "title": "Maximum salary",
+      "type": "integer"
+    },
+    "salaryMin": {
+      "description": "Only include jobs whose published salary minimum (or single value) is at least this amount. Jobs without a published numeric salary are still included. Leave empty for no minimum.",
+      "editor": "number",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Minimum salary",
       "type": "integer"
     },
     "searchTerm": {
-      "description": "Keyword used when no startUrls are supplied. Builds https://www.dice.com/jobs?q=<term>.",
+      "description": "Keywords, job title, skill or company (mode=search). In mode=company you can optionally narrow the company's jobs with this keyword. Also used as the first term when startUrls is empty.",
       "editor": "textfield",
-      "title": "Search Term",
+      "prefill": "python",
+      "title": "Search term",
       "type": "string"
     },
-    "startUrls": {
-      "default": [
-        "https://www.dice.com/jobs?q=python"
-      ],
-      "description": "Dice search or job-detail URLs. Examples: https://www.dice.com/jobs?q=python, https://www.dice.com/jobs?q=react&location=New+York",
+    "searchTerms": {
+      "default": [],
+      "description": "Run several keyword searches in one run (mode=search, and optional keyword narrowing in mode=company). Results are deduplicated by job GUID. When non-empty this replaces searchTerm.",
       "editor": "stringList",
-      "prefill": [
-        "https://www.dice.com/jobs?q=python"
-      ],
+      "prefill": [],
+      "title": "Multiple search terms",
+      "type": "array"
+    },
+    "startUrls": {
+      "default": [],
+      "description": "Dice URLs to scrape (mode=byUrls, or legacy startUrls in mode=search): search URLs (dice.com/jobs?...), job-detail or direct-apply URLs, company profile URLs (/company-profile/<id>) and company URLs (/company/<id>).",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "sectionCaption": "URLs, IDs and company",
+      "sectionDescription": "Targets for the URL, job ID and company modes.",
       "title": "Start URLs",
       "type": "array"
     },
     "willingToSponsor": {
       "default": false,
-      "description": "Only include jobs where the employer is open to sponsoring a work visa.",
-      "title": "Visa Sponsorship Only",
+      "description": "Only include jobs where the employer is open to sponsoring a work visa (uses Dice's native filter; the job record also carries the Able to Sponsor flag when detail pages are fetched).",
+      "prefill": false,
+      "title": "Visa sponsorship only",
       "type": "boolean"
     },
-    "workType": {
-      "default": "any",
-      "description": "Filter by on-site, hybrid, or remote work arrangement.",
+    "workplaceTypes": {
+      "default": [],
+      "description": "Only include jobs matching any selected workplace arrangement. Leave empty for all.",
       "editor": "select",
-      "enum": [
-        "any",
-        "remote",
-        "hybrid",
-        "on-site"
-      ],
-      "enumTitles": [
-        "Any",
-        "Remote",
-        "Hybrid",
-        "On-Site"
-      ],
-      "title": "Work Type",
-      "type": "string"
+      "items": {
+        "enum": [
+          "Remote",
+          "Hybrid",
+          "On-Site"
+        ],
+        "enumTitles": [
+          "Remote",
+          "Hybrid",
+          "On-site"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Workplace types",
+      "type": "array",
+      "uniqueItems": true
     }
   },
+  "required": [
+    "mode"
+  ],
   "schemaVersion": 1,
-  "title": "Dice.com Jobs Scraper Input",
+  "title": "Dice.com Tech Jobs Scraper Input",
   "type": "object"
 }

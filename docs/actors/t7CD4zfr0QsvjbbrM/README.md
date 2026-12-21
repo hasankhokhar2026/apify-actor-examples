@@ -4,117 +4,234 @@
 
 # Epic Games Store Free Games & Catalog Price Scraper
 
-The Epic Games Store rotates a free-game giveaway every week on top of its regular catalog of paid titles. This actor tracks that rotation and searches the wider catalog, returning price, discount, promotion dates and release data for each game. No account or API key required.
+Scrape the Epic Games Store without an account, API key or proxy: current and upcoming free-game
+giveaways, catalog search and browse, curated collections, DLC and add-ons, and lookups by store
+URL, slug, namespace or offer ID. Every record carries regional prices, discounts, promotion
+windows, tags, media and links, with optional player ratings, OpenCritic critic reviews and CMS
+requirements.
 
 ## What this actor does
 
-- Returns current and upcoming free-game promotions, with exact start and end dates for each
-- Searches the full Epic Games Store catalog by keyword, sortable by release date, title or price
-- Browses featured and newest releases without a keyword
-- Flags whether a game is free outright, currently on a limited-time free promotion, or discounted
-- Empty fields are omitted from records
-
-## Output per game
-
-- `id`, `namespace`, `slug` — Epic's internal identifiers for the game
-- `title`, `description`
-- `developer`, `publisher`
-- `originalPrice`, `discountPrice`, `currencyCode` — prices in USD
-- `isFree`, `isOnSale`, `discountPercent`
-- `isCurrentlyFree` — the game is free right now as part of an active promotion
-- `isFutureFree` — the game has an upcoming free promotion that hasn't started yet
-- `promotionStartDate`, `promotionEndDate` — the free-promotion window, as `YYYY-MM-DD`
-- `releaseDate` — as `YYYY-MM-DD`
-- `offerType`
-- `thumbnailUrl` — best available cover image
-- `categories[]`, `tags[]`
-- `productUrl` — the game's page on the Epic Games Store
-- `scrapedAt`
+- **Free games** — current and next free promotions with exact start/end UTC timestamps, original
+  and discount prices, and currency for the chosen storefront country.
+- **Catalog search and browse** — keyword search or filter-only browse with category, genre,
+  platform, feature, on-sale, free-only and release-date filters, seven sort fields and 16
+  storefront countries.
+- **Featured / newest** — browse the storefront's newest releases while honoring the same sort and
+  filter options.
+- **Curated collections** — list active Epic Games Store collections and scrape the games inside
+  any collection slug (for example `top-sellers` or `most-popular`).
+- **DLC and add-ons** — resolve a base game from a URL, slug, namespace or `namespace:offerId`,
+  then return its add-ons, soundtracks and virtual currency offers.
+- **Lookups** — pass one or more URLs, slugs, namespaces or `namespace:offerId` pairs in `gameIds`.
+- **Optional enrichment** — enable player ratings from Epic's public poll results, OpenCritic
+  critic scores/top reviews, the game's achievement list, and CMS requirements, supported
+  languages and age ratings.
+- **Clean output** — empty fields are omitted at every depth; prices are converted from Epic's
+  minor units using the currency's real decimals.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `freeGames` | `freeGames` (current + upcoming free games) / `search` (catalog keyword search) / `featured` (featured/newest releases) |
-| `searchQuery` | string | – | Text search query (mode=search) |
-| `sortBy` | string | `releaseDate` | `releaseDate` / `title` / `price` |
-| `sortDir` | string | `DESC` | `DESC` (newest/highest first) or `ASC` (oldest/lowest first) |
-| `maxItems` | integer | `50` | Maximum number of records to return (1-1000) |
+| `mode` | string | `freeGames` | `freeGames` (current + upcoming free promotions), `search` (keyword catalog search), `featured` (newest releases), `browse` (catalog with filters), `collections` (list curated collections), `collection` (games in one collection), `addons` (DLC/add-ons for a game), `byId` (look up URLs, slugs, namespaces or IDs) |
+| `searchQuery` | string | – | Keyword text for `mode=search` (required there); optional in `featured`/`browse` to narrow results |
+| `promotionStatus` | string | `all` | `all`, `current` (free right now) or `upcoming` (mode=freeGames) |
+| `catalogCategory` | string | `all` | `all`, `baseGames`, `games`, `editions`, `bundles`, `demos`, `addons`, `digitalExtras`, `software`, `editors` |
+| `genre` | string | – | Any of 38 Epic genre tags (for example `Action`, `RPG`, `Rogue-Lite`); leave empty for any genre |
+| `platform` | string | – | `Windows`, `Mac OS`, `Android`, `iOS`; leave empty for any platform |
+| `feature` | string | – | Any of 11 Epic feature tags (for example `Single Player`, `Co-op`, `Controller Support`) |
+| `onSaleOnly` | boolean | `false` | Only offers with an active discount |
+| `freeOnly` | boolean | `false` | Only offers whose current price is zero (free-to-play, free, or 100% off) |
+| `releaseDateFrom` | string | – | Earliest release date as `YYYY-MM-DD` |
+| `releaseDateTo` | string | – | Latest release date as `YYYY-MM-DD` |
+| `country` | string | `US` | `US`, `GB`, `DE`, `FR`, `ES`, `IT`, `NL`, `PL`, `BR`, `CA`, `AU`, `MX`, `JP`, `KR`, `IN`, `TR` |
+| `sortBy` | string | `releaseDate` | `releaseDate`, `title`, `price`, `effectiveDate`, `lastModifiedDate`, `creationDate`, `viewableDate` |
+| `sortDir` | string | `DESC` | `DESC` (newest / highest / Z-A first) or `ASC` (oldest / lowest / A-Z first) |
+| `gameIds` | array | – | URLs, product slugs, namespaces (for example `fn`) or `namespace:offerId` values; used by `byId` and as the base game list for `addons` |
+| `collectionSlug` | string | `top-sellers` | Collection slug from `mode=collections` (for example `most-popular`, `holiday-sale`) for `mode=collection` |
+| `includeDetails` | boolean | `false` | Add CMS requirements, supported languages, age ratings and about text when available (one extra request per record) |
+| `includeRatings` | boolean | `false` | Add Epic player rating (0-5) and player poll tags (one extra request per record) |
+| `includeCriticReviews` | boolean | `false` | Add OpenCritic critic score, recommendation percentage, review count and top critic reviews (one extra request per record) |
+| `includeAchievements` | boolean | `false` | Add the game's achievement list with XP, tier and rarity when published by Epic (one extra request per record) |
+| `maxItems` | integer | `50` | Hard cap on emitted records (1-1000); the UI prefill is 3 for the smallest daily test run |
 
 ### Example: this week's free games
 
 ```json
 {
   "mode": "freeGames",
-  "maxItems": 20
+  "promotionStatus": "all",
+  "country": "US",
+  "maxItems": 10
 }
 ```
 
-### Example: search for RPGs, newest first
+### Example: search for role-playing games on sale
 
 ```json
 {
   "mode": "search",
   "searchQuery": "role playing",
-  "sortBy": "releaseDate",
-  "sortDir": "DESC",
+  "catalogCategory": "baseGames",
+  "genre": "RPG",
+  "onSaleOnly": true,
+  "country": "DE",
+  "sortBy": "price",
+  "sortDir": "ASC",
   "maxItems": 50
 }
 ```
 
-### Example: browse newest featured releases
+### Example: browse Windows action games released in 2025
 
 ```json
 {
-  "mode": "featured",
+  "mode": "browse",
+  "catalogCategory": "baseGames",
+  "genre": "Action",
+  "platform": "Windows",
+  "releaseDateFrom": "2025-01-01",
+  "releaseDateTo": "2025-12-31",
   "sortBy": "releaseDate",
   "sortDir": "DESC",
   "maxItems": 100
 }
 ```
 
-### Example: cheapest titles matching a keyword
+### Example: list curated collections
 
 ```json
 {
-  "mode": "search",
-  "searchQuery": "roguelike",
-  "sortBy": "price",
-  "sortDir": "ASC",
-  "maxItems": 40
+  "mode": "collections",
+  "maxItems": 20
 }
 ```
 
+### Example: top sellers collection with ratings and critic reviews
+
+```json
+{
+  "mode": "collection",
+  "collectionSlug": "top-sellers",
+  "includeRatings": true,
+  "includeCriticReviews": true,
+  "maxItems": 20
+}
+```
+
+### Example: DLC and add-ons for Fortnite
+
+```json
+{
+  "mode": "addons",
+  "gameIds": ["https://store.epicgames.com/en-US/p/fortnite"],
+  "maxItems": 20
+}
+```
+
+### Example: look up games by URL, slug and ID with details
+
+```json
+{
+  "mode": "byId",
+  "gameIds": [
+    "https://store.epicgames.com/en-US/p/hades",
+    "dead-cells",
+    "fn:09176f4ff7564bbbb499bbe20bd6348f"
+  ],
+  "includeDetails": true,
+  "includeRatings": true,
+  "includeCriticReviews": true,
+  "maxItems": 10
+}
+```
+
+## Output fields
+
+Every game record includes the legacy fields plus new fields when non-empty:
+
+- **Identity:** `id`, `namespace`, `slug`, `title`, `description`, `longDescription`,
+  `offerType`, `status`, `isCodeRedemptionOnly`, `developer`, `publisher`, `seller`,
+  `sourceUrl`, `productUrl`, `recordType` (`game`), `scrapedAt`
+- **Price and promotion:** `originalPrice`, `discountPrice`, `currencyCode`, `isFree`,
+  `isOnSale`, `discountPercent`, `discountEndDate`, `isCurrentlyFree`, `isFutureFree`,
+  `promotionStartDate`, `promotionEndDate`, `promotionStartAt`, `promotionEndAt`
+- **Dates and taxonomy:** `releaseDate`, `categories[]`, `tags[]`, `genres[]`, `features[]`,
+  `platforms[]`, `communityTags[]`
+- **Media:** `thumbnailUrl`, `imageWideUrl`, `imageTallUrl`, `imageUrls[]`
+- **With `includeRatings`:** `playerRating`, `playerPollTags[]`
+- **With `includeCriticReviews`:** `criticScore`, `criticRating`, `criticReviewCount`,
+  `criticRecommendPercent`, `openCriticUrl`, `criticReviews[]` (`outlet`, `author`, `score`,
+  `snippet`, `url`, `publishedDate`)
+- **With `includeAchievements`:** `achievementCount`, `totalAchievementXp`, `achievements[]`
+  (`name`, `title`, `description`, `xp`, `hidden`, `tier`, `rarityPercent`)
+- **With `includeDetails`:** `supportedLanguages[]`, `systemRequirements[]` (`platform`,
+  `requirements[]` with `title`, `minimum`, `recommended`), `ageRatings[]` (`title`,
+  `countries[]`, `imageUrl`), `ageRating`, `aboutGame`
+
+Collection records (`mode=collections`) use `recordType: collection` with `title`, `slug`,
+`description`, `imageUrl`, `collectionUrl`, `offerCount`, `sourceUrl` and `scrapedAt`.
+
+All date-only fields use `YYYY-MM-DD` in UTC; timestamp fields such as `promotionStartAt` use
+ISO 8601 UTC. Prices are numbers in the selected country's currency (for example `19.99` USD,
+`2384` JPY, `66000` KRW) using the currency's real decimal count.
+
 ## Use cases
 
-- **Deal alert bots** — notify a Discord/Slack channel whenever a new free game drops
-- **Gaming news and content** — source current pricing and promo dates for a weekly roundup
-- **Price tracking** — monitor discount depth and timing across the catalog over time
-- **Release calendars** — build a feed of newest or upcoming releases on the storefront
-- **Market research** — compare publisher/developer activity and pricing patterns on the platform
+- **Giveaway alerts** — schedule weekly runs in `freeGames` mode and notify a chat channel when a
+  new promotion appears.
+- **Regional price tracking** — run the same catalog query across `country` values and compare
+  converted prices and currencies.
+- **Release calendars** — browse or search newest and upcoming titles with release dates, genres
+  and platforms.
+- **Product research** — enrich lookups with player ratings, critic scores, achievements,
+  requirements and supported languages.
+- **Storefront analytics** — inspect curated collections and add-ons for a base game.
 
 ## FAQ
 
-**Does this require an Epic Games account or API key?**
-No. The actor reads Epic's public storefront data, which is freely accessible without authentication.
+**Do I need an Epic Games account, API key or proxy?**
+No. The actor only reads public storefront endpoints and needs no login, token or proxy.
 
-**Does this need a paid Apify plan or a proxy?**
-No, it runs without a proxy and works on the free plan.
+**How large can a run be?**
+`maxItems` accepts 1-1000. The catalog is paginated 40 records per request with automatic
+deduplication, so overlapping pages or repeated IDs do not create duplicates.
 
-**How reliable is the free-games data?**
-Very reliable — Epic always has at least one free promotion running, so `freeGames` mode consistently returns results.
+**Why do some games lack requirements, ratings, achievements or critic scores?**
+Those sources are conditional. Player polls only exist for games with poll participation,
+achievements only for games that publish them, OpenCritic only covers reviewed titles, and CMS
+product details are only published for part of the catalog. Unavailable fields are omitted
+rather than filled with placeholders.
 
-**Why do some dates look unusual, like far in the past or future?**
-Epic sometimes uses placeholder dates internally to mean "no release date yet" or "promotion never expires"; the actor filters those placeholder values out rather than passing them through.
+**Why is my country returning zero free games?**
+Epic Gates free promotions by region. Some storefronts (for example `DE` on the tested date) can
+legitimately have no active giveaway; the run finishes cleanly with a status message. Try `US` or
+another market in `mode=freeGames`.
 
-**Are prices always in USD?**
-Yes, pricing is fetched for the US storefront and returned in USD.
+**Can I get free-game history?**
+No. The public free-games feed only exposes the current and upcoming promotion rounds; it has no
+historical endpoint. Run the actor on a schedule and store each dataset if you need history.
 
-**What does `isFutureFree` mean versus `isCurrentlyFree`?**
-`isCurrentlyFree` means the promotion is live right now; `isFutureFree` means a free promotion is scheduled but hasn't started yet — check `promotionStartDate`/`promotionEndDate` for the exact window either way.
+**Can I look up a game by its plain offer ID?**
+Offer IDs must include their namespace: use `namespace:offerId` (for example
+`fn:09176f4ff7564bbbb499bbe20bd6348f`). Slugs, product-page URLs and namespaces work without a
+prefix.
 
-**What's the difference between `search` and `featured` mode?**
-`search` matches a keyword you supply against the catalog; `featured` returns Epic's own featured/newest selection without needing a keyword.
+**What is the difference between `isFree`, `isCurrentlyFree` and `isFutureFree`?**
+`isFree` means the current price is zero (free-to-play or 100% off). `isCurrentlyFree` means an
+active 100% promotion is running now. `isFutureFree` means a 100% free promotion is scheduled but
+has not started yet.
+
+**Why are some 2099 or 1970 dates missing from output?**
+Epic uses those dates as placeholders for "not announced" or "never expires". The actor filters
+those placeholder dates out rather than passing them through.
+
+**Are all videos included?**
+Image URLs are included from Epic's key image list. Video references in public payloads use
+internal `com.epicgames.video://` identifiers rather than public https video links, so no video
+URL field is emitted.
 
 **Is this affiliated with Epic Games?**
-No. This is an independent, third-party actor that reads the Epic Games Store's public listings; it is not operated by or affiliated with Epic Games, Inc.
+No. This is an independent, third-party actor that reads the Epic Games Store's public listings
+and does not represent Epic Games, Inc.

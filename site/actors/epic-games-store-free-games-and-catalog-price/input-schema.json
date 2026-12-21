@@ -1,52 +1,390 @@
 {
-  "description": "Scrape free games, search the catalog, or get featured games from the Epic Games Store.",
+  "description": "Scrape current and upcoming free games, search or browse the catalog, list curated collections, fetch DLC/add-ons, or look up games by URL, slug or ID.",
   "properties": {
+    "catalogCategory": {
+      "default": "all",
+      "description": "Which catalog section to search or browse (modes search, featured and browse).",
+      "editor": "select",
+      "enum": [
+        "all",
+        "baseGames",
+        "games",
+        "editions",
+        "bundles",
+        "demos",
+        "addons",
+        "digitalExtras",
+        "software",
+        "editors"
+      ],
+      "enumTitles": [
+        "All games, bundles & editors",
+        "Base games only",
+        "All game offers",
+        "Editions",
+        "Bundles",
+        "Demos",
+        "Add-ons & DLC",
+        "Digital extras (soundtracks, etc.)",
+        "Software & editors",
+        "Editors only"
+      ],
+      "prefill": "all",
+      "sectionCaption": "Catalog filters",
+      "title": "Catalog category",
+      "type": "string"
+    },
+    "collectionSlug": {
+      "default": "top-sellers",
+      "description": "Collection slug from mode=collections, such as top-sellers, most-popular or holiday-sale (mode=collection only).",
+      "editor": "textfield",
+      "prefill": "top-sellers",
+      "title": "Collection slug",
+      "type": "string"
+    },
+    "country": {
+      "default": "US",
+      "description": "Storefront country used for prices, currency and promotion availability.",
+      "editor": "select",
+      "enum": [
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "ES",
+        "IT",
+        "NL",
+        "PL",
+        "BR",
+        "CA",
+        "AU",
+        "MX",
+        "JP",
+        "KR",
+        "IN",
+        "TR"
+      ],
+      "enumTitles": [
+        "United States (USD)",
+        "United Kingdom (GBP)",
+        "Germany (EUR)",
+        "France (EUR)",
+        "Spain (EUR)",
+        "Italy (EUR)",
+        "Netherlands (EUR)",
+        "Poland (PLN)",
+        "Brazil (BRL)",
+        "Canada (CAD)",
+        "Australia (AUD)",
+        "Mexico (MXN)",
+        "Japan (JPY)",
+        "South Korea (KRW)",
+        "India (INR)",
+        "Türkiye (TRY)"
+      ],
+      "prefill": "US",
+      "title": "Country",
+      "type": "string"
+    },
+    "feature": {
+      "default": "",
+      "description": "Filter by gameplay feature tag (modes search, featured, browse and addons).",
+      "editor": "select",
+      "enum": [
+        "",
+        "Single Player",
+        "Controller Support",
+        "Online Multiplayer",
+        "Cross Platform",
+        "Co-op",
+        "MMO",
+        "Multiplayer",
+        "Competitive",
+        "Local Multiplayer",
+        "VR",
+        "Alexa Game Control"
+      ],
+      "enumTitles": [
+        "Any feature",
+        "Single Player",
+        "Controller Support",
+        "Online Multiplayer",
+        "Cross Platform",
+        "Co-op",
+        "MMO",
+        "Multiplayer",
+        "Competitive",
+        "Local Multiplayer",
+        "VR",
+        "Alexa Game Control"
+      ],
+      "prefill": "",
+      "title": "Feature",
+      "type": "string"
+    },
+    "freeOnly": {
+      "default": false,
+      "description": "Only return offers whose current price is zero: free-to-play, free, or 100% off (modes search, featured, browse and addons).",
+      "prefill": false,
+      "title": "Free only",
+      "type": "boolean"
+    },
+    "gameIds": {
+      "description": "One or more Epic Games Store URLs, product slugs, namespaces (for example fn), or namespace:offerId IDs. Used by mode=byId and as the base game list for mode=addons. Plain offer IDs need their namespace prefix.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "sectionCaption": "Lookups & collections",
+      "title": "Game URLs, slugs, namespaces or IDs",
+      "type": "array"
+    },
+    "genre": {
+      "default": "",
+      "description": "Filter by Epic Games Store genre tag (modes search, featured, browse and addons).",
+      "editor": "select",
+      "enum": [
+        "",
+        "Action",
+        "Adventure",
+        "RPG",
+        "Indie",
+        "Strategy",
+        "Simulation",
+        "Shooter",
+        "Action-Adventure",
+        "Survival",
+        "Casual",
+        "First Person",
+        "Dungeon Crawler",
+        "Puzzle",
+        "Horror",
+        "Open World",
+        "Racing",
+        "Platformer",
+        "Sports",
+        "Exploration",
+        "Rogue-Lite",
+        "Turn-Based",
+        "Fantasy",
+        "Narration",
+        "City Builder",
+        "Comedy",
+        "Stealth",
+        "Turn-Based Strategy",
+        "Fighting",
+        "Party",
+        "Card Game",
+        "RTS",
+        "Trivia",
+        "Retro",
+        "Space",
+        "MOBA",
+        "Music",
+        "Tower Defense",
+        "Rhythm"
+      ],
+      "enumTitles": [
+        "Any genre",
+        "Action",
+        "Adventure",
+        "RPG",
+        "Indie",
+        "Strategy",
+        "Simulation",
+        "Shooter",
+        "Action-Adventure",
+        "Survival",
+        "Casual",
+        "First Person",
+        "Dungeon Crawler",
+        "Puzzle",
+        "Horror",
+        "Open World",
+        "Racing",
+        "Platformer",
+        "Sports",
+        "Exploration",
+        "Rogue-Lite",
+        "Turn-Based",
+        "Fantasy",
+        "Narration",
+        "City Builder",
+        "Comedy",
+        "Stealth",
+        "Turn-Based Strategy",
+        "Fighting",
+        "Party",
+        "Card Game",
+        "RTS",
+        "Trivia",
+        "Retro",
+        "Space",
+        "MOBA",
+        "Music",
+        "Tower Defense",
+        "Rhythm"
+      ],
+      "prefill": "",
+      "title": "Genre",
+      "type": "string"
+    },
+    "includeAchievements": {
+      "default": false,
+      "description": "Add the game's achievement list (name, title, description, XP, tier and rarity) when published by Epic. Adds one GraphQL request per record where a namespace exists.",
+      "prefill": false,
+      "title": "Include achievements",
+      "type": "boolean"
+    },
+    "includeCriticReviews": {
+      "default": false,
+      "description": "Add OpenCritic critic score, recommendation percentage, review count and top critic reviews when available. Adds one request per record.",
+      "prefill": false,
+      "title": "Include critic reviews",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "Add CMS product details when available: system requirements, supported languages, age ratings and about text. Adds one request per record and is omitted when the game has no CMS page.",
+      "prefill": false,
+      "sectionCaption": "Details & ratings",
+      "title": "Include CMS details",
+      "type": "boolean"
+    },
+    "includeRatings": {
+      "default": false,
+      "description": "Add Epic's player rating (0-5) and player poll tags from the public poll-results endpoint. Adds one request per record where a namespace exists.",
+      "prefill": false,
+      "title": "Include player ratings",
+      "type": "boolean"
+    },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records (1–1000).",
+      "description": "Hard cap on emitted records (1-1000). Prefill is 3 for the smallest daily test run.",
       "maximum": 1000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "mode": {
       "default": "freeGames",
-      "description": "What to fetch.",
+      "description": "What to fetch from the Epic Games Store.",
       "editor": "select",
       "enum": [
         "freeGames",
         "search",
-        "featured"
+        "featured",
+        "browse",
+        "collections",
+        "collection",
+        "addons",
+        "byId"
       ],
       "enumTitles": [
-        "Free Games (current + upcoming)",
-        "Search Catalog",
-        "Featured Games"
+        "Free games (current & upcoming)",
+        "Search catalog by keyword",
+        "Featured / newest releases",
+        "Browse catalog with filters",
+        "List curated collections",
+        "Games in a curated collection",
+        "DLC & add-ons for a game",
+        "Look up games by URL, slug or ID"
       ],
       "prefill": "freeGames",
       "title": "Mode",
       "type": "string"
     },
+    "onSaleOnly": {
+      "default": false,
+      "description": "Only return offers with an active discount (modes search, featured, browse and addons).",
+      "prefill": false,
+      "title": "On sale only",
+      "type": "boolean"
+    },
+    "platform": {
+      "default": "",
+      "description": "Filter by supported platform (modes search, featured, browse and addons).",
+      "editor": "select",
+      "enum": [
+        "",
+        "Windows",
+        "Mac OS",
+        "Android",
+        "iOS"
+      ],
+      "enumTitles": [
+        "Any platform",
+        "Windows",
+        "Mac OS",
+        "Android",
+        "iOS"
+      ],
+      "prefill": "",
+      "title": "Platform",
+      "type": "string"
+    },
+    "promotionStatus": {
+      "default": "all",
+      "description": "Which free promotions to keep (mode=freeGames only).",
+      "editor": "select",
+      "enum": [
+        "all",
+        "current",
+        "upcoming"
+      ],
+      "enumTitles": [
+        "All free promotions",
+        "Free right now (current)",
+        "Upcoming free promotions"
+      ],
+      "prefill": "all",
+      "title": "Free promotion status",
+      "type": "string"
+    },
+    "releaseDateFrom": {
+      "default": "",
+      "description": "Earliest release date in YYYY-MM-DD format (modes search, featured, browse and addons). Leave empty for no lower bound.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Release date from",
+      "type": "string"
+    },
+    "releaseDateTo": {
+      "default": "",
+      "description": "Latest release date in YYYY-MM-DD format (modes search, featured, browse and addons). Leave empty for no upper bound.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Release date to",
+      "type": "string"
+    },
     "searchQuery": {
-      "description": "Text search query (mode=search only).",
+      "description": "Keyword text for catalog search (required for mode=search; optional in featured/browse to narrow results).",
       "editor": "textfield",
       "title": "Search query",
       "type": "string"
     },
     "sortBy": {
       "default": "releaseDate",
-      "description": "Sort order for catalog search results.",
+      "description": "Sort field for catalog results (modes search, featured, browse and addons). Price sorting uses the pre-discount list price, as Epic does.",
       "editor": "select",
       "enum": [
         "releaseDate",
         "title",
-        "price"
+        "price",
+        "effectiveDate",
+        "lastModifiedDate",
+        "creationDate",
+        "viewableDate"
       ],
       "enumTitles": [
-        "Release Date",
+        "Release date",
         "Title",
-        "Price"
+        "Price",
+        "Effective date",
+        "Last modified",
+        "Date added",
+        "Viewable date"
       ],
       "prefill": "releaseDate",
       "title": "Sort by",
@@ -54,15 +392,15 @@
     },
     "sortDir": {
       "default": "DESC",
-      "description": "Sort direction.",
+      "description": "Sort direction for catalog results.",
       "editor": "select",
       "enum": [
         "DESC",
         "ASC"
       ],
       "enumTitles": [
-        "Newest / Highest First",
-        "Oldest / Lowest First"
+        "Newest / highest / Z-A first (DESC)",
+        "Oldest / lowest / A-Z first (ASC)"
       ],
       "prefill": "DESC",
       "title": "Sort direction",
