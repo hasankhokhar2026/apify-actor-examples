@@ -4,100 +4,206 @@
 
 # Kickstarter Project Funding & Backer Data Finder
 
-Search Kickstarter's live crowdfunding catalog by keyword and pull back structured funding, backer, creator and media data for every matching campaign. Built for anyone who needs to compare project performance across a niche rather than reading individual campaign pages by hand.
+Kickstarter Project Funding & Backer Data Finder collects crowdfunding campaign records straight from Kickstarter's public catalog. Search by keyword, browse a category, list a creator's projects, or paste project URLs or IDs, then enrich each campaign with the story, risks, rewards, add-ons, FAQs, updates, comments, creator history and recommended similar live projects. No Kickstarter account, login or API key is needed.
 
 ## What this actor does
 
-- Runs one or more keyword searches against Kickstarter's project catalog and collects every matching campaign
-- Filters by project state (live, successful, failed, canceled, submitted, or any) and orders results by popularity, newest, end date, most funded, or most backed
-- Returns funding numbers (goal, pledged, USD-converted pledged, percent funded, backer count) alongside the project's currency
-- Captures creator identity, project photos and video links, category, country and location for each campaign
-- Numeric and boolean fields default to `0`/`false` and text fields to an empty string when Kickstarter doesn't publish that value for a project — fields are never guessed
+- **Five lookup modes:** `search` keywords, browse a `category`, list a `creator`'s projects, look up project URLs (`byUrl`), or look up numeric IDs/slugs (`byId`)
+- **Campaign filters:** state, sort order, Projects We Love, country, city/region, USD goal and pledged ranges, and percent-funded ranges
+- **Full campaign details:** story HTML and plain text, risks, FAQs, reward tiers, add-ons, updates/timeline, comments with replies, creator bio/history/websites, environmental commitments, AI disclosure, budget spreadsheet and project notices
+- **Similar live projects:** optionally attach up to 4 recommended live campaigns similar to each project
+- **Clean, omit-empty output:** fields the source does not provide for a campaign are left out rather than filled with nulls, placeholders or empty strings
+- **Works with saved legacy tasks:** older aliases and options are mapped internally so existing inputs keep running
 
 ## Output per project
 
-- `id` — numeric Kickstarter project ID
-- `name`, `slug`, `blurb` — project title, URL slug and short pitch
-- `url` — canonical project page URL
-- `state` — `live`, `successful`, `failed`, `canceled`, or `submitted`
-- `staffPick`, `spotlight` — whether Kickstarter featured the project as a Staff Pick or in Spotlight
-- `goal`, `pledged`, `usdPledged`, `percentFunded` — funding target, amount pledged, USD-converted pledge total, and percent of goal reached
-- `currency`, `currencySymbol` — the project's funding currency
-- `backersCount` — number of backers
-- `deadline`, `launchedAt`, `createdAt` — campaign deadline, launch date and creation date (ISO 8601)
-- `country`, `countryName` — creator's country code and full name
-- `location` — city/region as displayed on the project page
-- `category`, `categorySlug` — project category name and slug
-- `creatorName`, `creatorUrl`, `creatorAvatar` — the campaign creator's name, profile URL and avatar image
-- `photoFull`, `photoThumb` — project cover photo at full and thumbnail size
-- `videoUrl` — project pitch video URL, when the campaign has one
-- `query` — the search keyword that returned this project
-- `scrapedAt` — ISO 8601 timestamp of when the record was collected
+Every dataset row is one Kickstarter project (`recordType: "project"`).
+
+**Identity and campaign fields**
+- `id`, `sourceUrl`, `url`, `slug`, `name`, `blurb`, `state`, `recordType`
+- `query` — search keyword, category, creator or lookup identifier that produced the row
+- `scrapedAt` — UTC collection timestamp
+
+**Funding and audience**
+- `goal`, `pledged`, `latePledgePledged`, `usdPledged`, `convertedPledgedAmount`, `percentFunded`
+- `currency`, `currencySymbol`, `currentCurrency`, `usdType`, `usdExchangeRate`
+- `backersCount`, `latePledgeBackersCount`, `minPledge`, `sharesCount`, `watchesCount`
+- `staffPick`, `spotlight`, `prelaunchActivated`, `isLaunched`, `isStarrable`, `inPostCampaignPledgingPhase`, `isPledgeOverTimeAllowed`
+
+**Dates and geography**
+- `deadline`, `launchedAt`, `createdAt`, `stateChangedAt`
+- `country`, `countryName`, `location`, `locationId`, `locationSlug`, `locationShortName`, `locationState`, `locationCountry`, `locationType`, `locationUrl`
+
+**Categories**
+- `category`, `categorySlug`, `categoryId`, `parentCategory`, `parentCategoryId`, `categoryUrl`
+- `additionalCategory`, `additionalCategoryId`, `additionalCategorySlug`, `additionalCategoryUrl`
+
+**Creator**
+- `creatorName`, `creatorId`, `creatorSlug`, `creatorUrl`, `creatorAvatar`, `creatorAvatarSmall`, `creatorAvatarThumb`
+- `creatorBio`, `creatorJoinedOn`, `creatorLocation`, `creatorLocationId`, `creatorLocationUrl`, `creatorWebsites`
+- `creatorLaunchedProjectsCount`, `creatorBackedProjectsCount`, `creatorBackedProjects` (up to 20 publicly listed backed projects), `creatorTotalBackers`
+- `creatorIsSuperbacker`, `creatorIsBackerFavorite`, `creatorIsAdvisoryCouncilMember`, `creatorIsAdvisoryCouncilAlum`, `creatorIsPremierPartner`, `creatorIsExpertPartner`
+- `creatorCollaborators`, `verifiedCreatorName`
+
+**Media**
+- `photoFull`, `photoThumb`, `photoSmall`, `photoMedium`, `photoLarge`
+- `videoUrl`, `videoId`, `videoPreviewImage`, `videoWidth`, `videoHeight`, `videoHlsUrl`
+
+**Campaign details**
+- `descriptionHtml`, `descriptionText`, `risks`, `projectNotice`
+- `faqs`, `faqsCount`
+- `rewards`, `rewardsCount` — each reward includes `id`, `name`, `description`, `minimum`, `currency`, `currencySymbol`, `convertedMinimum`, `convertedCurrency`, `backersCount`, `available`, `featured`, `isMaxPledge`, `shippingEnabled`, `isSecret`, `limit`, `remainingQuantity`, `estimatedDeliveryOn`, `startsAt`, `endsAt`, `shippingPreference`, `shippingSummary`, `imageUrl`, `items`, `allowedAddOnIds`, `displayableAddOnIds`, `backerImageUrls`
+- `addOns`, `addOnsCount` — add-on rewards use the same reward fields plus `isAddOn`
+- `updates`, `updatesCount` — each update includes `id`, `type`, `title`, `number`, `publishedAt`, `pinnedAt`, `authorName`, `authorId`, `authorAvatar`, `authorRole`, `audience`, `isPublic`, `likesCount`, `commentsCount`, `bodyHtml`, `bodyText`, `imageUrls`, `answers`
+- `timeline`, `timelineTotalCount`, `hasMoreUpdates` — timeline events with `type`, `timestamp`, update metadata or funding snapshots
+- `comments`, `commentsCount`, `hasMoreComments` — top-level comments with `id`, `body`, `createdAt`, `parentId`, `authorName`, `authorId`, `authorUrl`, `authorAvatar`, `authorBadges`, `pinnedAt`, moderation flags, `authorBackingUrl`, `repliesCount` and `replies`
+- `environmentalCommitments`, `aiDisclosure`, `spreadsheet`, `tags`
+- `similarProjects` — recommended live projects with `id`, `sourceUrl`, `url`, `slug`, `name`, `blurb`, `state`, `percentFunded`, `usdPledged`, `backersCount`, `deadline`, `staffPick`, `inPostCampaignPledgingPhase`, `imageUrl`, location, category and creator summary fields
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `searchQueries` | array | `["smartwatch"]` | Keywords to search on Kickstarter, e.g. `"board game"`, `"tabletop"`, `"smartwatch"` |
-| `state` | string | `any` | Project state filter: `any`, `live`, `successful`, `failed`, `canceled`, `submitted` |
-| `sort` | string | `popularity` | Result order: `popularity`, `newest`, `end_date`, `most_funded`, `most_backed` |
-| `maxResults` | integer | `50` | Maximum number of projects to return across all search queries combined (1–2000) |
+| `mode` | string | `search` | `search`, `category`, `creator`, `byUrl`, or `byId` |
+| `searchQueries` | array | `["smartwatch"]` | Keywords for mode `search`; each query is paginated and results are deduplicated |
+| `category` | string | – | Kickstarter category for mode `category`; also narrows mode `search` |
+| `creator` | string | – | Creator username or profile URL for mode `creator` |
+| `projectUrls` | array | `[]` | Project page URLs for mode `byUrl`; duplicates are removed |
+| `projectIds` | array | `[]` | Numeric project IDs, bare project slugs or `creator/project` slugs for mode `byId` |
+| `state` | string | `any` | State filter: `any`, `active`, `live`, `upcoming`, `late_pledge`, `successful`, `failed`, `canceled`, or legacy `submitted` |
+| `sort` | string | `popularity` | Order: `magic`, `popularity`, `newest`, `end_date`, `most_funded`, `most_backed`, or `distance` (needs location/country) |
+| `staffPicksOnly` | boolean | `false` | Restrict to Projects We Love staff picks |
+| `country` | string | – | One of Kickstarter's 25 supported creator countries |
+| `location` | string | – | City, region or country resolved to Kickstarter's location id; overrides `country` |
+| `goalMin` | number | – | Minimum funding goal in USD |
+| `goalMax` | number | – | Maximum funding goal in USD |
+| `pledgedMin` | number | – | Minimum pledged amount in USD |
+| `pledgedMax` | number | – | Maximum pledged amount in USD |
+| `percentRaisedMin` | number | – | Minimum percent funded |
+| `percentRaisedMax` | number | – | Maximum percent funded |
+| `includeDetails` | boolean | `true` | Fetch story, risks, FAQs, rewards, add-ons, updates, comments and creator details |
+| `includeSimilarProjects` | boolean | `false` | Attach up to 4 recommended live projects similar to each project (with `includeDetails`) |
+| `maxUpdates` | integer | `20` | Maximum timeline events/updates per project, `0`–`500`; `0` skips them |
+| `maxComments` | integer | `25` | Maximum top-level comments per project, `0`–`500`; `0` skips them |
+| `maxResults` | integer | `50` | Maximum project rows in one run, `1`–`2000` |
 
-### Example: currently live board game campaigns, newest first
+### Example: live board games, newest first, listing only
 
 ```json
 {
+    "mode": "search",
     "searchQueries": ["board game"],
     "state": "live",
     "sort": "newest",
+    "includeDetails": false,
     "maxResults": 100
 }
 ```
 
-### Example: most-funded tech gadgets of all time
+### Example: browse Technology › Wearables with full details
 
 ```json
 {
-    "searchQueries": ["smartwatch", "gadget"],
-    "state": "successful",
+    "mode": "category",
+    "category": "technology/wearables",
+    "state": "live",
     "sort": "most_funded",
-    "maxResults": 200
+    "includeDetails": true,
+    "maxUpdates": 10,
+    "maxComments": 20,
+    "maxResults": 25
 }
 ```
 
-### Example: quick single-query check
+### Example: enrich project URLs with similar projects and comments
 
 ```json
 {
-    "searchQueries": ["tabletop"],
-    "maxResults": 20
+    "mode": "byUrl",
+    "projectUrls": [
+        "https://www.kickstarter.com/projects/uster/wrislax-iidigital-cafe-and-natural-sleep-on-your-wrist"
+    ],
+    "includeDetails": true,
+    "includeSimilarProjects": true,
+    "maxUpdates": 20,
+    "maxComments": 60,
+    "maxResults": 1
+}
+```
+
+### Example: list a creator's projects
+
+```json
+{
+    "mode": "creator",
+    "creator": "uster",
+    "includeDetails": false,
+    "maxResults": 50
+}
+```
+
+### Example: look up projects by numeric ID or slug
+
+```json
+{
+    "mode": "byId",
+    "projectIds": ["1024841795", "ankermake/eufymake-e1-the-first-personal-3d-textured-uv-printer"],
+    "includeDetails": true,
+    "maxUpdates": 5,
+    "maxComments": 10,
+    "maxResults": 10
 }
 ```
 
 ## Use cases
 
-- **Market research** — see how many campaigns in a niche are live right now and how they're trending toward their goal
-- **Competitive benchmarking** — compare your own campaign's funding pace against similar successful or failed projects
-- **Investment screening** — surface highly backed, Staff Pick or Spotlight projects before they finish funding
-- **Creator outreach** — find creators who've run successful campaigns in a specific category
-- **Trend tracking** — run the same keyword search on a schedule to watch backer counts and pledged totals move over time
+- **Crowdfunding market research** — compare campaign counts, goals, pledges and backer totals across categories and countries
+- **Product launch benchmarking** — inspect reward pricing, add-on bundles, shipping summaries and delivery dates of comparable live campaigns
+- **Creator and agency prospecting** — find creators with a track record, their websites and publicly listed backed projects
+- **Campaign monitoring** — schedule keyword or category runs to track funding progress, new updates and comment activity
+- **Community analysis** — export FAQs, risks, comments and replies for sentiment and fulfillment research
+- **Investment and partnership screening** — filter successful or late-pledge campaigns by funding bands and percent funded
 
 ## FAQ
 
-**Does this need a Kickstarter account or API key?**
-No. All data comes from Kickstarter's own public project catalog, which doesn't require logging in.
+**Do I need a Kickstarter account or API key?**
+No. The actor reads Kickstarter's public project catalog and project pages without an account, login or key.
 
-**Why do some text fields come back empty instead of missing?**
-Each record always contains every field in a fixed shape; when Kickstarter doesn't supply a value for a given project (for example a campaign with no video), the actor fills that field with an empty string, `0`, or `false` rather than guessing a value.
+**Can I collect creator email addresses?**
+No. Kickstarter does not publish creator email addresses in its public project data, and the actor does not guess, crawl external sites or fabricate them. It does include the creator's public websites and profile links.
 
-**Can I search for a specific category instead of a keyword?**
-Use the category name as a search keyword (e.g. `"tabletop games"` or `"product design"`) — there's no separate category filter, but most category names return relevant results as search terms.
+**Can I get the full list of backers?**
+No. Backer names, emails and individual pledges are private to the campaign creator. The actor reports public backer counts and late-pledge backer counts only.
 
-**What does `maxResults` count?**
-It's the combined cap across every query in `searchQueries` for that run, not a per-query limit.
+**Why are some fields missing from a row?**
+Fields are omitted when Kickstarter does not have that value for the campaign. For example, a campaign without a video has no `videoUrl`, and add-ons, FAQs, budget spreadsheets or project notices appear only on campaigns that publish them. Nothing is filled with null, empty strings or placeholder values.
 
-**How fresh is the data?**
-Each run searches Kickstarter directly at run time, so results reflect the campaign's current funding state, not a cached snapshot.
+**How deep can a search go?**
+Kickstarter's Discover endpoint returns 12 cards per page and stops at page 200, so one query reaches at most 2,400 projects even when it reports more hits. Split broad searches by category, state, country, location or funding range to reach more campaigns. The actor reports when a query hits this ceiling.
+
+**How many comments and updates are included?**
+`maxComments` and `maxUpdates` accept `0`–`500` and are collected across cursor pages. Nested replies keep the latest 20 per top-level comment. `hasMoreComments` and `hasMoreUpdates` flag when more exists beyond the requested caps; `commentsCount` and `timelineTotalCount` report the source totals.
+
+**What are similar projects and when are they returned?**
+When `includeSimilarProjects` is enabled with `includeDetails`, the actor asks Kickstarter for up to 4 recommended live campaigns similar to the current project. They are omitted when Kickstarter returns none, such as for some ended projects.
+
+**Why are tags usually absent?**
+Kickstarter's discover tag data only appears on campaigns that participate in a tagged collection (for example Make 100). Untagged campaigns omit `tags` rather than inventing labels.
+
+**Which countries are supported?**
+The `country` list covers Kickstarter's 25 supported project countries. Other countries are not part of Kickstarter's project catalog and are not offered.
+
+**Do saved tasks with older inputs still work?**
+Yes. Legacy input keys such as `query`, `sortBy`, `maxItems`, `ids`, `urls`, `categoryId` and the old `submitted` state are mapped to the current options internally, and existing output field names are preserved.
+
+**How fresh is the data and are links accessible?**
+Every run reads Kickstarter live at run time. Project, category and profile page links are standard Kickstarter URLs; image and video media links are public CDN URLs that return the media directly. Third-party `creatorWebsites` belong to creators and may change or expire independently.
+
+**Why do some plain HTTP tools see a 403 on Kickstarter page links?**
+Kickstarter's site protects pages with a browser verification challenge for simple HTTP clients. The links themselves are valid and open normally in a browser; the actor handles the public connection automatically.
+
+**Do I need to configure a proxy?**
+No. The actor chooses a working connection to Kickstarter automatically. Just fill in the input and run it.
 
 **Is this affiliated with Kickstarter?**
-No. This actor is an independent tool that reads Kickstarter's public project listings; it has no affiliation with Kickstarter, PBC.
+No. This is an independent third-party tool that reads Kickstarter's public catalog and is not affiliated with or endorsed by Kickstarter, PBC.

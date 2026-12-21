@@ -4,108 +4,161 @@
 
 # Fnac Search & Category Product Price Scraper
 
-Fnac.com is France's long-running retailer for electronics, books, music, movies and gaming. This actor pulls live product data straight from Fnac's own pages — run a keyword search, walk through a product category, or feed it a list of product page links to refresh pricing on items you already track.
+Fnac is France's large electronics and culture retailer, and its marketplace places Fnac's own buy-box offer next to third-party sellers on the same product page. This actor turns Fnac's public search, category, product and URL pages into structured product records: current and struck-through prices, stock, featured seller, every marketplace offer, ratings and reviews, specifications, EAN/SKU/MPN codes, descriptions, images and delivery information.
 
-## What this actor does
+It works directly against Fnac's public HTML, JSON-LD and `digitalData` payloads with no account, cookie or API key. Search, category and URL modes walk result pages, skip duplicates, enforce your filters, and can optionally open every product page for full detail.
 
-- Searches fnac.com for any keyword and returns the matching product listings.
-- Browses a fixed set of Fnac categories (video games, phones, computers, books, music, movies, photo, audio, TV, consoles), optionally narrowed by a keyword.
-- Fetches full details for specific product URLs you supply, useful for price-change monitoring.
-- Sorts results by relevance, price, rating or newest, depending on what the mode supports.
-- Omits any field it could not find on the page, so every record only contains data that was actually present.
+## Modes
 
-## Output per product
+- **Search** by keyword on Fnac's own result pages, with Fnac's five sort orders and server facets plus exact client-side filters.
+- **Category browse** through ten long-running Fnac shelves, optionally narrowed by a keyword in the title or specifications.
+- **Product refresh** by product URL, short `/a...` / `/mp...` link, or numeric product ID, with full detail and every marketplace offer.
+- **URLs** mode: paste Fnac search, category, shelf, brand or product URLs; listings keep their own filters and sort and paginate forward, and product URLs return full records.
 
-| Field | Description |
-|---|---|
-| `recordType` | Always `product`. |
-| `productId` | Fnac's internal ID, or the EAN/GTIN/ISBN when that's what the page exposes. |
-| `title` | Product name. |
-| `brand` | Manufacturer or publisher. |
-| `price` | Current selling price in EUR. |
-| `originalPrice` | Pre-discount list price, when the page shows a strike-through price. |
-| `discountPercent` | Percentage saved versus `originalPrice`, computed when both prices are present. |
-| `rating` | Average customer rating, normalized to a 0–5 scale. |
-| `reviewCount` | Number of customer reviews behind the rating. |
-| `imageUrl` | Main product image. |
-| `productUrl` | Direct link to the product page. |
-| `category` | Category label, from the page or the category you browsed. |
-| `searchKeyword` | The keyword you searched with (search and categoryBrowse modes). |
-| `scrapedAt` | ISO 8601 timestamp of when the record was collected. |
+Markets: France (`fnac.com`), Belgium French (`fr.fnac.be`), Belgium Dutch (`nl.fnac.be`) and Portugal (`fnac.pt`). A pasted URL uses its own storefront.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | String (select) | `search` | `search`, `productDetails`, or `categoryBrowse`. |
-| `keyword` | String | `Nintendo Switch` | Search term for `search` mode; optional refinement for `categoryBrowse`. |
-| `productUrls` | Array of strings | `[]` | Fnac product page URLs, used in `productDetails` mode. |
-| `category` | String (select) | `jeux-video` | Category slug for `categoryBrowse` mode (see list below). |
-| `sortBy` | String (select) | `relevance` | `relevance`, `price_asc`, `price_desc`, `rating`, or `new`. |
-| `maxItems` | Integer | `20` | Maximum number of products to return (1–500). |
+| `mode` | String (select) | `search` | `search`, `categoryBrowse`, `productDetails` or `urls`. |
+| `keyword` | String | – | Search text for `search`; optional refinement for `categoryBrowse`. Prefill uses `Nintendo Switch`. |
+| `productUrls` | Array of strings | `[]` | Product URLs, short `/a` or `/mp` links, or numeric IDs for `productDetails`. Duplicates are skipped. |
+| `urls` | Array of objects | `[]` | Fnac product, search, category, shelf or brand URLs for `urls`. |
+| `category` | String (select) | `jeux-video` | Shelf for `categoryBrowse`: `jeux-video`, `telephonie`, `informatique`, `livres`, `musique`, `cinema`, `photo-camescope`, `son`, `tv-home-cinema`, `console-jeux-video`. |
+| `sortOrder` | String (select) | `relevance` | `relevance`, `price_asc`, `price_desc`, `best_sellers` or `top_rated`. |
+| `market` | String (select) | `fr` | `fr`, `be-fr`, `be-nl` or `pt`. |
+| `brand` | String | – | Case-insensitive brand filter; empty includes all brands. |
+| `minPrice` | Number | `0` | Minimum price in the storefront currency; `0` disables the bound. |
+| `maxPrice` | Number | `0` | Maximum price; `0` disables the bound. |
+| `minRating` | Number | `0` | Minimum 0–5 average rating; `0` disables the filter. |
+| `inStockOnly` | Boolean | `false` | Keep products Fnac marks in stock online. |
+| `soldByFnac` | Boolean | `false` | Keep products whose featured offer is sold by Fnac. |
+| `condition` | String (select) | `any` | `any`, `new`, `used` or `refurbished`. |
+| `discountedOnly` | Boolean | `false` | Keep products with a strike-through price above the current price. |
+| `fetchDetails` | Boolean | `false` | For listing modes, fetch each product page for full specs, description, identifiers, reviews, images and offers. |
+| `maxReviews` | Integer | `0` | Full-text reviews to fetch per product from Fnac's review pages (0–200); `0` keeps the product-page preview. |
+| `maxItems` | Integer | `20` | Maximum unique products across the run (1–500). Prefill uses `3`. |
 
-Category slugs: `jeux-video` (Video Games), `telephonie` (Mobile Phones), `informatique` (Computers), `livres` (Books), `musique` (Music), `cinema` (Movies & TV), `photo-camescope` (Photo & Video), `son` (Audio / Hi-Fi), `tv-home-cinema` (TV & Home Cinema), `console-jeux-video` (Gaming Consoles).
+Legacy `sortBy` inputs and values `rating` and `new` from earlier versions are accepted in code and mapped to `top_rated` and `relevance`; the old category slugs remain the same ten values.
 
-### Example: search by keyword
+### Example: keyword search
 
 ```json
 {
   "mode": "search",
-  "keyword": "Nintendo Switch",
-  "sortBy": "price_asc",
-  "maxItems": 40
+  "keyword": "casque bluetooth",
+  "sortOrder": "price_asc",
+  "brand": "Sony",
+  "maxPrice": 200,
+  "soldByFnac": true,
+  "maxItems": 50
 }
 ```
 
-### Example: refresh specific product pages
-
-```json
-{
-  "mode": "productDetails",
-  "productUrls": ["https://www.fnac.com/Nintendo-Switch-OLED/a15720870/w-4"],
-  "maxItems": 5
-}
-```
-
-### Example: browse a category
+### Example: category browse
 
 ```json
 {
   "mode": "categoryBrowse",
   "category": "jeux-video",
-  "keyword": "action",
-  "sortBy": "rating",
-  "maxItems": 50
+  "sortOrder": "best_sellers",
+  "maxItems": 20
 }
 ```
 
-## Use cases
+### Example: refresh a watch list by URL or ID
 
-- **Price monitoring** — re-run `productDetails` on a watch list of product URLs to catch price drops.
-- **Catalogue research** — browse a category to see which titles Fnac currently ranks highest or lowest priced.
-- **Market comparison** — pull Fnac pricing for a product line to compare against other French retailers.
-- **Release tracking** — sort a category by `new` to spot recently listed games, gadgets or books.
-- **Review analysis** — collect `rating` and `reviewCount` across a search to gauge customer reception.
+```json
+{
+  "mode": "productDetails",
+  "productUrls": [
+    "https://www.fnac.com/Console-Nintendo-Switch-avec-paire-de-Joy-Con-sans-fil-Rouge-et-Bleu-Neon-V3/a17466336/w-4",
+    "23457531"
+  ],
+  "maxItems": 10
+}
+```
+
+### Example: scrape pasted Fnac URLs
+
+```json
+{
+  "mode": "urls",
+  "urls": [
+    { "url": "https://www.fnac.com/l37024/Meilleures-Ventes-Jeux-Consoles-et-Accessoires?ssi=5&sso=1" },
+    { "url": "https://www.fnac.com/a15941809/Call-of-Duty-Modern-Warfare-4-PS5-Jeu-video-Playstation-5" }
+  ],
+  "fetchDetails": true,
+  "maxItems": 25
+}
+```
+
+## Output per product
+
+Listing records carry the fields available on search/category cards; product refresh, `urls` product links and `fetchDetails: true` add full detail fields. Empty values are omitted everywhere.
+
+| Field | Description |
+|---|---|
+| `recordType` | Always `product`. |
+| `productId` | Fnac product ID (`prid`). |
+| `title` | Product name. |
+| `subtitle` | Product range/subtitle shown on listing cards or product category. |
+| `brand` / `brandUrl` | Manufacturer, publisher or editor, and its Fnac brand link when shown. |
+| `category` / `breadcrumbs` | Category label and category breadcrumb path. |
+| `price` / `currency` | Current selling price (the standard price when a member and standard price are both shown) and currency code. |
+| `originalPrice` / `discountPercent` | Strike-through reference price and computed percentage saving. |
+| `ecoPart` | Eco-participation fee included in the price, when shown. |
+| `imageUrl` / `images` | Main image and all product images. |
+| `productUrl` / `sourceUrl` | Canonical product page URL. |
+| `availability` / `availabilityType` / `availabilityCode` / `inStock` | Online availability wording, type, code and boolean stock indicator. |
+| `condition` / `nature` | New/used/refurbished condition and physical/digital nature. |
+| `sellerName` / `sellerType` / `sellerId` / `sellerLocation` / `fulfillment` / `offerId` | Featured (buy-box) offer seller details. |
+| `shippingCost` / `delivery` | Featured offer shipping cost and delivery wording. |
+| `offers` / `offersCount` / `offersFromPrice` / `offersSummary` | All marketplace offers on the product page (seller, condition, price, shipping, total, currency) plus count and other-offers summary. |
+| `specs` | Technical characteristic key/value pairs. |
+| `rating` / `reviewCount` | Average rating on a 0–5 scale and number of reviews. |
+| `ratingDistribution` | Review count per star level (`1`–`5`). |
+| `reviews` / `reviewsUrl` | Written reviews (author, rating, title, text, date, origin, verified purchase when known) and link to all reviews. The default is Fnac's product-page preview; set `maxReviews` above `0` for full-text reviews from the review pages. |
+| `variants` | Variant groups such as colour, storage or screen size with the selected value and every option's value, product ID, URL, availability and thumbnail. |
+| `laboScore` | Fnac Labo technical score on a 0–5 scale when Fnac publishes it. |
+| `energyClass` | Energy efficiency class (A–G) when the product page shows an energy label. |
+| `memberPrice` | Fnac member/card price when the product page or listing card shows one beside the standard price. |
+| `ean` / `sku` / `mpn` | Barcode and Fnac/manufacturer references when present. |
+| `description` | Full product description. |
+| `searchKeyword` / `position` | Listing query keyword and result position. |
+| `market` | Storefront code (`fr`, `be-fr`, `be-nl`, `pt`). |
+| `scrapedAt` | UTC ISO 8601 collection timestamp. |
+
+## Limits and notes
+
+- Fnac category/shelf listing pages expose about 500 products (25–26 pages depending on the shelf; observed source totals 500–502). The actor returns every product Fnac exposes and stops at the source total. Keyword search paginates deeper (probed past 6,000 results in one query) until the source ends; use search with filters for result sets beyond 500.
+- Product pages show about ten written reviews by default; `maxReviews` (0–200) fetches full-text reviews from Fnac's review pages, one request per 10 reviews. Rating-only reviews are kept.
+- Fnac's own `price_asc` sort is not strictly ascending on the displayed prices because of its ranking rules; the actor preserves Fnac's order instead of re-ranking it.
+- Product-page fields depend on what a product publishes: `variants` (colour, storage, screen size and similar swatches), `laboScore`, `energyClass`, `memberPrice`, `delivery`, specs, identifiers and reviews appear only when Fnac's page or card provides them and are omitted rather than guessed. Seller ratings/sales and login-only member prices are not in the public page payload and are not scraped.
+- Category landing pages with tiles or carousels (for example older `/shi…` hubs) are not paginated product listings. `categoryBrowse` maps to verified live listing pages; `urls` mode accepts Fnac product, search, product-listing category/shelf and brand URLs.
+- Fnac's anti-bot layer can challenge bursts of requests. The actor uses browser-grade TLS, polite pacing, retries with backoff and an automatic Apify AUTO datacenter proxy fallback on 403 where the platform provides it; no user proxy setup is required. If a burst is still blocked after all retries, the run ends cleanly with the records it could fetch and reports the shortfall in its status message. Plain curl or headless clients can receive a 403 on Fnac HTML pages, while `static.fnac-static.com` image URLs serve 200 `image/jpeg` with a browser user-agent.
+- Spain (`fnac.es`) and Switzerland (`fr.fnac.ch`) storefronts return 403 access challenges to the actor's cookieless requests. Qatar (`fnac.qa`) is a separate English/Arabic storefront platform with a different layout, not the Fnac France/Belgium/Portugal pages. Unsupported storefront URLs are skipped with a warning in `urls` mode.
 
 ## FAQ
 
-**Do I need a Fnac account or API key?**
-No. The actor reads the same public pages any shopper sees, no login required.
+**Do I need a Fnac account, cookie or API key?**
+No. Every record comes from public Fnac pages and the actor needs no credentials or proxy configuration from you.
 
-**What currency are prices in?**
-Euros, since the actor targets the French site (fnac.com).
+**Are marketplace offers included?**
+Yes. Product pages include Fnac's and partner sellers' offers with seller name, type, location, condition, price, shipping and total price.
 
-**Does this cover Fnac's stores in Belgium, Spain, Portugal or Switzerland?**
-No, only fnac.com (France). Prices and stock on other Fnac country sites may differ.
+**Are variants, member prices, Labo scores and energy labels included?**
+Yes, when Fnac publishes them: `variants` lists colour/storage/screen options with their product URLs and availability, `memberPrice` holds a card/member price shown beside the standard price, `laboScore` is Fnac Labo's 0–5 technical score and `energyClass` is the A–G label where shown.
 
-**Why is a field like `originalPrice` or `rating` missing from some records?**
-Fnac only shows a strike-through price when an item is discounted, and only shows a rating once it has reviews. The actor leaves those fields out rather than sending empty values.
+**Why are some fields missing on some products?**
+A listing card only carries the fields Fnac prints there, and a product page only publishes fields that apply to that item. The actor omits missing fields instead of inserting nulls or placeholders.
 
-**What does `categoryBrowse` return if I don't set a keyword?**
-It falls back to a broad browse of that category instead of filtering.
+**Does it work outside France?**
+France, French/Dutch Belgium and Portugal are supported through the `market` input or by pasting a URL from those storefronts.
 
-**How many products can one run return?**
-Up to `maxItems`, capped at 500 per run.
+**Why did a category landing URL return no products?**
+Some Fnac category hub pages show tiles or carousels rather than a product listing. Use `categoryBrowse` or paste a product-listing URL.
 
 **Is this affiliated with Fnac?**
-No. This is an independent tool and is not affiliated with, endorsed by, or sponsored by Fnac.
+No. This is an independent tool and is not affiliated with, endorsed by or sponsored by Fnac.

@@ -1,9 +1,19 @@
 {
-  "description": "Search Fnac products, get product details, or browse product categories.",
+  "description": "Search Fnac, browse categories, refresh products by URL or ID, or scrape any Fnac product and listing URL.",
   "properties": {
+    "brand": {
+      "default": "",
+      "description": "Keep only products from this brand (case-insensitive). Leave empty for all brands.",
+      "editor": "textfield",
+      "prefill": "",
+      "sectionCaption": "Filters",
+      "sectionDescription": "Optional filters applied to search, category browse, URLs and product refresh. They also narrow server-side facets where Fnac exposes them.",
+      "title": "Brand",
+      "type": "string"
+    },
     "category": {
       "default": "jeux-video",
-      "description": "Fnac category slug (e.g. jeux-video, telephonie, informatique, livres, musique, cinema).",
+      "description": "Fnac category to browse (mode=categoryBrowse).",
       "editor": "select",
       "enum": [
         "jeux-video",
@@ -30,39 +40,142 @@
         "Gaming Consoles"
       ],
       "prefill": "jeux-video",
-      "title": "Category (mode=categoryBrowse)",
+      "title": "Category",
       "type": "string"
     },
+    "condition": {
+      "default": "any",
+      "description": "Keep products by condition: new, used/refurbished, or all.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "new",
+        "used",
+        "refurbished"
+      ],
+      "enumTitles": [
+        "Any condition",
+        "New",
+        "Used",
+        "Refurbished"
+      ],
+      "prefill": "any",
+      "title": "Condition",
+      "type": "string"
+    },
+    "discountedOnly": {
+      "default": false,
+      "description": "Keep only products that show a strike-through price above the current price.",
+      "prefill": false,
+      "title": "Discounted only",
+      "type": "boolean"
+    },
+    "fetchDetails": {
+      "default": false,
+      "description": "For search, category and URL listing results, also fetch each product page for full specs, description, identifiers, images, reviews and all seller offers. Adds one request per product.",
+      "prefill": false,
+      "sectionCaption": "Detail enrichment",
+      "sectionDescription": "Optional per-product detail fetch for listing modes and deeper full-text reviews for product details. Product refresh and product URLs always return full details.",
+      "title": "Fetch product details",
+      "type": "boolean"
+    },
+    "inStockOnly": {
+      "default": false,
+      "description": "Keep only products Fnac marks as in stock online.",
+      "prefill": false,
+      "title": "In stock only",
+      "type": "boolean"
+    },
     "keyword": {
-      "default": "Nintendo Switch",
-      "description": "Keyword to search for (mode=search or categoryBrowse).",
+      "default": "",
+      "description": "Product search text (mode=search) or optional title refinement inside a category (mode=categoryBrowse).",
       "editor": "textfield",
       "prefill": "Nintendo Switch",
       "title": "Search keyword",
       "type": "string"
     },
+    "market": {
+      "default": "fr",
+      "description": "Fnac storefront for search, category browse and product IDs. Pasted URLs use their own storefront.",
+      "editor": "select",
+      "enum": [
+        "fr",
+        "be-fr",
+        "be-nl",
+        "pt"
+      ],
+      "enumTitles": [
+        "France (fnac.com, EUR)",
+        "Belgium - French (fr.fnac.be, EUR)",
+        "Belgium - Dutch (nl.fnac.be, EUR)",
+        "Portugal (fnac.pt, EUR)"
+      ],
+      "prefill": "fr",
+      "title": "Storefront",
+      "type": "string"
+    },
     "maxItems": {
       "default": 20,
-      "description": "Maximum number of products to return.",
+      "description": "Maximum number of unique products to return across the run.",
       "maximum": 500,
       "minimum": 1,
-      "prefill": 20,
+      "prefill": 3,
+      "sectionCaption": "Output",
+      "sectionDescription": "Result limit. The daily test prefill uses the smallest useful run.",
       "title": "Max items",
       "type": "integer"
     },
+    "maxPrice": {
+      "default": 0,
+      "description": "Highest price in the storefront currency. 0 disables the upper bound.",
+      "maximum": 100000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Maximum price",
+      "type": "number"
+    },
+    "maxReviews": {
+      "default": 0,
+      "description": "Fetch full-text reviews from Fnac's review pages up to this many per product. 0 keeps the product page preview (up to 10 reviews). Each extra page adds one request per 10 reviews.",
+      "maximum": 200,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Max full reviews per product",
+      "type": "integer"
+    },
+    "minPrice": {
+      "default": 0,
+      "description": "Lowest price in the storefront currency. 0 disables the lower bound.",
+      "maximum": 100000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum price",
+      "type": "number"
+    },
+    "minRating": {
+      "default": 0,
+      "description": "Minimum average customer rating on a 0-5 scale. 0 disables the rating filter.",
+      "maximum": 5,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum rating",
+      "type": "number"
+    },
     "mode": {
       "default": "search",
-      "description": "What to scrape.",
+      "description": "What to scrape: keyword search, category browse, product refresh, or pasted Fnac URLs.",
       "editor": "select",
       "enum": [
         "search",
+        "categoryBrowse",
         "productDetails",
-        "categoryBrowse"
+        "urls"
       ],
       "enumTitles": [
         "Search products by keyword",
-        "Get product details by URL",
-        "Browse products by category"
+        "Browse a category",
+        "Refresh products by URL or ID",
+        "Scrape Fnac URLs"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -70,33 +183,48 @@
     },
     "productUrls": {
       "default": [],
-      "description": "List of Fnac product page URLs.",
+      "description": "Fnac product page URLs, short /a or /mp links, or numeric product IDs to refresh (mode=productDetails). Duplicates are skipped.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product URLs (mode=productDetails)",
+      "title": "Product URLs or IDs",
       "type": "array"
     },
-    "sortBy": {
+    "soldByFnac": {
+      "default": false,
+      "description": "Keep only products whose featured offer is sold by Fnac rather than a marketplace seller.",
+      "prefill": false,
+      "title": "Sold by Fnac only",
+      "type": "boolean"
+    },
+    "sortOrder": {
       "default": "relevance",
-      "description": "Sort order for results.",
+      "description": "Result order for search and category browse. Fnac's own price-ascending order is preserved as shown on the site.",
       "editor": "select",
       "enum": [
         "relevance",
         "price_asc",
         "price_desc",
-        "rating",
-        "new"
+        "best_sellers",
+        "top_rated"
       ],
       "enumTitles": [
-        "Most relevant",
+        "Relevance",
         "Price: low to high",
         "Price: high to low",
-        "Best rated",
-        "Newest"
+        "Best sellers",
+        "Customer rating"
       ],
       "prefill": "relevance",
       "title": "Sort by",
       "type": "string"
+    },
+    "urls": {
+      "default": [],
+      "description": "Fnac product, search-results, category, shelf or brand page URLs (mode=urls). Pagination continues forward automatically.",
+      "editor": "requestListSources",
+      "prefill": [],
+      "title": "Fnac URLs",
+      "type": "array"
     }
   },
   "required": [

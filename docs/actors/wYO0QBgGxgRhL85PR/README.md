@@ -4,111 +4,181 @@
 
 # Zoopla UK Property Listings and Lease Details Scraper
 
-Zoopla is one of the UK's two largest property portals alongside Rightmove. This actor turns a Zoopla search page or a list of direct listing URLs into structured property records — price, rooms, address and coordinates, plus lease, EPC and council-tax detail that most basic property scrapers skip.
+Zoopla is one of the UK's largest property portals, and listing pages hide a lot of practical detail beneath the headline price. This actor turns Zoopla area searches, pasted search or listing links and listing IDs into structured UK property records with rooms, tenure, lease terms, EPC, council tax, agent contacts and media — plus a dedicated mode for sold house-price records. Every field is read from public pages; no account, cookies or API key is needed.
 
 ## What this actor does
 
-- Accepts Zoopla search URLs (e.g. `/for-sale/property/london/`, `/to-rent/property/manchester/`) and scrapes every listing shown on that results page
-- Also accepts direct listing URLs (`/for-sale/details/<id>/` or `/to-rent/details/<id>/`) and fetches each one individually
-- Captures leasehold specifics — ground rent, service charge and lease expiry — alongside tenure and EPC rating when the listing discloses them
-- Covers both for-sale and to-rent listings, including new-home development names and shared-ownership flags where applicable
-- Omits any field the listing didn't disclose — no empty strings or nulls in the output
-- If every attempt is blocked, the run still finishes with a single status record explaining why, instead of failing with no output
+- **Four modes:** `search` by town, postcode, outcode or Zoopla area path with filters; `urls` for pasted Zoopla search or listing links; `byListingIds` for direct IDs or listing URLs; `soldPrices` for sold house-price records by area
+- **Sale, rental and new-build coverage:** for-sale, to-rent and new-homes searches, with optional full detail-page enrichment for descriptions, EPC, council tax, leasehold charges, floor plans and agent details
+- **Practical filters:** price and rent period, bedrooms, bathrooms, property type, sort order, radius, recency, keywords, new homes, furnishing, tenure, chain-free, auction, shared ownership, retirement, reduced price, pets and garden/parking/balcony
+- **Richer records:** coordinates, postcode/outcode, land-area and floor-area figures, price history and reductions, material information, transport/media links, tags and agent brand details
+- **Omit-empty output:** fields a listing does not disclose are omitted at every depth — never `null`, `""` or an empty list
+- **Automatic connection handling:** the actor picks a working route to Zoopla by itself, so you do not configure proxies or credentials
 
 ## Output per listing
 
-- `type: "zoopla_listing"`
-- `id`, `url`, `title`
-- `price`, `priceCurrency`, `priceLabel` — numeric price, currency code, and the price text as displayed (e.g. "£550,000", "£1,800 pcm", "Guide price £420,000")
-- `bedrooms`, `bathrooms`, `receptionRooms`
-- `propertyType` — e.g. Flat, Terraced, Detached, Bungalow
-- `tenure` — Freehold, Leasehold, etc.
-- `address`, `postcode`
-- `latitude`, `longitude`
-- `images[]` — hero and gallery image URLs
-- `agent`, `agentPhone`
-- `descriptionText`
-- `features[]` — key-feature bullet points
-- `listingType`, `listingStatus`
-- `furnishedStatus` — for rental listings, when stated
-- `councilTaxBand`
-- `epcRating`, `epcScore` — energy performance rating and numeric score, when published
-- `leaseExpiry`, `groundRent`, `serviceCharge` — leasehold detail, when the listing is leasehold
-- `isSharedOwnership` — only present when true
-- `newHomesDevName` — development name, for new-build listings
-- `floorPlanUrls[]`, `virtualTourUrl`
-- `publishedAt`, `lastModified`
-- `scrapedAt`
+- `type`: `"zoopla_listing"`
+- `id`, `url`, `sourceUrl`, `title`
+- `price`, `priceCurrency`, `priceLabel`, `priceQualifier`, `priceFrequency`, `priceReduced`, `priceDropAmount`, `priceDropPercent`, `lastPriceChangeDate`, `priceHistory[]`, `pricePerSqft`
+- `propertyType`, `listingType` (`sale` or `rent`), `listingStatus`, `listingCondition`, `underOffer`
+- `address`, `postcode`, `outcode`, `region`, `county`, `latitude`, `longitude`
+- `bedrooms`, `bathrooms`, `receptionRooms`, `floorAreaSqft`
+- `tenure`, `leaseExpiry`, `leaseRemainingYears`, `groundRent`, `serviceCharge`, `deposit`
+- `councilTaxBand`, `epcRating`, `epcScore`, `materialInformation`
+- `tags[]`, `enrichmentTags[]`, `features[]`, `highlights[]`, `summaryDescription`, `descriptionText`
+- `isSharedOwnership`, `isChainFree`, `isRetirementHome`, `isAuction`, `petsAllowed`, `furnishedStatus`, `availableNow`, `availableFrom`
+- `images[]`, `floorPlanUrls[]`, `virtualTourUrl`, `videoUrls[]`, `documents[]`
+- `agent`, `agentPhone`, `agentId`, `agentUrl`, `agentLogoUrl`, `agentBrand`
+- `newHomesDevName` — when the listing exposes a development name
+- `publishedAt`, `lastModified`, `recordType`, `scrapedAt`
 
-If every attempt for a run is blocked, the dataset contains a single record of `type: "zoopla_blocked"` instead.
+Conditional fields are emitted only when the source discloses them (for example `epcRating`, `leaseExpiry`, `groundRent`, `serviceCharge`, `councilTaxBand`, `isSharedOwnership`). `isSharedOwnership`, `isChainFree`, `isRetirementHome`, `isAuction`, `petsAllowed` and `priceReduced` are only present when true.
+
+## Output per sold-price record (mode = `soldPrices`)
+
+- `type`: `"property_sale"`, `recordType`: `"sale"`
+- `uprn`, `id`, `address`, `postcode`, `outcode`, `region`, `location`
+- `lastSaleDate`, `lastSalePrice`, `priceCurrency`
+- `propertyType`, `tenure`, `bedrooms`, `bathrooms`, `receptionRooms`, `floorAreaSqm`
+- `latitude`, `longitude`, `sourceUrl`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `searchUrls` | array | `["https://www.zoopla.co.uk/for-sale/property/london/"]` | Zoopla search URLs or direct listing URLs |
-| `maxItems` | integer | `3` | Maximum number of listings to return (1–500) |
-| `proxyConfiguration` | object | Apify RESIDENTIAL (GB) | Required proxy configuration; Zoopla blocks non-residential IPs at the network edge |
+| `mode` | string | `search` | `search` / `urls` / `byListingIds` / `soldPrices` |
+| `locations` | array | `["London"]` | Town, city, county, UK postcode/outcode or Zoopla area path for `mode=search` and `mode=soldPrices` |
+| `urls` | array | — | Zoopla search URLs or direct listing URLs for `mode=urls`; also accepted first in `mode=search` |
+| `listingIds` | array | — | Zoopla listing IDs or detail URLs for `mode=byListingIds` |
+| `listingType` | string | `for-sale` | `for-sale` / `to-rent` / `new-homes` (mode=search) |
+| `priceMin` | integer | — | Lowest asking price (or rent) in GBP (mode=search) |
+| `priceMax` | integer | — | Highest asking price (or rent) in GBP (mode=search) |
+| `priceFrequency` | string | `per_month` | `per_month` / `per_week` rent comparison period (mode=search, listingType=to-rent) |
+| `bedsMin` | integer | — | Minimum bedrooms; use `0` to include studios (mode=search) |
+| `bedsMax` | integer | — | Maximum bedrooms (mode=search) |
+| `bathsMin` | integer | — | Minimum bathrooms (mode=search) |
+| `bathsMax` | integer | — | Maximum bathrooms (mode=search) |
+| `propertyType` | string | `any` | `any` / `houses` / `flats` / `detached` / `semi_detached` / `terraced` / `bungalow` / `park_home` / `farms_land` (mode=search) |
+| `sortBy` | string | `recommended` | `recommended` / `newest_listings` / `highest_price` / `lowest_price` / `most_reduced` (mode=search) |
+| `radius` | string | `0` | Search radius in miles: `0` / `0.25` / `0.5` / `1` / `3` / `5` / `10` / `15` / `20` / `30` / `40` (mode=search) |
+| `addedWithin` | string | `any` | `any` / `24_hours` / `3_days` / `7_days` / `14_days` / `30_days` (mode=search) |
+| `keywords` | string | — | Free-text phrase matched in the listing; prefix a term with `-` to exclude (mode=search) |
+| `newHomes` | string | `include` | `include` / `exclude` / `only` new-build homes (mode=search, listingType=for-sale) |
+| `furnished` | string | `any` | `any` / `furnished` / `part_furnished` / `unfurnished` (mode=search, listingType=to-rent) |
+| `tenure` | string | `any` | `any` / `freehold` / `leasehold` / `share_of_freehold` (mode=search, listingType=for-sale) |
+| `includeSoldOrLetAgreed` | boolean | `false` | Include Sold STC / Under Offer or Let Agreed listings (mode=search) |
+| `chainFreeOnly` | boolean | `false` | Only chain-free homes (mode=search, listingType=for-sale) |
+| `auctionOnly` | boolean | `false` | Only auction listings (mode=search, listingType=for-sale) |
+| `sharedOwnershipOnly` | boolean | `false` | Only shared-ownership homes (mode=search, listingType=for-sale) |
+| `retirementOnly` | boolean | `false` | Only retirement homes (mode=search, listingType=for-sale) |
+| `reducedPriceOnly` | boolean | `false` | Only listings with a reduced asking price (mode=search) |
+| `petsAllowedOnly` | boolean | `false` | Only rentals that allow pets (mode=search, listingType=to-rent) |
+| `hasGarden` | boolean | `false` | Only listings with a garden (mode=search) |
+| `hasParking` | boolean | `false` | Only listings with parking or a garage (mode=search) |
+| `hasBalcony` | boolean | `false` | Only listings with a balcony or terrace (mode=search) |
+| `includeDetails` | boolean | `true` | Fetch each listing's detail page for full description, EPC, council tax, leasehold charges, floor plans and agent details (mode=search and search URLs); set `false` for faster card-only records |
+| `maxItems` | integer | `3` | Maximum records to return across all inputs (1–10000) |
 
-### Example: for-sale listings in a city
+### Example: for-sale search in Leeds with filters
 
 ```json
 {
-  "searchUrls": ["https://www.zoopla.co.uk/for-sale/property/manchester/"],
+  "mode": "search",
+  "locations": ["west-yorkshire/leeds"],
+  "listingType": "for-sale",
+  "priceMin": 200000,
+  "priceMax": 450000,
+  "bedsMin": 2,
+  "propertyType": "houses",
+  "sortBy": "newest_listings",
+  "includeDetails": true,
   "maxItems": 20
 }
 ```
 
-### Example: rentals in an area
+### Example: furnished rentals in Manchester
 
 ```json
 {
-  "searchUrls": ["https://www.zoopla.co.uk/to-rent/property/bristol/"],
+  "mode": "search",
+  "locations": ["Manchester"],
+  "listingType": "to-rent",
+  "priceMin": 900,
+  "priceMax": 1800,
+  "furnished": "furnished",
+  "petsAllowedOnly": true,
+  "includeDetails": true,
   "maxItems": 15
 }
 ```
 
-### Example: specific listing URLs
+### Example: pasted search and listing URLs
 
 ```json
 {
-  "searchUrls": [
-    "https://www.zoopla.co.uk/for-sale/details/65123456/"
+  "mode": "urls",
+  "urls": [
+    "https://www.zoopla.co.uk/for-sale/property/bristol/?price_max=500000",
+    "https://www.zoopla.co.uk/to-rent/details/75021676/"
   ],
-  "maxItems": 1
+  "includeDetails": true,
+  "maxItems": 10
+}
+```
+
+### Example: sold house prices in London
+
+```json
+{
+  "mode": "soldPrices",
+  "locations": ["London"],
+  "maxItems": 50
 }
 ```
 
 ## Use cases
 
-- **Home buyers** compare EPC ratings, council tax bands and lease terms across a shortlist before viewing
-- **Letting agents and landlords** track asking rents and furnished status across a local area
-- **Leasehold due diligence** pull ground rent and service charge figures before an offer
-- **Market research** monitor price and property-type mix for a city or postcode area
-- **PropTech and valuation tools** feed live Zoopla asking prices and coordinates into a comparables model
+- **Home buyers** compare EPC ratings, council tax bands and lease terms across a shortlist before booking viewings
+- **Letting agents and landlords** track asking rents, furnishing and pet-friendly supply across a local area
+- **Leasehold due diligence** pull ground rent, service charge and lease-length clues before making an offer
+- **Market research** monitor price changes, property-type mix and new-build activity for a town or postcode
+- **PropTech and valuation tools** feed live asking prices, coordinates and sold-price records into comparable-sales models
+- **Housing analysts** export structured sale and rental listings for affordability and supply studies
 
 ## FAQ
 
-**Is this affiliated with Zoopla?**
-No. This is an independent actor that reads publicly available Zoopla listing pages; it is not operated by or affiliated with Zoopla.
+**Is this actor affiliated with Zoopla?**
+No. It is an independent tool that reads publicly available Zoopla listing and sold-price pages. It is not operated by or affiliated with Zoopla.
 
-**Does it work for rentals as well as sales?**
-Yes — any `/to-rent/property/<area>/` search URL or `/to-rent/details/<id>/` listing URL works the same way as the for-sale equivalents.
+**Do I need to configure a proxy or supply cookies?**
+No. The actor selects a working connection automatically, and no cookies, login or API key are required.
 
-**Can it pull sold-price history?**
-No — the actor extracts the current listing's own data; historical sold-price timelines aren't part of the output.
+**Which modes should I use?**
+Use `search` when you have locations and filters, `urls` when you want to reuse a Zoopla search or listing link exactly as it appears, `byListingIds` when you already know listing IDs, and `soldPrices` for historical sold house-price records.
 
-**Why did I get fewer listings than `maxItems` from one search URL?**
-Each search URL only supplies the listings shown on that one results page (Zoopla typically shows around 25 per page). Supply several search URLs (e.g. different areas, or the same area with Zoopla's own filters applied) or a list of direct listing URLs to collect more.
+**Why are `epcRating`, `councilTaxBand`, `groundRent` or `serviceCharge` sometimes missing?**
+Zoopla only publishes those details when the seller or agent supplies them. The actor omits any field the listing does not disclose rather than guessing or emitting `null`.
 
-**Why do I sometimes get a single `zoopla_blocked` record instead of listings?**
-That happens only when every attempt for the run was blocked. Re-running shortly afterward, or supplying a direct listing URL instead of a search URL, usually succeeds.
+**Why is a listing's `newHomesDevName` missing?**
+Zoopla's listing pages rarely expose a dedicated development-name field. The actor includes `newHomesDevName` only when the page data actually carries one; it is not inferred from the agent name or marketing copy.
 
-**Why are `epcRating`, `leaseExpiry` or `councilTaxBand` sometimes missing?**
-Those fields only appear when the individual listing discloses them; Zoopla doesn't require every seller or agent to publish them.
+**Why do I get fewer than `maxItems` results from one location search?**
+Zoopla limits a single search path to roughly 40 pages (about 1,100 unique listings) and caps reported totals. Split larger areas by postcode/outcode, price bands or property type, or pass multiple Zoopla search URLs, to collect more.
 
-**Do I need to configure the proxy myself?**
-No — the required proxy configuration is pre-set to Apify's residential GB pool, which Zoopla requires to avoid being blocked at the network edge.
+**Can I get sold prices as well as active listings?**
+Yes — use `mode=soldPrices`. It returns `property_sale` records with address, UPRN, last sale date and price, plus rooms, property type, tenure and floor area when Zoopla publishes them. Sold-price coverage and history vary by area.
 
-**Is login required?**
-No — all Zoopla listing and search pages used by this actor are publicly accessible.
+**Are all image and floor-plan URLs usable directly?**
+Zoopla-hosted images, floor-plan images and PDFs are public CDN links that open without cookies or a Referer header. Brochure, floor-plan PDF, video and virtual-tour links point to third-party agent sites; those external pages can expire or block automated requests, so availability is controlled by the agent. `url`, `sourceUrl` and `agentUrl` are canonical Zoopla page links for browsing.
+
+**Why is `postcode` missing on some fast runs?**
+Search-result cards normally publish only the outcode (`outcode`). Full postcode (`postcode`) comes from each listing's detail page, so keep `includeDetails` enabled when you need full postcodes, EPC, council tax or leasehold detail.
+
+**Why does a furnishing filter sometimes return "Furnished or unfurnished" listings?**
+Zoopla's own furnishing filter includes flexible listings marked "Furnished or unfurnished" alongside the selected status. The actor reports the status exactly as Zoopla states it.
+
+**Why did a run return no records?**
+Check the run's status message. Inverted ranges (for example `priceMin` greater than `priceMax`), empty URL or ID lists, unknown filters and genuinely empty result pages all finish cleanly with an explanatory message instead of failing.
+
+**Is the actor global?**
+It covers Zoopla's UK property market, including England, Scotland, Wales and Northern Ireland, with locations accepted as place names, postcodes, outcodes or Zoopla area paths.

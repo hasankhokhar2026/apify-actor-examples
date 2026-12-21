@@ -1,52 +1,396 @@
 {
+  "description": "Search Zoopla by area or URL, or fetch specific listings and sold house prices. Filters and sorting apply to location searches.",
   "properties": {
-    "maxItems": {
-      "default": 3,
-      "description": "Maximum number of property listings to return.",
+    "addedWithin": {
+      "default": "any",
+      "description": "(mode=search) Only include listings Zoopla added within this window.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "24_hours",
+        "3_days",
+        "7_days",
+        "14_days",
+        "30_days"
+      ],
+      "enumTitles": [
+        "Any time",
+        "Last 24 hours",
+        "Last 3 days",
+        "Last 7 days",
+        "Last 14 days",
+        "Last 30 days"
+      ],
+      "prefill": "any",
+      "title": "Added within",
+      "type": "string"
+    },
+    "auctionOnly": {
+      "default": false,
+      "description": "(mode=search, for-sale) Only auction listings.",
+      "prefill": false,
+      "title": "Auction only",
+      "type": "boolean"
+    },
+    "bathsMax": {
+      "description": "(mode=search) Maximum bathrooms.",
       "editor": "number",
-      "maximum": 500,
-      "minimum": 1,
-      "prefill": 3,
-      "title": "Max Items",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Maximum bathrooms",
       "type": "integer"
     },
-    "proxyConfiguration": {
-      "default": {
-        "apifyProxyCountry": "GB",
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
-        "useApifyProxy": true
-      },
-      "description": "Apify RESIDENTIAL GB proxy is REQUIRED — Zoopla blocks datacenter IPs at the Cloudflare layer. Do not change these settings.",
-      "editor": "proxy",
-      "prefill": {
-        "apifyProxyCountry": "GB",
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
-        "useApifyProxy": true
-      },
-      "title": "Proxy Configuration",
-      "type": "object"
+    "bathsMin": {
+      "description": "(mode=search) Minimum bathrooms.",
+      "editor": "number",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Minimum bathrooms",
+      "type": "integer"
     },
-    "searchUrls": {
-      "default": [
-        "https://www.zoopla.co.uk/for-sale/property/london/"
+    "bedsMax": {
+      "description": "(mode=search) Maximum bedrooms.",
+      "editor": "number",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Maximum bedrooms",
+      "type": "integer"
+    },
+    "bedsMin": {
+      "description": "(mode=search) Minimum bedrooms. Use 0 to include studios.",
+      "editor": "number",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Minimum bedrooms",
+      "type": "integer"
+    },
+    "chainFreeOnly": {
+      "default": false,
+      "description": "(mode=search, for-sale) Only chain-free listings.",
+      "prefill": false,
+      "title": "Chain-free only",
+      "type": "boolean"
+    },
+    "furnished": {
+      "default": "any",
+      "description": "(mode=search, listingType=to-rent) Furnishing filter for rental listings.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "furnished",
+        "part_furnished",
+        "unfurnished"
       ],
-      "description": "Zoopla search URLs (e.g. https://www.zoopla.co.uk/for-sale/property/london/, https://www.zoopla.co.uk/to-rent/property/manchester/) or direct listing URLs (https://www.zoopla.co.uk/for-sale/details/<id>/). Search URLs enumerate listings; direct URLs are scraped individually.",
+      "enumTitles": [
+        "Any furnishing",
+        "Furnished",
+        "Part furnished",
+        "Unfurnished"
+      ],
+      "prefill": "any",
+      "title": "Furnishing",
+      "type": "string"
+    },
+    "hasBalcony": {
+      "default": false,
+      "description": "(mode=search) Only listings with a balcony or terrace.",
+      "prefill": false,
+      "title": "Must have balcony/terrace",
+      "type": "boolean"
+    },
+    "hasGarden": {
+      "default": false,
+      "description": "(mode=search) Only listings with a garden.",
+      "prefill": false,
+      "title": "Must have garden",
+      "type": "boolean"
+    },
+    "hasParking": {
+      "default": false,
+      "description": "(mode=search) Only listings with parking or a garage.",
+      "prefill": false,
+      "title": "Must have parking/garage",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": true,
+      "description": "Fetch each listing's detail page for full description, EPC, council tax, leasehold charges, floor plans and agent details. Turn off for faster search-card records.",
+      "prefill": false,
+      "title": "Fetch full listing details",
+      "type": "boolean"
+    },
+    "includeSoldOrLetAgreed": {
+      "default": false,
+      "description": "(mode=search) For-sale searches include Under Offer / Sold STC; to-rent searches include Let Agreed.",
+      "prefill": false,
+      "title": "Include sold STC / let agreed",
+      "type": "boolean"
+    },
+    "keywords": {
+      "description": "(mode=search) Free-text phrase to match in the listing (e.g. garden, \"double garage\", south-facing). Prefix a term with - to exclude it.",
+      "editor": "textfield",
+      "title": "Keywords",
+      "type": "string"
+    },
+    "listingIds": {
+      "description": "(mode=byListingIds) Zoopla listing IDs or detail URLs to fetch individually.",
+      "editor": "stringList",
+      "title": "Listing IDs",
+      "type": "array"
+    },
+    "listingType": {
+      "default": "for-sale",
+      "description": "(mode=search) Market to search for each location: for-sale, to-rent or new-homes.",
+      "editor": "select",
+      "enum": [
+        "for-sale",
+        "to-rent",
+        "new-homes"
+      ],
+      "enumTitles": [
+        "For sale",
+        "To rent",
+        "New homes"
+      ],
+      "prefill": "for-sale",
+      "title": "Listing type",
+      "type": "string"
+    },
+    "locations": {
+      "default": [
+        "London"
+      ],
+      "description": "(mode=search or soldPrices) Town, city, county, UK postcode/outcode (e.g. SW11, SW11 8AY) or Zoopla area path (e.g. west-yorkshire/leeds, london/nine-elms). One search per location.",
       "editor": "stringList",
       "prefill": [
-        "https://www.zoopla.co.uk/for-sale/property/london/"
+        "London"
       ],
-      "title": "Search or Listing URLs",
+      "title": "Locations",
+      "type": "array"
+    },
+    "maxItems": {
+      "default": 3,
+      "description": "Maximum number of records to return across all inputs.",
+      "editor": "number",
+      "maximum": 10000,
+      "minimum": 1,
+      "prefill": 1,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to collect: search by location/filters, scrape pasted Zoopla URLs, fetch listing IDs, or pull sold house-price transactions for locations.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "urls",
+        "byListingIds",
+        "soldPrices"
+      ],
+      "enumTitles": [
+        "Search by area with filters",
+        "Scrape Zoopla URLs",
+        "Fetch listing IDs",
+        "Sold house prices"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "newHomes": {
+      "default": "include",
+      "description": "(mode=search, listingType=for-sale) Include, exclude or show only new-build homes.",
+      "editor": "select",
+      "enum": [
+        "include",
+        "exclude",
+        "only"
+      ],
+      "enumTitles": [
+        "Include new homes",
+        "Exclude new homes",
+        "Only new homes"
+      ],
+      "prefill": "include",
+      "title": "New homes",
+      "type": "string"
+    },
+    "petsAllowedOnly": {
+      "default": false,
+      "description": "(mode=search, to-rent) Only rentals that allow pets.",
+      "prefill": false,
+      "title": "Pets allowed only",
+      "type": "boolean"
+    },
+    "priceFrequency": {
+      "default": "per_month",
+      "description": "(mode=search, listingType=to-rent) Whether Minimum/Maximum price are compared per month or per week. Output keeps the price as displayed by Zoopla.",
+      "editor": "select",
+      "enum": [
+        "per_month",
+        "per_week"
+      ],
+      "enumTitles": [
+        "Per month",
+        "Per week"
+      ],
+      "prefill": "per_month",
+      "title": "Rent price period",
+      "type": "string"
+    },
+    "priceMax": {
+      "description": "(mode=search) Highest asking price in GBP (or highest rent when listingType is to-rent).",
+      "editor": "number",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Maximum price",
+      "type": "integer"
+    },
+    "priceMin": {
+      "description": "(mode=search) Lowest asking price in GBP (or lowest rent when listingType is to-rent).",
+      "editor": "number",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Minimum price",
+      "type": "integer"
+    },
+    "propertyType": {
+      "default": "any",
+      "description": "(mode=search) Restrict results to one property group or type.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "houses",
+        "flats",
+        "detached",
+        "semi_detached",
+        "terraced",
+        "bungalow",
+        "park_home",
+        "farms_land"
+      ],
+      "enumTitles": [
+        "Any property type",
+        "Houses",
+        "Flats",
+        "Detached houses",
+        "Semi-detached houses",
+        "Terraced houses",
+        "Bungalows",
+        "Park homes",
+        "Farms and land"
+      ],
+      "prefill": "any",
+      "title": "Property type",
+      "type": "string"
+    },
+    "radius": {
+      "default": "0",
+      "description": "(mode=search) Also include listings this far around each location. 0 searches the location only.",
+      "editor": "select",
+      "enum": [
+        "0",
+        "0.25",
+        "0.5",
+        "1",
+        "3",
+        "5",
+        "10",
+        "15",
+        "20",
+        "30",
+        "40"
+      ],
+      "enumTitles": [
+        "This area only",
+        "+ 0.25 miles",
+        "+ 0.5 miles",
+        "+ 1 mile",
+        "+ 3 miles",
+        "+ 5 miles",
+        "+ 10 miles",
+        "+ 15 miles",
+        "+ 20 miles",
+        "+ 30 miles",
+        "+ 40 miles"
+      ],
+      "prefill": "0",
+      "title": "Search radius (miles)",
+      "type": "string"
+    },
+    "reducedPriceOnly": {
+      "default": false,
+      "description": "(mode=search) Only listings with a reduced asking price.",
+      "prefill": false,
+      "title": "Reduced price only",
+      "type": "boolean"
+    },
+    "retirementOnly": {
+      "default": false,
+      "description": "(mode=search, for-sale) Only retirement homes.",
+      "prefill": false,
+      "title": "Retirement homes only",
+      "type": "boolean"
+    },
+    "sharedOwnershipOnly": {
+      "default": false,
+      "description": "(mode=search, for-sale) Only shared-ownership listings.",
+      "prefill": false,
+      "title": "Shared ownership only",
+      "type": "boolean"
+    },
+    "sortBy": {
+      "default": "recommended",
+      "description": "(mode=search) Order of results. Promoted listings may still be placed first by Zoopla.",
+      "editor": "select",
+      "enum": [
+        "recommended",
+        "newest_listings",
+        "highest_price",
+        "lowest_price",
+        "most_reduced"
+      ],
+      "enumTitles": [
+        "Recommended",
+        "Newest listings",
+        "Highest price",
+        "Lowest price",
+        "Most reduced"
+      ],
+      "prefill": "recommended",
+      "title": "Sort by",
+      "type": "string"
+    },
+    "tenure": {
+      "default": "any",
+      "description": "(mode=search, for-sale) Tenure filter for for-sale searches.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "freehold",
+        "leasehold",
+        "share_of_freehold"
+      ],
+      "enumTitles": [
+        "Any tenure",
+        "Freehold",
+        "Leasehold",
+        "Share of freehold"
+      ],
+      "prefill": "any",
+      "title": "Tenure",
+      "type": "string"
+    },
+    "urls": {
+      "description": "(mode=urls; also used in mode=search) Zoopla search result URLs (e.g. https://www.zoopla.co.uk/for-sale/property/manchester/?price_max=500000) and/or direct listing URLs (e.g. https://www.zoopla.co.uk/for-sale/details/12345678/). Pasted URLs keep their own filters and paginate automatically up to Max items.",
+      "editor": "stringList",
+      "title": "Zoopla URLs",
       "type": "array"
     }
   },
-  "required": [
-    "searchUrls"
-  ],
+  "required": [],
   "schemaVersion": 1,
-  "title": "Zoopla UK Property Scraper Input",
+  "title": "Zoopla UK Property Listings Input",
   "type": "object"
 }
