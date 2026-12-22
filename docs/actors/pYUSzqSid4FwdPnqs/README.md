@@ -4,117 +4,268 @@
 
 # ICAO Airport METAR and TAF Data Fetcher
 
-Every airport that reports weather publishes it as a standardized METAR observation and, for most commercial airports, a TAF forecast. This actor fetches either report for any ICAO-coded station worldwide, decoding wind, visibility, temperature and cloud data alongside the original raw text.
+Pull live and historical aviation weather for airports and reporting stations worldwide from the public NOAA/NWS Aviation Weather Center data service. Get decoded and raw METAR observations, TAF forecasts with full change-group periods, pilot reports (PIREPs) with turbulence and icing layers, SIGMET/G-AIRMET/AIRMET advisories, station lookup by name/country/region, and airport details with runways and radio frequencies — no API key, login, or proxy setup needed.
 
 ## What this actor does
 
-- Fetches current METAR weather observations for a list of ICAO airport codes
-- Fetches TAF terminal forecasts, broken into forecast periods, for the same stations
-- Decodes temperature, dew point, wind, visibility, altimeter setting, sea-level pressure and cloud layers from each METAR
-- Returns the original raw METAR or TAF text alongside the decoded fields
-- Omits any field the report doesn't include rather than returning a placeholder value
+- **Eight modes:** `metar`, `taf`, `pirep`, `sigmet`, `gairmet`, `airmet`, `station`, `airport`
+- **Worldwide coverage:** lookup by ICAO codes, IATA/FAA/WMO IDs, US state groups, AWC region codes, ISO country codes, bounding box, or station/airport name search
+- **History up to 30 days:** METAR observations by hours back or archive time, historical TAF validity/issue selection, and dated PIREP/SIGMET/G-AIRMET/AIRMET queries
+- **Decoded aviation fields:** temperature, dew point, wind/gusts, variable wind, visibility, cloud layers, ceiling, flight category, altimeter in both hPa and inHg, pressure tendency, 6h/24h temperatures, precipitation, snow, vertical visibility, weather codes
+- **Hazard details:** PIREP aircraft type, flight level/phase, turbulence and icing layers; SIGMET/G-AIRMET polygons, hazard type, altitude band, movement, freezing levels, raw SIGMET text
+- **Station and airport data:** station coordinates, elevation, region/country, service types; airport runways, frequencies, owner/source codes, annual passengers/operations
+- **Filters, sorting and deduplication:** flight category, temperature range, hazard/product/forecast hour, PIREP intensity/level, `sortBy`, and `maxItems` up to 10,000 with duplicate records removed
+- **Clean output:** empty fields are omitted rather than returned as `null` or placeholders
 
 ## Output per mode
 
+Every record includes `sourceUrl` (the upstream AWC endpoint for that record), `dataSource: "aviationweather.gov"`, `recordType`, and `scrapedAt` (UTC ISO timestamp).
+
 ### METAR (`mode = "metar"`)
 
-- `icaoId` — ICAO airport code
-- `stationName` — full airport/station name
-- `lat`, `lon` — station coordinates
-- `elevationM` — station elevation in meters
-- `observationTime` — ISO 8601 UTC observation timestamp
+- `icaoId`, `stationName`, `lat`, `lon`, `elevationM`
+- `observationTime`, `reportTime`, `receiptTime` — UTC ISO timestamps
 - `tempC`, `dewpointC` — temperature and dew point in Celsius
-- `windDirDeg`, `windSpeedKt`, `windGustKt` — wind direction, speed and gust in knots
-- `visibilityMiles` — visibility in statute miles
-- `altimeterInHg` — altimeter setting in inches of mercury
-- `seaLevelPressureMb` — sea-level pressure in millibars
-- `weatherConditions` — present-weather code (e.g. `-RA`, `FG`)
-- `cloudLayers` — array of cloud layers with cover and base altitude
-- `rawMetar` — the full raw METAR string
-- `metarType` — `METAR` or `SPECI`
-- `dataSource` — always `aviationweather.gov`
-- `recordType` — always `metar`
-- `scrapedAt` — ISO 8601 UTC timestamp of when the record was fetched
+- `windDirDeg`, `windVariable`, `windSpeedKt`, `windGustKt` — wind in degrees/knots (variable wind sets `windVariable` instead of a degree value)
+- `visibilityMiles`, `visibilityRaw` — visibility in statute miles (e.g. `10.0` + raw `10+`)
+- `altimeterHpa`, `altimeterInHg`, `seaLevelPressureMb`, `pressureTendencyHpa`
+- `weatherConditions` — present-weather code(s) such as `-RA`
+- `cloudCover`, `cloudLayers[]` — layers with `cover`, `baseAltFt`, `topAltFt` (when reported), `type`
+- `ceilingFt`, `verticalVisibilityFt`, `flightCategory` — lowest ceiling and VFR/MVFR/IFR/LIFR
+- `maxTemp6hC`, `minTemp6hC`, `maxTemp24hC`, `minTemp24hC`
+- `precipitationIn`, `precipitation3hIn`, `precipitation6hIn`, `precipitation24hIn`, `snowDepthIn`
+- `qualityControlCode`, `metarType` (`METAR`, `SPECI`, `SYNOP`, `BUOY`, `CMAN`), `rawMetar`
 
 ### TAF (`mode = "taf"`)
 
-- `icaoId`, `stationName`, `lat`, `lon`
-- `issueTime` — when the forecast was issued
-- `validFrom`, `validTo` — forecast validity window
-- `forecastPeriods` — array of forecast periods, each with its own wind and condition breakdown
-- `rawTaf` — the full raw TAF string
-- `dataSource` — always `aviationweather.gov`
-- `recordType` — always `taf`
-- `scrapedAt`
+- `icaoId`, `stationName`, `lat`, `lon`, `elevationM`
+- `issueTime`, `bulletinTime`, `databasePopTime`, `validFrom`, `validTo`
+- `isMostRecent`, `sitePriority`, `remarks`, `rawTaf`
+- `forecastPeriods[]` — each period includes:
+  - `timeFrom`, `timeTo`, `timeBecoming`, `changeGroup` (`FM`, `TEMPO`, `BECMG`, `PROB`), `probability`
+  - `windDirDeg`, `windVariable`, `windSpeedKt`, `windGustKt`
+  - `windShearHeightFt`, `windShearDirDeg`, `windShearSpeedKt`
+  - `visibilityMiles`, `visibilityRaw`, `altimeterHpa`, `verticalVisibilityFt`
+  - `conditions` — weather string, and `notDecoded` for unparsed text
+  - `cloudLayers[]` — `cover`, `baseAltFt`, `topAltFt`, `type`; `ceilingFt`
+  - `icingTurbulence[]` — `variable` (`ICE`/`TURB`), `intensity`, `minAltFt`, `maxAltFt`
+  - `temperatures[]` — `validTime`, `tempC`, `maxOrMin` (`MAX`/`MIN`)
+
+### PIREP / AIREP (`mode = "pirep"`)
+
+- `icaoId` (when reported), `aircraftType`, `pirepType`, `observationTime`, `receiptTime`, `qualityControlCode`
+- `lat`, `lon`, `flightLevel`, `flightLevelType` (flight phase)
+- `cloudLayers[]` — `cover`, `baseAltFt`, `topAltFt`
+- `weatherConditions`, `visibilityMiles`, `visibilityRaw`, `temperatureC`
+- `windDirDeg`, `windVariable`, `windSpeedKt`, `verticalGust`, `brakingAction`
+- `turbulence[]` — `baseAltFt`, `topAltFt`, `intensity`, `type`, `frequency`
+- `icing[]` — `baseAltFt`, `topAltFt`, `intensity`, `type`
+- `rawReport`
+
+### SIGMET (`mode = "sigmet"`)
+
+- `icaoId`, `firId`, `firName`, `sigmetType`, `seriesId`, `hazard`, `qualifier`
+- `issueTime`, `receiptTime`, `validFrom`, `validTo`, `validTime`
+- `baseFt`, `topFt`, `geometry`, `coordinates[]` (`lat`, `lon`), `direction`, `speedKt`, `change`
+- `rawSigmet`
+
+### G-AIRMET (`mode = "gairmet"`)
+
+- `tag`, `forecastHour`, `validTime`, `hazard`, `status`, `product`, `severity`, `dueTo`
+- `geometryType`, `geometry`, `pointCount`, `coordinates[]` (`lat`, `lon`)
+- `baseFt`, `topFt`, `freezingLevelTopFt`, `freezingLevelBaseFt`, `level`
+- `issueTime`, `receiptTime`, `expireTime`
+
+### AIRMET (`mode = "airmet"`, Alaska)
+
+- `region`, `airmetType`, `hazard`, `baseFt`, `topFt`
+- `receiptTime`, `validFrom`, `validTo`
+
+### Station lookup (`mode = "station"`)
+
+- `stationId`, `icaoId`, `iataId`, `faaId`, `wmoId`, `stationName`
+- `lat`, `lon`, `elevationM`, `region`, `country`, `priority`, `siteTypes[]` (e.g. `METAR`, `TAF`)
+
+### Airport info (`mode = "airport"`)
+
+- `icaoId`, `iataId`, `faaId`, `airportName`, `region`, `country`, `airportType`, `source`
+- `lat`, `lon`, `elevationM`, `magneticDeclination`, `priority`
+- `ownerCode`, `runwayCount`, `runwayLengthCode`, `runwayTypeCode`, `servicesCode`, `towerCode`, `beaconCode`
+- `annualOperations`, `annualPassengers`
+- `runways[]` — `id`, `lengthFt`, `widthFt`, `surface`, `headingDeg`
+- `frequencies[]` — `service`, `frequencyMhz`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `metar` | `metar` for current observations, `taf` for forecasts |
-| `stationIds` | string | `KJFK,KLAX,KORD,KATL,KDFW,KDEN,KSFO,KMIA,KBOS,KSEA` | Comma-separated ICAO airport codes |
-| `maxItems` | integer | `50` | Maximum number of records to return (1–500) |
+| `mode` | string | `metar` | `metar`, `taf`, `pirep`, `sigmet`, `gairmet`, `airmet`, `station`, `airport` |
+| `stationIds` | string | `KJFK,KLAX,KORD,KATL,KDFW,KDEN,KSFO,KMIA,KBOS,KSEA` | Exact station IDs, comma/space separated. Station mode accepts IATA/FAA/WMO IDs; METAR/TAF accept `@NY` state groups. Overridden by `bbox`, `region`, `country` or `searchQuery` when set. |
+| `bbox` | string | – | Bounding box `minLat,minLon,maxLat,maxLon` (up to 3 decimals), modes METAR/TAF/PIREP/station/airport |
+| `region` | string | – | AWC region/state code such as `NY`, `CA`, `EN`, `BY` (modes METAR/TAF/station/airport) |
+| `country` | string | `any` | ISO 3166-1 alpha-2 country code or `any` (modes METAR/TAF/station/airport) |
+| `searchQuery` | string | – | Name/ICAO/IATA/FAA/ID text search (modes station/airport) |
+| `stationService` | string | `any` | Station service filter `any`, `METAR`, or `TAF` (mode station) |
+| `hoursBack` | integer | `0` | METAR history hours back (0 = latest only, max 720) |
+| `date` | string | – | Archive UTC date `YYYY-MM-DD` or `YYYYMMDD_HHMM` up to 30 days back (modes METAR/TAF/PIREP/SIGMET/G-AIRMET/AIRMET) |
+| `tafTime` | string | `valid` | TAF archive basis `valid` or `issue` (mode taf) |
+| `pirepHoursBack` | integer | `3` | PIREP lookback hours 1–720 (mode pirep) |
+| `pirepRadiusMiles` | integer | `100` | PIREP search radius around each station, 10–500 miles |
+| `pirepMinIntensity` | string | `any` | PIREP minimum intensity `any`, `lgt`, `mod`, `sev` |
+| `pirepLevelFt` | integer | – | PIREP altitude filter in feet (±3,000 ft band) |
+| `sigmetHazard` | string | `any` | SIGMET hazard `any`, `ts`, `conv`, `turb`, `ice`, `mtw`, `ds`, `ss`, `tc`, `va` |
+| `sigmetLevelFt` | integer | – | SIGMET altitude filter in feet (±3,000 ft band) |
+| `gairmetProduct` | string | `any` | G-AIRMET product `any`, `sierra`, `tango`, `zulu` |
+| `gairmetHazard` | string | `any` | G-AIRMET hazard `any`, `turb-hi`, `turb-lo`, `llws`, `sfc-wind`, `ifr`, `mtn-obs`, `ice`, `fzlvl` |
+| `gairmetForecastHour` | string | `any` | G-AIRMET forecast hour `any`, `0`, `3`, `6`, `9`, `12` |
+| `airmetHazard` | string | `any` | Alaska AIRMET hazard `any`, `turb`, `ifr`, `conv`, `ice` |
+| `airmetLevelFt` | integer | – | Alaska AIRMET altitude filter in feet (±3,000 ft band) |
+| `flightCategory` | string | `any` | METAR flight category filter `any`, `VFR`, `MVFR`, `IFR`, `LIFR` |
+| `minTempC` | integer | – | Minimum temperature in Celsius (modes METAR/PIREP) |
+| `maxTempC` | integer | – | Maximum temperature in Celsius (modes METAR/PIREP) |
+| `sortBy` | string | `source` | `source`, `newest`, `oldest`, `station`, `stationName` |
+| `maxItems` | integer | `50` | Maximum records to return (1–10000) |
 
-### Example: current conditions at major US airports
+## Examples
+
+### Current METAR conditions and flight category
 
 ```json
 {
   "mode": "metar",
-  "stationIds": "KJFK,KLAX,KORD,KATL,KDFW",
+  "stationIds": "KJFK,KLAX,KORD,EGLL,LFPG,YSSY",
+  "flightCategory": "IFR",
   "maxItems": 10
 }
 ```
 
-### Example: forecasts for European hubs
+### METAR history and coastal bounding box
+
+```json
+{
+  "mode": "metar",
+  "bbox": "40,-75,42,-72",
+  "hoursBack": 24,
+  "sortBy": "newest",
+  "maxItems": 50
+}
+```
+
+### TAF forecasts with full change groups
 
 ```json
 {
   "mode": "taf",
-  "stationIds": "EGLL,LFPG,EDDF,LEMD,LIRF",
-  "maxItems": 10
+  "stationIds": "KJFK,EGLL,RJTT,FAOR",
+  "maxItems": 4
 }
 ```
 
-### Example: a single station
+### Pilot reports with turbulence and icing near Chicago
+
+```json
+{
+  "mode": "pirep",
+  "stationIds": "KORD",
+  "pirepRadiusMiles": 300,
+  "pirepHoursBack": 12,
+  "pirepMinIntensity": "lgt",
+  "maxItems": 25
+}
+```
+
+### Active SIGMET and Alaska AIRMET advisories
+
+```json
+{
+  "mode": "sigmet",
+  "sigmetHazard": "turb",
+  "maxItems": 20
+}
+```
+
+```json
+{
+  "mode": "airmet",
+  "airmetHazard": "ice",
+  "maxItems": 20
+}
+```
+
+### Station lookup by country and airport details
+
+```json
+{
+  "mode": "station",
+  "country": "GB",
+  "stationService": "TAF",
+  "sortBy": "stationName",
+  "maxItems": 25
+}
+```
+
+```json
+{
+  "mode": "airport",
+  "searchQuery": "Heathrow",
+  "maxItems": 3
+}
+```
+
+### Archive snapshot for a past day
 
 ```json
 {
   "mode": "metar",
-  "stationIds": "KJFK",
-  "maxItems": 1
+  "stationIds": "KJFK,KLAX",
+  "date": "2026-12-20",
+  "maxItems": 5
 }
 ```
 
 ## Use cases
 
-- **Flight planning and dispatch** — check current conditions and short-term forecasts for departure and arrival airports
-- **Aviation weather dashboards** — build a live multi-airport weather board
-- **Logistics and ground operations** — monitor visibility and wind for airports relevant to scheduling
-- **Weather research** — collect raw and decoded METAR data across many stations for analysis
-- **Travel tools** — surface current airport weather alongside flight status information
+- **Flight planning and dispatch** — check current observations, TAF periods and hazards for departure, destination and alternate airports
+- **Aviation weather dashboards** — build multi-airport boards with flight category, ceiling, visibility, wind and raw reports
+- **Drone and ground operations** — filter METAR/TAF conditions by airport, region or bounding box before scheduling
+- **Weather research** — collect structured METAR/TAF history up to 30 days with raw text for validation
+- **Safety and operations monitoring** — track PIREP turbulence/icing reports and active SIGMET/G-AIRMET/AIRMET advisories
+- **Travel and logistics tools** — look up stations by country or name and enrich airports with runways and radio frequencies
 
 ## FAQ
 
-**Is this real-time data?**
-Yes. METAR observations are issued roughly every 20–60 minutes at reporting airports; TAFs are typically reissued every 6 hours.
+**Where does the data come from?**
+From the public NOAA/NWS Aviation Weather Center data service at aviationweather.gov. This is an independent actor and is not affiliated with or endorsed by NOAA, the National Weather Service, the Aviation Weather Center, or any aviation authority.
 
-**Do I need an API key or proxy?**
-No — the source is a public aviation weather service and this actor has no credential or proxy input.
+**Do I need an API key, login, cookies or a proxy?**
+No. The upstream data service is public and the actor has no credential or proxy inputs. Just fill in the input and run it.
 
-**What ICAO codes can I use?**
-Any valid 4-letter ICAO airport code, covering thousands of airports across the US, Europe, Asia, Australia and beyond (e.g. `K` prefix for the US, `E`/`L` for Europe, `Y` for Australia).
+**How fresh is METAR and TAF data?**
+METAR observations are typically issued every 20–60 minutes at reporting stations. TAF forecasts are usually reissued every 6 hours, with amendments in between. PIREPs and advisories arrive as they are filed.
+
+**What is the difference between `date` and `hoursBack`?**
+`hoursBack` returns the complete recent METAR report sequence for the requested number of hours (up to 720) and pages past the 400-row per-request cap. `date` selects the official archive snapshot at that UTC day/time (or for TAF, the forecast valid or issued at that time). The archive keeps the last 30 days.
+
+**Why are some fields missing from a record?**
+Only data actually reported is included. Calm wind has no gust value, clear skies have no cloud layers, and some stations do not report sea-level pressure, precipitation or 24-hour temperatures. Empty fields are omitted rather than filled with placeholders.
 
 **Why does a station return no data?**
-Small or private airfields often don't issue METAR or TAF reports; try a major commercial airport instead.
+Small, private or non-weather airfields may not issue METAR/TAF reports, and PIREPs are concentrated mostly in the United States and North Atlantic. Station and airport search cover the AWC weather station registry (about 9,900 stations across 238 countries) and the AWC airport database; tiny private airfields outside that database return no records. Check the spelling of the ICAO code, try a major airport, or use station mode to find reporting stations in a country or region.
 
-**What's the difference between METAR and TAF?**
-METAR is a snapshot of current conditions at the moment of observation. TAF is a forecast covering the next 24–30 hours, split into separate forecast periods.
+**What is the maximum number of records per request?**
+The upstream service returns at most 400 entries per HTTP query. The actor pages around that limit by splitting station batches, time windows, advisory filters and bounding boxes, and accepts `maxItems` up to 10,000. A single PIREP search radius/area that itself contains more than 400 reports is limited to the newest 400; narrow `pirepRadiusMiles`, use a bounding box, or reduce `pirepHoursBack`.
 
-**Why might `windGustKt` or `cloudLayers` be missing from a record?**
-Those fields only appear when the underlying report actually includes a gust value or cloud-layer data; calm, clear conditions simply omit them.
+**Can I fetch both METAR and TAF in one run?**
+No, `mode` applies to the whole run. Run once with `mode: "metar"` and once with `mode: "taf"` using the same station list.
 
-**Can I fetch both METAR and TAF for the same airports in one run?**
-Not in a single call — `mode` applies to the whole run, so fetch METAR and TAF as two separate runs with the same `stationIds` if you need both.
+**Are winds and temperatures aloft available?**
+No. The upstream winds-and-temperatures-aloft table product was discontinued with the retirement of the underlying forecast model, so this actor does not offer a winds-aloft mode.
 
-**Is this affiliated with any aviation authority?**
-No. This is an independent actor that reads a public aviation weather data source and is not affiliated with or endorsed by any aviation authority.
+**Does the actor include CWA, TCF, forecast discussions or navaid data?**
+No. Those are separate US-only text bulletins or navigational layers, not airport weather reports. This actor covers METAR observations, TAF forecasts, PIREPs, SIGMET, G-AIRMET, Alaska AIRMET, weather station lookup and airport details.
+
+**Can I export to CSV, Excel or Google Sheets?**
+Yes — the Apify platform lets you export any dataset in JSON, CSV, Excel or HTML and connect it to Google Sheets, webhooks or the API. The actor output itself is clean JSON records.
+
+**Is the altimeter in inches of mercury or hectopascals?**
+Both are provided: `altimeterInHg` is inches of mercury and `altimeterHpa` is hectopascals.

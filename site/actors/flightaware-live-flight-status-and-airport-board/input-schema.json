@@ -1,29 +1,28 @@
 {
-  "description": "Track a live/scheduled flight, pull recent flight history, fetch an airport's live board, or pull a flight's waypoint-by-waypoint track log from FlightAware.",
+  "description": "Track flights and tails, pull recent flight history and track logs, fetch airport boards or live airport traffic, search route flights, browse airline fleets and aircraft-type boards, and read airport metadata and weather.",
   "properties": {
     "aircraftType": {
-      "description": "Only keep rows for a specific ICAO aircraft type code, e.g. `B738`, `A321`, `B789` (mode=flightHistory, mode=airportBoard).",
+      "description": "Aircraft type code, e.g. `B738`, `A321`, `B789`. Required target for mode=aircraftTypeBoard; optional filter for mode=flightHistory, mode=airportBoard, mode=airportTraffic, mode=routeFlights and mode=airlineFleet.",
       "editor": "textfield",
-      "title": "Aircraft type filter",
+      "title": "Aircraft type",
       "type": "string"
     },
     "airlineIcao": {
-      "description": "Only keep board rows operated by this airline's ICAO code, e.g. `AAL`, `DAL`, `UAL`, `BAW` (mode=airportBoard).",
+      "description": "Airline ICAO prefix, e.g. `AAL`, `DAL`, `UAL`, `BAW` (common IATA codes such as `AA` are also mapped). Required target for mode=airlineFleet; optional filter for the other row modes.",
       "editor": "textfield",
-      "title": "Airline filter",
+      "title": "Airline code",
       "type": "string"
     },
     "airportCode": {
       "default": "KJFK",
-      "description": "ICAO (4-letter, e.g. `KJFK`) or IATA (3-letter, e.g. `JFK`) airport code. Used by mode=airportBoard.",
+      "description": "ICAO (4-letter, e.g. `KJFK`) or IATA (3-letter, e.g. `JFK`) airport code, or a FlightAware airport URL. Separate multiple airports with commas or new lines. Used by mode=airportBoard, mode=airportTraffic and mode=airportInfo.",
       "editor": "textfield",
-      "prefill": "KJFK",
       "title": "Airport code",
       "type": "string"
     },
     "boardType": {
       "default": "all",
-      "description": "Which section(s) of the airport board to scrape (mode=airportBoard).",
+      "description": "Which airport board section to fetch (mode=airportBoard) or filter to (mode=airportTraffic).",
       "editor": "select",
       "enum": [
         "all",
@@ -39,19 +38,18 @@
         "En route/inbound only",
         "Scheduled departures only"
       ],
-      "prefill": "all",
       "title": "Board section",
       "type": "string"
     },
     "destinationIcao": {
-      "description": "Only keep rows arriving at this ICAO airport code, e.g. `EGLL` (mode=flightHistory, mode=airportBoard).",
+      "description": "Destination airport code or URL (e.g. `EGLL` or `LHR`). Required for mode=routeFlights; optional filter for mode=flightHistory, mode=airportBoard, mode=airportTraffic, mode=airlineFleet and mode=aircraftTypeBoard.",
       "editor": "textfield",
-      "title": "Destination airport filter",
+      "title": "Destination airport",
       "type": "string"
     },
     "flightIdent": {
       "default": "AAL100",
-      "description": "Flight number (e.g. `AAL100`, `UAL1`) or aircraft tail/N-number (e.g. `N12345`). Used by mode=flightStatus, mode=flightHistory, and mode=flightTrackLog.",
+      "description": "Flight number (e.g. `AAL100`, `UAL1`), tail number (e.g. `N12345`), or a FlightAware flight URL. Separate multiple targets with commas or new lines. Used by mode=flightStatus, mode=flightHistory and mode=flightTrackLog.",
       "editor": "textfield",
       "prefill": "AAL100",
       "title": "Flight number or tail number",
@@ -59,7 +57,7 @@
     },
     "includeCancelled": {
       "default": true,
-      "description": "When off, drop history rows whose status is `Cancelled` (mode=flightHistory).",
+      "description": "When off, drop cancelled rows (mode=flightHistory, mode=routeFlights and row modes carrying status).",
       "prefill": true,
       "title": "Include cancelled flights",
       "type": "boolean"
@@ -67,55 +65,93 @@
     "maxItems": {
       "default": 10,
       "description": "Hard cap on emitted records.",
-      "maximum": 200,
+      "maximum": 1000,
       "minimum": 1,
-      "prefill": 10,
+      "prefill": 1,
       "title": "Max items",
       "type": "integer"
     },
     "mode": {
       "default": "flightStatus",
-      "description": "What to fetch.",
+      "description": "What to fetch. See the mode names below; mode-specific fields are tagged in their descriptions.",
       "editor": "select",
       "enum": [
         "flightStatus",
         "flightHistory",
+        "flightTrackLog",
         "airportBoard",
-        "flightTrackLog"
+        "airportTraffic",
+        "airportInfo",
+        "routeFlights",
+        "airlineFleet",
+        "aircraftTypeBoard"
       ],
       "enumTitles": [
-        "Track a flight (live/scheduled status)",
-        "Flight history (recent past instances)",
+        "Flight status (live or scheduled flight/tail)",
+        "Flight history (recent and upcoming instances)",
+        "Flight track log (positions and milestones)",
         "Airport board (arrivals/departures/en route/scheduled)",
-        "Flight track log (waypoint-by-waypoint position history)"
+        "Airport live traffic (all current and arrived flights)",
+        "Airport info (metadata, runways, frequencies, weather)",
+        "Route flights (find flights between two airports)",
+        "Airline fleet (airborne flights by airline)",
+        "Aircraft type board (airborne flights by aircraft type)"
       ],
       "prefill": "flightStatus",
       "title": "Mode",
       "type": "string"
     },
     "originIcao": {
-      "description": "Only keep rows departing from this ICAO airport code, e.g. `KJFK` (mode=flightHistory, mode=airportBoard).",
+      "description": "Origin airport code or URL (e.g. `KJFK` or `JFK`). Required for mode=routeFlights; optional filter for mode=flightHistory, mode=airportBoard, mode=airportTraffic, mode=airlineFleet and mode=aircraftTypeBoard.",
       "editor": "textfield",
-      "title": "Origin airport filter",
+      "title": "Origin airport",
       "type": "string"
     },
     "proxyConfiguration": {
-      "default": {
-        "useApifyProxy": true
-      },
-      "description": "FlightAware occasionally rate-limits or blocks direct datacenter requests. Kept as a free Apify (AUTO / datacenter) fallback the actor auto-escalates to on a 402/403/429 response.",
+      "description": "Optional proxy override. Leave empty: the actor requests FlightAware directly and only falls back to the free Apify datacenter proxy automatically if a request is blocked or rate-limited.",
       "editor": "proxy",
-      "prefill": {
-        "useApifyProxy": true
-      },
       "title": "Proxy configuration",
       "type": "object"
+    },
+    "sortBy": {
+      "default": "source",
+      "description": "Order rows by flight identity, departure time or arrival time; `source` keeps FlightAware's order. Applies to row-producing modes.",
+      "editor": "select",
+      "enum": [
+        "source",
+        "flightIdent",
+        "departureTime",
+        "arrivalTime"
+      ],
+      "enumTitles": [
+        "FlightAware source order",
+        "Flight identifier",
+        "Departure time",
+        "Arrival time"
+      ],
+      "title": "Sort by",
+      "type": "string"
+    },
+    "sortOrder": {
+      "default": "asc",
+      "description": "Ascending or descending order for `sortBy`.",
+      "editor": "select",
+      "enum": [
+        "asc",
+        "desc"
+      ],
+      "enumTitles": [
+        "Ascending",
+        "Descending"
+      ],
+      "title": "Sort direction",
+      "type": "string"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "FlightAware Flight Tracking Scraper Input",
+  "title": "FlightAware Live Flight & Airport Tracker Input",
   "type": "object"
 }

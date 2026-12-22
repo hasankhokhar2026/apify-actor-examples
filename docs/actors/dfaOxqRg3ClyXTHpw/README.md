@@ -4,135 +4,184 @@
 
 # OpenStreetMap Venue & POI Finder by Keyword or Category
 
-Find venues and points of interest anywhere in the world — cafes, restaurants, hotels, shops, hospitals, and 34 other place types — by keyword, category, or geographic coordinates. The data comes from OpenStreetMap's community-maintained global map, so coverage spans every country with no API key or login required.
+Pull venues, businesses and points of interest from OpenStreetMap for any place on Earth. Give the actor a keyword, one of 154 built-in place types, a raw OSM tag filter, or an OpenStreetMap ID, and choose the area with coordinates and a radius, a city boundary, a bounding box, or a whole country. Every record is a flat JSON object with the address, coordinates, contact details, opening hours, cuisine, accessibility, social profiles, full raw tags and OpenStreetMap edit metadata. Nothing beyond a public read-only map query is used, so no account, key or proxy configuration is needed.
 
 ## What this actor does
 
-- Searches by keyword to find a specific venue or chain by name (e.g. "Starbucks", "pizza", "coworking space") near a city or coordinate pair.
-- Browses an entire category (cafes, restaurants, hotels, gyms, museums and more) within a radius of a location.
-- Surfaces trending venues — the tourist attractions, landmarks, and popular spots an area is known for.
-- Returns rich per-venue metadata when OpenStreetMap has it mapped: address, phone, website, opening hours, cuisine, accessibility, and payment methods.
-- Only includes fields that OpenStreetMap actually has tagged for that venue — empty fields are left out of the record rather than returned blank.
+- **Seven search modes:** `search` (keyword near a point or place name), `byCategory` (category browse near a point), `trending` (landmarks and sightseeing spots near a point), `city` (inside a resolved city/region boundary), `bbox` (inside south,west,north,east coordinates), `country` (one ISO country) and `byIds` (exact node, way or relation lookup, including OSM URLs).
+- **154 place types plus raw OSM tags:** choose ready-made categories from food and drink through health, education, transport, shops, accommodation, tourism, leisure, offices, trades, historic sites and natural features, or write your own filters such as `amenity=cafe|bar`, `shop=bakery`, `cuisine~pizza` or `website!=*`.
+- **Keyword and lead filters:** match a name or brand, keep only venues with a website, phone, email or opening hours, or find venues missing one of those fields.
+- **Rich, clean records:** legacy venue fields and newer details live side by side; empty values are never emitted as `null`, blank strings or empty containers.
+- **Global and cookieless:** all data comes from OpenStreetMap's public Overpass and Nominatim services. Coverage is strongest in well-mapped cities and varies with local community activity.
 
 ## Output per venue
 
 | Field | Description |
 |---|---|
-| `venueId` | Unique OSM element ID (e.g. `node/746176794`) |
+| `venueId` | OpenStreetMap object reference such as `node/746176794` |
+| `osmId`, `osmType` | Numeric OSM object ID and geometry type (`node`, `way` or `relation`) |
 | `name` | Venue name |
-| `alternativeName` | Alternate or short name, when OSM has one |
-| `primaryCategory` | Main category label (e.g. `Cafe`, `Restaurant`) |
-| `categories` | All applicable category labels |
-| `address` | Street address |
-| `city` | City |
-| `state` | State or region |
-| `postalCode` | Postal/ZIP code |
-| `country` | Country code |
+| `alternativeName`, `officialName`, `nameEn` | Alternate, official and English names when mapped |
+| `primaryCategory`, `categories` | Main category label and all category labels derived from the OSM tags |
+| `amenityType` | Raw primary OSM tag value, e.g. `cafe`, `supermarket` or `lawyer` |
+| `address` | Street line (house number + street where mapped) |
+| `street`, `houseNumber` | Street name and house number separately |
+| `city`, `suburb`, `state`, `postalCode`, `country` | Address parts; `country` is an ISO 3166-1 alpha-2 code when known from the tags or search area |
 | `fullAddress` | Combined address string |
-| `lat` / `lng` | Coordinates |
-| `phone` | Phone number |
-| `email` | Email address |
-| `website` | Official website URL |
-| `facebook` | Facebook page URL, when published |
-| `instagram` | Instagram profile URL, when published |
-| `openingHours` | Hours in OSM format (e.g. `Mo-Fr 08:00-20:00`) |
-| `cuisine` | Cuisine type, for food venues |
-| `internetAccess` | Internet/Wi-Fi availability, when tagged |
-| `brand` | Brand or chain name |
-| `operator` | Operator name |
-| `description` | Free-text description, when published |
-| `wheelchairAccess` | Wheelchair accessibility (`yes` / `limited` / `no`) |
-| `paymentMethods` | Accepted payment methods |
-| `outdoorSeating` | Outdoor seating, when tagged (e.g. `yes`, `sidewalk`, `garden`) |
-| `takeaway` | Take-away / to-go availability, when tagged (`yes` / `no` / `only`) |
-| `delivery` | Delivery availability, when tagged (`yes` / `no` / `only`) |
-| `wikipedia` | Linked Wikipedia article, when tagged |
-| `wikidata` | Linked Wikidata ID, when tagged |
-| `venueUrl` | OpenStreetMap page URL |
-| `sourceUrl` | Source URL |
-| `scrapedAt` | UTC timestamp of the run |
+| `lat`, `lng` | Decimal-degree coordinates (center point for ways and relations) |
+| `distanceMeters` | Great-circle distance from the search center for `search`, `byCategory`, `trending`, `city` and `bbox` runs |
+| `phone`, `email`, `fax` | Contact details from `phone`, `contact:phone`, `telephone`, `mobile`, `email`, `contact:email` and fax tags |
+| `website` | Official website, normalized with `https://` when the scheme is missing |
+| `facebook`, `instagram`, `twitter`, `linkedin`, `youtube`, `tiktok` | Social profile URLs when mapped |
+| `openingHours` | Raw OpenStreetMap opening-hours string, e.g. `Mo-Fr 08:00-18:00` |
+| `cuisine` | Cuisine types, title-cased and comma-separated for food venues |
+| `wheelchairAccess` | Wheelchair accessibility (`yes`, `limited` or `no`) |
+| `internetAccess`, `outdoorSeating`, `indoorSeating`, `takeaway`, `delivery`, `smoking` | Service and amenity tags when present |
+| `dietVegetarian`, `dietVegan` | Dietary options when tagged |
+| `paymentMethods` | Accepted payment methods derived from `payment:*` tags |
+| `capacity`, `level`, `stars`, `rooms` | Venue details where mapped |
+| `brand`, `brandWikidata`, `operator`, `branch`, `description` | Business identity and notes |
+| `wikipedia`, `wikidata` | Linked encyclopedia references |
+| `lastEditedAt`, `osmVersion` | Last edit timestamp and OSM object version |
+| `tags` | Complete raw OpenStreetMap tag map (turn off with `includeTags: false`) |
+| `venueUrl`, `sourceUrl` | Canonical OpenStreetMap page URL |
+| `attribution`, `license`, `licenseUrl` | ODbL attribution and license references shipped with every row |
 | `recordType` | Always `venue` |
+| `scrapedAt` | UTC ISO timestamp of the run |
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search`, `byCategory`, or `trending` |
-| `searchQuery` | string | `coffee shop` | Keyword matched against venue names (mode=search); leave blank to return all named venues near the location |
-| `near` | string | `New York` | City or place name to search near; alternative to `latitude`/`longitude` |
-| `latitude` | number | – | Latitude for coordinate-based search, used instead of `near` |
-| `longitude` | number | – | Longitude for coordinate-based search, used instead of `near` |
-| `venueCategory` | string | `cafe` | Category to filter or browse (mode=byCategory browses all venues of this type) |
-| `radius` | integer | `5000` | Search radius in meters from the center point (100–50000) |
-| `includeNodes` | boolean | `true` | Include point-geometry features (individual venue markers) |
-| `includeWays` | boolean | `false` | Include polygon-geometry features (building footprints); slower when enabled |
-| `maxItems` | integer | `50` | Maximum number of venues to return (1–500) |
+| `mode` | string | `search` | Area method: `search`, `byCategory`, `trending`, `city`, `bbox`, `country` or `byIds` |
+| `keyword` | string | – | Case-insensitive words matched against venue name or brand (mode=search, city, bbox, country) |
+| `categories` | array | – | One or more of the 154 verified OSM place types; prefill is `["cafe"]` (all modes except byIds) |
+| `tagFilters` | array | – | Custom OSM tag filters, one per entry, e.g. `amenity=cafe`, `shop=*`, `cuisine~pizza`, `website!=*` |
+| `near` | string | – | Place or city name to search around for mode=search, byCategory or trending |
+| `latitude` | number | – | Center latitude for mode=search, byCategory or trending (prefill 47.3769) |
+| `longitude` | number | – | Center longitude for mode=search, byCategory or trending (prefill 8.5417) |
+| `radius` | integer | `5000` | Radius in meters around the point, 100–50000 (prefill 500) |
+| `cityName` | string | – | City, town or region name for mode=city, e.g. `London` or `Lyon, France` |
+| `boundingBox` | string | – | Area for mode=bbox as `south,west,north,east` decimal degrees |
+| `country` | string | `Any country` | ISO 3166-1 alpha-2 filter; required for mode=country, disambiguates mode=city and narrows other modes |
+| `osmIds` | array | – | OSM references for mode=byIds: `node/123`, `way/456`, `relation/789` or openstreetmap.org links |
+| `requireFields` | array | – | Keep venues that have every selected field: `website`, `phone`, `email`, `openingHours` |
+| `excludeFields` | array | – | Drop venues that have any selected field: `website`, `phone`, `email`, `openingHours` |
+| `namedOnly` | boolean | `true` | Skip unnamed map features; mode=byIds always returns requested objects |
+| `includeNodes` | boolean | `true` | Include point features mapped as nodes |
+| `includeWays` | boolean | `true` | Include building/area features mapped as ways (center point used) |
+| `includeRelations` | boolean | `true` | Include complex/polygon features mapped as relations (center point used) |
+| `includeTags` | boolean | `true` | Include the full raw tag map in `tags` |
+| `maxItems` | integer | `50` | Maximum venues to return, 1–10000 (prefill 3) |
 
-### Example: search coffee shops in New York
+### Example: coffee shops with a website in central Zurich
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "coffee shop",
-  "near": "New York",
-  "maxItems": 20
+  "categories": ["cafe"],
+  "keyword": "coffee",
+  "latitude": 47.3769,
+  "longitude": 8.5417,
+  "radius": 800,
+  "requireFields": ["website"],
+  "maxItems": 25
 }
 ```
 
-### Example: browse all restaurants in London
+### Example: restaurants and bakeries inside Lyon
 
 ```json
 {
-  "mode": "byCategory",
-  "venueCategory": "restaurant",
-  "near": "London",
-  "radius": 3000,
+  "mode": "city",
+  "cityName": "Lyon, France",
+  "categories": ["restaurant", "bakery"],
+  "country": "FR",
+  "maxItems": 100
+}
+```
+
+### Example: independent shops in a Manhattan bounding box
+
+```json
+{
+  "mode": "bbox",
+  "boundingBox": "40.7350,-74.0050,40.7600,-73.9800",
+  "categories": ["shop"],
+  "tagFilters": ["shop=books", "shop=vinyl"],
+  "excludeFields": ["website"],
   "maxItems": 50
 }
 ```
 
-### Example: trending spots near a coordinate pair in Paris
+### Example: look up exact OSM objects by URL
 
 ```json
 {
-  "mode": "trending",
-  "latitude": 48.8566,
-  "longitude": 2.3522,
-  "radius": 5000,
-  "maxItems": 30
+  "mode": "byIds",
+  "osmIds": [
+    "node/66917229",
+    "way/24054786",
+    "https://www.openstreetmap.org/relation/1543125"
+  ]
+}
+```
+
+### Example: pharmacies across Switzerland without an email
+
+```json
+{
+  "mode": "country",
+  "country": "CH",
+  "categories": ["pharmacy"],
+  "excludeFields": ["email"],
+  "maxItems": 200
 }
 ```
 
 ## Use cases
 
-- **Local business discovery** — list every cafe, pharmacy, or gym within a neighborhood for market research.
-- **Site selection** — check what's already nearby before picking a location for a new restaurant or shop.
-- **Travel planning apps** — pull trending landmarks and attractions for a city a traveler is visiting.
-- **Competitive mapping** — track where a chain or brand has physical locations across multiple cities.
-- **Accessibility and amenity audits** — filter venues by `wheelchairAccess`, `paymentMethods`, or `delivery` to assess a category's coverage in an area.
+- **Local lead research** — collect restaurants, salons, pharmacies or trades in a city, then keep only those with a phone or without a website.
+- **Territory and franchise mapping** — compare where a brand or store type appears across cities, regions or countries.
+- **Travel and hospitality apps** — populate maps and city guides with attractions, museums, viewpoints, hotels and opening hours.
+- **Accessibility audits** — filter public venues by wheelchair access, toilets, parking and other OSM tags.
+- **Real-estate and retail site selection** — count nearby amenities and competitors inside a radius or custom polygon box.
+- **Open-data enrichment** — join OSM records to internal datasets using `venueId`, `osmId`, `wikidata` or `brandWikidata`.
 
 ## FAQ
 
-**Does this actor scrape Foursquare?**
-No. It reads OpenStreetMap's public map data, which offers broad, consistent global venue coverage without a login or API key. It is not affiliated with Foursquare, Google, or any other mapping or review platform.
+**Where does the data come from?**
+Every record is read from OpenStreetMap, the collaborative world map, through the public Overpass query service and the Nominatim geocoder. OpenStreetMap data is available under the Open Database License (ODbL 1.0); keep the provided `attribution`, `license` and `licenseUrl` fields when you publish or redistribute results.
 
-**Is there a usage limit?**
-OpenStreetMap's public services apply soft rate limits. Large queries are handled with automatic retries; if you hit limits often, lower `maxItems` or shrink `radius`.
+**Do I need an API key, login or proxy?**
+No. The actor only talks to public OpenStreetMap services. No cookies, passwords, tokens or proxy credentials are requested or stored.
 
-**How current is the data?**
-OpenStreetMap is community-maintained and updated continuously. Coverage and freshness are generally strongest in major cities and can vary in smaller towns.
+**Which mode should I use?**
+Use `search` when you know a name or keyword and want results near a place or coordinate pair. Use `byCategory` to browse every venue of a type nearby, `trending` for sightseeing landmarks, `city` to cover a whole resolved city or region, `bbox` for an exact rectangle, `country` for one ISO country, and `byIds` to refresh known OSM objects.
 
-**Can I search anywhere in the world?**
-Yes — `near` accepts any city or place name worldwide, e.g. "Tokyo", "Dubai", "Buenos Aires".
+**Why can `latitude`/`longitude` or `near` be empty in some modes?**
+Each mode has its own area inputs: point modes use `near` or `latitude`+`longitude` with `radius`; `city` uses `cityName`; `bbox` uses `boundingBox`; `country` needs `country`; `byIds` needs `osmIds`. The form's prefill uses a small Zurich cafe search so the daily test is quick, but you can replace it with any location.
 
-**What's the difference between the three modes?**
-`search` is best when you know a venue's name or a keyword. `byCategory` is best when you want every venue of one type (e.g. all hospitals) in an area. `trending` is best for discovering tourist attractions and popular landmarks rather than a specific business type.
+**Why are some fields missing from a venue?**
+OpenStreetMap is mapped by volunteers. A venue may have a name and category but no phone, website, email, opening hours or cuisine tags. The actor emits only fields that actually exist in the tags (or a country resolved from the search area) and never fills placeholders or invented values.
 
-**Why are `phone` or `website` missing for some venues?**
-OpenStreetMap's tagging detail varies by contributor — smaller or newer venues often have fewer fields mapped. The actor only returns fields that actually exist in the data; it never fills in placeholders.
+**How are ways and relations handled?**
+Buildings, parks, malls and other areas are often mapped as ways or relations rather than single points. Their center point is used for `lat`/`lng`, and geometry toggles `includeNodes`, `includeWays` and `includeRelations` let you choose which feature types to query.
 
-**What's the difference between `includeNodes` and `includeWays`?**
-`includeNodes` returns point markers (the typical single-location pin for a venue). `includeWays` additionally returns venues mapped as building outlines/polygons rather than a point, which is less common and slower to query.
+**How fresh is the data and how reliable are the servers?**
+The public Overpass mirrors are community resources. The actor retries transient 429/5xx/timeouts, validates responses, and rotates across several independent mirrors. Different mirrors can lag behind live OpenStreetMap by minutes or up to about a day, so an edit made just now may not appear immediately. Very large requests (a whole country with a broad category) can exceed a public server's time limit — narrow the area or category and retry.
 
-**Can I filter results by distance?**
-Yes — `radius` sets how far from `near` (or your `latitude`/`longitude`) the search extends, from 100 m up to 50 km.
+**Is there a result limit?**
+`maxItems` accepts 1 to 10,000 venues per run and is passed to Overpass as the output limit. For larger datasets, split by category, radius, bounding box or city and combine the results; each record carries a unique `venueId` for deduplication.
+
+**Can I search several cities or locations in one run?**
+One run covers one search area and sends one main Overpass query. The actor does not automatically split a region into tiles or accept a list of locations; create one task per city or area (or use a `boundingBox`/`cityName`) and combine the datasets by `venueId`. For very large regions, split into smaller areas instead of raising `maxItems`.
+
+**What is `distanceMeters`?**
+For point-based searches (`search`, `byCategory`, `trending`), city searches and `bbox` runs, the actor computes the straight-line distance in meters from the center of your search area to each venue. It is omitted for `country` and `byIds` runs where no single center point applies.
+
+**Can I filter by open now, ratings, reviews or photos?**
+No. OpenStreetMap does not contain ratings, reviews or photos, and `openingHours` is provided as the raw OSM schedule string rather than an evaluated open-now flag. Use the `requireFields` / `excludeFields` filters to keep venues with contact details or opening hours.
+
+**Does the actor modify OpenStreetMap?**
+No. It only performs read-only queries. It is not affiliated with, endorsed by, or operated by the OpenStreetMap Foundation.

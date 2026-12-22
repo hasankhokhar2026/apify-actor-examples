@@ -4,103 +4,171 @@
 
 # FlixPatrol Daily Top 10 Streaming Rank Extractor
 
-Scrape [FlixPatrol](https://flixpatrol.com)'s public Top 10 streaming charts — the most-watched movies and TV shows on Netflix, Disney+, HBO Max, Prime Video, Apple TV+, and 75+ other streaming platforms, broken down by country and date. No login required.
+Collect FlixPatrol's daily Top 10 streaming charts and title metadata. The actor covers 89 streaming platforms (Netflix, Disney+, HBO Max, Prime Video, Apple TV+, Paramount+, Peacock, Crunchyroll, Pluto TV and many regional services), FlixPatrol's all-platforms market page, and 168 markets, including the global aggregate chart.
 
-## What this actor does
+No login, cookies, API key, or proxy setup is needed.
 
-- **81 streaming platforms** — Netflix, Disney+, HBO Max, Amazon Prime Video, Apple TV+, Paramount+, Peacock, and dozens of regional/local services (SBS, ZEE5, Hotstar, Crunchyroll, Rakuten TV, and more)
-- **94 markets** — every country FlixPatrol tracks, plus the aggregate "World (Global)" chart
-- **Movies and TV shows** — each platform+country combination has a separate Top 10 for each
-- **Historical charts** — fetch today's chart or any specific past date
-- **Empty fields are omitted** — a record only contains data FlixPatrol actually published for that entry (e.g. `posterUrl` is omitted, never faked, when FlixPatrol has no poster art for a title yet)
+## Data source and reliability
 
-## Output per chart entry
+The live FlixPatrol website is protected by a Cloudflare Turnstile challenge that answers automated requests with HTTP 403, even from Apify's datacenter network. This actor tries the live page first with HTTP and TLS-impersonated requests. When FlixPatrol returns a Cloudflare challenge (or a paywall for an older/aggregate chart), the actor reads the same page from the Internet Archive Wayback Machine and returns the real chart it finds there.
 
-- `rank` — position in the Top 10 (1–10)
-- `title` — movie or TV show title
-- `platform` — streaming service (e.g. `Netflix`, `HBO Max`)
-- `country` — market (e.g. `United States`, `World (Global)`)
-- `contentType` — `movie` or `tv`
-- `chartDate` — the date this chart reflects (`YYYY-MM-DD`)
-- `points` — FlixPatrol's popularity score for that entry, on charts that publish one (e.g. the `World (Global)` aggregate chart)
-- `daysInChart` — number of days the title has spent in the Top 10 so far, on charts that publish this instead of a points score (e.g. most individual-country charts)
-- `isPlatformOriginal` — `true` when FlixPatrol marks the title as a platform original
-- `sourceUrl` — FlixPatrol's title detail page
-- `posterUrl` — poster image, when FlixPatrol has real artwork on file and the chart layout includes per-row thumbnails
-- `recordType: "chartEntry"`, `scrapedAt`
+- Every record includes `dataSource` (`live` or `archive`), the page's own `chartDate` (the date printed by FlixPatrol, not the archive capture date), and `archiveUrl` when an archived page was used.
+- Archived poster images are served from the Wayback image endpoint in `posterUrl`; the original FlixPatrol URL is kept in `posterUrlOriginal`.
+- Because archived snapshots are captured by a third party, the newest archived chart for a given platform/market may be a few days older than today. The status message reports the archive capture time and the chart date that were actually returned.
+- Weekly, monthly and yearly aggregate charts are a FlixPatrol Premium feature and answer HTTP 402. The actor reports that clearly instead of returning fabricated rows. Daily charts, historical daily charts with an archived snapshot, and title pages work without a paid plan.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `platform` | string (select) | `netflix` | One of 81 streaming platforms |
-| `country` | string (select) | `world` | One of 94 markets (`world` = global aggregate chart) |
-| `contentType` | string (select) | `both` | `both` / `movies` / `tv` |
-| `date` | string | `today` | `today` or an exact `YYYY-MM-DD` historical date |
-| `maxItems` | integer | `20` | Hard cap on emitted records (1–20; each chart naturally maxes at 10 per content type) |
-| `proxyConfiguration` | object | AUTO | Only used as an automatic fallback if FlixPatrol blocks a direct request |
+| `mode` | string (select) | `charts` | `charts` fetches a Top 10 chart page; `title` reads one FlixPatrol title detail page. |
+| `titleQuery` | string | `bad-day-2026` | Title page URL or slug ID for `mode=title`, e.g. `https://flixpatrol.com/title/bad-day-2026/` or `bad-day-2026`. |
+| `platform` | string (select) | `netflix` | One of 89 platforms, or `streaming` for FlixPatrol's all-platforms market page (mode=charts). |
+| `country` | string (select) | `world` | One of 168 markets; `world` is the global aggregate chart (mode=charts). |
+| `contentType` | string (select) | `both` | `both` (movies + TV shows, legacy default), `movies`, `tv`, `overall` (combined market chart), `kids`, or `all` (every chart category on the page). |
+| `period` | string (select) | `daily` | `daily`, `weekly`, `monthly` or `yearly`. Daily charts are free; weekly/monthly/yearly require a FlixPatrol Premium plan and currently return HTTP 402. |
+| `date` | string | `today` | `today`/`latest`, or a date matching the period: `YYYY-MM-DD` (daily), `YYYY-Www` or a date (weekly), `YYYY-MM` or a date (monthly), `YYYY` or a date (yearly). |
+| `enrichTitles` | boolean | `false` | When true (mode=charts), fetch each title's detail page to add genres, cast, directors/producers, ratings, premiere date, synopsis and poster. Adds one request per unique title. |
+| `maxItems` | integer | `20` | Cap on emitted chart entries, 1–100. Each Top 10 table has up to 10 rows; a market page with `all` can have several tables. |
 
-### Example: today's global Netflix Top 10
+The daily-test prefill uses `mode=charts`, `platform=netflix`, `country=world`, `contentType=movies`, `period=daily`, `date=today`, `enrichTitles=false`, `maxItems=2` — one page fetch and two records.
+
+Legacy inputs from earlier versions remain accepted in code. `proxyConfiguration` is no longer needed and is ignored with a warning (requests are direct/archive only). Missing `mode`, `period` and `enrichTitles` keep their chart defaults, so saved tasks that send only `platform`, `country`, `contentType`, `date` and `maxItems` keep working.
+
+### Examples
+
+Today's global Netflix movies (smallest prefill):
 
 ```json
 {
+  "mode": "charts",
   "platform": "netflix",
   "country": "world",
-  "contentType": "both"
+  "contentType": "movies",
+  "maxItems": 2
 }
 ```
 
-### Example: Disney+ movies in the United States
+Netflix in the United States, all chart categories, with title metadata:
 
 ```json
 {
+  "mode": "charts",
+  "platform": "netflix",
+  "country": "united-states",
+  "contentType": "all",
+  "maxItems": 40,
+  "enrichTitles": true
+}
+```
+
+Disney+ movies in the United States on a specific date:
+
+```json
+{
+  "mode": "charts",
   "platform": "disney",
   "country": "united-states",
-  "contentType": "movies"
+  "contentType": "movies",
+  "date": "2026-07-09"
 }
 ```
 
-### Example: HBO Max TV shows in Germany on a specific date
+All platforms in the United States (FlixPatrol's combined market page):
 
 ```json
 {
-  "platform": "hbo-max",
-  "country": "germany",
-  "contentType": "tv",
-  "date": "2026-06-01"
+  "platform": "streaming",
+  "country": "united-states",
+  "contentType": "both",
+  "maxItems": 25
 }
 ```
+
+Title detail metadata by URL or slug ID:
+
+```json
+{
+  "mode": "title",
+  "titleQuery": "https://flixpatrol.com/title/bad-day-2026/"
+}
+```
+
+## Output
+
+Every record has `recordType` (`chartEntry` or `titleDetails`), `dataSource`, `scrapedAt` (UTC ISO timestamp) and `sourceUrl`. Empty values are omitted at every level; no field is ever `null`, blank, or a placeholder like `n/a`.
+
+### Chart entry fields (`recordType: "chartEntry"`)
+
+- `rank` — chart position (1–10, or more rows on extended market tables)
+- `title` — movie or TV show title
+- `platform` — streaming platform display name (or actual platform on the `streaming` page)
+- `platformSlug` — platform slug used in FlixPatrol URLs
+- `country` — market display name (`World (Global)` for the global chart)
+- `countrySlug` — market slug
+- `contentType` — `movie`, `tv`, `overall`, `kidsMovie` or `kidsTv`
+- `chartDate` — the date printed on the chart (`YYYY-MM-DD`)
+- `chartPeriod` — `daily`, `weekly`, `monthly` or `yearly`
+- `chartUrl` — canonical FlixPatrol chart URL requested
+- `points` — FlixPatrol popularity score when the chart publishes one
+- `rankChange` — signed place movement vs the previous day (`0` = unchanged, positive = moved up, negative = moved down); omitted for new entries
+- `isNewEntry` — `true` when the chart marks the row as a new entry
+- `daysInChart` — number of days the title has been in the Top 10, when shown
+- `isPlatformOriginal` — `true` when FlixPatrol flags the title as a platform original
+- `sourceUrl` — FlixPatrol title detail page URL
+- `titleSlug` — title page slug ID
+- `posterUrl` — working poster image URL (archived image URL when the page came from the archive)
+- `posterUrlOriginal` — original FlixPatrol poster URL when `posterUrl` is an archived copy
+- `archiveUrl` — Wayback Machine playback URL when the page came from the archive
+- `dataSource` — `live` or `archive`
+
+When `enrichTitles` is true, chart entries also include the title metadata fields below when available: `titleId`, `titleType`, `productionCountry`, `premiereDate`, `genres`, `description`, `imdbRating`, `rottenTomatoesRating`, `cast`, `directors`, `producers`, `creators`, and an improved `posterUrl`.
+
+### Title detail fields (`recordType: "titleDetails"`)
+
+- `title`, `titleSlug`, `sourceUrl`, `titleId`, `titleType` (`movie` or `tv`)
+- `productionCountry`, `platform`, `platformSlug`, `countrySlug`
+- `premiereDate` (`YYYY-MM-DD`), `genres`, `description`
+- `cast`, `directors`, `producers`, `creators` (arrays of names; omitted when FlixPatrol has none)
+- `imdbRating` (0–10), `rottenTomatoesRating` (percent)
+- `isPlatformOriginal`
+- `posterUrl`, `posterUrlOriginal`
+- `latestPoints`, `latestRank`, `monthPoints`, `monthRank`, `daysInTop10`, `averagePointsPerDay`
+- `dataSource`, `archiveUrl`, `scrapedAt`
 
 ## Use cases
 
-- **Content strategy** — track which titles are trending on competitor platforms, by market
-- **Licensing & acquisitions** — spot breakout titles before negotiating international rights
-- **Marketing intelligence** — benchmark a title's chart performance across platforms and countries over time
-- **Media research** — build historical Top 10 datasets for academic or journalistic analysis
-- **Release tracking** — monitor a new release's chart trajectory day by day
+- Track which titles are trending on competing streaming services by market
+- Spot breakout films and series for licensing or acquisitions research
+- Measure a release's day-by-day and market-by-market chart performance
+- Build historical Top 10 datasets for media research and reporting
+- Enrich chart rows with genres, ratings, cast and premiere metadata for dashboards
 
 ## FAQ
 
-**What is the data source?**
-The actor scrapes the public Top 10 chart pages at `flixpatrol.com`, an independent streaming analytics site. It is not affiliated with Netflix, Disney, HBO, or any other streaming platform. FlixPatrol aggregates official platform data (e.g. Netflix's own published Top 10 lists) alongside its own tracking for platforms that don't publish official rankings.
+**Why does a run mention Wayback Machine?**
+FlixPatrol currently blocks non-browser automated requests with a Cloudflare challenge. The actor tries the live site first and automatically falls back to the Internet Archive's snapshot of the same FlixPatrol page, returning the real archived content with its actual chart date and provenance fields (`dataSource`, `archiveUrl`, `posterUrlOriginal`). No credentials or proxy are needed.
 
-**Why do some platform/country combinations return no results?**
-Not every platform is tracked in every market — FlixPatrol only publishes a Top 10 for platform/country pairs it actively monitors. The actor reports this clearly via the run's status message rather than fabricating data.
+**Why is the chart date not today?**
+When the live site is blocked, the newest available archived snapshot is returned and its own chart date is used in `chartDate`; the run status message records the archive capture time. If you request an explicit historical date, the actor only returns records whose chart date matches that date.
 
-**Why did my `date` request fail?**
-FlixPatrol only serves historical charts for free within roughly the last 7 days. Older dates require a FlixPatrol paid plan; the actor detects this and reports a clear "requires a paid plan" status message rather than returning empty or fabricated data. Use `date: "today"` or a date within the last week.
+**Why do weekly, monthly and yearly charts return no rows?**
+Those aggregate charts are part of FlixPatrol Premium and answer HTTP 402. The actor emits a clear status message instead of guessing or fabricating aggregate rankings.
 
-**Why is `posterUrl` missing on some records?**
-FlixPatrol doesn't always have poster artwork on file for every title (especially very new or regional releases). The actor never substitutes a generic placeholder image — it omits `posterUrl` entirely rather than reporting a fake one.
+**Why are some poster URLs on web.archive.org?**
+Original FlixPatrol image URLs are also Cloudflare-protected, so they fail from automated clients. In archive mode `posterUrl` points to the archived image (verified to return image bytes) and `posterUrlOriginal` keeps the FlixPatrol URL for traceability.
 
-**Can I get more than 10 results per platform/country/date?**
-No — FlixPatrol's Top 10 charts are, by design, exactly 10 entries per content type (20 total for `both`). FlixPatrol's own "full details" extended rankings are a paid feature not covered by this actor.
+**Why do some categories return nothing for a platform?**
+Not every platform publishes overall or kids charts in every market, and FlixPatrol only tracks some platform/market pairs. The actor skips missing sections and explains the absence in the status message.
 
-**How far back does historical data go?**
-FlixPatrol has daily charts for most major platforms going back several years. Availability varies by platform — smaller/regional services may have shorter history.
+**Can I get metadata for every chart row?**
+Yes — set `enrichTitles: true`. The actor fetches each unique title page once and merges genres, cast, directors/producers, ratings, premiere date, synopsis and poster metadata. Enrichment is best-effort under archive rate limits: a title whose page cannot be fetched is still emitted as a chart row without the extra fields, and the status message reports how many titles were skipped.
 
-**Does this actor need a login, cookies, or proxy?**
-No. FlixPatrol's Top 10 charts are fully public. A proxy is only used automatically as a fallback if the source starts blocking direct requests.
+**Does a title page need its slug or can I pass a URL?**
+`titleQuery` accepts a full `https://flixpatrol.com/title/<slug>/` URL, a `/title/<slug>/` path, or the bare slug ID (for example `bad-day-2026`). FlixPatrol's title route uses the slug; numeric internal IDs are not addressable as URLs, so use the slug or URL form.
 
-**Does this cover all of FlixPatrol's data, not just Top 10 charts?**
-This actor is scoped to FlixPatrol's Top 10 streaming charts (platform × country × content type × date), which is the axis FlixPatrol tracks with full platform/country coverage and no daily rate limits. FlixPatrol also publishes several separate, differently-structured products that are out of scope here: `/popular/` (Wikipedia/social popularity rankings, not tied to a specific platform), `/budget/` (production budget estimates), `/persons/` (actor/director popularity), and `/calendar/` (best-of/upcoming lists by year). These use different page templates and data models from the Top 10 chart pages this actor parses.
+**Does this actor need a proxy or login?**
+No. It is cookieless and credential-free. The legacy `proxyConfiguration` input is ignored; a proxy is never required or used.
+
+**What else does FlixPatrol publish?**
+This actor covers the Top 10 chart pages and title detail pages. FlixPatrol also publishes paid API access, full-extended ratings charts, budget estimates, person pages and other products with different page templates; those are out of scope here.
