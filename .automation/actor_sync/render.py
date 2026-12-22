@@ -116,7 +116,8 @@ def apply_files(root, files, repair=False, prune=False):
         path = checked_path(root, name)
         if SECRET.search(text):
             raise SyncError(f"Credential-like text found in {name}; publication blocked")
-        reserved = (name.startswith(("site/", ".automation/")) or name in (".github/workflows/documentation.yml", "LICENSE")
+        reserved = (name.startswith(("site/", ".automation/")) or name in (".github/workflows/documentation.yml", "LICENSE", "README.md")
+                    or re.fullmatch(r"mcp/[a-z0-9-]+\.md", name)
                     or re.fullmatch(r"docs/actors/[A-Za-z0-9]{8,40}/(?:README\.md|(?:input|output|dataset|key-value)-schema\.json)", name))
         if path.exists() and name not in old_hashes and path.read_text(encoding="utf-8") != text and not (repair and reserved):
             raise SyncError(f"Refusing to overwrite an unmanaged file: {name}")

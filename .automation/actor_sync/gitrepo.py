@@ -1,6 +1,7 @@
 """Publish one atomic commit per repository using Git without persisted credentials."""
 
 import base64
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -161,12 +162,10 @@ def publish(org, actors, state_dir, templates, push=False, bootstrap=False):
             site = Site(org, actors, verification_files(checkout, state_dir, org))
             files.update({"site/" + path: text for path, text in site.build(previous).items()})
             files.update(runtime_files(org))
-            project_readme = checkout / "README.md"
-            if project_readme.is_file():
-                readme_text = project_readme.read_text(encoding="utf-8")
-                site_url = org["site"]["url"]
-                if site_url not in readme_text:
-                    project_readme.write_text(readme_text.rstrip() + "\n\n## Documentation website\n\n[Browse the Actor catalog, schemas, and Python guides](" + site_url + ").\n", encoding="utf-8", newline="\n")
+            # README-first (2026-12-22): the front page and the per-topic MCP files, at most one change a day.
+            from .readme import front_files
+            front, front_status = front_files(site, checkout, datetime.now(timezone.utc).date().isoformat())
+            files.update(front)
         changed = apply_files(checkout, files, repair=enabled, prune=enabled)
         if enabled:
             # Scan the whole public technical surface, including hand-maintained
@@ -179,6 +178,9 @@ def publish(org, actors, state_dir, templates, push=False, bootstrap=False):
         result = {"organization": org["apify_username"], "repository": remote.removesuffix(".git"),
                   "public_actors": len(actors), "changed_files": len(changed), "dry_run": not push,
                   "changed_urls": changed_urls(org, changed)}
+        if enabled:
+            result.update({"front_page": front_status, "indexable_pages": site.validation["indexable"],
+                           "noindex_pages": site.validation["noindex"]})
         if not status:
             return {**result, "status": "unchanged"}
         if not push:

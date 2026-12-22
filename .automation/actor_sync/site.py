@@ -303,6 +303,11 @@ COPY = {
 }
 COPY["classic"] = COPY["studio"]
 INDEX_MINIMUM = 3
+# Sections that stay published for readers but are never offered to search engines (2026-12-22 docs review: in
+# 42 days Google indexed none of the export tutorials and almost none of the comparison hubs, while their sheer
+# number diluted the site). Every page under them is noindex,follow and absent from both sitemaps; the Actor
+# reference pages under actors/ are the indexable documentation.
+NOINDEX_SECTIONS = ("guides/", "topics/", "sites/")
 
 
 class Site:
@@ -395,6 +400,8 @@ class Site:
     def page(self, path, title, description, body, kind="CollectionPage", active="", noindex=False, redirect=None,
              modified=None, h1_in_title=None, extra_nodes=(), image=None, crumbs=None, search=True):
         canonical = self.base + path
+        if path.startswith(NOINDEX_SECTIONS):
+            noindex = True
         refresh = ""
         if redirect:
             # GitHub Pages cannot answer 301: an instant refresh plus a canonical to the new
@@ -1242,11 +1249,12 @@ class Site:
         # A project site's /robots.txt is not authoritative for the github.io host.
         self.files["robots.txt"] = "User-agent: *\nAllow: /\nSitemap: " + self.base + "sitemap.xml\nSitemap: " + self.base + "sitemap.txt\n"
         self.files["llms.txt"] = self.llms()
-        # RSS permits omitted dates: never stamp polling time as publication time.
+        # RSS permits omitted dates: never stamp polling time as publication time. The feed is for readers, so it
+        # lists every tutorial although guides/ is not offered to search engines (NOINDEX_SECTIONS).
         self.files["feed.xml"] = ('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>' + xml_escape(self.brand + " export tutorials") + '</title><link>'
                                   + xml_escape(self.base + "guides/") + '</link><description>Export tutorials for each Actor</description>'
                                   + "".join('<item><title>' + xml_escape(self.guide_title(a)) + '</title><link>' + xml_escape(self.base + self.doc_path(a, "guides")) + '</link><guid isPermaLink="true">'
-                                            + xml_escape(self.base + self.doc_path(a, "guides")) + '</guid><description>' + xml_escape(self.card_line(a)) + '</description></item>' for a in self.actors if self.base + self.doc_path(a, "guides") in self.indexed)
+                                            + xml_escape(self.base + self.doc_path(a, "guides")) + '</guid><description>' + xml_escape(self.card_line(a)) + '</description></item>' for a in self.actors)
                                   + '</channel></rss>\n')
         self.files[".nojekyll"] = ""
         for name in self.verification_files:
@@ -1256,7 +1264,7 @@ class Site:
             if not INDEXNOW_KEY.fullmatch(key):
                 raise SyncError("Invalid IndexNow key")
             self.files[key + ".txt"] = key
-        validate_site(self.files, self.org, self.prefix)
+        self.validation = validate_site(self.files, self.org, self.prefix)
         self.mirror = mirror_check(self.files, self.actors, self.doc_path)
         return self.files
 
@@ -1493,6 +1501,41 @@ def own_actor_ids(files):
         return set()
 
 
+ROBOTS_META = re.compile(r'<meta name="robots" content="([^"]*)">')
+
+
+def index_policy_check(files, base):
+    """The sitemaps and the robots meta tags must agree: no page under NOINDEX_SECTIONS is indexable, every sitemap
+    URL is a published page whose robots meta allows indexing, and sitemap.xml and sitemap.txt list the same URLs.
+    Returns (indexable pages, noindex pages) for the run report."""
+    indexable = noindex = 0
+    for name, page in files.items():
+        if not name.endswith(".html") or GOOGLE_FILE.fullmatch(name):
+            continue
+        robots = ROBOTS_META.search(page)
+        if not robots:
+            raise SyncError("Rendered page has no robots meta tag: " + name)
+        if "noindex" in robots.group(1):
+            noindex += 1
+            continue
+        indexable += 1
+        if name.startswith(NOINDEX_SECTIONS):
+            raise SyncError("Page in a noindex section is indexable: " + name)
+    xml_urls = sorted(re.findall(r"<loc>([^<]+)</loc>", files.get("sitemap.xml") or ""))
+    txt_urls = sorted(line for line in (files.get("sitemap.txt") or "").split("\n") if line)
+    if "sitemap.xml" in files and "sitemap.txt" in files and xml_urls != txt_urls:
+        raise SyncError("sitemap.xml and sitemap.txt list different URLs")
+    for url in xml_urls:
+        if not url.startswith(base):
+            raise SyncError("Sitemap URL outside this site: " + url[:200])
+        path = url[len(base):]
+        name = path + "index.html" if not path or path.endswith("/") else path
+        robots = ROBOTS_META.search(files.get(name) or "")
+        if not robots or "noindex" in robots.group(1):
+            raise SyncError("Sitemap lists a page that is missing or noindex: " + url[:200])
+    return indexable, noindex
+
+
 def validate_site(files, org, prefix):
     audits = {}
     own_ids = own_actor_ids(files)
@@ -1512,6 +1555,8 @@ def validate_site(files, org, prefix):
                 json.loads(content)
             except ValueError:
                 raise SyncError("Published JSON file does not parse: " + name) from None
+    base = (org.get("site") or {}).get("url") or f"https://{org['github_owner'].lower()}.github.io{prefix}"
+    indexable, noindex = index_policy_check(files, base)
     for name, audit in audits.items():
         for link in audit.links:
             parsed = urlsplit(link)
@@ -1533,4 +1578,5 @@ def validate_site(files, org, prefix):
                 raise SyncError("Broken internal link in " + name + ": " + link)
             if parsed.fragment and target in audits and parsed.fragment not in audits[target].ids:
                 raise SyncError("Broken internal anchor in " + name + ": " + link)
-    return {"pages": len(audits), "files": len(files), "similarity": similarity_check(files)}
+    return {"pages": len(audits), "files": len(files), "indexable": indexable, "noindex": noindex,
+            "similarity": similarity_check(files)}
