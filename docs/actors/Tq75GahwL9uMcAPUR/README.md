@@ -4,112 +4,255 @@
 
 # F-Droid Open-Source Android App Metadata Extractor
 
-[F-Droid](https://f-droid.org) is a community-run app store that only lists free and open-source Android software. This actor reads F-Droid's public catalogue and turns it into structured records — search by keyword, pull full metadata for one or more package IDs, or export every app filed under a given category.
+[F-Droid](https://f-droid.org) publishes a public repository of free and open-source Android applications. This actor reads that repository index and turns each app into a structured record you can search, filter, sort and export. It returns not just the app card, but the complete version history, permissions, anti-features, source and donation links, screenshots, SDK levels and release hashes.
+
+No account, API key, cookie or proxy configuration is needed. Every run downloads the live index directly from the chosen F-Droid-compatible repository.
 
 ## What this actor does
 
-- Searches the F-Droid catalogue by matching your keyword against app name, package ID, summary and description.
-- Looks up one or more apps directly by their Android package ID (e.g. `org.fdroid.fdroid`) and returns their complete metadata, including the maintainer-recommended version.
-- Lists every app filed under a chosen F-Droid category, from *Browser* to *Password & 2FA* to *VPN & Proxy*.
-- Reads F-Droid's live index on every run, with no account, API key, cookies or proxy needed.
-- Only includes fields F-Droid actually published for that app — fields with no data are left out of the record rather than returned empty.
+- **Seven ways to select apps:** `search` by keyword, `appDetail` by package ID, `byUrl` from F-Droid app page URLs, `listByCategory` for a category, `browse` the whole repository, `latest` for newest apps and `updated` for recently updated apps.
+- **Full app metadata:** names, summaries, descriptions, SPDX license, categories, author and maintainer links, website, source code, issue tracker, changelog, translation page, donation links, crypto addresses, release channels, screenshots and graphics.
+- **Complete release history:** every version in the index with its version name and code, release date, APK URL, size, SHA-256, IPFS CID, source archive URL and hashes, minimum and target SDK, ABIs, permissions, hardware features, signer certificates, anti-features and release notes.
+- **Filters:** category, license, anti-feature on the latest release, and added/updated date ranges.
+- **Sorting and limits:** automatic mode-appropriate ordering or explicit sorting by name, last update, date added or latest version code, in either direction. A single run can return up to 10,000 records.
+- **Multiple repositories:** the official F-Droid repository, the Guardian Project repository, the microG repository, or any F-Droid-compatible `index-v2.json` by URL (including mirrors).
+- **Clean data:** empty fields are omitted at every depth, duplicate inputs are collapsed, and every record includes `sourceUrl`, `recordType` and `scrapedAt`.
 
-## Output per app
+## Modes
 
-- `recordType: "app"`
-- `packageName` — Android package ID
-- `name` — app name
-- `summary` — one-line description
-- `description` — full description text
-- `license` — SPDX license identifier (e.g. `GPL-3.0-or-later`)
-- `categories` — list of F-Droid categories the app is filed under
-- `authorName` — app author / developer
-- `webSite` — official project website
-- `sourceCode` — source-code repository URL
-- `issueTracker` — issue-tracker URL
-- `changelog` — changelog URL
-- `translation` — link to the app's translation platform
-- `donate` — donation page URL
-- `added` — ISO-8601 date the app was first added to F-Droid
-- `lastUpdated` — ISO-8601 date of the most recent metadata update
-- `latestVersionName` / `latestVersionCode` — newest published release
-- `suggestedVersionName` / `suggestedVersionCode` — the maintainer-recommended version to install (returned in app-detail mode)
-- `antiFeatures` — flags on the latest release such as `NonFreeNet`, `Tracking`, or `Ads`, when F-Droid lists any
-- `iconUrl` — app icon image URL
-- `fdroidUrl` — the app's page on f-droid.org
-- `scrapedAt` — timestamp when this actor fetched the record
-
-If a package ID isn't found, a required input is missing, or the F-Droid index can't be downloaded, the actor instead emits a record with `error` (e.g. `not_found`, `invalid_input`, `fetch_failed`), `message`, `input` (the value that caused it, when applicable), `sourceUrl` and `scrapedAt`.
+| Mode | What it does |
+|---|---|
+| `search` | Matches every word of `searchQuery` across package ID, app name, summary and description. Automatic sorting ranks name and package matches above summary and description matches. |
+| `appDetail` | Looks up one or more `appIds` (package IDs or F-Droid app page URLs). Preserves input order and ignores duplicate IDs. Missing IDs produce an error record without stopping the run. |
+| `byUrl` | Looks up apps from pasted `appUrls` such as `https://f-droid.org/en/packages/org.fdroid.fdroid/`. Package IDs are accepted too; duplicates are ignored. |
+| `listByCategory` | Returns every app filed under `category`. Combine with license, anti-feature and date filters. |
+| `browse` | Returns the whole repository (or the filtered subset), sorted by app name by default. |
+| `latest` | Returns apps ordered by the date they were first added, newest first by default. |
+| `updated` | Returns apps ordered by their latest update, most recent first by default. |
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search`, `appDetail`, or `listByCategory` |
-| `searchQuery` | string | – | Keyword matched against name, package ID, summary and description (mode=search) |
-| `appIds` | array | – | Android package IDs to look up (mode=appDetail) |
-| `category` | string | – | F-Droid category to list in full (mode=listByCategory) |
-| `maxItems` | integer | `50` | Maximum number of app records to return (1–1000) |
+| `mode` | string | `search` | Selection mode: `search`, `appDetail`, `byUrl`, `listByCategory`, `browse`, `latest` or `updated`. |
+| `searchQuery` | string | – | Words to match across package ID, name, summary and description (mode `search`). All words must appear. |
+| `appIds` | array | – | Package IDs or F-Droid app page URLs to look up (mode `appDetail`). Duplicates are ignored. |
+| `appUrls` | array | – | F-Droid app page URLs or package IDs to look up (mode `byUrl`). Duplicates are ignored. |
+| `category` | string | – | F-Droid category. Required in `listByCategory`; optional filter in `search`, `browse`, `latest` and `updated`. |
+| `repository` | string | `f-droid` | Repository index to read: `f-droid`, `guardianproject` or `microg`. |
+| `customRepoUrl` | string | – | Optional custom repository directory URL or direct `index-v2.json` URL. Overrides `repository` when set. |
+| `language` | string | – | Preferred output language for names, summaries, descriptions, release notes, screenshots and graphics. Falls back to English when unavailable. |
+| `languageOverride` | string | – | Optional BCP-47 locale code (for example `sr`, `he` or `yue`) overriding `language`. Falls back to English when unavailable. |
+| `license` | string | – | SPDX license identifier filter, such as `MIT` or `GPL-3.0-or-later`. |
+| `antiFeature` | string | – | Anti-feature flag to require on the latest release. Use `none` for apps whose latest release has no anti-features. |
+| `updatedAfter` | string | – | Only apps last updated on or after this date or time (`YYYY-MM-DD` or ISO-8601 UTC). |
+| `updatedBefore` | string | – | Only apps last updated on or before this date or time. A date-only value covers the whole UTC day. |
+| `addedAfter` | string | – | Only apps first added on or after this date or time (`YYYY-MM-DD` or ISO-8601 UTC). |
+| `addedBefore` | string | – | Only apps first added on or before this date or time. A date-only value covers the whole UTC day. |
+| `sortBy` | string | `auto` | Sort field: `auto`, `name`, `lastUpdated`, `added` or `latestVersionCode`. |
+| `sortOrder` | string | `desc` | Direction for explicit sort fields: `desc` (newest or Z-A) or `asc` (oldest or A-Z). |
+| `maxItems` | integer | `50` | Maximum number of app records to return (1-10000). |
 
-### Example: search by keyword
+### Examples
+
+Search for browser apps:
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "firefox",
-  "maxItems": 50
+  "searchQuery": "browser",
+  "sortBy": "lastUpdated",
+  "sortOrder": "desc",
+  "maxItems": 20
 }
 ```
 
-### Example: look up specific package IDs
+Look up apps by package ID or URL:
 
 ```json
 {
   "mode": "appDetail",
-  "appIds": ["org.fdroid.fdroid", "org.mozilla.fenix"]
+  "appIds": [
+    "org.fdroid.fdroid",
+    "https://f-droid.org/en/packages/com.termux/"
+  ]
 }
 ```
 
-### Example: list every app in a category
+Scrape pasted F-Droid app page URLs:
+
+```json
+{
+  "mode": "byUrl",
+  "appUrls": [
+    "https://f-droid.org/en/packages/org.fdroid.fdroid/",
+    "https://f-droid.org/en/packages/org.videolan.vlc/"
+  ]
+}
+```
+
+Browse a category with filters:
 
 ```json
 {
   "mode": "listByCategory",
   "category": "Password & 2FA",
+  "license": "GPL-3.0-or-later",
+  "antiFeature": "none",
+  "sortBy": "name",
+  "sortOrder": "asc",
   "maxItems": 100
 }
 ```
 
+Find recently added privacy tools without anti-features:
+
+```json
+{
+  "mode": "latest",
+  "category": "Security",
+  "antiFeature": "none",
+  "addedAfter": "2026-01-01",
+  "maxItems": 50
+}
+```
+
+Read a third-party repository:
+
+```json
+{
+  "mode": "browse",
+  "repository": "guardianproject",
+  "maxItems": 50
+}
+```
+
+Return German metadata where a translation exists:
+
+```json
+{
+  "mode": "search",
+  "searchQuery": "browser",
+  "language": "de-DE",
+  "maxItems": 20
+}
+```
+
+## Output per app
+
+Every app record has `recordType` set to `app` and a UTC `scrapedAt` timestamp. Fields with no value in the source are omitted instead of being returned as null or empty.
+
+- `packageName` — Android application ID, the unique key in the repository.
+- `name` — app name in the selected language, falling back to English.
+- `summary` — short one-line description in the selected language.
+- `description` — full description text in the selected language.
+- `license` — SPDX license identifier, for example `GPL-3.0-or-later` or `MIT`.
+- `categories` — F-Droid categories the app belongs to.
+- `authorName`, `authorEmail`, `authorWebSite` — published author details.
+- `webSite`, `sourceCode`, `issueTracker`, `changelog`, `translation` — project links.
+- `donate` — donation URL or URLs listed in the app metadata (an array when the index lists multiple).
+- `liberapay`, `openCollective`, `bitcoin`, `litecoin` — funding accounts or wallet addresses when published.
+- `added` — ISO-8601 UTC timestamp when the app was first added to the repository.
+- `lastUpdated` — ISO-8601 UTC timestamp of the app's latest metadata update.
+- `latestVersionName`, `latestVersionCode`, `latestVersionAdded` — newest version in the index by version code, including beta or prerelease builds when present.
+- `suggestedVersionName`, `suggestedVersionCode` — recommended stable release: the highest version not assigned to a release channel (matches F-Droid's package API suggested version).
+- `versionCount` — number of version entries in the index.
+- `versions` — full version list, newest first. See below for version fields.
+- `antiFeatures` — anti-feature flags on the latest version, such as `Ads`, `Tracking` or `NonFreeNet`.
+- `antiFeatureDescriptions` — plain-language explanation for each anti-feature flag found across the app's versions.
+- `permissions` — permissions requested by the latest version, each as `{ "name", "maxSdkVersion"? }`.
+- `permissionsSdk23` — legacy SDK-23 permission entries listed separately by the index.
+- `features` — hardware features requested by the latest version.
+- `abis` — native CPU architectures supported by the latest version.
+- `signerSha256` — APK signing certificate SHA-256 hashes for the latest version.
+- `preferredSigner` — preferred signer hash published for the app.
+- `releaseChannels` — release channels attached to the latest version, such as `Beta`.
+- `whatsNew` — release notes for the latest version.
+- `iconUrl`, `iconSha256` — app icon URL and hash.
+- `featureGraphicUrl`, `promoGraphicUrl`, `tvBannerUrl` — promotional image URLs.
+- `screenshots` — screenshot and promotional screenshot URLs (phone screenshots first).
+- `videoUrl` — promotional video link when supplied.
+- `availableLocales` — all locales with a published app name in the source. Default output is English; pick another locale with `language` or `languageOverride`.
+- `repositoryUrl`, `repositoryName`, `indexTimestamp` — repository that answered the query and its index snapshot time.
+- `fdroidUrl` — canonical app page URL when the repository supplies one.
+- `sourceUrl` — canonical app page URL, or the repository URL when no app page base is published.
+- `recordType` — `app` for app records.
+- `scrapedAt` — UTC timestamp when the record was produced.
+
+### Version record fields
+
+Each item in `versions` contains:
+
+- `versionName`, `versionCode` — Android version name and integer version code.
+- `added` — ISO-8601 UTC time the version entered the index.
+- `isSuggested` — present as `true` on the recommended stable release.
+- `apkUrl`, `apkSha256`, `apkSize`, `apkIpfsCid` — APK download URL, hash, byte size and IPFS CID.
+- `sourceArchiveUrl`, `sourceArchiveSha256`, `sourceArchiveSize` — matching source tarball details when published.
+- `minSdkVersion`, `targetSdkVersion`, `maxSdkVersion` — supported Android SDK range.
+- `abis` — native CPU architectures.
+- `permissions`, `permissionsSdk23` — requested permission entries.
+- `features` — requested hardware features.
+- `signerSha256` — signing certificate hashes.
+- `antiFeatures` — anti-feature flags for that release.
+- `releaseChannels` — release channels for that release.
+- `whatsNew` — release notes for that release.
+
+### Error records
+
+When an input cannot be fulfilled, the actor emits a record with `recordType: "error"`, `error`, `message`, an optional `input`, `sourceUrl` and `scrapedAt`. Error values are `invalid_input` (missing or malformed field), `not_found` (unknown package ID or URL) and `fetch_failed` (repository index unavailable). A run with no emitted apps also sets a clear status message.
+
+## Repository coverage
+
+- **F-Droid official** (`f-droid`) — `https://f-droid.org/repo/index-v2.json`, the full main repository.
+- **Guardian Project** (`guardianproject`) — `https://guardianproject.info/fdroid/repo/index-v2.json`.
+- **microG** (`microg`) — `https://microg.org/fdroid/repo/index-v2.json`.
+- **Any compatible index** — set `customRepoUrl` to a repository directory (the actor appends `/index-v2.json`) or a direct JSON index URL. This works with official mirrors and third-party F-Droid repositories.
+
+All four sources use the same `index-v2.json` schema, read with plain HTTP requests. Media, APK and source archive URLs are built from the repository address declared in the index, so links stay valid for whichever repository answered.
+
 ## Use cases
 
-- **FOSS app discovery** — browse categories like *Browser* or *Launcher* to find open-source alternatives to proprietary apps.
-- **Privacy and anti-feature research** — pull `antiFeatures` across a batch of package IDs to spot apps with tracking or non-free network dependencies before recommending them.
-- **License auditing** — collect `license` values across many packages to check SPDX compliance for a curated app list.
-- **Release monitoring** — look up known package IDs periodically to track `latestVersionName` and `lastUpdated` changes.
-- **Catalogue archiving** — export a full category or search result set as a structured backup of F-Droid listings.
+- **Open-source app discovery** — search or filter categories and licenses to build curated lists of alternatives to proprietary apps.
+- **Privacy and anti-feature audits** — filter for apps with no anti-features, or flag apps whose latest release carries `Tracking`, `Ads` or `NonFreeNet`.
+- **License compliance review** — export license, author and source repository details for a batch of package IDs.
+- **Release monitoring** — track `latestVersionName`, `suggestedVersionCode`, `lastUpdated`, changelogs, new permissions and signing hashes over time.
+- **Catalog and research datasets** — export the complete repository with every version, permission and APK hash for offline analysis.
+
+## Data source and limitations
+
+- The actor reads the repository index directly with no credentials, cookies or proxy. Requests retry automatically on rate limits, server errors and network failures.
+- Localized text fields (`name`, `summary`, `description`, `whatsNew`, graphics and screenshots) follow the `language` dropdown or `languageOverride` code, falling back to English when a translation is missing. `availableLocales` lists every published locale for the app name.
+- F-Droid does not publish install counts, star ratings or user reviews in its repository index or package API, so those are not included. Community log-derived dashboards (for example the unofficial F-Droid Metrics project) approximate some activity but are incomplete and are not used here.
+- Build metadata pages, reproducibility reports and human-readable permission descriptions live on separate F-Droid and GitLab sites rather than in the repository index, so they are not included as structured fields. The actor returns the index's full metadata, every version, permissions, SDK bounds and hashes; `sourceCode`, `fdroidUrl` and version links let you find the external build pages.
+- `latest` fields use the highest `versionCode` in the index. `suggestedVersionCode` excludes versions tagged with a release channel such as `Beta`, matching F-Droid's recommended-version endpoint.
+- Anti-feature filtering checks the latest version (highest version code) for the app; older versions can carry different flags, shown in each version entry.
+- The suggested version is derived from index release channels instead of calling the per-app package API. This avoids the API's intermittent 502 responses and read timeouts.
+- Repository indexes are snapshots: there is no server-side pagination, so one download answers every mode. Sorting, filtering and de-duplication happen over that snapshot; `maxItems` caps how many app records are returned.
+- Third-party repositories may omit fields, categories or web page bases. Missing values are omitted from records; when a repository has no page base, `sourceUrl` is the repository URL and `fdroidUrl` is omitted.
+- The actor does not verify index or APK signatures and does not download APK binaries; it reports the hashes and links published in the index.
 
 ## FAQ
 
-**Does this actor need a login or API key?**
-No. F-Droid's catalogue is public, and this actor reads it without any account, cookies, or proxy.
+**Do I need an F-Droid account, cookies or an API key?**
+No. The index and repositories are public, and every mode works without credentials or proxy setup.
 
-**How current is the data?**
-Every run reads F-Droid's live metadata index, so results match what the F-Droid app store shows at run time.
+**How fresh is the data?**
+Every run downloads the selected repository's current `index-v2.json`. `indexTimestamp` records the snapshot time declared inside the index.
 
-**What happens if I don't set `category` in list-by-category mode?**
-You need to pick one of the listed categories; the mode exports whatever F-Droid files under that exact category name.
+**What is the difference between `latestVersionCode` and `suggestedVersionCode`?**
+`latestVersionCode` is the highest version code in the index, which may be a beta or prerelease. `suggestedVersionCode` is the highest version without a release channel, such as the stable release F-Droid recommends by default.
 
-**Why is `suggestedVersionName` missing from some search results?**
-It's only resolved reliably in app-detail mode, since it depends on fetching the per-app metadata rather than the lightweight search index.
+**Why does an app have no `donate` field?**
+F-Droid only includes donation links that app maintainers published in their metadata. Many apps do not list any.
 
-**Why don't all apps have a `donate` or `translation` link?**
-Those fields come straight from the app's own metadata file. Many open-source projects don't register a donation page or a dedicated translation platform, so F-Droid has nothing to publish for them.
+**Why did `listByCategory` return nothing for a category name?**
+Category matching is case-insensitive, but the category must exist in the repository. Use the exact names from the input dropdown, or run `browse` without a category to inspect available categories.
 
-**Can I look up more than one package ID at once?**
-Yes — `appIds` accepts a list, and each valid package ID returns its own record in the same run.
+**Can I read IzzyOnDroid or a repository mirror?**
+Yes. Pass its repository base URL or `index-v2.json` URL in `customRepoUrl`. The actor uses the `repo.address` and `webBaseUrl` fields from that index when building asset links.
 
-**Is this affiliated with F-Droid?**
-No. This actor is an independent tool that reads F-Droid's publicly published catalogue; it isn't built or endorsed by the F-Droid project.
+**Does this actor need a browser or proxy?**
+No. It uses plain HTTP JSON requests only, so it stays fast and lightweight.
 
-**What does `antiFeatures` tell me?**
-It lists concerns F-Droid's maintainers flagged on the latest release, such as advertising, tracking, or dependence on non-free network services. An app with none listed simply had none flagged.
+**Is this actor affiliated with F-Droid or the repository maintainers?**
+No. It is an independent tool and is not affiliated with the F-Droid project; it reads publicly published repository indexes and is not built or endorsed by the F-Droid project.

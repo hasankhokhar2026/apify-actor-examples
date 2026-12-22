@@ -3,7 +3,7 @@
   "properties": {
     "alertIds": {
       "default": [],
-      "description": "Numeric Safety Gate alert IDs to fetch full reports for. (mode=byAlertId)",
+      "description": "Numeric Safety Gate alert IDs (including legacy negative IDs), alert numbers/references (e.g. `SR/02077/26`, `A12/00121/23`, `OR/00138/26`, `0044/05`), or official alert detail URLs. Full reports are fetched for each unique alert. (mode=byAlertId)",
       "editor": "stringList",
       "prefill": [],
       "title": "Alert IDs",
@@ -555,10 +555,10 @@
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
-      "maximum": 1000,
+      "description": "Hard cap on emitted records across all modes (1–5000).",
+      "maximum": 5000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 2,
       "title": "Max items",
       "type": "integer"
     },
@@ -568,15 +568,28 @@
       "editor": "select",
       "enum": [
         "search",
-        "byAlertId"
+        "byAlertId",
+        "byWeeklyReport",
+        "byDateRange"
       ],
       "enumTitles": [
         "Search / browse alerts",
-        "Lookup a single alert by ID"
+        "Look up alerts by ID, alert number or URL",
+        "Fetch weekly report(s) (XML export)",
+        "Fetch alerts by publication date range (XML export)"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
+    },
+    "newestReports": {
+      "default": 1,
+      "description": "When `weeklyReports` is empty, fetch the latest N weekly reports from the official XML export (1–52). (mode=byWeeklyReport)",
+      "maximum": 52,
+      "minimum": 1,
+      "prefill": 1,
+      "title": "Number of newest weekly reports",
+      "type": "integer"
     },
     "notifyingCountries": {
       "default": [],
@@ -825,18 +838,25 @@
       "type": "string"
     },
     "publishedSince": {
-      "description": "Only include alerts published on or after this exact date (YYYY-MM-DD). More precise than `yearFrom`; combine both or use this alone. (mode=search)",
+      "description": "Only include alerts published on or after this exact date (YYYY-MM-DD). In `search` mode it is finer-grained than `yearFrom` and can be combined with it or used alone; in `byDateRange` mode it defines the start of the XML export window (defaults to 7 days ago). (mode=search or byDateRange)",
       "editor": "datepicker",
       "prefill": "",
       "title": "Published since (exact date)",
       "type": "string"
     },
     "publishedUntil": {
-      "description": "Only include alerts published on or before this exact date (YYYY-MM-DD). More precise than `yearTo`; combine both or use this alone. (mode=search)",
+      "description": "Only include alerts published on or before this exact date (YYYY-MM-DD). In `search` mode it is finer-grained than `yearTo` and can be combined with it or used alone; in `byDateRange` mode it defines the end of the XML export window (defaults to today). (mode=search or byDateRange)",
       "editor": "datepicker",
       "prefill": "",
       "title": "Published until (exact date)",
       "type": "string"
+    },
+    "resetWatchState": {
+      "default": false,
+      "description": "Clear the saved watch-mode baseline before this run, so all matching alerts are emitted again. Only used when `watchMode` is enabled.",
+      "prefill": false,
+      "title": "Reset watch state",
+      "type": "boolean"
     },
     "riskTypes": {
       "default": [],
@@ -899,7 +919,7 @@
     },
     "searchQuery": {
       "default": "toy",
-      "description": "Free-text search across product name, brand, and alert reference number (e.g. `toy`, `SR/02077/26`). Leave empty to browse all alerts with the filters below. (mode=search)",
+      "description": "Free-text search across product name, brand, and alert reference number (e.g. `toy`, `SR/02077/26`). Upstream limit is 250 characters; longer queries are truncated. Leave empty to browse all alerts with the filters below. (mode=search)",
       "editor": "textfield",
       "prefill": "toy",
       "title": "Search query",
@@ -936,6 +956,21 @@
       "prefill": "DESC",
       "title": "Sort order",
       "type": "string"
+    },
+    "watchMode": {
+      "default": false,
+      "description": "Only emit alerts that are new or changed since the previous run of this actor (state is stored in a named key-value store scoped to this actor). Useful for scheduled monitoring.",
+      "prefill": false,
+      "title": "Watch mode (new/changed alerts only)",
+      "type": "boolean"
+    },
+    "weeklyReports": {
+      "default": [],
+      "description": "Weekly report references (e.g. `Report-2026-50` or `2026-50`), numeric report IDs (e.g. `10000336`), or official weekly report URLs. Leave empty to fetch the newest `newestReports` reports. (mode=byWeeklyReport)",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Weekly reports (references, IDs or URLs)",
+      "type": "array"
     },
     "yearFrom": {
       "default": 2017,

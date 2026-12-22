@@ -1,55 +1,245 @@
 {
-  "description": "Scrape NFL data from ESPN — rosters, standings, schedules, scoreboards, and news.",
+  "description": "Choose what to pull from ESPN's public, keyless NFL API. No account, cookies, API key or proxy setup is required.",
   "properties": {
+    "conference": {
+      "default": "all",
+      "description": "Limit teams or standings to one conference.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "AFC",
+        "NFC"
+      ],
+      "enumTitles": [
+        "All conferences",
+        "AFC — American Football Conference",
+        "NFC — National Football Conference"
+      ],
+      "title": "Conference filter (modes teams, standings)",
+      "type": "string"
+    },
+    "date": {
+      "description": "Optional single date for scoreboard games, as YYYYMMDD or YYYY-MM-DD (for example 20251225). Overrides season/week selection in scoreboard mode.",
+      "editor": "textfield",
+      "title": "Date (mode scoreboard)",
+      "type": "string"
+    },
+    "division": {
+      "default": "all",
+      "description": "Limit teams or standings to one division.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "AFC East",
+        "AFC North",
+        "AFC South",
+        "AFC West",
+        "NFC East",
+        "NFC North",
+        "NFC South",
+        "NFC West"
+      ],
+      "enumTitles": [
+        "All divisions",
+        "AFC East",
+        "AFC North",
+        "AFC South",
+        "AFC West",
+        "NFC East",
+        "NFC North",
+        "NFC South",
+        "NFC West"
+      ],
+      "title": "Division filter (modes teams, standings)",
+      "type": "string"
+    },
+    "includeBio": {
+      "default": true,
+      "description": "When enabled, player mode also fetches ESPN's core athlete record and bio (awards, team history, draft details, structured birth place). Disable to save two requests per player while keeping the main profile, headshot and current-season stats.",
+      "prefill": true,
+      "title": "Include bio, draft history and awards (mode player)",
+      "type": "boolean"
+    },
+    "includeInjuryHistory": {
+      "default": false,
+      "description": "When enabled for a single-team injury report, also fetches ESPN's core athlete injury history (all current-season entries, typically 55-73 per team) beyond the site feed's latest 25, resolving athlete names and headshots. Adds many requests per team; league-wide injury runs keep the 25-per-team feed.",
+      "prefill": false,
+      "title": "Include full team injury history (mode injuries, team only)",
+      "type": "boolean"
+    },
+    "includeOdds": {
+      "default": false,
+      "description": "When enabled, fetches ESPN's core event-odds endpoint for each emitted game and adds the posted provider line (spread, over/under, moneylines, favorites) to schedule and scoreboard game records, including completed games. Adds one request per emitted game; leave off to save requests.",
+      "prefill": false,
+      "title": "Include posted odds for games (modes schedule, scoreboard)",
+      "type": "boolean"
+    },
     "maxItems": {
       "default": 50,
-      "description": "Maximum number of records to return.",
-      "maximum": 500,
+      "description": "Upper limit on pushed records (1-1000). ESPN's news feed caps at 50 articles per request; injury reports return at most 25 recent entries per team.",
+      "maximum": 1000,
       "minimum": 1,
-      "prefill": 50,
-      "title": "Max items",
+      "prefill": 1,
+      "title": "Max records",
       "type": "integer"
     },
     "mode": {
       "default": "standings",
-      "description": "What data to fetch.",
+      "description": "Which ESPN NFL dataset to collect. Team modes use `team` or `teamId`; player modes use `playerId` or `playerName`; league modes use `season`, `seasonType` and optional filters.",
       "editor": "select",
       "enum": [
-        "roster",
         "standings",
+        "roster",
         "schedule",
         "scoreboard",
         "news",
-        "teams"
+        "teams",
+        "team",
+        "player",
+        "playerStats",
+        "injuries",
+        "depthChart",
+        "weeks"
       ],
       "enumTitles": [
-        "Team roster (players + bio)",
         "League standings",
-        "Team schedule",
-        "Game scoreboard",
+        "Team roster (players + bios)",
+        "Team schedule / results",
+        "Game scoreboard (current, date, week or season)",
         "NFL news",
-        "All teams list"
+        "All 32 teams",
+        "Single team profile",
+        "Player profile / search",
+        "Player season stats",
+        "Injury report",
+        "Team depth chart",
+        "Season weeks calendar"
       ],
       "prefill": "standings",
-      "title": "Mode",
+      "sectionCaption": "What to scrape",
+      "title": "What to scrape",
+      "type": "string"
+    },
+    "playerId": {
+      "description": "ESPN numeric athlete ID or ESPN player page URL (for example 3139477 or https://www.espn.com/nfl/player/_/id/3139477/patrick-mahomes). Takes precedence over `playerName`.",
+      "editor": "textfield",
+      "title": "Player ID or profile URL (modes player, playerStats)",
+      "type": "string"
+    },
+    "playerName": {
+      "description": "Name used to find an NFL player when `playerId` is not set. In `player` mode every matching NFL player profile is emitted up to maxItems; in `playerStats` mode the best match is used. Examples: Patrick Mahomes, Travis Kelce.",
+      "editor": "textfield",
+      "title": "Player name to search (modes player, playerStats)",
+      "type": "string"
+    },
+    "rosterGroup": {
+      "default": "all",
+      "description": "Which roster section to include in roster mode.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "offense",
+        "defense",
+        "specialTeams",
+        "injuredReserve",
+        "suspended",
+        "practiceSquad"
+      ],
+      "enumTitles": [
+        "All roster groups",
+        "Offense",
+        "Defense",
+        "Special teams",
+        "Injured reserve / out",
+        "Suspended",
+        "Practice squad"
+      ],
+      "title": "Roster group (mode roster)",
+      "type": "string"
+    },
+    "searchQuery": {
+      "description": "Case-insensitive keyword filter applied to news headline/description, roster and depth-chart player names, and injury player names.",
+      "editor": "textfield",
+      "title": "Keyword filter (modes news, roster, injuries, depthChart)",
       "type": "string"
     },
     "season": {
       "default": 2025,
-      "description": "NFL season year (e.g., 2024 for the 2024-25 season).",
+      "description": "NFL season starting year (2025 means the 2025-26 season). Used by `standings`, `schedule`, `scoreboard`, `playerStats` and `weeks`; `roster` and `depthChart` are current-season only and report the actual season returned.",
       "maximum": 2030,
       "minimum": 2000,
       "prefill": 2025,
-      "title": "Season year (mode=schedule/standings)",
+      "title": "Season year",
       "type": "integer"
+    },
+    "seasonType": {
+      "default": "regular",
+      "description": "Which part of the season to read (modes `standings`, `schedule`, `scoreboard`, `playerStats` and `weeks`). `all` fetches preseason, regular season and postseason and deduplicates the records.",
+      "editor": "select",
+      "enum": [
+        "regular",
+        "preseason",
+        "postseason",
+        "all"
+      ],
+      "enumTitles": [
+        "Regular season",
+        "Preseason",
+        "Postseason / playoffs",
+        "All season types"
+      ],
+      "title": "Season type",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "default",
+      "description": "Result ordering. `name` sorts teams, roster players and depth-chart players A-Z. `date-desc`/`date-asc` sort games, news and injuries by date. `wins`, `win-percentage`, `points-for`, `points-against` and `point-differential` sort standings. `default` keeps source order (best record first for standings, chronological for schedules).",
+      "editor": "select",
+      "enum": [
+        "default",
+        "name",
+        "date-desc",
+        "date-asc",
+        "wins",
+        "win-percentage",
+        "points-for",
+        "points-against",
+        "point-differential"
+      ],
+      "enumTitles": [
+        "Default (source order / best record)",
+        "Name (A to Z)",
+        "Date (newest first)",
+        "Date (oldest first)",
+        "Most wins",
+        "Best win percentage",
+        "Most points scored",
+        "Most points allowed",
+        "Best point differential"
+      ],
+      "title": "Sort order",
+      "type": "string"
+    },
+    "team": {
+      "description": "Optional team selector for modes `team`, `roster`, `schedule`, `injuries`, `depthChart`, `scoreboard` and `news`. Accepts an ESPN team ID, abbreviation (KC), full name (Kansas City Chiefs), nickname (Chiefs), slug (kansas-city-chiefs) or team page URL. Overrides `teamId` when set.",
+      "editor": "textfield",
+      "sectionCaption": "Team, season & filters",
+      "title": "Team (name, abbreviation, ID or URL)",
+      "type": "string"
     },
     "teamId": {
       "default": 12,
-      "description": "ESPN NFL team ID. Use mode=teams to get a full list. Common IDs: 1=Atlanta Falcons, 2=Buffalo Bills, 3=Chicago Bears, 4=Cincinnati Bengals, 5=Cleveland Browns, 6=Dallas Cowboys, 7=Denver Broncos, 8=Detroit Lions, 9=Green Bay Packers, 10=Tennessee Titans, 11=Indianapolis Colts, 12=Kansas City Chiefs, 13=Oakland/Las Vegas Raiders, 14=Los Angeles Rams, 15=Miami Dolphins, 16=Minnesota Vikings, 17=New England Patriots, 18=New Orleans Saints, 19=New York Giants, 20=New York Jets, 21=Philadelphia Eagles, 22=Arizona Cardinals, 23=Pittsburgh Steelers, 24=Los Angeles Chargers, 25=San Francisco 49ers, 26=Seattle Seahawks, 27=Tampa Bay Buccaneers, 28=Washington Commanders, 29=Carolina Panthers, 30=Jacksonville Jaguars, 33=Baltimore Ravens, 34=Houston Texans.",
+      "description": "ESPN numeric team ID used when `team` is not set (modes `team`, `roster`, `schedule`, `injuries`, `depthChart`). Legacy input key kept for saved tasks. Use mode=teams for the full ID list. Common IDs: 1=Atlanta Falcons, 6=Dallas Cowboys, 12=Kansas City Chiefs, 17=New England Patriots, 23=Pittsburgh Steelers, 25=San Francisco 49ers, 33=Baltimore Ravens, 34=Houston Texans.",
       "maximum": 40,
       "minimum": 1,
-      "prefill": 12,
-      "title": "Team ID (mode=roster/schedule)",
+      "title": "Team ID (legacy integer)",
+      "type": "integer"
+    },
+    "week": {
+      "description": "Optional week number. Preseason weeks run 1-4, regular season 1-18 and postseason 1-5. In `schedule` it filters the team's games; in `scoreboard` it selects one week; in `weeks` it returns just that week's calendar entry.",
+      "maximum": 22,
+      "minimum": 1,
+      "title": "Week (modes schedule, scoreboard, weeks)",
       "type": "integer"
     }
   },

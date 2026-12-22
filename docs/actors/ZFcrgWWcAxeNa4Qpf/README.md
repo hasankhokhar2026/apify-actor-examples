@@ -4,154 +4,213 @@
 
 # EU Safety Gate Alert Search & Full Report Extractor
 
-Scrape the European Commission's **Safety Gate** (formerly RAPEX) database — the EU's rapid alert system for dangerous non-food products. Search or browse thousands of official product safety alerts covering toys, electronics, cosmetics, childcare articles, chemicals and more, with risk descriptions, measures taken, and country of origin/notification. No login, no API key, no cookies required.
+Collect official European Commission **Safety Gate** (formerly RAPEX) alerts for dangerous non-food products. The actor reads the Commission's live search/detail JSON API and its official weekly-report and custom date-range XML exports over plain HTTP — no login, API key, cookie or proxy setup needed.
 
-## What this actor does
+Use it to monitor new recalls, look up an alert by ID or alert number, assemble full compliance reports with measures and traceability, pull every language version, or export weekly/date-range alert batches.
 
-- **Two modes:** `search` (keyword + filters, paginated) and `byAlertId` (fetch one or more specific alerts by ID)
-- **Filters:** product category (34 official categories), risk type (22 official risk types), notifying country (31 EU/EEA/UK members), country of origin (any of 251 ISO countries), alert type (serious risk / other risk level / other alert type), product user (professional / consumer), publication year range, exact publication date range, sort field (publication date or alert number) with ascending/descending order
-- **Free-text search** across product name, brand, and alert reference number (e.g. `SR/02077/26`)
-- **Optional full detail fetch** — risk description, legal provision, measures taken (recall, ban, withdrawal, etc.), traceability (country of origin, online sale status), and reacting countries
-- **28 output languages** — get the product name, description, risk description and legal provision in any of the official Safety Gate languages (all EU/EEA languages plus Norwegian, Icelandic, Ukrainian, Arabic and Irish), not just English
-- **Product images** — direct, hotlink-free URLs to official alert photos
-- **Empty fields are omitted** — every record only contains data that was actually available for that alert
+## Modes
 
-## Output per alert
+| Mode | What it does |
+|---|---|
+| `search` | Search and browse alerts with keyword, category, risk, notifying country, origin, year/date range, alert type, product user and sort controls. Optionally add the full report fields to every result. |
+| `byAlertId` | Fetch full reports for one or more alerts specified as numeric IDs (including pre-2008 negative IDs), alert numbers such as `SR/02077/26`, `A12/00121/23`, `OR/00138/26` or `0044/05`, or pasted official alert URLs. |
+| `byWeeklyReport` | Read one or more official weekly reports by reference (`Report-2026-50` or `2026-50`), numeric report ID, or report URL, or grab the newest N reports. |
+| `byDateRange` | Export alerts published in an arbitrary publication-date window using the official custom XML export (automatic 30-day chunks, deduplicated by alert ID). |
 
-**Search mode (default, light record):**
-- `alertId`, `reference`, `publicationDate`, `modificationDate`
-- `productName`, `productNameSpecific`, `brand`, `brands[]`
-- `riskTypes[]`
-- `images[]`, `mainImage`
-- `webReportCode`, `correctionNote` — official corrigendum text, when the alert was later corrected
-- `hasBeenUpdated` — `true` when Safety Gate has revised this alert since its first publication; omitted otherwise
-- `alertUrl` (official Safety Gate search page carrying this alert's reference number — the site doesn't auto-run searches from a URL, so paste the reference into the on-page search box; use `alertApiUrl` for immediately-usable JSON), `alertApiUrl`
+All modes support the 28 Safety Gate output languages, `maxItems` capping and optional watch mode.
 
-**With `fetchFullDetail: true` or `byAlertId` mode, additionally:**
-- `notificationType`, `notificationTypeCode`, `creationDate`, `isImmediateNotification` — `true` for an immediate/rapid Article 12 alert, `false` for a regular weekly-report notification
-- `notifyingCountry`, `notifyingCountryCode`
-- `productCategory`, `productCategoryOther` — free-text specific category, present only when `productCategory` is "Other"
+## What you get per alert
+
+Every record is omit-empty: fields the source does not provide are left out rather than written as `null`, empty strings or placeholders. `sourceUrl`, `scrapedAt` and `recordType: "safetyGateAlert"` are present on every record.
+
+**Identification and dates**
+- `alertId`, `reference`, `publicationDate`, `creationDate`, `modificationDate`
+- `notificationType`, `notificationTypeCode`, `isImmediateNotification`
+- `alertUrl` (official alert detail page), `sourceUrl`, `alertApiUrl`, `reportPdfUrl` (official PDF report)
+- `webReportCode`, `webReportId`, `webReportPublicationDate`
+- `hasBeenUpdated`, `correctionNote` (the alert's own corrigendum, when published)
+
+**Product and identifiers**
+- `productName`, `productNameSpecific`, `brand`, `brands`
+- `productCategory`, `productCategoryCode`, `productCategoryOther`
 - `productDescription`, `packageDescription`
-- `barcodes[]`, `batchNumbers[]`, `modelNumbers[]` — product identifiers, when disclosed
-- `riskDescription`, `legalProvision`, `riskTypeOther` — free-text specific risk, present only when `riskTypes` includes "Other"
-- `measures[]` — `{ category, categoryOther, type, entryIntoForceDate, responsibleParty }` — `categoryOther` is the free-text specific measure, present only when `category` is "Other"
-- `hasPublishedRecallOnline`, `companyRecallLinks[]` — link(s) to the manufacturer/retailer's own recall notice, when published
-- `countryOfOrigin`, `countryOfOriginCode`, `isSoldOnline`
-- `onlineMarketplaces[]` — `{ trader, productIdentifier }`, the online marketplace(s) (e.g. Amazon, AliExpress, Temu) the product was reportedly sold on, when disclosed
-- `reactingCountries[]`
-- `professionalProduct`, `isCounterfeit` (only present when `true`)
+- `barcodes`, `batchNumbers`, `modelNumbers`
+- `productUser` (`Consumer` / `Professional`), `professionalProduct` (legacy boolean, emitted only when true), `isCounterfeit` (only when true)
 
-Every record also includes `recordType: "safetyGateAlert"` and `scrapedAt`.
+**Risk**
+- `riskTypes`, `riskTypeCodes`, `riskTypeOther`
+- `riskLevel` (`Serious risk` / `Other risk levels` / etc. — available in weekly-report and date-range XML modes; the detail JSON API does not expose a separate risk-level field)
+- `riskDescription`, `legalProvision`
+
+**Measures and economic operators**
+- `measures[]` with `category`, `categoryOther`, `type` (`Voluntary` / `Compulsory`), `entryIntoForceDate`, `responsibleParty` (manufacturer, importer, distributor, retailer, authority, etc.)
+- `measuresText` (the official measures block from XML export modes, for audit)
+- `hasPublishedRecallOnline`, `companyRecallLinks`, `companyRecallCode`
+
+**Traceability and media**
+- `notifyingCountry`, `notifyingCountryCode`
+- `countryOfOrigin`, `countryOfOriginCode`
+- `isSoldOnline`, `onlineMarketplaces[]` (`trader`, `productIdentifier`), `reactingCountries`
+- `images`, `mainImage`, `imageFileNames`
+- `productionDates` (XML modes)
+
+The `search`-only light card contains the identification, product name/brand, risk-type, image, report-code and URL fields. Set `fetchFullDetail` to add the full report fields, or use `byAlertId`, `byWeeklyReport` or `byDateRange`, which always capture full records.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` or `byAlertId` |
-| `searchQuery` | string | `toy` | Free-text query (mode=search) |
-| `alertIds` | array | – | Numeric alert IDs (mode=byAlertId) |
-| `productCategories` | array (enum) | – | Filter by one or more product categories |
-| `riskTypes` | array (enum) | – | Filter by one or more risk types |
-| `notifyingCountries` | array (enum) | – | Filter by notifying EU/EEA/UK country |
-| `countriesOfOrigin` | array (enum) | – | Filter by country of manufacture |
-| `yearFrom` | int | `2017` | Earliest case/reference-number year (the `YY` in `A12/02131/23`) — NOT the calendar year of `publicationDate`; see FAQ below |
-| `yearTo` | int | `2026` | Latest case/reference-number year — NOT the calendar year of `publicationDate`; see FAQ below |
-| `publishedSince` | date | – | Earliest exact publication date (`YYYY-MM-DD`) — finer-grained than `yearFrom`, can be combined with it or used alone |
-| `publishedUntil` | date | – | Latest exact publication date (`YYYY-MM-DD`) — finer-grained than `yearTo`, can be combined with it or used alone |
-| `alertType` | string | – | `SERIOUS_RISK`, `OTHER_RISK_LEVEL`, or `OTHER_ALERT_TYPE` — filter by alert severity/classification. Leave empty for all |
-| `productUser` | string | – | `PROFESSIONAL` or `CONSUMER` — filter by whether the product is intended for professional/business or general consumer use. Leave empty for all |
-| `sortField` | string | `PUBLICATION_DATE` | `PUBLICATION_DATE` or `ALERT_NUMBER` — which field to sort by |
-| `sortOrder` | string | `DESC` | `DESC` (newest/highest first) or `ASC` (oldest/lowest first), applied to `sortField` |
-| `fetchFullDetail` | boolean | `false` | Fetch full detail report for every result (mode=search) |
-| `outputLanguage` | string | `en` | Language for product name/description and risk description/legal provision text (28 languages supported) |
-| `maxItems` | int | `50` | Hard cap on emitted records (1–1000) |
+| `mode` | string | `search` | `search`, `byAlertId`, `byWeeklyReport` or `byDateRange` |
+| `searchQuery` | string | `toy` | Free-text query over product name, brand and alert reference (`mode=search`; upstream limit 250 characters — longer values are truncated) |
+| `alertIds` | array | - | Numeric IDs, alert numbers/references or alert URLs (`mode=byAlertId`) |
+| `weeklyReports` | array | - | Weekly report references (`Report-2026-50`, `2026-50`), numeric report IDs or report URLs (`mode=byWeeklyReport`) |
+| `newestReports` | integer | `1` | Number of latest weekly reports to fetch when `weeklyReports` is empty, 1–52 (`mode=byWeeklyReport`) |
+| `productCategories` | array (select) | - | One or more of the 34 official product categories (`mode=search`) |
+| `riskTypes` | array (select) | - | One or more of the 22 official risk types (`mode=search`) |
+| `notifyingCountries` | array (select) | - | One or more notifying country codes (31 EU/EEA/UK authorities) (`mode=search`) |
+| `countriesOfOrigin` | array (select) | - | One or more ISO country codes of manufacture (251 options) (`mode=search`) |
+| `yearFrom` | integer | `2017` | Earliest case/reference-number year (2005–2026) — the `YY` in a reference like `A12/02131/23`, not the publication date (`mode=search`) |
+| `yearTo` | integer | `2026` | Latest case/reference-number year (2005–2026) (`mode=search`) |
+| `publishedSince` | string | - | Start date `YYYY-MM-DD` for publication date filtering (`mode=search` or `byDateRange`) |
+| `publishedUntil` | string | - | End date `YYYY-MM-DD` for publication date filtering (`mode=search` or `byDateRange`) |
+| `alertType` | string | - | `SERIOUS_RISK`, `OTHER_RISK_LEVEL` or `OTHER_ALERT_TYPE`; leave empty for all (`mode=search`) |
+| `productUser` | string | - | `PROFESSIONAL` or `CONSUMER`; leave empty for all (`mode=search`) |
+| `sortField` | string | `PUBLICATION_DATE` | `PUBLICATION_DATE` or `ALERT_NUMBER` (`mode=search`) |
+| `sortOrder` | string | `DESC` | `DESC` or `ASC`, applied to `sortField` (`mode=search`) |
+| `fetchFullDetail` | boolean | `false` | Fetch the full detail report for each search result (slower but richer) |
+| `watchMode` | boolean | `false` | Emit only alerts that are new or changed since the previous run, using a saved watch baseline |
+| `resetWatchState` | boolean | `false` | Clear the saved watch baseline before this run so matching alerts are emitted again |
+| `outputLanguage` | string | `en` | Language for alert text and XML labels: one of the 28 supported language codes |
+| `maxItems` | integer | `50` | Hard cap on emitted records, 1–5000 |
 
-### Example: recent toy alerts with full risk detail
+The default run is the smallest useful daily test: `mode: search`, `searchQuery: toy`, `maxItems: 2`, no detail requests.
+
+### Examples
+
+Full report for one alert by alert number:
+
+```json
+{
+  "mode": "byAlertId",
+  "alertIds": ["SR/02077/26"],
+  "outputLanguage": "en"
+}
+```
+
+Mixed IDs, legacy negative IDs and URLs (duplicates are removed automatically):
+
+```json
+{
+  "mode": "byAlertId",
+  "alertIds": [
+    10099540,
+    "-1121",
+    "https://ec.europa.eu/safety-gate-alerts/screen/webReport/alertDetail/10118542"
+  ]
+}
+```
+
+Search toys with serious risk, German origin filter, newest first, full detail:
 
 ```json
 {
   "mode": "search",
   "searchQuery": "toy",
   "productCategories": ["TOYS"],
-  "yearFrom": 2024,
-  "yearTo": 2026,
+  "alertType": "SERIOUS_RISK",
+  "countriesOfOrigin": ["CN"],
   "fetchFullDetail": true,
   "maxItems": 100
 }
 ```
 
-### Example: browse all cosmetics alerts from China, newest first
+Latest two weekly reports in German:
 
 ```json
 {
-  "mode": "search",
-  "productCategories": ["COSMETICS"],
-  "countriesOfOrigin": ["CN"],
-  "sortOrder": "DESC",
-  "maxItems": 200
-}
-```
-
-### Example: fetch specific alerts by ID
-
-```json
-{
-  "mode": "byAlertId",
-  "alertIds": ["10099540", "10118542"]
-}
-```
-
-### Example: alerts published in a specific week
-
-```json
-{
-  "mode": "search",
-  "publishedSince": "2026-08-01",
-  "publishedUntil": "2026-08-07",
-  "maxItems": 200
-}
-```
-
-### Example: German-language alert reports
-
-```json
-{
-  "mode": "search",
-  "productCategories": ["ELECTRICAL_APPLIANCES"],
-  "fetchFullDetail": true,
+  "mode": "byWeeklyReport",
+  "newestReports": 2,
   "outputLanguage": "de",
-  "maxItems": 50
+  "maxItems": 200
 }
 ```
 
-## FAQs
+A specific weekly report by reference:
 
-**Do I need an API key or login?**
-No. Safety Gate publishes its alert database publicly with no authentication required.
+```json
+{
+  "mode": "byWeeklyReport",
+  "weeklyReports": ["Report-2026-49"]
+}
+```
 
-**Why do some alerts have fewer fields than others?**
-Not every alert includes every field (e.g. brand, notifying country, or country of origin may be unknown or undisclosed by the reporting authority). Only fields that Safety Gate actually populated are included in the output — there are no placeholder or "N/A" values.
+Alerts published in a date window (automatically split into ≤30-day XML export requests):
 
-**What's the difference between `search` and `fetchFullDetail: true`?**
-`search` alone returns a lightweight summary card per alert (fast, good for browsing). Setting `fetchFullDetail: true` fetches the full official report for each matching alert, including the risk description, legal basis, and measures taken — slower, but the same data shown on the alert's detail page.
+```json
+{
+  "mode": "byDateRange",
+  "publishedSince": "2026-11-01",
+  "publishedUntil": "2026-11-30",
+  "outputLanguage": "en",
+  "maxItems": 500
+}
+```
 
-**How current is the data?**
-Safety Gate is updated by the European Commission on an ongoing basis (multiple new alerts published daily). This actor always queries the live database.
+Weekly monitoring — only new or changed alerts since the last run:
 
-**Can I search by alert reference number?**
-Yes — `searchQuery` also matches reference numbers like `SR/02077/26`.
+```json
+{
+  "mode": "search",
+  "searchQuery": "toy",
+  "productCategories": ["TOYS"],
+  "watchMode": true,
+  "maxItems": 100
+}
+```
 
-**Can I filter by an exact date instead of just a year?**
-Yes — `publishedSince` and `publishedUntil` accept exact `YYYY-MM-DD` dates and can be used together with (or instead of) `yearFrom`/`yearTo` for day-level precision, e.g. to get only alerts from a specific week.
+Clear the watch baseline and start again:
 
-**Why does `yearFrom`/`yearTo` return alerts published outside that range?**
-`yearFrom`/`yearTo` filter by the case/reference-number year (the `YY` in a reference like `A12/02131/23`), not by the calendar year the alert was actually published. Immediate Article 12 notifications are opened under one year's case number but can go through review and only get published 1-2+ years later, so a case from 2023 can have a 2026 `publicationDate`. If you need the actual calendar publication date, use `publishedSince`/`publishedUntil` instead — those filter directly on `publicationDate`.
+```json
+{
+  "mode": "byWeeklyReport",
+  "newestReports": 1,
+  "watchMode": true,
+  "resetWatchState": true
+}
+```
 
-**Can I get the alert text in a language other than English?**
-Yes — set `outputLanguage` to any of the 28 supported language codes (e.g. `de`, `fr`, `es`, `pl`). This translates the product name, description, risk description, and legal provision. Category, risk-type and country labels are always shown in English regardless of this setting, and `searchQuery` matching is unaffected by `outputLanguage`.
+## Notes for scheduled runs
 
-**What's the difference between `riskTypes` and `alertType`?**
-`riskTypes` filters by the *kind* of hazard (e.g. Choking, Fire, Chemical). `alertType` filters by the alert's *severity/classification* instead — `SERIOUS_RISK` for immediate Article 12 notifications, `OTHER_RISK_LEVEL` for regular weekly-report alerts with a lower risk level, or `OTHER_ALERT_TYPE` for non-risk-based notifications (e.g. a corrective-measure-only alert). The two filters can be combined.
+`byWeeklyReport` with `newestReports: 1` or `byDateRange` is a good weekly schedule input. Watch mode stores a fingerprint per alert in a named key-value store scoped to this actor and emits only alerts that are new or changed relative to what it has already seen. In `search` mode (using the default newest-first order), a watch run stops at the first previously seen unchanged alert, so repeated runs stay at the top of the feed instead of walking into older history. In `byWeeklyReport` and `byDateRange`, the scanned report or date window seeds its remaining records into the baseline, so an immediately repeated run emits nothing and a later new report or changed record is emitted on the next run. Use `resetWatchState: true` to clear the baseline and emit the current matches again.
 
-**What does `productUser` filter on?**
-It restricts results to products the notifying authority classified as intended for professional/business use (`PROFESSIONAL`) versus general consumer use (`CONSUMER`) — e.g. industrial machinery vs. a household toy. Leave it empty to get both. With `fetchFullDetail: true` or `byAlertId` mode, the corresponding `professionalProduct: true` output field is also included on professional-use alerts.
+## FAQs and limitations
+
+**Do I need an API key, account or proxy?**
+No. All endpoints are public European Commission pages. The actor makes direct HTTP requests without cookies, credentials, a browser or a proxy configuration.
+
+**Why does `searchQuery` sometimes miss very recent alerts?**
+The portal's free-text index refreshes behind its live filter results. Direct `byAlertId` lookups and `search` queries that are alert numbers (e.g. `SR/03768/26`) handle this by checking the recent official XML export when the reference is not yet in the text index. Free-text product/brand searches can still lag for the newest alerts; add a `publishedSince` date filter or use `byWeeklyReport`/`byDateRange` to see them reliably.
+
+**Can I search by barcode or model number?**
+The official search API does not expose a server-side barcode or model filter and its free-text index does not match barcode/model values. `barcodes` and `modelNumbers` are captured in full detail and XML modes, so you can filter the resulting dataset locally. In XML modes, concatenated barcodes are split into individual GTINs (using the GS1 check digit) and placeholder `Unknown` values are omitted. This is a limitation of the source API; no fabricated matching is performed.
+
+**Why is `riskLevel` missing on some records?**
+The JSON detail API does not return a separate risk-level field; it is present in the official weekly-report and custom date-range XML exports, which is why `byWeeklyReport`/`byDateRange` records include `riskLevel`. You can use the `alertType` filter (`SERIOUS_RISK`, `OTHER_RISK_LEVEL`, `OTHER_ALERT_TYPE`) for risk classification in `search`.
+
+**How do weekly XML records differ from detail JSON records?**
+The XML exports provide `riskLevel`, `productUser`, `measuresText`, `productionDates`, `companyRecallCode` and date-only publication dates. Their structured `measures` are parsed from the official localized measures text in all 28 languages; the JSON detail API provides structured measures directly. Category/risk/measure labels are localized in non-English XML modes, and `productCategoryCode`/`riskTypeCodes` are emitted only in English XML records; in JSON detail labels stay in English.
+
+**What happens with dates and archived alerts?**
+`yearFrom`/`yearTo` filter by the case/reference-number year (the `YY` in `A12/02131/23`), not the calendar publication year; an alert can be published years after its case year. Use `publishedSince`/`publishedUntil` for calendar publication dates. Alerts back to 2005 are available by setting `yearFrom` to `2005` (older alerts are archived on the portal but returned when their year range includes them).
+
+**Why did an old 2005 alert have no `productName`?**
+Some legacy records store only a detailed description and no separate short product name or brand. Those fields are omitted rather than guessed; the description is still returned.
+
+**Can I get the PDF or images?**
+Yes. `reportPdfUrl` points to the official PDF report and `images`/`mainImage` point to official product photos. All are direct public URLs. PDF generation on the Commission server can take several seconds (occasionally up to about a minute), so treat the PDF link as an on-demand download rather than part of the scrape itself.
+
+**What is the maximum number of records?**
+`maxItems` accepts 1–5000 per run. For larger histories, split by year, category, risk type, notifying country or date range, or fetch weekly reports one range at a time.
+
+**Does the actor require a particular nationality or publisher affiliation?**
+No. It is an independent open-data tool and is not affiliated with the European Commission. Source data: European Commission Safety Gate alerts and weekly reports published at `https://ec.europa.eu/safety-gate-alerts` (reuse permitted under the Commission reuse policy; XML weekly reports are also catalogued on data.europa.eu under CC0 1.0).

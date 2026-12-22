@@ -4,263 +4,257 @@
 
 # Finviz Market Screener & Insider Trading Data Extractor
 
-Scrape **Finviz** — the popular stock screener and market-visualization platform used by traders and investors. Screen thousands of US-listed stocks with 80 fundamental, technical, and ownership filters, pull a full fundamentals snapshot for any ticker, fetch a ticker's latest news, monitor market-wide insider (SEC Form 4) transactions, or pull sector/industry/country/market-cap aggregate performance.
+Turn Finviz into structured data: screen US-listed stocks and ETFs with every free Finviz screener criterion, pull full quote fundamentals and financial statements for tickers, inspect analyst ratings and institutional ownership, follow SEC Form 4 insider transactions, read news, review earnings/dividends/short interest/filings/options, and compare sector, industry, country and market-cap group performance. No login, cookies, API key or proxy setup is required.
 
-## What this actor does
+## Modes
 
-- **Five modes:** `screener` (default), `stockOverview`, `newsForTicker`, `insiderTrading`, `groupPerformance`
-- **Stock screener** with 80 combinable filters — exchange, sector, industry, market cap, country, index, theme/subtheme, valuation, growth, ownership, technical, and signal-based (Top Gainers, Unusual Volume, chart patterns, etc.)
-- **Stock overview** returns a rich fundamentals snapshot for one ticker — valuation, ownership, technicals, and performance
-- **Optional extended metrics** on the screener (`includeExtendedMetrics`) add ~45 more fields per row (Forward P/E, PEG, P/B, ROE/ROA/ROIC, margins, ownership %, moving averages, etc.)
-- **Insider trading** and **group performance** modes cover market-wide SEC Form 4 filings and sector/industry/country/cap-tier aggregate stats
-- **Empty fields are omitted** — a field only appears on a record if Finviz actually published a value for it
+| Mode | What it returns |
+|---|---|
+| `screener` (default) | Stock screener rows (ETF screener when `etfAssetType` is set, a fund/ETF industry alias is used, or `screenerUrl` points to `/screener/etf`). All 79 free Finviz criteria, 33 signals, all free sort orders, watchlists via `tickers`, pasted screener URLs via `screenerUrl`, and full pagination up to `maxItems` (1–5000). `includeExtendedMetrics: true` adds every free typed column from Finviz's SSR data API to the compact overview fields. |
+| `stockOverview` | One comprehensive record per ticker: quote snapshot fundamentals, profile, recent analyst ratings, insider trades, institutional managers/funds, insider activity series, news headlines, income statement summary, revenue by product/region/segment and financial highlights. Accepts tickers or Finviz/SEC-style ticker URLs. |
+| `newsForTicker` | Latest news articles (headline, source, URL, timestamp) from a ticker's quote page. |
+| `insiderTrading` | Market-wide or per-ticker SEC Form 4 transactions with owner, relationship, transaction type, price, shares, value, post-trade holdings and SEC Form 4 link. Supports buy/sale filter, minimum value, owner type and sorting. |
+| `groupPerformance` | Sector, industry, country or capitalization group statistics in overview, valuation, performance, financial or custom view, with configurable sorting and optional industry sector narrowing. |
+| `marketNews` | Market News, Blogs, Stocks News, ETF News, Crypto News or Market Pulse feeds. |
+| `stockFinancials` | Income statement summary, revenue breakdown and annual/quarterly financial highlights for tickers. |
+| `stockRatings` | Recent analyst rating actions (date, action, firm, rating change, price target change). |
+| `stockOwnership` | Insider/institutional ownership snapshot, top institutional managers and funds, and insider buy/sale activity series. |
+| `stockForecast` | Analyst target price range/consensus and recommendation history. |
+| `stockEarnings` | Quarterly and annual EPS/sales actual vs estimate history with calculated surprise percentages. |
+| `stockEarningsRevisions` | Daily analyst estimate revision history from Finviz's Earnings tab: fiscal period, estimate type (E/R/S), estimate date, analyst count, up/down revision counts, mean/high/low estimate and share price. |
+| `stockDividends` | Dividend payment history with ex-date, ordinary and special amounts plus current dividend summary. |
+| `stockShortInterest` | Short interest history with shares float, average volume, short % of float and days-to-cover. |
+| `stockFilings` | SEC filing history from Finviz's Latest Filings tab, paginated. |
+| `stockOptions` | Options chain for the nearest expiry or a chosen `optionExpiry`, filtered by `optionType`. |
 
-## Output: per stock (mode = `screener`)
+## Output fields
 
-- `ticker`, `company`
-- `sector`, `industry`, `country`
-- `marketCap`, `peRatio`, `price`, `change`, `volume`
-- `avgVolume`, `float`, `short`, `analyst`
-- `performanceWeek`, `performanceMonth`, `performanceQuarter`, `performanceYear`, `performanceYTD`
-- `earningsDate`
-- `finvizUrl` — link to the stock's Finviz page
-- `recordType: "stock"`, `scrapedAt`
+All records include `recordType` and `scrapedAt` (UTC ISO timestamp). Empty fields, empty arrays and empty nested objects are omitted everywhere.
 
-With `includeExtendedMetrics: true`, rows are additionally enriched with (when published): `forwardPE`, `peg`, `ps`, `pb`, `pc`, `pfcf`, `epsThisYear`, `epsNextYear`, `epsPast5Y`, `epsNext5Y`, `salesPast5Y`, `sharesOutstanding`, `insiderOwn`, `insiderTrans`, `instOwn`, `instTrans`, `shortRatio`, `performanceHalfYear`, `performance3Y`, `performance5Y`, `performance10Y`, `volatilityWeek`, `volatilityMonth`, `relVolume`, `dividendYield`, `roa`, `roe`, `roic`, `currentRatio`, `quickRatio`, `ltDebtEq`, `debtEq`, `grossMargin`, `operMargin`, `profitMargin`, `beta`, `atr`, `sma20`, `sma50`, `sma200`, `pctFromHigh52w`, `pctFromLow52w`, `rsi`, `changeFromOpen`, `gap`.
+- **Screener (`recordType: "stock"`):** legacy overview fields (`ticker`, `company`, `sector`, `industry`, `country`, `marketCap`, `peRatio`, `price`, `change`, `volume`, `avgVolume`, `float`, `short`, `analyst`, `performanceWeek`, `performanceMonth`, `performanceQuarter`, `performanceYear`, `performanceYTD`, `earningsDate`, `finvizUrl`) plus profile fields (`exchange`, `index`, `securityType`, `website`, `optionable`, `shortable`, `employees`, `ipoDate`, `marketCapMillion`). With `includeExtendedMetrics: true`, adds all free Finviz columns: valuation (`forwardPE`, `peg`, `ps`, `pb`, `pc`, `pfcf`, `evEbitda`, `evSales`, `enterpriseValueMillion`), growth (`eps`, `epsThisYear`, `epsNextYear`, `epsPast3Y`, `epsPast5Y`, `epsNext5Y`, `epsNextQ`, `salesPast3Y`, `salesPast5Y`, `epsQoQ`, `salesQoQ`, `epsYoYTTM`, `salesYoYTTM`, `epsSurprise`, `revenueSurprise`), profitability (`roa`, `roe`, `roic`, `grossMargin`, `operMargin`, `profitMargin`, `netMargin`), balance sheet (`currentRatio`, `quickRatio`, `ltDebtEq`, `debtEq`, `bookPerShare`, `cashPerShare`), ownership & short interest (`sharesOutstanding`, `sharesFloat`, `floatOutstandingPercent`, `insiderOwn`, `insiderTrans`, `instOwn`, `instTrans`, `dilutionRisk`, `shortFloat`, `shortRatio`, `shortInterestMillion`), dividends (`dividend`, `dividendTTM`, `dividendYield`, `dividendExDate`, `dividendGrowth1Y`, `dividendGrowth3Y`, `dividendGrowth5Y`, `payoutRatio`), multi-year performance (`performanceMonthToDate`, `performanceHalfYear`, `performance3Y`, `performance5Y`, `performance10Y`), technicals (`beta`, `atr`, `volatilityWeek`, `volatilityMonth`, `relVolume`, `rsi`, `sma20`, `sma50`, `sma200`, `pctFromHigh52w`, `pctFromLow52w`, `pctFrom50dHigh`, `pctFrom50dLow`, `pctFromAllTimeHigh`, `pctFromAllTimeLow`, `open`, `high`, `low`, `prevClose`, `lastChange`, `usdVolume`, `averageUsdVolume`, `candlestick`, `range52wLow`, `range52wHigh`), analyst/news (`analyst`, `targetPrice`, `latestNewsTitle`, `latestNewsUrl`, `latestNewsTime`, `whyItMoves`), and ETF fields (`assetType`, `etfType`, `region`, `category`, `sectorTheme`, `tags`, `expenseRatio`, `totalHoldings`, `assetsUnderManagement`, `netFlows1Month`, `netFlows1MonthPercent`, `netFlows3Month`, `netFlows3MonthPercent`, `netFlowsYTD`, `netFlowsYTDPercent`, `return1Y`, `return3Y`, `return5Y`, `trackedIndex`, `fundMarketCapMillion`, `fundSharesOutstandingMillion`, `fundShortFloat`, `fundSharesFloatMillion`).
+- **Stock overview (`recordType: "stockOverview"`):** legacy snapshot fields (`ticker`, `company`, `description`, `finvizUrl`, `sector`, `industry`, `country`, `exchange`, `website`, `index`, `marketCap`, `enterpriseValue`, `income`, `sales`, `bookPerShare`, `cashPerShare`, `dividend`, `dividendEst`, `dividendTTM`, `dividendYield`, `dividendExDate`, `dividendGrowth3_5Y`, `payout`, `employees`, `ipoDate`, `peRatio`, `forwardPE`, `peg`, `ps`, `pb`, `pc`, `pfcf`, `evEbitda`, `evSales`, `quickRatio`, `currentRatio`, `debtEq`, `ltDebtEq`, `optionShort`, `optionable`, `shortable`, `eps`, `epsNextYear`, `epsNextYearGrowth`, `epsNextQ`, `epsThisYear`, `epsNext5Y`, `epsPast5Y`, `epsPast3_5Y`, `salesPast3_5Y`, `salesPast5Y`, `epsYoYTTM`, `salesYoYTTM`, `epsQoQ`, `salesQoQ`, `earningsDate`, `epsSalesSurprise`, `insiderOwn`, `insiderTrans`, `instOwn`, `instTrans`, `roa`, `roe`, `roic`, `grossMargin`, `operMargin`, `profitMargin`, `sma20`, `sma50`, `sma200`, `trades`, `sharesOutstanding`, `float`, `short`, `shortRatio`, `shortInterest`, `high52w`, `low52w`, `pctFromHigh52w`, `pctFromLow52w`, `volatility`, `atr`, `rsi`, `beta`, `relVolume`, `avgVolume`, `volume`, `performanceWeek`, `performanceMonth`, `performanceQuarter`, `performanceHalfYear`, `performanceYTD`, `performanceYear`, `performance3Y`, `performance5Y`, `performance10Y`, `analyst`, `targetPrice`, `prevClose`, `price`, `change`) plus split numeric fields (`dividendEstYield`, `dividendTTMYield`, `dividendGrowth3Y`, `dividendGrowth5Y`, `epsPast3Y`, `epsPast5Y`, `salesPast3Y`, `salesPast5Y`, `epsSurprise`, `salesSurprise`, `volatilityWeek`, `volatilityMonth`) and ETF snapshot fields (`category`, `sponsor`, `fundFamily`, `indexWeighting`, `activePassive`, `expenseRatio`, `inverseLeveraged`, `assetType`, `etfType`, `bondType`, `averageMaturity`, `commodityType`, `quantType`, `esgType`, `dividendType`, `structureType`, `growthValue`, `tags`, `sectorTheme`, `region`, `return1Y`, `return3Y`, `return5Y`, `return10Y`, `returnSinceInception`, `flowsPct1M`, `flowsPct3M`, `flowsPctYTD`, `flowsPct1Y`, `flowsPct3Y`, `flowsPct5Y`, `totalHoldings`, `aum`, `navPerShare`), plus nested `analystRatings`, `insiderTrades`, `institutionalManagers`, `institutionalFunds`, `insiderActivity`, `news`, `incomeStatement`, `revenueByProduct`, `revenueByRegion`, `revenueBySegment`, `financialHighlights`, `currency`.
+- **News (`recordType: "news"`):** `ticker` (when known), `headline`, `url`, `source`, `publishedAt`, `category`.
+- **Insider transactions (`recordType: "insiderTrading"`):** `ticker`, `company`, `owner`, `relationship`, `transactionDate`, `transactionType`, `costPerShare`, `shares`, `value`, `sharesTotal`, `secFormUrl`, `secFormFiledAt`, `finvizUrl`.
+- **Group performance (`recordType: "groupPerformance"`):** `groupName`, `groupBy`, `view`, and view-specific fields (`stocksCount`, `marketCap`, `dividendYield`, `peRatio`, `forwardPE`, `peg`, `ps`, `pb`, `pc`, `pfcf`, `epsPast5Y`, `epsNext5Y`, `salesPast5Y`, `ltDebtEq`, `debtEq`, `shortFloat`, `analystRecom`, `performanceWeek`, `performanceMonth`, `performanceQuarter`, `performanceHalfYear`, `performanceYear`, `performanceYTD`, `avgVolume`, `relVolume`, `roa`, `roe`, `roic`, `currentRatio`, `quickRatio`, `grossMargin`, `operMargin`, `profitMargin`, `change`, `volume`).
+- **Other quote modes:** `stockFinancials` adds `incomeStatement`, `revenueByProduct`, `revenueByRegion`, `revenueBySegment`, `financialHighlights`; `stockRatings` (`recordType: "rating"`) returns `ticker`, `date`, `action`, `firm`, `rating`, `ratingFrom`, `ratingTo`, `priceTarget`, `priceTargetValue`/`priceTargetFrom`/`priceTargetTo`; `stockOwnership` (`recordType: "ownership"`) returns ownership snapshot plus `institutionalManagers`, `institutionalFunds`, `insiderActivity`; `stockForecast` returns `targetPrice`, `targetPriceLow`, `targetPriceHigh`, `targetPriceAnalysts`, `earningsDate`, `lastClose`, `lastTime`, `latestRecommendation`, `recommendations`; `stockEarnings` (`recordType: "earnings"`) returns `periodType`, `fiscalPeriod`, `fiscalEndDate`, `earningsDate`, `epsActual`, `epsEstimate`, `epsReportedActual`, `epsReportedEstimate`, `epsSurprisePercent`, `salesActual`, `salesEstimate`, `salesSurprisePercent`, `*Analysts`, `peRatio`, `peRatioGaap`, `psRatio`; `stockEarningsRevisions` (`recordType: "earningsRevision"`) returns `fiscalPeriod`, `estimateType`, `estimateDate`, `relativeFiscalPeriod`, `estimates`, `upRevisions`, `downRevisions`, `mean`, `high`, `low`, `price`; `stockDividends` (`recordType: "dividend"`) returns `exDate`, `amount`, `specialAmount`, `lastClose`, `dividendEstimate`, `dividendTTM`, `dividendExDate`; `stockShortInterest` (`recordType: "shortInterest"`) returns `date`, `shortInterest`, `sharesFloat`, `averageVolume`, `shortPercentOfFloat`, `daysToCover`; `stockFilings` (`recordType: "filing"`) returns `form`, `description`, `filingDate`, `reportDate`, `accessionNumber`, `secFilingUrl`, `secDocumentUrl`, `primaryDocumentPath`, `interactive`; `stockOptions` (`recordType: "option"`) returns `expiry`, `expirationDate`, `strike`, `optionType`, `bid`, `ask`, `lastPrice`, `lastChange`, `lastSize`, `lastVolume`, `openInterest`, `averageVolume`, `impliedVolatility`, `impliedVolatilityPct`, `delta`, `gamma`, `theta`, `vega`, `rho`, `lambda`, `lastTime`.
 
-## Output: stock fundamentals (mode = `stockOverview`)
+Units: percentage fields are plain percentages (e.g. `1.14` means 1.14%). Fields ending in `Million` are millions; `marketCap` retains Finviz's display string (`4947.78B`) while `marketCapMillion` is numeric. Dates from Finviz's typed API are ISO where available; quote snapshot labels keep Finviz's display format. Nested list fields use camelCase keys.
 
-Only the fields Finviz publishes for the given ticker are included — up to 80+ of:
+## Examples
 
-- `ticker`, `company`, `description`, `finvizUrl`
-- `sector`, `industry`, `country`, `exchange`, `website`, `index`
-- Valuation: `marketCap`, `enterpriseValue`, `income`, `sales`, `bookPerShare`, `cashPerShare`, `peRatio`, `forwardPE`, `peg`, `ps`, `pb`, `pc`, `pfcf`, `evEbitda`, `evSales`
-- Dividends: `dividend`, `dividendYield`, `dividendEst`, `dividendTTM`, `dividendExDate`, `dividendGrowth3_5Y`, `payout`
-- Growth & EPS: `eps`, `epsNextYear`, `epsNextYearGrowth`, `epsNextQ`, `epsThisYear`, `epsNext5Y`, `epsPast5Y`, `epsPast3_5Y`, `salesPast5Y`, `salesPast3_5Y`, `epsYoYTTM`, `salesYoYTTM`, `epsQoQ`, `salesQoQ`, `epsSalesSurprise`
-- Ownership: `insiderOwn`, `insiderTrans`, `instOwn`, `instTrans`, `sharesOutstanding`, `float`, `short`, `shortRatio`, `shortInterest`
-- Financial health: `quickRatio`, `currentRatio`, `debtEq`, `ltDebtEq`, `roa`, `roe`, `roi`, `roic`, `grossMargin`, `operMargin`, `profitMargin`
-- Technicals: `sma20`, `sma50`, `sma200`, `high52w`, `low52w`, `pctFromHigh52w`, `pctFromLow52w`, `volatility`, `atr`, `rsi`, `beta`, `relVolume`, `avgVolume`, `volume`, `trades`, `optionable`, `shortable`, `optionShort`
-- Company info: `employees`, `ipoDate`
-- Performance: `performanceWeek`, `performanceMonth`, `performanceQuarter`, `performanceHalfYear`, `performanceYTD`, `performanceYear`, `performance3Y`, `performance5Y`, `performance10Y`
-- Trading: `analyst`, `targetPrice`, `prevClose`, `price`, `change`, `earningsDate`
-- `recordType: "stockOverview"`, `scrapedAt`
-
-## Output: per article (mode = `newsForTicker`)
-
-- `ticker`
-- `headline`
-- `source`
-- `url`
-- `publishedAt`
-- `recordType: "news"`, `scrapedAt`
-
-## Output: per transaction (mode = `insiderTrading`)
-
-- `ticker`, `finvizUrl`
-- `company`
-- `owner` — name of the insider
-- `relationship` — e.g. CEO, Director, 10% Owner
-- `transactionDate`
-- `transactionType` — Buy / Sale / Option Exercise
-- `costPerShare`
-- `shares`
-- `value`
-- `sharesTotal` — post-transaction holding
-- `secFormUrl` — link to the official SEC filing
-- `secFormFiledAt`
-- `recordType: "insiderTrading"`, `scrapedAt`
-
-## Output: per group (mode = `groupPerformance`)
-
-- `groupName`, `groupBy`, `view`
-- `stocksCount`
-- Fields present depend on the chosen `groupView`:
-  - `overview` — `marketCap`, `dividendYield`, `peRatio`, `forwardPE`, `peg`, `debtEq`, `ltDebtEq`, `shortFloat`, `analystRecom`, `change`, `volume`
-  - `valuation` — `peRatio`, `forwardPE`, `peg`, `ps`, `pb`, `pc`, `pfcf`, `epsPast5Y`, `epsNext5Y`, `salesPast5Y`, `change`, `volume`
-  - `performance` — `performanceWeek`, `performanceMonth`, `performanceQuarter`, `performanceHalfYear`, `performanceYear`, `performanceYTD`, `avgVolume`, `relVolume`, `change`, `volume`
-  - `financial` — `roa`, `roe`, `roic`, `currentRatio`, `quickRatio`, `grossMargin`, `operMargin`, `profitMargin`, `change`, `volume`
-- `recordType: "groupPerformance"`, `scrapedAt`
-
-## Input
-
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `mode` | string | `screener` | `screener` / `stockOverview` / `newsForTicker` / `insiderTrading` / `groupPerformance` |
-| `ticker` | string | – | Stock ticker, e.g. `AAPL` (required for `stockOverview` and `newsForTicker`) |
-| `exchange` | string | – | AMEX / CBOE / NASDAQ / NYSE (`screener`) |
-| `sector` | string | – | One of 11 market sectors (`screener`) |
-| `industry` | string | – | One of 151 granular industry sub-classifications, more specific than `sector` (`screener`) |
-| `index` | string | – | S&P 500 / NASDAQ 100 / DJIA / Russell 2000 (`screener`) |
-| `signal` | string | – | Technical/fundamental event, e.g. Top Gainers, Unusual Volume, chart patterns (`screener`) |
-| `marketCap` | string | – | mega / large / mid / small / micro / nano (`screener`) |
-| `country` | string | – | One of 62 countries/regions (`screener`) |
-| `priceFilter` | string | – | Share price range, e.g. Under $10, $5–$50 (`screener`) |
-| `avgVolumeFilter` | string | – | 3-month average daily volume tier (`screener`) |
-| `dividendYieldFilter` | string | – | None / Positive / High / Very High / threshold (`screener`) |
-| `analystRecomFilter` | string | – | Strong Buy through Strong Sell, incl. "or better/worse" (`screener`) |
-| `shortFloatFilter` | string | – | Short interest as % of float (`screener`) |
-| `ipoDateFilter` | string | – | How long ago the stock IPO'd (`screener`) |
-| `earningsDateFilter` | string | – | Scheduled earnings-report timing (`screener`) |
-| `theme` | string | – | Finviz thematic classification, e.g. AI, Cybersecurity, EVs (`screener`) |
-| `subtheme` | string | – | Fine-grained slice within a `theme`, 268 options (`screener`) |
-| `targetPriceFilter` | string | – | Analyst target price vs. current price (`screener`) |
-| `currentVolumeFilter` | string | – | Today's trading volume (`screener`) |
-| `floatFilter` | string | – | Public float, absolute or % of shares outstanding (`screener`) |
-| `relativeVolumeFilter` | string | – | Today's volume relative to 3-month average (`screener`) |
-| `sharesOutstandingFilter` | string | – | Total shares outstanding (`screener`) |
-| `optionableShortableFilter` | string | – | Has listed options and/or is shortable (`screener`) |
-| `peFilter` | string | – | Trailing P/E ratio (`screener`) |
-| `forwardPeFilter` | string | – | Forward P/E ratio (`screener`) |
-| `pegFilter` | string | – | PEG ratio (`screener`) |
-| `pbFilter` | string | – | Price/Book ratio (`screener`) |
-| `psFilter` | string | – | Price/Sales ratio (`screener`) |
-| `roeFilter` | string | – | Return on Equity (`screener`) |
-| `debtEquityFilter` | string | – | Total Debt/Equity ratio (`screener`) |
-| `epsGrowthThisYearFilter` | string | – | This year's EPS growth (`screener`) |
-| `rsiFilter` | string | – | 14-day RSI (`screener`) |
-| `betaFilter` | string | – | Beta / volatility vs. market (`screener`) |
-| `performanceFilter` | string | – | Price performance over today/week/month/quarter/half/year/YTD (`screener`) |
-| `roaFilter` | string | – | Return on Assets (`screener`) |
-| `roiFilter` | string | – | Return on Investment (`screener`) |
-| `currentRatioFilter` | string | – | Current ratio (`screener`) |
-| `quickRatioFilter` | string | – | Quick ratio (`screener`) |
-| `grossMarginFilter` | string | – | Gross profit margin (`screener`) |
-| `operMarginFilter` | string | – | Operating profit margin (`screener`) |
-| `netMarginFilter` | string | – | Net profit margin (`screener`) |
-| `insiderOwnFilter` | string | – | % owned by company insiders (`screener`) |
-| `instOwnFilter` | string | – | % owned by institutions (`screener`) |
-| `evEbitdaFilter` | string | – | EV/EBITDA ratio (`screener`) |
-| `pfcfFilter` | string | – | Price/Free Cash Flow ratio (`screener`) |
-| `epsGrowthTTMFilter` | string | – | Trailing-12-month EPS growth vs. prior TTM (`screener`) |
-| `salesGrowthTTMFilter` | string | – | Trailing-12-month revenue growth vs. prior TTM (`screener`) |
-| `insiderTransFilter` | string | – | % change in insider ownership, last 6 months (`screener`) |
-| `instTransFilter` | string | – | % change in institutional ownership, last 3 months (`screener`) |
-| `highLow52wFilter` | string | – | Proximity to 52-week high/low (`screener`) |
-| `smaFilter50` | string | – | Price relative to 50-day SMA, incl. crossovers (`screener`) |
-| `smaFilter20` | string | – | Price relative to 20-day SMA, incl. crossovers (`screener`) |
-| `smaFilter200` | string | – | Price relative to 200-day SMA, incl. crossovers (`screener`) |
-| `todayChangeFilter` | string | – | Today's price change % (`screener`) |
-| `gapFilter` | string | – | Today's opening gap % vs. prior close (`screener`) |
-| `ltDebtEqFilter` | string | – | Long-term Debt/Equity ratio (`screener`) |
-| `evSalesFilter` | string | – | EV/Sales ratio (`screener`) |
-| `priceCashFilter` | string | – | Price/Cash ratio (`screener`) |
-| `payoutRatioFilter` | string | – | Dividend payout ratio (`screener`) |
-| `epsGrowthNext5YFilter` | string | – | Analyst-estimated 5-year EPS growth (`screener`) |
-| `epsGrowthNextYearFilter` | string | – | Estimated EPS growth for next year (`screener`) |
-| `epsGrowthPast3YFilter` | string | – | EPS growth over past 3 years (`screener`) |
-| `epsGrowthPast5YFilter` | string | – | EPS growth over past 5 years (`screener`) |
-| `salesGrowthPast3YFilter` | string | – | Revenue growth over past 3 years (`screener`) |
-| `salesGrowthPast5YFilter` | string | – | Revenue growth over past 5 years (`screener`) |
-| `epsGrowthQoQFilter` | string | – | EPS growth vs. prior quarter (`screener`) |
-| `salesGrowthQoQFilter` | string | – | Revenue growth vs. prior quarter (`screener`) |
-| `dividendGrowthFilter` | string | – | Dividend growth over 1/3/5-year or streak windows (`screener`) |
-| `allTimeHighLowFilter` | string | – | Proximity to all-time high/low (`screener`) |
-| `highLow20DFilter` | string | – | Proximity to 20-day trading high/low (`screener`) |
-| `highLow50DFilter` | string | – | Proximity to 50-day trading high/low (`screener`) |
-| `atrFilter` | string | – | Average True Range (`screener`) |
-| `changeFromOpenFilter` | string | – | % change from today's open (`screener`) |
-| `volatilityFilter` | string | – | Weekly/monthly price volatility (`screener`) |
-| `performance2Filter` | string | – | Extended performance windows incl. 3/5/10-year (`screener`) |
-| `patternFilter` | string | – | Detected technical chart pattern (`screener`) |
-| `candlestickFilter` | string | – | Detected candlestick pattern on latest bar (`screener`) |
-| `etfAssetType` | string | – | Restrict to ETFs of a given asset class instead of stocks (`screener`) |
-| `sortBy` | string | – | Column to sort screener results by (`screener`) |
-| `sortDescending` | boolean | `false` | Sort highest-to-lowest instead of lowest-to-highest (`screener`) |
-| `includeExtendedMetrics` | boolean | `false` | Enrich every row with ~45 extra valuation/ownership/technical/performance fields — makes more requests per page (`screener`) |
-| `insiderTransactionType` | string | `all` | `all` / `buy` / `sale` (`insiderTrading`) |
-| `groupBy` | string | `sector` | `sector` / `industry` / `country` / `capitalization` (`groupPerformance`) |
-| `groupView` | string | `overview` | `overview` / `valuation` / `performance` / `financial` (`groupPerformance`) |
-| `industrySector` | string | – | Narrow `groupBy=industry` to one parent sector (`groupPerformance`) |
-| `maxItems` | integer | `50` | Maximum number of records to return (1–5000) |
-| `proxyConfiguration` | object | Apify residential proxy | Proxy settings — residential proxy is required (see FAQ) |
-
-### Example: screen large-cap tech stocks
+### Screen large-cap NASDAQ technology stocks with all metrics
 
 ```json
 {
   "mode": "screener",
   "exchange": "NASDAQ",
   "sector": "Technology",
-  "industry": "semiconductors",
   "marketCap": "large",
+  "includeExtendedMetrics": true,
+  "sortBy": "marketcap",
+  "sortDescending": true,
   "maxItems": 100
 }
 ```
 
-### Example: today's top gainers with extended metrics
+### Watchlist from tickers or URLs
 
 ```json
 {
   "mode": "screener",
-  "signal": "ta_topgainers",
+  "tickers": ["AAPL", "MSFT", "https://finviz.com/stock?t=NVDA"],
   "includeExtendedMetrics": true,
+  "maxItems": 3
+}
+```
+
+### Paste any Finviz screener URL (stocks or ETFs)
+
+```json
+{
+  "mode": "screener",
+  "screenerUrl": "https://finviz.com/screener.ashx?v=111&f=cap_mega,fa_pe_u20&o=-marketcap",
   "maxItems": 50
 }
 ```
 
-### Example: full fundamentals for one ticker
+### Full ticker report
 
 ```json
 {
   "mode": "stockOverview",
-  "ticker": "AAPL"
+  "tickers": ["AAPL", "MSFT"],
+  "maxItems": 2
 }
 ```
 
-### Example: market-wide insider buying
+### Insider buys above $1M, largest first
 
 ```json
 {
   "mode": "insiderTrading",
   "insiderTransactionType": "buy",
+  "minTransactionValue": 1000000,
+  "insiderSortBy": "transactionValue",
+  "insiderSortDescending": true,
   "maxItems": 50
 }
 ```
 
-### Example: sector performance leaderboard
+### Sector performance leaderboard
 
 ```json
 {
   "mode": "groupPerformance",
   "groupBy": "sector",
-  "groupView": "performance"
+  "groupView": "performance",
+  "groupSortBy": "perfytd",
+  "groupSortDescending": true
 }
 ```
 
-## Use cases
+## Input
 
-- **Investment research** — build custom screens combining valuation, growth, ownership, and technical criteria
-- **Portfolio monitoring** — track live performance and technical metrics for a watchlist
-- **Quantitative screening** — feed screener output into algorithmic trading or backtesting pipelines
-- **News monitoring** — track headlines for tickers you follow
-- **Insider-activity tracking** — spot clusters of insider buying or selling across the whole market
-- **Sector and market analysis** — compare sector/industry/country performance and valuation at a glance
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `mode` | select | screener | What to scrape (select a mode first; fields below are tagged with their mode). |
+| `screenerUrl` | string | - | Paste any Finviz screener link (old screener.ashx or new /screener/stocks or /screener/etf). Its filters, signal, sort and tickers are used (screener mode); URL values override the matching individual fields. |
+| `ticker` | string | - | Stock ticker symbol or Finviz URL (e.g. AAPL, BRK-B, https://finviz.com/stock?t=AAPL). Required for single-ticker modes; also filters insiderTrading by ticker. Comma-separated tickers are accepted. |
+| `tickers` | string[] | [] | Stock or ETF ticker symbols and/or Finviz URLs for watchlists and batch modes (screener ticker filter, stockOverview, newsForTicker, insiderTrading, quote modes). Deduplicated; BRK.B is normalized to BRK-B. |
+| `exchange` | select | Any exchange | Filter by stock exchange (screener mode). |
+| `sector` | select | Any sector | Filter by market sector (screener mode). |
+| `industry` | select | Any industry | Filter by specific industry sub-classification (screener mode). More granular than Sector. |
+| `index` | select | Any index | Filter by stock market index membership (screener mode). |
+| `signal` | select | None (all stocks) | Screen by a technical/fundamental event signal instead of (or in addition to) the filters above (screener mode). |
+| `marketCap` | select | Any market cap | Filter by market capitalization range. |
+| `country` | select | Any country | Filter by country of incorporation (screener mode). |
+| `priceFilter` | select | Any price | Filter by share price range (screener mode). |
+| `avgVolumeFilter` | select | Any avg. volume | Filter by 3-month average daily trading volume (screener mode). |
+| `avgUsdVolumeFilter` | select | Any | Filter by 3-month average daily trading value in US dollars (shares × price) (screener mode). |
+| `dividendYieldFilter` | select | Any dividend yield | Filter by dividend yield (screener mode). |
+| `analystRecomFilter` | select | Any recommendation | Filter by average analyst recommendation (screener mode). |
+| `shortFloatFilter` | select | Any short float | Filter by short interest as a percent of float (screener mode). |
+| `ipoDateFilter` | select | Any IPO date | Filter by how long ago the stock IPO'd (screener mode). |
+| `earningsDateFilter` | select | Any earnings date | Filter by scheduled earnings-report timing (screener mode). |
+| `newsDateFilter` | select | Any | Filter by when the company last had relevant news (screener mode). |
+| `theme` | select | Any theme | Filter by Finviz thematic classification (screener mode), e.g. Artificial Intelligence, Cybersecurity, Electric Vehicles. |
+| `subtheme` | select | Any subtheme | Filter by Finviz fine-grained subtheme classification (screener mode) — a more specific slice within a broader Theme, e.g. AI - Foundation Models & Platforms, EVs - Batteries. |
+| `dilutionRiskFilter` | select | Any | Filter by Finviz's overall dilution risk score (screener mode). |
+| `targetPriceFilter` | select | Any target price | Filter by analyst average target price relative to current share price (screener mode). |
+| `currentVolumeFilter` | select | Any current volume | Filter by today's current trading volume (screener mode). Distinct from Average volume, which is the 3-month average. |
+| `floatFilter` | select | Any float | Filter by number of shares in the public float, as an absolute count or as a percent of shares outstanding (screener mode). |
+| `relativeVolumeFilter` | select | Any relative volume | Filter by today's volume relative to the 3-month average volume, e.g. 'Over 2' = trading at 2x its normal volume (screener mode). |
+| `sharesOutstandingFilter` | select | Any shares outstanding | Filter by total shares outstanding (screener mode). |
+| `optionableShortableFilter` | select | Any | Filter by whether the stock has listed options and/or is available to short (screener mode). |
+| `sortBy` | select | Default (Finviz order) | Column to sort screener results by (screener mode). |
+| `sortDescending` | boolean | false | Sort results highest-to-lowest instead of lowest-to-highest (screener mode). |
+| `includeExtendedMetrics` | boolean | false | Enrich each screener row with every free Finviz typed column (forward P/E, PEG, ROE/ROA/ROIC, margins, ownership, dilution risk, beta, RSI, moving averages, 52-week range, multi-year performance, target price, news fields and ETF metrics when applicable) by requesting Finviz's complete free column set from its typed screener API in the same paginated request — no extra pages or requests. Leave off for compact overview fields. |
+| `peFilter` | select | Any | Filter by price-to-earnings ratio (screener mode). |
+| `forwardPeFilter` | select | Any | Filter by price-to-estimated-next-year-earnings ratio (screener mode). |
+| `pegFilter` | select | Any | Filter by PEG ratio (P/E adjusted for growth) (screener mode). |
+| `pbFilter` | select | Any | Filter by price-to-book ratio (screener mode). |
+| `psFilter` | select | Any | Filter by price-to-sales ratio (screener mode). |
+| `roeFilter` | select | Any | Filter by return on equity (screener mode). |
+| `debtEquityFilter` | select | Any | Filter by total debt-to-equity ratio (screener mode). |
+| `epsGrowthThisYearFilter` | select | Any | Filter by this year's EPS growth (screener mode). |
+| `rsiFilter` | select | Any | Filter by 14-day Relative Strength Index — overbought/oversold technical indicator (screener mode). |
+| `betaFilter` | select | Any | Filter by beta (volatility relative to the overall market) (screener mode). |
+| `performanceFilter` | select | Any | Filter by recent price performance over a specific period (today, week, month, quarter, half year, year, or YTD) and magnitude (screener mode). |
+| `roaFilter` | select | Any | Filter by return on assets (screener mode). |
+| `roiFilter` | select | Any | Filter by return on investment (screener mode). |
+| `currentRatioFilter` | select | Any | Filter by current ratio (current assets / current liabilities) (screener mode). |
+| `quickRatioFilter` | select | Any | Filter by quick ratio (acid-test liquidity ratio) (screener mode). |
+| `grossMarginFilter` | select | Any | Filter by gross profit margin (screener mode). |
+| `operMarginFilter` | select | Any | Filter by operating profit margin (screener mode). |
+| `netMarginFilter` | select | Any | Filter by net profit margin (screener mode). |
+| `insiderOwnFilter` | select | Any | Filter by percent of shares owned by company insiders (screener mode). |
+| `instOwnFilter` | select | Any | Filter by percent of shares owned by institutions (screener mode). |
+| `evEbitdaFilter` | select | Any | Filter by enterprise value to EBITDA ratio (screener mode). |
+| `pfcfFilter` | select | Any | Filter by price to free cash flow ratio (screener mode). |
+| `epsGrowthTTMFilter` | select | Any | Filter by trailing-twelve-months EPS growth vs. the prior TTM period (screener mode). |
+| `salesGrowthTTMFilter` | select | Any | Filter by trailing-twelve-months revenue growth vs. the prior TTM period (screener mode). |
+| `insiderTransFilter` | select | Any | Filter by percent change in insider ownership over the last 6 months (screener mode). |
+| `instTransFilter` | select | Any | Filter by percent change in institutional ownership over the last 3 months (screener mode). |
+| `highLow52wFilter` | select | Any | Filter by how close the price is to its 52-week high or low (screener mode). |
+| `smaFilter50` | select | Any | Filter by the stock's price relative to its 50-day simple moving average, including SMA20/SMA200 crossovers (screener mode). |
+| `smaFilter20` | select | Any | Filter by the stock's price relative to its 20-day simple moving average, including SMA50/SMA200 crossovers (screener mode). |
+| `smaFilter200` | select | Any | Filter by the stock's price relative to its 200-day simple moving average, including SMA20/SMA50 crossovers (screener mode). |
+| `todayChangeFilter` | select | Any | Filter by today's price change percentage (screener mode). |
+| `gapFilter` | select | Any | Filter by today's opening gap percentage vs. the prior close (screener mode). |
+| `ltDebtEqFilter` | select | Any | Filter by long-term debt-to-equity ratio (screener mode). |
+| `evSalesFilter` | select | Any | Filter by enterprise-value-to-sales ratio (screener mode). |
+| `priceCashFilter` | select | Any | Filter by price-to-cash-per-share ratio (screener mode). |
+| `payoutRatioFilter` | select | Any | Filter by dividend payout ratio (screener mode). |
+| `epsGrowthNext5YFilter` | select | Any | Filter by analyst-estimated long-term (5-year) EPS growth rate (screener mode). |
+| `epsGrowthNextYearFilter` | select | Any | Filter by estimated EPS growth for next year (screener mode). |
+| `epsGrowthPast3YFilter` | select | Any | Filter by EPS growth over the past 3 years (screener mode). |
+| `epsGrowthPast5YFilter` | select | Any | Filter by EPS growth over the past 5 years (screener mode). |
+| `salesGrowthPast3YFilter` | select | Any | Filter by revenue growth over the past 3 years (screener mode). |
+| `salesGrowthPast5YFilter` | select | Any | Filter by revenue growth over the past 5 years (screener mode). |
+| `epsGrowthQoQFilter` | select | Any | Filter by EPS growth vs. the prior quarter (screener mode). |
+| `salesGrowthQoQFilter` | select | Any | Filter by revenue growth vs. the prior quarter (screener mode). |
+| `epsSurpriseFilter` | select | Any | Filter by whether the latest EPS and/or revenue beat, met or missed analyst estimates (screener mode). |
+| `dividendGrowthFilter` | select | Any | Filter by dividend growth over 1/3/5-year and consecutive-year-streak windows (screener mode). |
+| `allTimeHighLowFilter` | select | Any | Filter by proximity to the stock's all-time high or low price (screener mode). |
+| `highLow20DFilter` | select | Any | Filter by proximity to the 20-day trading high or low (screener mode). |
+| `highLow50DFilter` | select | Any | Filter by proximity to the 50-day trading high or low (screener mode). |
+| `atrFilter` | select | Any | Filter by Average True Range, a volatility measure in price units (screener mode). |
+| `changeFromOpenFilter` | select | Any | Filter by percent change of current price from today's opening price (screener mode). |
+| `volatilityFilter` | select | Any | Filter by weekly or monthly price volatility (screener mode). |
+| `performance2Filter` | select | Any | Filter by price performance over an extended set of periods, including 3/5/10-year windows not covered by the standard Performance filter (screener mode). |
+| `patternFilter` | select | Any | Filter by detected technical chart pattern (screener mode). |
+| `candlestickFilter` | select | Any | Filter by detected candlestick pattern on the latest bar (screener mode). |
+| `etfAssetType` | select | Any (stocks, mixed with ETFs) | Restrict screener results to ETFs of a specific asset class (screener mode). Finviz's screener merges stocks and ETFs by default; use this to fetch only ETFs of the chosen type instead of stocks. |
+| `insiderTransactionType` | select | all | Filter which transaction types to include (insiderTrading mode). Finviz's free tier exposes the latest ~200 market-wide transactions per type. |
+| `minTransactionValue` | integer | 0 | Only return insider transactions with a reported value of at least this many US dollars (Finviz tv parameter). 0 disables the filter. |
+| `ownerType` | select | all | Filter insider transactions by owner type (Finviz or parameter). |
+| `insiderSortBy` | select | Default (Finviz order) | Sort insider transactions by this column. Note Finviz returns at most 200 rows per query after sorting, which can expose older history when sorted by value. |
+| `insiderSortDescending` | boolean | false | Sort insider transactions descending (e.g. newest or largest first). |
+| `groupBy` | select | sector | How to aggregate stocks into groups (groupPerformance mode). |
+| `groupView` | select | overview | Which metric set to return for each group (groupPerformance mode). |
+| `groupSortBy` | select | name | Column to sort group statistics by. |
+| `groupSortDescending` | boolean | false | Sort group statistics highest-to-lowest instead of A–Z / ascending. |
+| `industrySector` | select | All industries | Optionally narrow the industry breakdown to industries within one parent sector (only applies when Group by = Industry). |
+| `maxItems` | integer | 50 | Maximum number of records to return (1–5000). |
+| `newsCategory` | select | market | Which market-news feed to scrape. |
+| `optionType` | select | all | Filter option contracts by type. |
+| `optionExpiry` | string | - | Expiry date in YYYY-MM-DD form from Finviz's options expiries list. Leave empty for the nearest expiry. |
 
-## FAQ
+`mode` is the only required input. `ticker`/`tickers` are required by ticker-based modes; filters are mode-scoped as described.
 
-**Q: How many stocks can I scrape per run?**
-A: Up to 5,000 records in `screener` mode via `maxItems`.
+## Backward compatibility
 
-**Q: How current is the data?**
-A: Finviz displays delayed quotes (typically 15–20 minutes), which is what this actor reflects. It does not use Finviz Elite real-time data.
+Saved tasks from the previous version keep working: old field names and output fields are preserved. Legacy friendly enum values (e.g. `exchange: "NASDAQ"`, `sector: "Technology"`, `country: "USA"`, old industry tokens such as `stocksonlyspac`, `exchangetradedfund` and closed-end-fund values) are mapped in code; `etfAssetType` now routes to the ETF screener; `proxyConfiguration` is accepted but ignored because Finviz is accessed cookielessly (an automatic Apify Proxy AUTO fallback is built in only if a direct request is blocked). No cookies, logins, API keys or proxy configuration are required.
 
-**Q: What markets/exchanges are covered?**
-A: NYSE, NASDAQ, AMEX, and CBOE — US-listed equities and ETFs, matching what Finviz's public screener exposes.
+## FAQ and limitations
 
-**Q: Can I filter by multiple sectors or industries in one run?**
-A: Each run takes one `sector`/`industry` value. Run the actor multiple times with different values and merge the results if you need several.
+**How many rows can I get from the screener?**
+The Finviz stock universe currently has about 5,550 stocks and the ETF universe about 6,290; the actor pages through Finviz's typed screener API with no 1,000-row pagination cliff. `maxItems` caps output (1–5000 per run); use filters or multiple runs for more.
 
-**Q: Can I screen for event-driven signals like "Top Gainers" or "Unusual Volume"?**
-A: Yes — the `signal` input covers Top/Bottom movers, New High/Low, Most Active/Volatile, Unusual Volume, Overbought/Oversold, Analyst Upgrades/Downgrades, Recent Insider Buying/Selling, Major News, and chart patterns, and can be combined with any other filter.
+**What Finviz features are Elite-only and not supported?**
+Finviz Elite-only filters and columns (after-hours close/change/volume, intraday 1m–4h performance, trades count, after-hours signals, news keywords, ETF "Held By"/holdings filters and many advanced ETF filters, CSV/Excel export endpoints and the Elite API/export) require a paid Finviz account and are excluded. The public `/api/v1/screener-export-csv` returns an empty `data: []` array to anonymous requests. The sector/industry performance "custom" view and all five tabular group views are supported; map/chart/spectrum views are visualizations of the same group or index data and are covered by screener/group outputs.
 
-**Q: What does `includeExtendedMetrics` add, and why is it off by default?**
-A: It enriches each screener row with ~45 additional valuation, ownership, technical, and multi-year performance fields sourced from Finviz's extra screener views. It's off by default because it takes noticeably longer per page of results.
+**Why is insider trading limited to 200 rows?**
+Finviz's insider-trading page returns at most 200 matching rows per query and ignores pagination (`page`, `p`, `r`). The actor warns when it hits that ceiling. Narrow the query with `ticker`, `insiderTransactionType`, `minTransactionValue`, `ownerType` or `insiderSortBy` (for example sorting by value reaches older/smaller rows differently).
 
-**Q: Is `insiderTrading` mode ticker-specific?**
-A: No — it returns the latest market-wide SEC Form 4 transactions across all tickers, optionally filtered to buys or sales only. Finviz's free tier exposes roughly the latest 200 transactions per type.
+**What about dilution risk?**
+Finviz exposes dilution risk as a screener filter (`dilutionRiskFilter`), which is supported. The public quote page's Dilution tab is Elite-gated and returns no free chart data, so no standalone dilution mode is offered.
 
-**Q: Why is residential proxy required?**
-A: Finviz blocks requests coming from datacenter IP ranges. Residential proxy IPs are treated as regular browser traffic and load pages reliably, so the actor requires Apify's residential proxy group by default.
+**Are quotes real-time?**
+No. Finviz's free site shows delayed quotes (about 1 minute for delayed stock quotes per Finviz's footer; historically 15–20 minutes for some feeds). The actor returns exactly what the free site exposes and does not use Finviz Elite.
 
-**Q: Is this actor affiliated with Finviz?**
-A: No, this is an independent third-party actor that reads Finviz's public website; it is not affiliated with or endorsed by Finviz.
+**Where are analyst estimate revisions?**
+`stockEarningsRevisions` reads Finviz's public Earnings tab (`ty=ea`) revision history for the requested ticker(s): each record is one estimate revision observation (fiscal period, estimate type, date, analyst count, up/down revisions, mean/high/low, price). That public page is large (about 2.5 MB and 10,500 rows for AAPL), so use `maxItems` to cap output and expect a slower response for ticker-heavy runs.
+
+**Are options expiries and prices complete?**
+`stockOptions` reads the public options chain SSR JSON for the nearest expiry by default, or the expiry passed in `optionExpiry` (`YYYY-MM-DD`). It includes the contracts Finviz's free page exposes for that expiry; an invalid expiry format fails soft with a status message.
+
+**Are URLs accessible?**
+`finvizUrl` uses the public `https://finviz.com/quote.ashx?t=TICKER` page (200 for valid tickers). Filing URLs point to SEC.gov archives; news URLs point to publishers (some publishers use bot protection or paywalls when opened directly). `website` points to the company site published on Finviz. No image/media fields are emitted.
+
+**Is this actor affiliated with Finviz?**
+No. It is an independent third-party scraper of Finviz's public pages and embedded JSON.
+
+## Data source
+
+All data comes from Finviz's public, cookieless pages and their embedded JSON: the typed `/api/screener-data` JSON used by the redesigned screener, quote snapshot HTML and JSON islands, insider-trading and group-performance HTML tables, news pages, and the Forecast/Earnings/Dividends/Short Interest/Latest Filings/Options quote tabs.
