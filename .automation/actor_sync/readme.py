@@ -19,6 +19,9 @@ from . import content as facts
 from .render import json_text
 
 PACE_FILE = ".sync/readme.json"
+NOTEBOOK = "notebooks/featured-actors.ipynb"
+NOTEBOOK_ROWS = 20   # the notebook asks for at most this many results per Actor, so a first run costs cents
+COLAB_BADGE = "https://colab.research.google.com/assets/colab-badge.svg"
 TOPIC_DIR = "mcp"
 TOPICS_PER_DAY = 4
 TOOLS_PER_URL = 15   # MCP clients get slow and vague with long tool lists; a longer group is split
@@ -91,6 +94,34 @@ COPY = {
     },
 }
 COPY["classic"] = COPY["studio"]
+
+NOTEBOOK_COPY = {
+    "studio": {
+        "title": "Try three {brand} Actors in Colab",
+        "intro": "This notebook runs {listed} with your own Apify account and shows the first rows of each result as a table. Nothing runs until you run a cell.",
+        "token": "Paste your Apify API token when asked (Apify Console > Settings > API & Integrations). It stays in this Colab session; the notebook never saves it.",
+        "badge": "Run the featured Actors in Google Colab with your own Apify token:",
+        "after": "Each Actor's full reference (every field, every input, prices and more code) is on the documentation site: {docs}",
+        "billing": "Every run is billed to your own Apify account at the Actor's published price.",
+    },
+    "lab": {
+        "title": "{brand} quickstart notebook",
+        "intro": "Three Actors, three cells: {listed}. Paste a token, run a cell, get a DataFrame.",
+        "token": "You need your own Apify API token (Console > Settings > API & Integrations). getpass keeps it out of the notebook file.",
+        "badge": "Quickstart in Google Colab (bring your own Apify token):",
+        "after": "Field tables, inputs and per-plan costs for every Actor: {docs}",
+        "billing": "Runs go to your own Apify account, at the price on each Actor's Store page.",
+    },
+    "editorial": {
+        "title": "A first look at {brand} data, in Colab",
+        "intro": "The cells below call {listed} through the Apify API with your own account, then lay out the first records of each as a table.",
+        "token": "Have your Apify API token ready (Apify Console, Settings, API & Integrations). It is read with getpass and is not written into the notebook.",
+        "badge": "Open the featured Actors in Google Colab and run them with your own Apify token:",
+        "after": "The documentation website describes what each record holds, what each run needs and what it costs: {docs}",
+        "billing": "Each run is charged to your Apify account at the price published for the Actor.",
+    },
+}
+NOTEBOOK_COPY["classic"] = NOTEBOOK_COPY["studio"]
 
 
 def md(value):
@@ -202,7 +233,7 @@ class FrontPage:
 
     # ---------------------------------------------------------------- README.md
 
-    def readme(self, published):
+    def readme(self, published, notebook_url=None):
         c, site = self.copy, self.site
         count, sites = len(self.actors), len(site.platforms)
         featured = site.featured()[:3]
@@ -221,6 +252,11 @@ class FrontPage:
             f"| **{c['q_data']}** | {data_answer} [See every Actor by website](#{gh_anchor(c['q_data'])}). |",
             f"| **{c['q_connect']}** | {c['a_connect']} [Copy-paste setup](#{gh_anchor(c['q_connect'])}). |",
             f"| **{c['q_docs']}** | [{docs_host}]({site.base}): {c['a_docs']} |", "",
+        ]
+        if notebook_url:
+            nb = NOTEBOOK_COPY.get(site.theme, NOTEBOOK_COPY["studio"])
+            lines += [f"{nb['badge']} [![Open In Colab]({COLAB_BADGE})]({notebook_url})", ""]
+        lines += [
             "## " + c["q_connect"], "",
         ]
         names = [f"[{md(a['title'])}]({a['url']})" for a in featured] or ["Apify's default tools"]
@@ -245,6 +281,55 @@ class FrontPage:
                   "Reference files update automatically when a published Actor changes; current prices and availability are on Apify. "
                   "Help: [SUPPORT.md](SUPPORT.md). Improvements: [CONTRIBUTING.md](CONTRIBUTING.md). Attribution and license: [NOTICE.md](NOTICE.md)."]
         return "\n".join(lines).rstrip() + "\n"
+
+    # ---------------------------------------------------------------- notebooks/featured-actors.ipynb
+
+    def notebook_url(self):
+        org = self.site.org
+        owner, repo, branch = org.get("github_owner"), org.get("repository"), org.get("branch", "main")
+        return f"https://colab.research.google.com/github/{owner}/{repo}/blob/{branch}/{NOTEBOOK}" if owner and repo else None
+
+    def notebook(self):
+        """A Colab notebook for the brand's three featured Actors (own Actors only: site.featured() draws from this
+        organization's Actors). The reader's own token, read with getpass; each Actor's README example or published
+        prefills as input, its result caps lowered to NOTEBOOK_ROWS; no outputs stored (nothing was run by us)."""
+        from .site import py_literal
+        featured = self.site.featured()[:3]
+        if not featured:
+            return None
+        nb = NOTEBOOK_COPY.get(self.site.theme, NOTEBOOK_COPY["studio"])
+        names = [a["title"] for a in featured]
+        listed = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+        cells = [md_cell(["# " + nb["title"].format(brand=self.brand), "", nb["intro"].format(listed=listed), "",
+                          nb["token"], "", nb["billing"]]),
+                 code_cell(["%pip install --quiet apify-client pandas"]),
+                 code_cell(["from getpass import getpass", "", "import pandas as pd", "from apify_client import ApifyClient", "",
+                            'client = ApifyClient(getpass("Apify API token: "))'])]
+        for actor in featured:
+            run_input, label = facts.best_input(actor)
+            run_input, capped = notebook_input(actor, run_input)
+            if len(label) < 6 or (capped and re.search(r"\d", label)):
+                # a README heading such as "s" says nothing, and "500 reviews" is no longer true once capped
+                label = "the publisher's example" + (", scaled down" if capped else "")
+            note = (f" The input caps `{'`, `'.join(capped)}` at {NOTEBOOK_ROWS} so a first run stays small; raise {'it' if len(capped) == 1 else 'them'} for more."
+                    if capped else "")
+            ident = tool_name(actor)
+            cells.append(md_cell([f"## {actor['title']}", "",
+                                  f"{self.site.card_line(actor)} Input: {label.lower() if label[:1].isupper() and not label[1:2].isupper() else label}.{note}",
+                                  "", f"[On Apify]({actor['url']}) · [Reference]({self.docs_url(actor)})"]))
+            cells.append(code_cell([f"run_input = {py_literal(run_input)}", "",
+                                    f'run = client.actor("{ident}").call(run_input=run_input)',
+                                    f'items = client.dataset(run["defaultDatasetId"]).list_items(limit={NOTEBOOK_ROWS}).items',
+                                    "pd.DataFrame(items).head(10)"]))
+        cells.append(md_cell([nb["after"].format(docs=self.site.base)]))
+        doc = {"nbformat": 4, "nbformat_minor": 5,
+               "metadata": {"colab": {"name": NOTEBOOK.rsplit("/", 1)[-1], "provenance": []},
+                            "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+                            "language_info": {"name": "python"}},
+               "cells": cells}
+        for index, cell in enumerate(doc["cells"]):
+            cell["id"] = f"cell-{index:02d}"
+        return json.dumps(doc, indent=1, ensure_ascii=False) + "\n"
 
     # ---------------------------------------------------------------- mcp/<topic>.md
 
@@ -272,6 +357,45 @@ class FrontPage:
                   "## Add the URL to your client", ""]
         lines += self.client_setup(whole[0])
         return "\n".join(lines).rstrip() + "\n"
+
+
+# max.../limit... fields that count things fetched (2026-12-22 preview: maxReviews 500 and maxCrawlPages 500 slipped
+# past content.NOT_A_CAP, which reads "view" and "age" inside those names as filters)
+COUNT_CAP = re.compile(r"^(max|limit)[A-Za-z]*?(Items|Results|Reviews|Pages|Posts|Comments|Videos|Places|Companies|Products|"
+                       r"Profiles|Jobs|Listings|Records|Rows|Urls|Tweets|Pins|Ads|Hotels|Properties|Leads|Contacts|Answers|"
+                       r"Questions|Articles|Events|Users|Channels|Images|Entries|Per[A-Z][A-Za-z]*)$")
+
+
+def notebook_input(actor, run_input):
+    """The example input with every count cap lowered to NOTEBOOK_ROWS (a first run should cost cents): the Actor's
+    documented caps (content.limit_fields) and any integer field named max.../limit... that the schema does not mark
+    as a filter (content.NOT_A_CAP). Never below the field's own minimum. Returns (input, capped field names)."""
+    props = (actor.get("input_schema") or {}).get("properties") or {}
+    keys = [f["field"] for f in facts.limit_fields(actor)]
+    keys += [k for k, v in run_input.items() if k not in keys and isinstance(v, int) and not isinstance(v, bool)
+             and (COUNT_CAP.search(k) or (facts.LIMIT_FIELD.search(k) and not facts.NOT_A_CAP.search(k)))]
+    out, capped = dict(run_input), []
+    for key in keys:
+        prop = props.get(key) if isinstance(props.get(key), dict) else {}
+        floor = prop.get("minimum") if isinstance(prop.get("minimum"), int) else 1
+        target = max(NOTEBOOK_ROWS, floor)
+        current = out.get(key)
+        if not isinstance(current, int) or isinstance(current, bool) or current > target:
+            out[key] = target
+            capped.append(key)
+    return out, capped
+
+
+def md_cell(lines):
+    text = "\n".join(lines)
+    return {"cell_type": "markdown", "metadata": {}, "source": [line + "\n" for line in text.split("\n")[:-1]] + [text.split("\n")[-1]]}
+
+
+def code_cell(lines):
+    text = "\n".join(lines)
+    parts = text.split("\n")
+    return {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [],
+            "source": [line + "\n" for line in parts[:-1]] + [parts[-1]]}
 
 
 def example_titles(checkout):
@@ -341,7 +465,11 @@ def front_files(site, checkout, today, topics_per_day=TOPICS_PER_DAY, extra=None
         # Not the first front-page change: add the next topics in order (biggest first).
         published += [s for s in slugs if s not in published][:max(0, topics_per_day)]
     published = [s for s in slugs if s in published]
-    files = {"README.md": page.readme(set(published))}
+    notebook = page.notebook()
+    notebook_url = page.notebook_url() if notebook else None
+    files = {"README.md": page.readme(set(published), notebook_url)}
+    if notebook:
+        files[NOTEBOOK] = notebook
     for topic in page.topics:
         if topic["slug"] in published:
             files[f"{TOPIC_DIR}/{topic['slug']}.md"] = page.topic_file(topic)
