@@ -287,17 +287,51 @@ def example_titles(checkout):
     return out
 
 
-def front_files(site, checkout, today, topics_per_day=TOPICS_PER_DAY):
-    """Files for README.md, mcp/<topic>.md and the pace record, or nothing when today's change was already made.
-    Returns (files, status) with status one of: deferred, unchanged, updated."""
-    checkout = Path(checkout)
-    pace_path = checkout / PACE_FILE
+def read_json(path):
     try:
-        pace = json.loads(pace_path.read_text(encoding="utf-8")) if pace_path.is_file() else {}
-    except ValueError:
-        pace = {}
-    if not isinstance(pace, dict):
-        pace = {}
+        value = json.loads(Path(path).read_text(encoding="utf-8")) if Path(path).is_file() else {}
+    except (ValueError, OSError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def front_page_due(checkout, today):
+    """True when today's front-page change has not been made yet."""
+    return read_json(Path(checkout) / PACE_FILE).get("date") != today
+
+
+ALT_FILE = ".sync/alt-titles.json"
+
+
+def alt_titles(org, checkout, due, source=None):
+    """Alternative Actor page titles, as (titles by Actor name, file text to commit or None).
+
+    The titles in force are the ones committed in the repository (ALT_FILE), so every runner of this code builds the
+    same pages. New titles come from the operator's `source` export (entries of this organization only) and are taken
+    only on a day the front page is due, so they travel in that day's paced change."""
+    committed = read_json(Path(checkout) / ALT_FILE).get("titles")
+    committed = {k: v for k, v in committed.items() if isinstance(k, str) and isinstance(v, str)} if isinstance(committed, dict) else {}
+    if not due or not source:
+        return committed, None
+    entries = read_json(source).get("actors")
+    if not isinstance(entries, dict):
+        return committed, None
+    own = org["apify_username"].lower()
+    fresh = {}
+    for entry in entries.values():
+        if (isinstance(entry, dict) and str(entry.get("org", "")).lower() == own and isinstance(entry.get("name"), str)
+                and isinstance(entry.get("altTitle"), str)):
+            fresh[entry["name"]] = entry["altTitle"]
+    if fresh == committed:
+        return committed, None
+    return fresh, json_text({"schema_version": 1, "titles": dict(sorted(fresh.items()))})
+
+
+def front_files(site, checkout, today, topics_per_day=TOPICS_PER_DAY, extra=None):
+    """Files for README.md, mcp/<topic>.md, `extra` paced files and the pace record, or nothing when today's change
+    was already made. Returns (files, status) with status one of: deferred, unchanged, updated."""
+    checkout = Path(checkout)
+    pace = read_json(checkout / PACE_FILE)
     if pace.get("date") == today:
         return {}, "deferred"
     page = FrontPage(site, example_titles(checkout))
@@ -311,6 +345,7 @@ def front_files(site, checkout, today, topics_per_day=TOPICS_PER_DAY):
     for topic in page.topics:
         if topic["slug"] in published:
             files[f"{TOPIC_DIR}/{topic['slug']}.md"] = page.topic_file(topic)
+    files.update(extra or {})
 
     def current(name):
         path = checkout / name

@@ -207,6 +207,7 @@ ACTOR_ID = re.compile(r"^[A-Za-z0-9]{8,40}$")
 # Search-engine ownership files the sync keeps in the published site (Google's FILE method).
 GOOGLE_FILE = re.compile(r"^google[0-9a-f]{16}\.html$")
 INDEXNOW_KEY = re.compile(r"^[0-9a-f]{32,64}$")
+ALT_TITLE = re.compile(r"^[^\r\n<>{}]{8,60}$")
 HUB_MINIMUM = 2
 
 
@@ -311,7 +312,7 @@ NOINDEX_SECTIONS = ("guides/", "topics/", "sites/")
 
 
 class Site:
-    def __init__(self, org, actors, verification_files=()):
+    def __init__(self, org, actors, verification_files=(), alt_titles=None):
         check_snapshot(actors, org)
         self.org = org
         self.actors = sorted(actors, key=lambda a: (a["title"].casefold(), a["id"]))
@@ -345,11 +346,22 @@ class Site:
         if len(set(self.hubs.values())) != len(self.hubs):
             raise SyncError("Two site hubs share one address")
         self.categories = sorted({c for a in self.actors for c in a["categories"]})
+        # Alternative page titles ("<Site> Scraper - ...") keyed by this organization's Actor names. They label the
+        # Actor's reference page (H1, title tag) and its cards; the Store title stays visible on the page and in the
+        # structured data. An Actor without one keeps its Store title.
+        self.alt = {}
+        for actor in self.actors:
+            text = (alt_titles or {}).get(actor["name"])
+            if isinstance(text, str) and ALT_TITLE.fullmatch(text) and text.strip() != actor["title"].strip():
+                self.alt[actor["id"]] = text.strip()
 
     # ------------------------------------------------------------------ helpers
 
     def link(self, path=""):
         return self.prefix + path
+
+    def label(self, actor):
+        return self.alt.get(actor["id"]) or actor["title"]
 
     def doc_path(self, actor, kind="actors"):
         return f"{kind}/{self.slugs[actor['id']]}/"
@@ -496,7 +508,7 @@ class Site:
             platform = self.platform[actor["id"]]
             category = self.primary_category(actor)
             price = self.price_phrase(actor)
-            search_text = " ".join([actor["title"], actor["description"], platform or "", category_name(category)]).casefold()
+            search_text = " ".join([actor["title"], self.label(actor), actor["description"], platform or "", category_name(category)]).casefold()
             meta = []
             if platform:
                 meta.append(f'<a href="{self.platform_href(platform)}">{esc(platform)}</a>')
@@ -505,7 +517,7 @@ class Site:
                 meta.append(f'<span>{esc(price)}</span>')
             rows.append(f'<li class="actor-row" data-actor-row data-search="{esc(search_text)}" data-categories="{esc("|".join(actor["categories"]))}"'
                         + (' hidden' if hidden_after is not None and index >= hidden_after else "")
-                        + f'><h{level}><a href="{target}">{esc(actor["title"])}</a></h{level}><p>{esc(self.card_line(actor, price=False))}</p><p class="row-meta">{"".join(meta)}</p></li>')
+                        + f'><h{level}><a href="{target}">{esc(self.label(actor))}</a></h{level}><p>{esc(self.card_line(actor, price=False))}</p><p class="row-meta">{"".join(meta)}</p></li>')
         return '<ul class="catalog" role="list">' + "".join(rows) + "</ul>"
 
     def compare_table(self, actors, caption):
@@ -517,7 +529,7 @@ class Site:
             needs = ", ".join(f"<code>{esc(k)}</code>" for k in required[:3]) or "Nothing required"
             fields = len(facts.dataset_fields(actor))
             price = self.price_phrase(actor) or "See the Store page"
-            rows.append(f'<tr><th scope="row"><a href="{self.link(self.doc_path(actor))}">{esc(actor["title"])}</a></th>'
+            rows.append(f'<tr><th scope="row"><a href="{self.link(self.doc_path(actor))}">{esc(self.label(actor))}</a></th>'
                         f'<td data-label="What it collects">{esc(self.card_line(actor, price=False))}</td><td data-label="You provide">{needs}</td>'
                         f'<td data-label="Declared output fields">{fields if fields else "Described in the README"}</td><td data-label="Price on the Free plan">{esc(price)}</td></tr>')
         return (f'<div class="table-wrap compare"><table class="stack"><caption>{esc(caption)}</caption><thead><tr><th scope="col">Actor</th><th scope="col">What it collects</th>'
@@ -564,7 +576,7 @@ class Site:
 
     def item_list(self, actors, node_id):
         return {"@type": "ItemList", "@id": node_id, "itemListElement": [
-            {"@type": "ListItem", "position": i, "url": self.base + self.doc_path(a), "name": a["title"]} for i, a in enumerate(actors, start=1)]}
+            {"@type": "ListItem", "position": i, "url": self.base + self.doc_path(a), "name": self.label(a)} for i, a in enumerate(actors, start=1)]}
 
     def catalog(self):
         body = (f'<section class="intro"><h1>All {len(self.actors)} Actors</h1><p class="lead">Every public Actor {esc(self.brand)} publishes on Apify, A to Z. '
@@ -624,7 +636,7 @@ class Site:
             low, high = min(p[0] for p in known), max(p[0] for p in known)
             range_text = (f" Prices on the Free plan run from {facts.money(low)} to {facts.money(high)} per 1,000 results." if low != high
                           else f" Each costs {facts.money(low)} per 1,000 results on the Free plan.")
-        picks = "".join(f'<li><a href="{self.link(self.doc_path(a))}">{esc(a["title"])}</a>: {esc(self.card_line(a))}</li>' for a in actors)
+        picks = "".join(f'<li><a href="{self.link(self.doc_path(a))}">{esc(self.label(a))}</a>: {esc(self.card_line(a))}</li>' for a in actors)
         body = (f'<section class="intro"><h1>{esc(name)} scrapers and data tools</h1><p class="lead">{esc(self.brand)} publishes {len(actors)} Apify Actors that read {esc(name)}. '
                 f'Each one answers a different question, so pick by the data you need.{range_text}</p></section>'
                 f'<section class="block"><h2>Which {esc(name)} Actor do you need?</h2><ul class="picks">{picks}</ul></section>'
@@ -911,19 +923,21 @@ class Site:
         contents = '<nav class="toc" aria-label="On this page"><h2 class="toc-title">On this page</h2><ol>' + "".join(f'<li><a href="#{k}">{v}</a></li>' for k, v in toc) + "</ol></nav>"
         cta = (f'<div class="cta"><a class="button" href="{actor["url"]}">Open in Apify Store</a>'
                f'<a class="button secondary" href="#run">Copy the API call</a></div>')
-        head = (f'<div class="doc-head"><h1>{esc(actor["title"])}</h1><p class="lead">{esc(actor["description"])}</p>'
+        store_name = (f'<p class="store-name">Store name: <a href="{actor["url"]}">{esc(actor["title"])}</a></p>'
+                      if actor_id in self.alt else "")
+        head = (f'<div class="doc-head"><h1>{esc(self.label(actor))}</h1>{store_name}<p class="lead">{esc(actor["description"])}</p>'
                 f'{self.facts_list(actor)}{cta}</div>')
         page_body = f'<div class="doc">{head}<div class="doc-body">{contents}<article class="prose">{content}</article></div></div>'
         platform = self.platform[actor_id]
         crumbs = ([("Sites", "sites/"), (platform, self.hubs[platform])] if platform in self.hubs
                   else [("Topics", "topics/"), (category_name(self.primary_category(actor)), "topics/" + category_slug(self.primary_category(actor)) + "/")])
-        crumbs.append((actor["title"], path))
+        crumbs.append((self.label(actor), path))
         extra = [self.software_node(actor)]
         price = self.price_phrase(actor)
         description = actor["description"]
         if price and len(description) + len(price) < 190:
             description += f" From {price} on the Free plan."
-        title = fit_title(actor["title"], " – docs, price and API", " – docs and price", " docs")
+        title = fit_title(self.label(actor), " – docs, price and API", " – docs and price", " docs")
         self.page(path, title, description, page_body, "TechArticle", active="actors", modified=actor.get("build_finished_at"),
                   image=actor.get("picture_url"), crumbs=crumbs, extra_nodes=extra)
         for key in ("input_schema", "output_schema", "dataset_schema", "key_value_schema"):
@@ -933,6 +947,8 @@ class Site:
         node = {"@type": "SoftwareApplication", "@id": self.base + self.doc_path(actor) + "#software", "name": actor["title"],
                 "description": actor["description"], "url": actor["url"], "applicationCategory": "DeveloperApplication",
                 "operatingSystem": "Apify platform (web)", "publisher": {"@id": self.base + "#organization"}}
+        if actor["id"] in self.alt:
+            node["alternateName"] = self.alt[actor["id"]]
         if actor.get("picture_url"):
             node["image"] = actor["picture_url"]
         summary = self.pricing.get(actor["id"])
@@ -954,7 +970,7 @@ class Site:
         picks = (same_site + same_topic)[:6]
         if not picks:
             return ""
-        items = "".join(f'<li><a href="{self.link(self.doc_path(a))}">{esc(a["title"])}</a><p>{esc(self.card_line(a))}</p></li>' for a in picks)
+        items = "".join(f'<li><a href="{self.link(self.doc_path(a))}">{esc(self.label(a))}</a><p>{esc(self.card_line(a))}</p></li>' for a in picks)
         more = []
         if platform in self.hubs:
             more.append(f'<a href="{self.link(self.hubs[platform])}">Compare all {len(self.platforms[platform])} {esc(platform)} Actors</a>')
@@ -1181,7 +1197,7 @@ class Site:
                     self.demoted.append(loser)
 
     def search_index(self):
-        return json.dumps([{"t": a["title"], "u": self.link(self.doc_path(a)), "d": a["description"][:160],
+        return json.dumps([{"t": self.label(a), "u": self.link(self.doc_path(a)), "d": a["description"][:160],
                             "s": self.platform[a["id"]] or "", "c": category_name(self.primary_category(a))} for a in self.actors],
                           ensure_ascii=False, separators=(",", ":")) + "\n"
 

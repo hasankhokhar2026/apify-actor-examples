@@ -159,12 +159,15 @@ def publish(org, actors, state_dir, templates, push=False, bootstrap=False):
         if enabled:
             from .site import Site
             from .automation import runtime_files
-            site = Site(org, actors, verification_files(checkout, state_dir, org))
+            # README-first (2026-12-22): the front page, the per-topic MCP files and new alternative page titles
+            # change at most once a day, together (readme.py).
+            from .readme import ALT_FILE, alt_titles, front_files, front_page_due
+            today = datetime.now(timezone.utc).date().isoformat()
+            titles, titles_file = alt_titles(org, checkout, front_page_due(checkout, today), os.environ.get("ACTOR_SYNC_ALT_TITLES"))
+            site = Site(org, actors, verification_files(checkout, state_dir, org), titles)
             files.update({"site/" + path: text for path, text in site.build(previous).items()})
             files.update(runtime_files(org))
-            # README-first (2026-12-22): the front page and the per-topic MCP files, at most one change a day.
-            from .readme import front_files
-            front, front_status = front_files(site, checkout, datetime.now(timezone.utc).date().isoformat())
+            front, front_status = front_files(site, checkout, today, extra={ALT_FILE: titles_file} if titles_file else None)
             files.update(front)
         changed = apply_files(checkout, files, repair=enabled, prune=enabled)
         if enabled:
@@ -179,7 +182,7 @@ def publish(org, actors, state_dir, templates, push=False, bootstrap=False):
                   "public_actors": len(actors), "changed_files": len(changed), "dry_run": not push,
                   "changed_urls": changed_urls(org, changed)}
         if enabled:
-            result.update({"front_page": front_status, "indexable_pages": site.validation["indexable"],
+            result.update({"front_page": front_status, "alt_titles": len(site.alt), "indexable_pages": site.validation["indexable"],
                            "noindex_pages": site.validation["noindex"]})
         if not status:
             return {**result, "status": "unchanged"}
