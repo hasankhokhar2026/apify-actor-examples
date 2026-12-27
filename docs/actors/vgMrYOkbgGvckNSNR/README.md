@@ -4,67 +4,146 @@
 
 # USPTO Trademark Register Lookup by Owner, Class & Status
 
-This actor reads the official United States Patent and Trademark Office trademark register
-(the same public index behind tmsearch.uspto.gov). Search by wordmark/keyword, owner/applicant
-name, goods & services description, or look up exact records by serial number, registration
-number, TTAB proceeding number, or Madrid international registration number. Filter by
-live/dead status, Nice international class (1-45, plus certification and
-collective-membership classes), and mark type. No login, no API key.
+Search the official USPTO trademark register at `tmsearch.uspto.gov` and pull the matching TSDR
+dossier details. Query by wordmark, general multi-field relevance, owner/applicant, goods & services,
+attorney, mark description, design code, TTAB proceeding number, Madrid international registration
+number, exact serial/registration numbers, raw USPTO field-tag queries, or image similarity. Filter
+by live/dead or finer status categories, Nice class (one or many), mark type, owner type, register,
+drawing code, filing basis and filing date range, sort the results, and enrich records with
+ownership, contacts, prosecution history, maintenance dates, documents metadata and mark image URLs.
+No login, API key, or proxy setup is needed.
 
 ## What this actor does
 
-- **Seven modes:** `search`, `bySerialNumber`, `byRegistrationNumber`, `byOwner`, `byGoodsServices`, `byProceedingNumber`, `byInternationalRegistrationNumber`
-- **Status filter:** live (active) vs. dead (abandoned/cancelled/expired)
-- **International class filter:** full Nice Classification 1-45, plus certification (A/B) and collective-membership (200) classes
-- **Mark type filter:** trademark, service mark, collective mark, collective membership mark, certification mark
-- **Full record detail:** owner(s) incl. entity type/citizenship/city/DBA, filing/registration/first-use/priority/abandonment/cancellation dates, goods & services text, disclaimers, translations/transliterations, filing basis, drawing code + description, design search codes, detailed status description, TTAB proceeding history, Madrid international registration references, and a direct link to the official USPTO TSDR case-status page
-- **Empty fields are omitted**
+- **Fourteen modes:** `search`, `generalSearch`, `bySerialNumber`, `byRegistrationNumber`, `byOwner`, `byGoodsServices`, `byAttorney`, `byMarkDescription`, `byDesignCode`, `byDesignDescription`, `byProceedingNumber`, `byInternationalRegistrationNumber`, `byFieldQuery`, `byImage`
+- **Register filters:** live/dead plus pending, registered, abandoned and cancelled categories; single or multiple Nice classes (with optional coordinated-class search); mark type; owner type; register; drawing code; filing basis; filing date range
+- **Batched lookups:** serial, registration, TTAB proceeding and Madrid numbers are grouped into `terms` requests; serial/registration/proceeding numbers can be pasted as bare IDs or USPTO URLs
+- **Full search-index record:** all 78 indexed source fields are requested and mapped, including design codes, owner/entity details, dates, goods & services, disclaimers, translations/transliterations and new register flags
+- **TSDR dossier enrichment:** optional `includeDetails` adds status dates, TM5 status, structured owners and addresses, classes with first-use dates, mark details, correspondent/attorney contacts, maintenance deadlines, prosecution history, structured TTAB proceedings, assignments and related registrations
+- **Documents metadata and mark images:** optional `includeDocuments` adds document descriptions and viewer links; every record includes thumbnail and large mark image URLs
+- **Pagination and sorting:** relevance plus wordmark, international class, serial and filing-date sort orders; up to 10,000 rows per query via the normal result window and automatic scroll paging beyond that (up to 50,000 requested)
+- **Empty fields are omitted** at every depth — no `null`, blank strings or empty arrays/objects
 
 ## Output per trademark
 
+**Identity and filing status**
+
 - `serialNumber` — USPTO application serial number
-- `registrationNumber` — USPTO registration number (only present once registered)
-- `wordmark` — the literal trademark text
+- `registrationNumber` — USPTO registration number (present once registered)
+- `wordmark` — literal trademark text
 - `wordmarkPseudoText[]` — normalized/phonetic equivalent text
-- `status` — `live` or `dead`; `statusCode`, `statusDescription` — USPTO's detailed numeric/text status (e.g. `REGISTERED AND RENEWED`)
-- `registered` — whether the filing has proceeded to registration
-- `markType` — primary mark type (e.g. `TRADEMARK`, `SERVICE MARK`, `CERTIFICATION MARK`)
-- `markTypes[]` — all mark types, when a filing has more than one
-- `markDescription[]`, `designCodeDescription[]`, `designCode[]` — design-mark descriptions and USPTO design search codes, when applicable
-- `internationalClass[]` — Nice Classification codes (e.g. `009`, `035`, `200`)
-- `usClass[]`, `coordinatedClass` — US classification codes
-- `ownerName[]`, `ownerFullText[]`, `ownerType`, `ownerEntity`, `ownerCitizenship`, `ownerCity`, `ownerStateCountryAddress`, `ownerDBA` — owner/registrant information
-- `attorney` — attorney of record, if any
-- `goodsAndServices[]` — goods & services description text (capped at 20 entries)
-- `disclaimer`, `translation`, `transliteration` — legal disclaimer, foreign-wording translation, and transliteration text
-- `currentBasis[]`, `originalBasis[]`, `registrationType[]`, `standardCharacterClaim`, `assignmentRecorded` — filing basis, registration type, and legal-status flags
-- `affidavit[]` — Section 8/15 affidavits filed
-- `proceedings[]` — TTAB opposition/cancellation proceeding numbers, when the mark has any
-- `internationalRegistrationRefNumbers[]` — Madrid Protocol international registration references, when applicable
-- `drawingCode`, `drawingCodeDescription` — USPTO drawing code and its description
-- `filedDate`, `registrationDate`, `firstUseAnyDate`, `firstUseCommerceDate`, `priorityDate`, `abandonDate`, `cancelDate`, `publishForOppositionDate`, `supplementalRegistrationDate`
-- `sourceUrl` — official USPTO TSDR case-status page for this filing
-- `recordType: "trademark"`, `scrapedAt`
+- `wordmarkAsciiRepresentation` — ASCII representation when the source contains one
+- `markName` — source mark-name label when present
+- `status` — `live` or `dead`
+- `statusCode`, `statusDescription` — USPTO numeric status code and description (e.g. `REGISTERED AND RENEWED`)
+- `registered` — whether the filing proceeded to registration
+- `markType` — primary legal mark type (e.g. `TRADEMARK`, `SERVICE MARK`, `CERTIFICATION MARK`)
+- `markTypes[]` — all legal mark types when a filing has more than one
+- `markDescription[]`, `designCode[]`, `designCodeDescription[]` — design-mark descriptions and design search codes/descriptions, when recorded
+- `internationalClass[]` — cleaned Nice Classification codes (e.g. `009`, `035`, `A`, `200`); cancelled/abandoned prefixes are stripped
+- `usClass[]`, `coordinatedClass` — US classification codes and coordinated class value
+- `currentBasis[]`, `originalBasis[]`, `registrationType[]` — filing bases and register type
+- `drawingCode`, `drawingCodeDescription` — drawing code (0–6) and source description
+- `standardCharacterClaim`, `assignmentRecorded` — source booleans
+- `affidavit[]` — Section 8/15/12C affidavit markers
+- `disclaimer`, `translation`, `transliteration` — legal disclaimer, foreign-word translation and transliteration text (`translation` is populated from the TSDR dossier when `includeDetails` is on)
+- `recordLoadDate` — index record load timestamp
+- `registrationChanged` — registration-change flag
+- `applicationFormSection8Full6Year`, `applicationFormSection8Full10Year`, `applicationFormSection8Partial10Year`, `applicationFormSection12C`, `applicationFormSection15` — application/registration form flags
+
+**Owners, attorney and goods**
+
+- `ownerName[]`, `ownerFullText[]` — owner names and full owner text
+- `ownerType`, `ownerEntity`, `ownerCitizenship`, `ownerCity`, `ownerStateCountryAddress` — owner classification and location (may be arrays for multi-owner records)
+- `ownerDBA`, `ownerOtherName`, `ownerNameChange` — legacy/additional owner-name fields when the source has them
+- `attorney` — attorney of record name
+- `goodsAndServices[]` — goods & services paragraphs (capped at 20 entries)
+- `goodsAndServicesOriginalParagraph`, `goodsAndServicesUseDate1`, `goodsAndServicesUseDate2` — original goods paragraph and use dates
+- `proceedings[]` — TTAB proceeding numbers attached to the mark
+- `internationalRegistrationRefNumbers[]` — US-side Madrid reference values (e.g. `A0001658(0870749)`)
+- `internationalId` — numeric Madrid international registration ID
+
+**Dates**
+
+- `filedDate`, `physicalFiledDate`, `registrationDate`, `abandonDate`, `cancelDate`, `priorityDate`
+- `publishForOppositionDate`, `supplementalRegistrationDate`, `firstUseAnyDate`, `firstUseCommerceDate`
+- `renewalDate`, `goodsAndServicesUseDate1`, `goodsAndServicesUseDate2` — renewal and goods-use dates when present
+
+**Additional register fields**
+
+- `formerRegistration`, `concurrentUse`, `distinctLimit`, `brsDocumentText`, `otherData[]`
+- `pseudoClass`, `pseudoClassCount`, `designCount`, `renewalCount`, `renewalOccurence`, `series`, `trademarkSearchCode`
+
+**URLs, images and record metadata**
+
+- `sourceUrl` — official USPTO TSDR case-status page
+- `markImageUrl` — USPTO mark image PNG (`tmcms-docs.uspto.gov/cases/{serial}/mark/image.png`)
+- `markImageLargeUrl` — larger mark image PNG (`.../large.png`)
+- `recordType: "trademark"`, `scrapedAt` — record type and UTC scrape timestamp
+
+**When `includeDetails` is true — TSDR dossier fields**
+
+- `statusDate`, `caseStatus` — dossier status date and case-status sentence
+- `tm5LiveDead`, `tm5StatusCode`, `tm5StatusDescriptor`, `tm5StatusDefinition`, `tm5StatusDescription` — TM5 status fields
+- `docketNumber`, `lawOfficeAssigned`, `tmAttorney` — examining attorney and law office
+- `tmForeignBasis[]`, `filingBasisFiled[]`, `filingBasisCurrent[]` — foreign basis and filed/current basis statements
+- `owners[]` — structured owners with `name`, `legalEntity`, `legalEntityStatement`, `address` (street, city, state, postal code, country) and `citizenship` (country, region)
+- `classesDetailed[]` — per-class `classNumber`, `goodsAndServices`, `firstUseAnywhereDate`, `firstUseInCommerceDate`
+- `markDetails` — `isStandardCharClaimed`, `markDrawingCode`, `markDrawingCodeDescription`, `markType[]`, `markDescription[]`, `designCodeDescription[]`, `disclaimer`, `foreignTranslationStatement`, `foreignTransliterationStatement`
+- `correspondent`, `attorneyContact` — `name`, `addresses[]` and `emails[]`
+- `prosecutionHistory[]` — dated events with `date`, `description` and optional `proceedingNumber`, `documentUrl`, `documentDescription`
+- `maintenance` — `nextFormToFile`, `earliestDate`, `latestDateWithoutFee`, `latestDateWithFee`, `section15Acknowledged`, `cancelledOrExpired`, `cancelled`, `filed66a`, `responseToOfficeActionDue`, `lastRenewalFiledNotProcessed`, `lastRenewalFormProcessed`, `lastRenewalFormFiledNotProcessed`
+- `proceedingsDetails[]` — structured TTAB proceedings with number, filing/status dates, status, interlocutory attorney, and party lists (`plaintiffs`, `applicants`, `registrants`, `potentialOpposers`, `petitioners`, `defendants`)
+- `assignments[]` — assignment records with `receivingParties` (name, addresses, entity type, citizenship)
+- `relatedProperties` — `section66aCurrent`, `internationalRegistrations[]`, `priorRegistrationNumbers[]`, `parentOf[]`, `childOf`, `publishedPreviousRegistrationMark`, `publishedPreviousRegistrationMarkDate`, `transformed`, `replace`, `inference`, `others`
+
+**When `includeDocuments` is true — documents list**
+
+- `documents[]` — `date`, `description`, `historyDescription`, optional `proceedingNumber`, and `documentUrl` (official TSDR document viewer link)
+
+**Image-search mode (`byImage`) additional fields**
+
+- `imageMarkType`, `imageMarkTypeCode` — image-index mark type (`Word`, `Figurative`, etc.) and code; image results also map `serialNumber`, `registrationNumber`, `wordmark`, `status`, `statusDescription`, `ownerName`, `ownerFullText`, `goodsAndServices`, `internationalClass`, `registrationType`, dates and image URLs when present
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` / `bySerialNumber` / `byRegistrationNumber` / `byOwner` / `byGoodsServices` / `byProceedingNumber` / `byInternationalRegistrationNumber` |
-| `searchQuery` | string | `apple` | Free-text wordmark query (mode=search) |
-| `serialNumbers` | array | – | Serial numbers to look up (mode=bySerialNumber) |
-| `registrationNumbers` | array | – | Registration numbers to look up (mode=byRegistrationNumber) |
-| `ownerName` | string | – | Owner/applicant name query (mode=byOwner) |
-| `goodsAndServicesQuery` | string | – | Keyword to search within goods & services text (mode=byGoodsServices) |
-| `proceedingNumbers` | array | – | TTAB proceeding numbers to look up (mode=byProceedingNumber) |
-| `internationalRegistrationNumbers` | array | – | Madrid Protocol international registration numbers (mode=byInternationalRegistrationNumber) |
-| `status` | string | `any` | `any` / `live` / `dead` |
-| `internationalClass` | string | `any` | Nice class `001`-`045`, `A`, `B`, `200`, or `any` |
-| `markType` | string | `any` | Mark type filter, or `any` |
-| `maxItems` | int | `20` | Hard cap on emitted records (1-500) |
-| `proxyConfiguration` | object | AUTO | Optional Apify Proxy configuration |
+| `mode` | string | `search` | Mode: `search` / `generalSearch` / `bySerialNumber` / `byRegistrationNumber` / `byOwner` / `byGoodsServices` / `byAttorney` / `byMarkDescription` / `byDesignCode` / `byDesignDescription` / `byProceedingNumber` / `byInternationalRegistrationNumber` / `byFieldQuery` / `byImage` |
+| `searchQuery` | string | `apple` | Wordmark or keyword query for `search` and `generalSearch`; ignored when `searchQueries` is non-empty. Prefill: `apple` |
+| `searchQueries` | array | `[]` | Optional multiple queries for `search` / `generalSearch`; each runs, results are deduplicated by serial number, and this takes precedence over `searchQuery` |
+| `serialNumbers` | array | `[]` | Serial numbers for `bySerialNumber` (bare numbers or TSDR/tmsearch URLs; batched in groups of 100) |
+| `registrationNumbers` | array | `[]` | Registration numbers for `byRegistrationNumber` (bare numbers or URLs; batched) |
+| `ownerName` | string | – | Owner/applicant phrase query for `byOwner`, e.g. `nike inc` |
+| `goodsAndServicesQuery` | string | – | Keyword phrase for `byGoodsServices`, e.g. `coffee` |
+| `attorneyName` | string | – | Attorney name for `byAttorney`, e.g. `John Smith` |
+| `markDescriptionQuery` | string | – | Mark-description keyword for `byMarkDescription`, e.g. `battery` |
+| `designCode` | string | – | Design search code for `byDesignCode`, e.g. `030111` or `03.01.11` |
+| `designDescriptionQuery` | string | – | Design-description keyword for `byDesignDescription`, e.g. `foxes` |
+| `proceedingNumbers` | array | `[]` | TTAB proceeding numbers for `byProceedingNumber`, e.g. `91177505`; batched |
+| `internationalRegistrationNumbers` | array | `[]` | Madrid international registration numbers for `byInternationalRegistrationNumber`, e.g. `0870749` (also accepts `A0001658(0870749)`); batched |
+| `fieldQuery` | string | – | Raw USPTO field-tag query for `byFieldQuery`, e.g. `WM:tesla AND LD:true` or `FD:[2024-01-01 TO 2024-12-31]` |
+| `imageUrl` | string | – | Public image URL for `byImage` image-similarity search (provide this or `imageTextQuery`) |
+| `imageTextQuery` | string | – | Text keyword for `byImage` when no image URL is given, e.g. `apple` |
+| `status` | string | `any` | Status filter: `any` / `live` / `dead` / `pending` / `registered` / `abandoned` / `cancelled` |
+| `internationalClass` | string | `any` | Nice class filter: `any`, `001`–`045`, `A`, `B`, `200` |
+| `internationalClasses` | array | `[]` | Additional Nice classes combined with `internationalClass`; matches any listed class |
+| `searchCoordinatedClasses` | boolean | `false` | When class filters are set, search coordinated classes instead of the primary international class |
+| `markType` | string | `any` | Mark type: `any` / `TRADEMARK` / `SERVICE MARK` / `COLLECTIVE TRADEMARK` / `COLLECTIVE SERVICE MARK` / `COLLECTIVE MEMBERSHIP MARK` / `CERTIFICATION MARK` |
+| `ownerType` | string | `any` | Owner type: `any` / `ORIGINAL APPLICANT` / `ORIGINAL REGISTRANT` / `OWNER AT PUBLICATION` / `SUBSEQUENT OWNER BEFORE PUBLICATION` / `SUBSEQUENT OWNER AFTER PUBLICATION` / `SUBSEQUENT OWNER AFTER REGISTRATION` |
+| `register` | string | `any` | Register: `any` / `PRINCIPAL` / `SUPPLEMENTAL` / `PRINCIPAL-2(F)` / `PRINCIPAL-2(F)-IN PART` |
+| `drawingCode` | string | `any` | Drawing code: `any` / `0` / `1` / `2` / `3` / `4` / `5` / `6` |
+| `filingBasis` | string | `any` | Current filing basis: `any` / `1A` / `1B` / `44D` / `44E` / `66A` / `NO FILING BASIS` |
+| `filedDateFrom` | string | – | Include marks filed on or after this date (`YYYY-MM-DD` or `YYYYMMDD`) |
+| `filedDateTo` | string | – | Include marks filed on or before this date (`YYYY-MM-DD` or `YYYYMMDD`) |
+| `sortBy` | string | `relevance` | Sort: `relevance` / `wordmarkAsc` / `wordmarkDesc` / `internationalClassAsc` / `internationalClassDesc` / `serialAsc` / `serialDesc` / `filedDateAsc` / `filedDateDesc` |
+| `maxItems` | integer | `20` | Hard cap on emitted records, 1–50000. Prefill: `2` |
+| `includeDetails` | boolean | `false` | Fetch the TSDR dossier for each record and add detail fields; costs one extra request per record |
+| `includeDocuments` | boolean | `false` | Fetch the TSDR documents list for each record and add `documents[]`; costs one extra request per record |
 
-### Example: search by wordmark, live trademarks only
+All boolean prefill values are `false`; `mode` prefills `search`, `searchQuery` prefills `apple`, and `maxItems` prefills `2` so the daily test is a minimal run.
+
+### Example: live trademark search for a wordmark
 
 ```json
 {
@@ -72,118 +151,137 @@ collective-membership classes), and mark type. No login, no API key.
   "searchQuery": "apple",
   "status": "live",
   "internationalClass": "009",
+  "markType": "TRADEMARK",
+  "sortBy": "filedDateDesc",
   "maxItems": 25
 }
 ```
 
-### Example: exact lookup by serial number
+### Example: multiple serial numbers with TSDR dossier and documents
 
 ```json
 {
   "mode": "bySerialNumber",
-  "serialNumbers": ["74683130", "87491047"]
+  "serialNumbers": ["74683130", "https://tsdr.uspto.gov/#caseNumber=87491047&caseType=SERIAL_NO&searchType=statusSearch"],
+  "includeDetails": true,
+  "includeDocuments": true,
+  "maxItems": 10
 }
 ```
 
-### Example: search by owner name
+### Example: owner phrase search with class and status filters
 
 ```json
 {
   "mode": "byOwner",
   "ownerName": "nike inc",
   "status": "live",
+  "internationalClass": "025",
+  "internationalClasses": ["028", "035"],
   "maxItems": 50
 }
 ```
 
-### Example: search by goods & services keyword
+### Example: raw field-tag query for filings in a date range
 
 ```json
 {
-  "mode": "byGoodsServices",
-  "goodsAndServicesQuery": "coffee",
-  "internationalClass": "030"
+  "mode": "byFieldQuery",
+  "fieldQuery": "WM:tesla AND LD:true AND FD:[2024-01-01 TO 2024-12-31]",
+  "sortBy": "serialAsc",
+  "maxItems": 100
 }
 ```
 
-### Example: lookup by TTAB proceeding number
+### Example: image similarity search and Madrid lookup
 
 ```json
 {
-  "mode": "byProceedingNumber",
-  "proceedingNumbers": ["91177505"]
+  "mode": "byImage",
+  "imageUrl": "https://tmcms-docs.uspto.gov/cases/99551004/mark/image.png",
+  "internationalClass": "009",
+  "maxItems": 20
 }
 ```
-
-### Example: lookup by Madrid international registration number
 
 ```json
 {
   "mode": "byInternationalRegistrationNumber",
-  "internationalRegistrationNumbers": ["0870749"]
+  "internationalRegistrationNumbers": ["0870749", "1599660"],
+  "maxItems": 20
 }
 ```
 
-## Data source / limitations
-
-Data comes from the same public search index that powers USPTO's own tmsearch.uspto.gov
-search UI. Mark description text and design code are exposed as output fields (populated
-whenever USPTO records them) rather than as separate search modes, since they're most
-useful as enrichment alongside the other lookup axes. The raw field-tag/search-builder
-syntax from the USPTO UI is not exposed as a passthrough — all of its practical lookup
-axes (wordmark, owner, goods/services, serial/registration number, TTAB proceeding number,
-Madrid international registration number, status, class, mark type) are already covered
-by the modes and filters above.
-
 ## Use cases
 
-- **Trademark clearance searches** — check whether a mark is already registered before filing
-- **Brand protection** — monitor filings by a competitor or by your own company across all classes
-- **IP due diligence** — pull registration status and dates for M&A or licensing review
-- **Legal research** — bulk-export filings in a given Nice class or goods/services category
-- **Portfolio management** — track your own trademark portfolio's status and key dates
+- **Brand clearance and knockout searches** — quickly check live marks for a wordmark, owner, class or goods/services before filing
+- **Competitor and portfolio monitoring** — pull filings by owner, attorney or class with filing-date sorts and status filters
+- **IP due diligence** — enrich exact serial/registration lookups with TSDR owners, prosecution history, maintenance deadlines and documents metadata
+- **Design-mark research** — search by design code or design description and retrieve mark image URLs
+- **Legal research and bulk datasets** — export filings in a Nice class, filing-basis/register segment or date range with sort and pagination
+- **Brand protection** — look up TTAB proceedings, Madrid linkages and assignment records attached to a mark
 
-## FAQ
+## Limitations and FAQ
 
 **What is the data source?**
-The public USPTO Trademark Search system at tmsearch.uspto.gov, which replaced the legacy
-TESS system. All data is official USPTO trademark register data.
+The actor reads the public USPTO Trademark Search index and the keyless TSDR dossier API behind
+`tmsearch.uspto.gov`, plus the public USPTO image-search endpoint. All trademark data is official
+USPTO register data. This actor is an independent third party and is not affiliated with, endorsed
+by, or sponsored by the USPTO; results are not legal advice.
 
-**Is this affiliated with the USPTO?**
-No. This is an independent third-party actor that uses USPTO's own public search system. It
-is not affiliated with, endorsed by, or sponsored by the USPTO.
+**Do I need an account, API key, or proxy?**
+No. Search, TSDR details, documents metadata and mark images work without credentials. No proxy
+configuration is required and none is enabled by default.
 
-**What does "live" vs. "dead" mean?**
-Live means the application or registration is still active (pending or registered). Dead
-means it has been abandoned, cancelled, expired, or otherwise removed from active status.
+**What do `live` and `dead` mean, and what are the finer statuses?**
+`live` means the application or registration is active (pending or registered); `dead` means it is
+abandoned, cancelled, expired or otherwise inactive. `pending` narrows to live applications with no
+registration number, `registered` to live registered marks, `abandoned` to dead applications with an
+abandonment record, and `cancelled` to dead registrations with a cancellation record.
 
-**Why do some records have no `registrationNumber`?**
-Only applications that proceed to registration receive a registration number. Pending or
-abandoned applications may only have a serial number.
+**Why do some records lack a `registrationNumber`?**
+Only applications that proceed to registration receive a registration number. Pending or abandoned
+applications usually have only a serial number.
 
-**What is `internationalClass`?**
-The Nice Classification system groups goods and services into 45 numbered international
-classes (e.g. class 025 = clothing, class 042 = computer/scientific services), plus special
-classes for certification marks (A, B) and collective membership marks (200).
+**How does `translation` get populated?**
+The search index stores the translation statement as a non-retrievable search field, so it is added
+from the TSDR dossier (`markForeignTranslationStmt`) when `includeDetails` is enabled. Without
+details, the field is omitted when absent.
 
-**Is search full-text or exact match?**
-`search`, `byOwner`, and `byGoodsServices` perform relevance-ranked full-text search (similar
-to typing into the USPTO's own search box). `bySerialNumber` and `byRegistrationNumber` are
-exact lookups.
+**Why are some fields missing from some records?**
+The register is sparse: design descriptions, disclaimers, translations, Madrid references, renewal
+dates and assignments apply only to some filings. Fields with no source value are omitted instead of
+being emitted as empty/null values.
+
+**What are the row limits?**
+The normal search result window is 10,000 rows per query; requests above that switch to USPTO's
+scroll API (validated past 12,000 rows) and `maxItems` can be set up to 50,000. Very large runs are
+slower because requests are paced politely. Image search is capped at 1,000 results by the USPTO
+endpoint.
+
+**Why is image-search output different from normal search output?**
+The image index is a separate, lower-fidelity index. It provides mark text, owner name, status,
+Nice class, some registration/date fields and image mark type, but generally lacks legal mark type
+and full owner/address fields. Image results therefore add `imageMarkType` and
+`imageMarkTypeCode` and omit fields the image index does not supply.
+
+**Are document PDFs available?**
+No. `includeDocuments` returns document metadata and official TSDR viewer links. The viewer requires
+an access-verification step and the legacy TSDR API requires an API key, so PDFs and raw document
+content are not downloaded by this actor.
+
+**Why do some TSDR detail fields appear only for some marks?**
+The TSDR dossier includes prosecution history for almost every mark, but maintenance deadlines,
+structured TTAB proceedings, assignments, related properties and foreign-basis/translation
+statements exist only when the register has them. The `international` subsection of the TSDR
+response is empty for current records, so related Madrid data is read from the search index and
+`relatedProperties` instead.
+
+**Why can a large or rapid run be temporarily blocked?**
+The public USPTO endpoints can rate-limit bursts. Reduce maxItems, split large queries into smaller
+date or class slices, or retry the run later. If an enrichment response remains unavailable, search
+records are still emitted with the fields that were retrieved.
 
 **How fresh is the data?**
-Data reflects the USPTO's live trademark search index at the time the actor runs.
-
-**What is a TTAB proceeding number?**
-The Trademark Trial and Appeal Board (TTAB) hears oppositions and cancellations. A mark
-with a contested history lists every associated proceeding number in `proceedings[]`;
-`mode=byProceedingNumber` looks up every mark tied to a given proceeding.
-
-**What is the Madrid international registration number?**
-Marks registered internationally through the Madrid Protocol carry a WIPO international
-registration number alongside their US filing. `mode=byInternationalRegistrationNumber`
-looks up the US filing(s) tied to a given international registration number.
-
-**Are there rate limits?**
-The USPTO search system is public and does not require an API key or login. The actor
-paginates politely; very large `maxItems` values on broad queries may take longer to complete.
+Results reflect the live USPTO search index at run time. `recordLoadDate` shows when the index record
+was loaded and `scrapedAt` records the actor's UTC scrape time.

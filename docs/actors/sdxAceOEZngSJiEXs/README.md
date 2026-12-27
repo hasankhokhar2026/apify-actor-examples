@@ -4,132 +4,251 @@
 
 # TVMaze TV Show, Episode, Cast & Air Schedule Extractor
 
-[TVMaze](https://www.tvmaze.com) maintains a free, community-curated database covering tens of thousands of TV shows worldwide. This actor searches or browses that database, pulls full episode lists for a show, fetches a country's daily air schedule, or looks up people (actors, directors), returning ratings, genres, network/streaming info and cross-reference IDs. No API key required.
+TVmaze is a community-maintained TV guide whose free public API covers tens of thousands of series, episodes, people and daily air schedules. This actor turns that API into ready-to-use structured datasets: fuzzy show search, exact lookups, filtered catalog browsing, episode lists (with specials), seasons, cast, crew, AKAs, artwork, people credits, characters, channel details, broadcast/web/full schedules and recent updates. It uses only public, keyless endpoints and needs no proxy setup.
 
 ## What this actor does
 
-- **Five modes:** `searchShows`, `browseShows` (with genre/status filters), `episodes` (full list for one show), `schedule` (a country's daily air schedule), `people`
-- **Cross-reference IDs** — IMDb and TheTVDB IDs included on show records when TVMaze has them, for joining against other datasets
-- **Both broadcast and streaming coverage** — network name/country for broadcast shows, `webChannel` for streaming-only shows
-- **Plain-text summaries** — HTML markup is stripped from show and episode summaries automatically
-- Empty fields are omitted from records — a field only appears when TVMaze actually published that value
+- **Twenty focused modes:** `searchShows`, `lookupShow`, `browseShows`, `episodes`, `seasonEpisodes`, `seasons`, `showCast`, `showCrew`, `showAkas`, `showImages`, `searchPeople`, `people`, `person`, `personCredits`, `episodeDetails`, `character`, `channel`, `schedule`, `fullSchedule`, `updates`
+- **Flexible entry points:** search by title, look up by TVmaze ID, TVmaze URL, IMDb ID, TheTVDB ID or TVRage ID, or page through the full show and people indexes
+- **Rich show metadata:** ratings, genres, status, runtime and average runtime, air time/days, network or streaming platform details, weight, cross-reference IDs, summaries, posters and previous/next episode links
+- **Complete episode and season data:** regular episodes plus significant and insignificant specials, season summaries, guest cast and guest crew on demand
+- **Cast, crew, AKAs and image galleries:** actor/character pairs with self and voice flags, crew roles, localized alternate titles, and every gallery image type in original and medium resolutions
+- **Schedules that separate broadcast and streaming:** TV airings by ISO country code and date, web/streaming airings for all, global-only or local channels, primetime filtering, and the full future schedule
+- **People and credits:** person search and details, cast/crew/guest-cast credits with embedded show, episode and character details
+- **Clean records:** empty fields are omitted, HTML is stripped from summaries, booleans are kept when false, and duplicates are removed within a run
 
-## Output per show (`searchShows`, `browseShows`)
+## Output per show record
 
-- `id`, `url`, `name` — identity and TVMaze page link
-- `type` — show type (e.g. `Scripted`, `Reality`, `Animation`)
-- `language`, `genres[]`, `status` — classification and airing status
-- `runtime` — typical episode runtime in minutes
-- `premiered`, `ended` — air date range
-- `rating` — average TVMaze user rating (0–10)
-- `networkName`, `networkCountry` — broadcast network, when applicable
-- `webChannel` — streaming platform name, when applicable (e.g. Netflix, Hulu)
-- `imageMedium`, `imageOriginal`, `imageUrl` — poster image URLs
-- `summary` — plain-text show description
-- `imdbId`, `thetvdbId` — cross-reference IDs, when TVMaze has linked them
-- `officialSite` — official show website, when listed
-- `recordType` — always `"show"`
-- `scrapedAt` — ISO 8601 UTC timestamp of the scrape
+Used by `searchShows`, `lookupShow` and `browseShows`:
 
-## Output per episode (`episodes`)
+- `id` — TVmaze show ID
+- `url` — TVmaze show page URL
+- `name`, `type`, `language` — title, format (e.g. Scripted, Animation) and language
+- `genres[]` — genre names
+- `status` — Running, Ended, To Be Determined, or In Development
+- `premiered`, `ended` — premiere and end dates (`YYYY-MM-DD`)
+- `officialSite` — official show website when listed
+- `runtime` — scheduled episode runtime in minutes (falls back to average runtime)
+- `averageRuntime` — average episode runtime in minutes
+- `rating` — TVmaze user rating average (0–10)
+- `weight` — TVmaze relative popularity weight
+- `airTime`, `airDays[]` — weekly broadcast slot and weekday names
+- `networkId`, `networkName`, `networkCountry`, `networkCountryName`, `networkOfficialSite` — broadcast network details
+- `webChannel`, `webChannelId`, `webChannelCountry`, `webChannelCountryName`, `webChannelOfficialSite` — streaming platform details
+- `dvdCountry`, `dvdCountryCode` — DVD release country when listed
+- `imageMedium`, `imageOriginal`, `imageUrl` — poster/artwork URLs
+- `summary` — plain-text description
+- `imdbId`, `thetvdbId`, `tvrageId` — cross-reference IDs
+- `updatedAt` — last TVmaze update timestamp (UTC ISO 8601)
+- `previousEpisodeName`, `previousEpisodeUrl`, `nextEpisodeName`, `nextEpisodeUrl` — adjacent episode links
+- `searchScore` — relevance score on `searchShows` results
+- `recordType: "show"`, `scrapedAt`
 
-- `episodeId`, `showId`, `url`, `name`
-- `season`, `episodeNumber`, `type` (e.g. `regular`, `significant_special`)
-- `airdate`, `airtime`, `airstamp` — air date/time
-- `runtime` — episode runtime in minutes
-- `rating` — average episode rating, when rated
-- `imageMedium`, `imageOriginal` — episode still images
-- `summary` — plain-text episode synopsis
-- `recordType` — always `"episode"`
-- `scrapedAt` — ISO 8601 UTC timestamp of the scrape
+## Output per episode record
 
-## Output per schedule entry (`schedule`)
+Used by `episodes`, `seasonEpisodes` and `episodeDetails`:
 
-Each record is the airing episode plus its parent show's fields prefixed `show_`:
+- `episodeId`, `showId`, `showName` — episode and parent show identity
+- `seasonId` — TVmaze season ID when fetched via `seasonEpisodes`
+- `url`, `name` — TVmaze episode page and title
+- `season`, `episodeNumber` — season and episode number (specials have no episode number)
+- `type` — `regular`, `significant_special`, or `insignificant_special`
+- `airdate`, `airtime`, `airstamp` — local air date/time and UTC timestamp
+- `runtime` — runtime in minutes
+- `rating` — TVmaze user rating average
+- `imageMedium`, `imageOriginal`, `imageUrl` — episode still URLs
+- `summary` — plain-text synopsis
+- `guestCast[]` — person + character entries with `isSelf`/`isVoice` flags (when requested)
+- `guestCrew[]` — person entries with `guestCrewType` (when requested)
+- `recordType: "episode"`, `scrapedAt`
 
-- All episode fields above (`episodeId`, `name`, `season`, `episodeNumber`, `airdate`, `airtime`, `airstamp`, `runtime`, `rating`, `imageMedium`, `imageOriginal`, `summary`)
-- `show_name`, `show_genres[]`, `show_status`, `show_networkName`, `show_networkCountry`, `show_webChannel`, `show_rating`, `show_imdbId`, and other `show_`-prefixed fields from the show record, when available
-- `recordType` — always `"schedule"`
-- `scrapedAt` — ISO 8601 UTC timestamp of the scrape
+## Output per season record
 
-## Output per person (`people`)
+Used by `seasons`: `seasonId`, `showId`, `url`, `number`, `name`, `episodeOrder`, `premiereDate`, `endDate`, network/web-channel fields (`networkId`, `networkName`, `networkCountry`, `networkCountryName`, `networkOfficialSite`, `webChannel`, `webChannelId`, `webChannelCountry`, `webChannelCountryName`, `webChannelOfficialSite`), `imageMedium`, `imageOriginal`, `imageUrl`, `summary`, `recordType: "season"`, `scrapedAt`.
 
-- `id`, `url`, `name`
-- `gender`, `birthday`, `deathday`
-- `country`, `countryCode`
-- `imageMedium`, `imageOriginal`
-- `recordType` — always `"person"`
-- `scrapedAt` — ISO 8601 UTC timestamp of the scrape
+## Output per cast record
+
+Used by `showCast`: `showId`, `personId`, `personName`, `personUrl`, `personBirthday`, `personDeathday`, `personGender`, `personCountry`, `personCountryCode`, `personCountryTimezone`, `personImageMedium`, `personImageOriginal`, `personImageUrl`, `personUpdatedAt`, `characterId`, `characterName`, `characterUrl`, `characterImageMedium`, `characterImageOriginal`, `characterImageUrl`, `isSelf`, `isVoice`, `recordType: "cast"`, `scrapedAt`.
+
+## Output per crew record
+
+Used by `showCrew`: `showId`, `crewType`, `personId`, `personName`, `personUrl`, `personBirthday`, `personDeathday`, `personGender`, `personCountry`, `personCountryCode`, `personCountryTimezone`, `personImageMedium`, `personImageOriginal`, `personImageUrl`, `personUpdatedAt`, `recordType: "crew"`, `scrapedAt`.
+
+## Output per alternate title
+
+Used by `showAkas`: `showId`, `name`, `country`, `countryCode`, `countryTimezone`, `recordType: "aka"`, `scrapedAt`.
+
+## Output per image record
+
+Used by `showImages`: `showId`, `imageId`, `type`, `isMain`, `imageMedium`, `imageMediumWidth`, `imageMediumHeight`, `imageOriginal`, `imageOriginalWidth`, `imageOriginalHeight`, `imageUrl`, `recordType: "image"`, `scrapedAt`.
+
+## Output per person record
+
+Used by `searchPeople`, `people` and `person`: `id`, `url`, `name`, `birthday`, `deathday`, `gender`, `country`, `countryCode`, `countryTimezone`, `imageMedium`, `imageOriginal`, `imageUrl`, `updatedAt`, `searchScore` (search results), `recordType: "person"`, `scrapedAt`.
+
+## Output per person credit
+
+Used by `personCredits`:
+
+- Cast credits (`recordType: "castCredit"`): `personId`, `showId`, `showName`, `showUrl`, `characterId`, `characterName`, `characterUrl`, `isSelf`, `isVoice`, plus nested `show` (show fields) and `character` (`characterId`, `name`, `url`, image fields) objects when embedded
+- Crew credits (`recordType: "crewCredit"`): `personId`, `crewType`, `showId`, `showName`, `showUrl`, plus nested `show` object
+- Guest cast credits (`recordType: "guestCastCredit"`): `personId`, `episodeId`, `episodeName`, `episodeUrl`, `characterId`, `characterName`, `characterUrl`, `isSelf`, `isVoice`, plus nested `episode` (episode fields) and `character` objects
+- All credit records include `scrapedAt`
+
+## Output per character record
+
+Used by `character`: `characterId`, `url`, `name`, `imageMedium`, `imageOriginal`, `imageUrl`, `recordType: "character"`, `scrapedAt`.
+
+## Output per channel record
+
+Used by `channel`: `channelId`, `channelType` (`network` or `webChannel`), `name`, `url`, `officialSite`, `country`, `countryCode`, `countryTimezone`, `recordType: "channel"`, `scrapedAt`.
+
+## Output per schedule record
+
+Used by `schedule` and `fullSchedule`: all episode fields above, plus a parent show copy prefixed with `show_` (for example `show_id`, `show_url`, `show_name`, `show_type`, `show_language`, `show_genres`, `show_status`, `show_premiered`, `show_ended`, `show_officialSite`, `show_runtime`, `show_averageRuntime`, `show_rating`, `show_weight`, `show_airTime`, `show_airDays`, `show_networkId`, `show_networkName`, `show_networkCountry`, `show_networkCountryName`, `show_networkOfficialSite`, `show_webChannel`, `show_webChannelId`, `show_webChannelCountry`, `show_webChannelCountryName`, `show_webChannelOfficialSite`, `show_dvdCountry`, `show_dvdCountryCode`, `show_imageMedium`, `show_imageOriginal`, `show_imageUrl`, `show_summary`, `show_imdbId`, `show_thetvdbId`, `show_tvrageId`, `show_updatedAt`, `show_previousEpisodeName`, `show_previousEpisodeUrl`, `show_nextEpisodeName`, `show_nextEpisodeUrl`). Also includes top-level `showId`, `scheduleType` (`broadcast`, `web` or `full`), `scheduleCountry`, `recordType: "schedule"` and `scrapedAt`.
+
+## Output per update record
+
+Used by `updates`: `entityType` (`show` or `person`), `entityId`, `updatedAt` (UTC ISO 8601), `recordType: "update"`, `scrapedAt`.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `searchShows` | `searchShows` / `browseShows` / `episodes` / `schedule` / `people` |
-| `query` | string | – | Show title or keyword (mode=searchShows) |
-| `showId` | integer | – | TVMaze show ID to fetch episodes for (mode=episodes) — find it via `searchShows`/`browseShows` |
-| `scheduleDate` | string | – | Date for the schedule (`YYYY-MM-DD`); empty uses today's date (mode=schedule) |
-| `scheduleCountry` | string | `US` | Country code for the broadcast schedule: `US`/`GB`/`AU`/`DE`/`FR`/`CA`/`NL`/`JP`/`IT`/`ES`/`BR` |
-| `genreFilter` | string | any | Restrict browsing to one genre (mode=browseShows) |
-| `statusFilter` | string | any | Restrict browsing to one airing status (mode=browseShows) |
-| `maxItems` | integer | `50` | Maximum records to emit (1–5000) |
+| `mode` | string | `searchShows` | What to fetch: `searchShows` / `lookupShow` / `browseShows` / `episodes` / `seasonEpisodes` / `seasons` / `showCast` / `showCrew` / `showAkas` / `showImages` / `searchPeople` / `people` / `person` / `personCredits` / `episodeDetails` / `character` / `channel` / `schedule` / `fullSchedule` / `updates` |
+| `query` | string | – | Show title or keyword (mode=searchShows) or person name (mode=searchPeople). Search returns at most 10 matches; empty query in searchShows falls back to `breaking bad` |
+| `bestMatchOnly` | boolean | `false` | Return only TVmaze's single best show match (mode=searchShows) |
+| `showSortBy` | string | `relevance` | Client-side sort for show matches: `relevance` / `ratingDesc` / `ratingAsc` / `premieredDesc` / `premieredAsc` / `nameAsc` / `nameDesc` (mode=searchShows) |
+| `peopleSortBy` | string | `relevance` | Client-side sort for person matches: `relevance` / `nameAsc` / `nameDesc` (mode=searchPeople) |
+| `showId` | integer | – | TVmaze show ID (modes using a show) — alternative to `showUrl` |
+| `showUrl` | string | – | TVmaze show URL, API URL, path or numeric ID (modes using a show) |
+| `externalId` | string | – | IMDb ID/URL or numeric TheTVDB/TVRage ID (mode=lookupShow) |
+| `externalIdSource` | string | `imdb` | `imdb` / `thetvdb` / `tvrage` (mode=lookupShow) |
+| `genreFilter` | string | All genres | Restrict `browseShows` to one of the 28 TVmaze genres; legacy `Game Show` and `Talk Show` values are also accepted and treated as show-type filters |
+| `statusFilter` | string | All statuses | Restrict `browseShows` to `Running`, `Ended`, `To Be Determined` or `In Development` |
+| `typeFilter` | string | All show types | Restrict `browseShows` to one TVmaze show type |
+| `languageFilter` | string | All languages | Restrict `browseShows` to one of the 84 TVmaze languages |
+| `minRating` | number | – | Minimum show rating average 0–10 (mode=browseShows; unrated shows are excluded) |
+| `includeSpecials` | boolean | `false` | Include significant/insignificant specials (mode=episodes) |
+| `seasonNumber` | integer | – | Season filter (mode=episodes) or required season (mode=seasonEpisodes) |
+| `episodeNumber` | integer | – | Episode number filter (mode=episodes) |
+| `episodeDate` | string | – | Air date filter `YYYY-MM-DD` (mode=episodes) |
+| `episodeTypeFilter` | string | All episode types | `regular` / `significant_special` / `insignificant_special` (mode=episodes) |
+| `includeGuestCast` | boolean | `false` | Attach guest cast (mode=seasonEpisodes, episodeDetails) |
+| `includeGuestCrew` | boolean | `false` | Attach guest crew (mode=episodeDetails) |
+| `episodeId` | integer | – | TVmaze episode ID (mode=episodeDetails) — alternative to `episodeUrl` |
+| `episodeUrl` | string | – | TVmaze episode URL or API URL (mode=episodeDetails) |
+| `personId` | integer | – | TVmaze person ID (mode=person, personCredits) — alternative to `personUrl` |
+| `personUrl` | string | – | TVmaze person URL or API URL (mode=person, personCredits) |
+| `creditType` | string | `cast` | `cast` / `crew` / `guestCast` (mode=personCredits) |
+| `characterId` | integer | – | TVmaze character ID (mode=character) — alternative to `characterUrl` |
+| `characterUrl` | string | – | TVmaze character URL or API URL (mode=character) |
+| `channelType` | string | `network` | `network` or `webChannel` (mode=channel) |
+| `channelId` | integer | – | TVmaze network or web channel ID (mode=channel) |
+| `scheduleSource` | string | `broadcastAndWeb` | `broadcastAndWeb` (web first, then broadcast, deduplicated) / `broadcast` / `web` (mode=schedule) |
+| `scheduleDate` | string | – | Date `YYYY-MM-DD`; empty uses TVmaze's current day (mode=schedule) |
+| `scheduleCountry` | string | `US` | ISO 3166-1 alpha-2 country code (249 choices; use `GB` for United Kingdom) (mode=schedule) |
+| `webScheduleScope` | string | `all` | `all` (local + global), `global`, or `local` for `scheduleCountry` (mode=schedule) |
+| `primetimeOnly` | boolean | `false` | Apply TVmaze's primetime filter to the broadcast schedule (mode=schedule) |
+| `updateEntity` | string | `shows` | `shows` or `people` (mode=updates) |
+| `updatesSince` | string | `day` | `day` / `week` / `month` (mode=updates) |
+| `maxItems` | integer | `50` | Maximum records to emit per run (1–5000) |
 
-### Example: search for a show
+### Example: search shows and sort by rating
 
 ```json
-{ "mode": "searchShows", "query": "the wire", "maxItems": 10 }
+{ "mode": "searchShows", "query": "dark", "showSortBy": "ratingDesc", "maxItems": 5 }
 ```
 
-### Example: browse currently-running dramas
+### Example: look up a show by IMDb ID and then fetch specials
 
 ```json
-{
-  "mode": "browseShows",
-  "genreFilter": "Drama",
-  "statusFilter": "Running",
-  "maxItems": 100
-}
+{ "mode": "lookupShow", "externalId": "tt0903747", "externalIdSource": "imdb" }
 ```
 
-### Example: full episode list for a show
-
 ```json
-{ "mode": "episodes", "showId": 169, "maxItems": 100 }
+{ "mode": "episodes", "showId": 169, "includeSpecials": true, "seasonNumber": 5, "episodeTypeFilter": "significant_special" }
 ```
 
-### Example: tonight's UK schedule
+### Example: season episodes with guest cast
 
 ```json
-{ "mode": "schedule", "scheduleCountry": "GB", "maxItems": 100 }
+{ "mode": "seasonEpisodes", "showUrl": "https://www.tvmaze.com/shows/82/game-of-thrones", "seasonNumber": 1, "includeGuestCast": true, "maxItems": 10 }
+```
+
+### Example: browse Japanese animation
+
+```json
+{ "mode": "browseShows", "typeFilter": "Animation", "languageFilter": "Japanese", "minRating": 8, "maxItems": 25 }
+```
+
+### Example: cast, crew and image gallery for a show
+
+```json
+{ "mode": "showCast", "showId": 169, "maxItems": 20 }
+```
+
+```json
+{ "mode": "showCrew", "showId": 169, "maxItems": 50 }
+```
+
+```json
+{ "mode": "showImages", "showId": 169, "maxItems": 30 }
+```
+
+### Example: broadcast and streaming schedule
+
+```json
+{ "mode": "schedule", "scheduleCountry": "GB", "scheduleDate": "2026-12-20", "scheduleSource": "broadcast", "primetimeOnly": true, "maxItems": 30 }
+```
+
+```json
+{ "mode": "schedule", "scheduleDate": "2026-12-20", "scheduleSource": "web", "webScheduleScope": "global", "maxItems": 30 }
+```
+
+### Example: person credits and recent updates
+
+```json
+{ "mode": "personCredits", "personId": 14245, "creditType": "cast", "maxItems": 10 }
+```
+
+```json
+{ "mode": "updates", "updateEntity": "shows", "updatesSince": "day", "maxItems": 50 }
 ```
 
 ## Use cases
 
-- **Recommendation engines** — build a show catalog with genres, ratings and network/streaming metadata
-- **Episode guides** — pull a complete episode list with air dates and synopses for a show tracker
-- **Content calendars** — fetch a country's daily air schedule to display "what's on tonight"
-- **Cross-dataset joins** — use `imdbId`/`thetvdbId` to merge TVMaze data with other TV/film datasets
-- **Cast directories** — browse `people` mode to build an actor/director reference table
+- **Recommendation and analytics pipelines** — build a catalog of shows with genres, ratings, air slots and streaming/broadcast provenance
+- **Episode guides and watchlists** — pull full episode lists, specials, air dates and synopses for one or many shows
+- **Content calendars and EPGs** — fetch a country's broadcast schedule, streaming premieres or the full future schedule for a chosen day
+- **Entertainment apps and research** — look up actors, characters, crew roles, localized titles and artwork for detail pages
+- **Data enrichment** — join TVmaze shows to other datasets through IMDb, TheTVDB and TVRage IDs
+- **Catalog sync** — page through the show or people index and use the day/week/month update feeds to detect changes
 
 ## FAQ
 
-**Is this affiliated with TVMaze?**
-No, this is an independent, third-party actor that reads TVMaze's public database.
+**Is this affiliated with TVmaze?** No. It is an independent third-party actor that reads TVmaze's public API; show and episode URLs link back to TVmaze.
 
-**Do I need an API key?**
-No — TVMaze's public data is free to query without authentication; note that TVMaze itself applies a rate limit to anonymous public access, which can occasionally slow very large runs.
+**Do I need an API key, login or proxy?** No. TVmaze's public endpoints are open and the actor runs without credentials or proxy configuration.
 
-**How do I find a show's ID for `episodes` mode?**
-Run `searchShows` or `browseShows` first — the `id` field in those results is the show ID to pass into `episodes` mode.
+**Why did my show search return only 10 results?** TVmaze's public search endpoints return at most 10 matches per query and do not support paging. Use a more specific title, look up the show by ID/URL/IMDb/TheTVDB ID, or browse the catalog with filters to find more.
 
-**Why do some shows have no `rating`?**
-TVMaze only publishes a rating once a show has accumulated enough user ratings; newer or very obscure shows may not have one yet.
+**Why are some ratings missing?** TVmaze only publishes a rating after enough users have voted. Unrated shows and episodes omit `rating`; future schedule episodes are often unrated too.
 
-**What's the difference between `networkName` and `webChannel`?**
-`networkName` is a traditional broadcast network (e.g. AMC, BBC); `webChannel` is a streaming-only platform (e.g. Netflix). A show has one or the other depending on how it originally aired.
+**How do specials work?** By default episode lists exclude specials. Set `includeSpecials` to `true` to include `significant_special` and `insignificant_special` rows. Specials keep their regular season number and have no `episodeNumber`; set `episodeTypeFilter` to focus on them. Season `endDate` and show `ended` dates can include specials.
 
-**Why do schedule records have `show_`-prefixed fields?**
-Each schedule entry is a specific episode airing on a specific date; the `show_` prefix keeps the parent show's own fields (name, genres, network, rating, etc.) distinct from the episode's own fields in the same record.
+**Why does my schedule return no rows for a country or date?** TVmaze's schedule only includes episodes tied to a network or local web channel in that country, and coverage varies by day. Global streaming channels appear in the web schedule (use `scheduleSource=web` and `webScheduleScope=all` or `global`), not in the country broadcast schedule. A schedule run covers one country and one date; run once per day for a range.
 
-**Are episode and show summaries plain text?**
-Yes — HTML tags are stripped automatically, so `summary` is always clean readable text.
+**What is the difference between `scheduleSource=broadcastAndWeb` and `web`?** `broadcastAndWeb` is the legacy default: it fetches the web schedule first, then the broadcast schedule for `scheduleCountry`, and removes duplicate episode IDs. Use `broadcast` or `web` when you want one schedule type only.
+
+**Why do updates only cover day/week/month?** TVmaze's update feeds support those windows for practical catalog sync. An all-time dump is very large (hundreds of thousands of rows), so use `browseShows` or `people` for a full snapshot.
+
+**What about alternate episode orderings?** TVmaze has a rarely populated alternate-lists endpoint (for example DVD ordering for a small number of shows). It is not part of this actor; use `seasons` and `episodes` for the standard airing order.
+
+**Why are some cast, crew, image, aka or summary fields missing on a record?** TVmaze is community-maintained; newer or obscure titles may not have cast, crew, artwork, translations, ratings or synopses yet. Fields the source does not provide are omitted rather than filled with empty values. Also expect `episodeOrder` on a season to differ from the number of episode rows.
+
+**How much can one run fetch?** Up to 5,000 records (`maxItems`). Rare combinations in `browseShows` may need to scan much of the show index, so allow extra time when filtering for scarce genres, languages or ratings.
+
+**Are there rate limits?** TVmaze allows at least 20 requests every 10 seconds per IP address and may return HTTP 429 if traffic is too fast. The actor spaces requests and backs off automatically; very large catalog scans simply take longer.
+
+**Can I export to CSV or Excel?** Yes. The dataset can be exported from the Apify Console in JSON, CSV, Excel or other formats; nested arrays are preserved in JSON.

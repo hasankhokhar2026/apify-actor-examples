@@ -4,42 +4,44 @@
 
 # Wix App Market Catalog & Category Browser
 
-The [Wix App Market](https://www.wix.com/app-market) is Wix's official marketplace of third-party and in-house integrations for Wix websites — stores, bookings, marketing tools, chat widgets and more. This actor searches it by keyword, browses one of its app categories, or pulls the trending apps collection, returning each app's developer, rating, review count and pricing type. No login required.
+This actor collects app listings from the public [Wix App Market](https://www.wix.com/app-market) without a Wix account, cookies, API keys or a proxy. It can search by keyword, browse any of the six top-level categories or 56 subcategories, follow curated collections (including Trending Now and Apps on Sale), walk the entire catalog, list every app from one developer, or resolve specific app URLs, slugs and UUIDs. Records include developer and category metadata, badges, pricing models and full plan details, ratings and review counts, optional detail enrichment and optional user reviews.
 
-## What this actor does
+## Modes
 
-- **Three modes:** `search` (keyword), `byCategory` (browse one of Wix's categories), `trending` (the Market's trending apps collection)
-- **Category matching** — accepts Wix's canonical category slugs or common human-readable names (e.g. `ecommerce` or `online store` both work)
-- **Rating and review signal** on every app, when the Market publishes one
-- **Pricing type classification** — `free`, `freemium`, or `paid`
-- Empty fields are omitted from records — a field only appears when the Market actually published that value
-
-## Output per app
-
-- `appId` — Wix's internal app UUID
-- `name`, `slug` — app name and URL slug
-- `tagline` — short teaser line
-- `description` — full app description
-- `developer`, `developerSlug` — publishing company name and slug
-- `categories[]` — category slugs this app is tagged under (e.g. `ecommerce`, `marketing`)
-- `averageRating` — average user rating (1–5), when the app has enough reviews
-- `reviewCount` — number of user reviews
-- `pricingType` — `free` / `freemium` / `paid`
-- `iconUrl` — app icon image URL
-- `url` — direct link to the app's Wix App Market page
-- `recordType` — always `"app"`
-- `scrapedAt` — ISO 8601 UTC timestamp of the scrape
+| Mode | What it does |
+|---|---|
+| `search` | Keyword search across app listings. Wix returns at most 50 matches per keyword and ignores offsets; the actor deduplicates those matches and reports the cap. An empty keyword falls back to the full catalog (legacy behavior). |
+| `byCategory` | Browse one of the 62 category/subcategory values. A top-level category unions all of its subcategories and its own tag. Empty `category` falls back to the full catalog; an unknown value returns no records with a message. |
+| `trending` | The Market's Trending Now collection (currently 4 apps) in its curated order. |
+| `collection` | One of 22 curated collections, in site order. Apps on Sale uses Wix's sale flag; other collections use collection tags. |
+| `all` | The full public catalog (6,400+ apps at the time of writing), paged until `maxItems` or the source ends. |
+| `developer` | A developer/company's full portfolio from a slug or developer page URL, with developer metadata. |
+| `byApp` | Resolve specific app URLs, raw slugs, or UUIDs in input order, deduplicated. |
 
 ## Input
 
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `mode` | string | `search` | `search` / `byCategory` / `trending` |
-| `searchQuery` | string | – | Keyword to search for (mode=search) |
-| `category` | string | – | Category to browse (mode=byCategory) — one of Wix's six categories (`marketing`, `ecommerce`, `booking--events`, `media--content`, `design-elements`, `communication`) or a common alias like `online store`, `bookings`, `photography`, `blog` |
-| `maxItems` | integer | `20` | Maximum apps to return (1–500) |
+| Field | Type | Default | Prefill | Description |
+|---|---|---|---|---|
+| `mode` | string (select) | `search` | `search` | `search`, `byCategory`, `trending`, `collection`, `all`, `developer`, or `byApp`. |
+| `searchQuery` | string | — | `ecommerce` | Keyword for `mode=search` (max 50 results). Legacy key `query` is mapped in code when `searchQuery` is absent. |
+| `category` | string (select, 62 values) | `marketing` | `marketing` | Category or subcategory for `mode=byCategory`. Enum values are canonical slugs; legacy names like `Online Store`, `Events`, `Photography` and `Blog` are mapped in code. Exact canonical slugs win over old aliases. |
+| `collection` | string (select, 22 values) | `trending-now` | `trending-now` | Curated collection for `mode=collection`. |
+| `developer` | string | — | `wix` | Developer slug or URL (`https://www.wix.com/app-market/developer/wix`) for `mode=developer`. |
+| `appUrls` | array of strings | `[]` | `["https://www.wix.com/app-market/wix-stores"]` | App Market URLs, slugs, or UUIDs for `mode=byApp`; input order is preserved and duplicate apps are removed. |
+| `sortBy` | string (select) | `default` | `default` | `default`, `curated`, `mostInstalled`, `highestRated`, `newest`, or `appMarketScore`. Keyword search ignores sorting. Default keeps each mode's natural order (curated for categories and collections unless noted). |
+| `priceFilter` | string (select) | `all` | `all` | `all`, `free`, `freemium`, `paid`, or `freePlan` (any plan with 0 monthly and 0 yearly price). Wix has no server-side price filter, so this runs in the actor. |
+| `minRating` | number (0–5) | `0` | `0` | Minimum rating; 0 disables it. Apps with no rating are excluded when set above 0. |
+| `minReviews` | integer (0–100000) | `0` | `0` | Minimum review count; 0 disables it. |
+| `maxItems` | integer (1–10000) | `20` | `1` | Maximum app records to emit. Keyword search is capped at 50 by the source; collections/categories stop at their real size. |
+| `includeDetails` | boolean | `true` | `false` | Fetch per-app detail data in batches: benefits, screenshots, banner, videos, supported languages, countries, required apps, support emails, example sites and developer details. |
+| `includeReviews` | boolean | `false` | `false` | Fetch reviews for each emitted app. Adds one or more requests per app. |
+| `maxReviews` | integer (1–1000) | `5` | `5` | Reviews per app when `includeReviews` is true, fetched in pages of up to 100. |
 
-### Example: keyword search
+The saved daily-test prefill is `mode=search`, `searchQuery=ecommerce`, `maxItems=1`, `includeDetails=false`, `includeReviews=false`; it makes one search request and returns at least one record.
+
+### Examples
+
+Keyword search:
 
 ```json
 {
@@ -49,52 +51,110 @@ The [Wix App Market](https://www.wix.com/app-market) is Wix's official marketpla
 }
 ```
 
-### Example: browse a category by alias name
+Browse a parent category with rating and price filters:
 
 ```json
 {
   "mode": "byCategory",
-  "category": "online store",
+  "category": "ecommerce",
+  "minRating": 4.5,
+  "priceFilter": "freemium",
+  "sortBy": "mostInstalled",
   "maxItems": 50
 }
 ```
 
-### Example: trending apps
+Curated collection:
 
 ```json
 {
-  "mode": "trending",
+  "mode": "collection",
+  "collection": "apps-on-sale",
   "maxItems": 30
 }
 ```
 
-## Use cases
+Full catalog with details and reviews:
 
-- **Market research** — track pricing mix (free/freemium/paid) and ratings across the Wix app ecosystem
-- **Competitor monitoring** — watch apps in your category for new entrants or rating changes
-- **App discovery** — find highly-rated apps for a specific need (ecommerce, booking, chat, design)
-- **Developer intelligence** — see a publisher's full portfolio of apps on the Market
-- **Trend tracking** — poll `trending` mode periodically to see which apps gain traction
+```json
+{
+  "mode": "all",
+  "sortBy": "newest",
+  "priceFilter": "paid",
+  "maxItems": 200,
+  "includeDetails": true,
+  "includeReviews": true,
+  "maxReviews": 5
+}
+```
+
+Developer portfolio:
+
+```json
+{
+  "mode": "developer",
+  "developer": "https://www.wix.com/app-market/developer/wix",
+  "maxItems": 100
+}
+```
+
+Specific apps by URL, slug and UUID:
+
+```json
+{
+  "mode": "byApp",
+  "appUrls": [
+    "https://www.wix.com/app-market/wix-stores",
+    "shubham2454-telegram-chat-button",
+    "215238eb-22a5-4c36-9e7b-e7c08025e04e"
+  ],
+  "includeDetails": true,
+  "includeReviews": false
+}
+```
+
+## Output fields
+
+Every record is one app. Empty values are omitted at every depth; `null`, empty strings, empty arrays and empty objects never appear.
+
+Core fields (all modes): `appId`, `name`, `slug`, `tagline`, `description`, `developer`, `developerSlug`, `developerId`, `categories` (visible CATEGORY slugs), `categoryDetails` (`{slug, name, parentSlug?, parentName?}`), `collections` (`{slug, name}`), `appBadges` (codes such as `VERIFIED`, `WIX_CHOICE`, `AI_SKILLS`, `SELF_PUBLISHED`), `verifiedByWix` (true only), `isWixApp` (true only), `pricingType` (`free`/`freemium`/`paid`), `pricingModel` (`FREE`/`FREEMIUM`/`PREMIUM`/`DYNAMIC`), `priceCurrency` (ISO code from Wix currency settings), `freeTrialDays` (0 when no trial), `lowestMonthlyPrice`, `pricingPlans` (`{name, title?, monthlyPrice, yearlyPrice, yearlyDiscountPercent, oneTimePrice, features[{name, description?}], benefits?, isCustom, planDescription?, customText?}`), `isExternalPricing`, `externalPricingPageUrl`, `isInAppPurchase`, `isRequiredWixPremium`, `averageRating` (omitted when there are no reviews or the source rating is 0), `reviewCount` (0 when none), `iconUrl`, `url`, `recordType` (`app`), `scrapedAt` (ISO 8601 UTC).
+
+Detail-enrichment fields (when `includeDetails` is true and Wix returns the detail record): `benefits`, `screenshots`, `bannerUrl`, `videos`, `supportedLanguages`, `availableCountries`, `excludedCountries`, `allowLanguageCustomization` (true only), `requiredApps` (`{id?, slug?, name?}`), `supportEmails`, `exampleSites`, `developerWebsite`, `developerPrivacyPolicyUrl`, `developerDescription`, `developerActiveSince` (ISO date when parseable), `developerIconUrl`, `developerAverageRating` (omitted when there are no developer reviews or rating is 0), `developerReviewCount`, `developerSupportEmail`.
+
+Review fields (when `includeReviews` is true): `reviews` — `{id, title, description?, rating, authorName?, createdAt, totalLikes, replies?[{id, description?, authorName?, createdAt?}]}`.
+
+## Data source and method
+
+The actor calls the public JSON endpoints that power the App Market website with plain HTTPS requests. No browser, login, cookies or proxy are needed. Detail records are requested in batches of 100; category, collection and developer tags use Wix's stable tag IDs; blank records returned by some curated-order queries are hydrated by ID.
+
+## Limits and behavior changes
+
+- **Keyword search is capped at 50 matches per query** and Wix ignores offsets for `searchTerm`. The actor removes duplicates and adds a status note when `maxItems` is above 50. For more results, use `byCategory`, `collection`, `all` with filters, or narrower keywords.
+- **Apps on Sale** is the only collection that cannot be filtered by tag; it uses Wix's sale-type flag and has ~2,000 apps. Exclusive Offers (`app-benefits`) has no cookieless filter and is not exposed.
+- **Newest Apps** uses publish-date ordering because Wix's curated-order response caps that collection at 1,000 while publish-date ordering exposes all ~1,200 apps.
+- **Ratings:** Wix reports `0.0` stars and `0` reviews for apps without reviews. Those rows omit `averageRating` and keep `reviewCount: 0`, so a `0.0` value is never presented as a real rating. The same rule applies to `developerAverageRating`.
+- **Detail coverage:** about 1.2% of catalog apps (typically self-published) have no detail record. They are still emitted from base listing data; detail-only fields are simply omitted. The actor never invents missing values.
+- **Reviews** are fetched from the reviews API, up to 100 per request with offset paging, and capped by `maxReviews` per app. Review rating-histogram and unreplied-count summaries are not included.
+- **Pricing filter** is client-side because Wix does not index pricing fields for server filtering. `priceFilter=freePlan` means at least one plan has monthly and yearly price 0.
+- **Not exposed by the source:** numeric install counts, app version, created/updated publish dates, delisted apps, and localized listings. These are not fabricated.
+- **Backward compatibility:** existing modes `search`, `byCategory`, `trending`, all previous input names and all 15 previous output field names are preserved. Legacy `query` maps to `searchQuery` in code. Category names such as `Events`, `Photography`, `Music`, `Bookings`, `Restaurants`, `Analytics` and `SEO` now resolve to their real subcategories; invented aliases such as `education`, `finance` and `business-tools` no longer map and return no records.
 
 ## FAQ
 
-**Is this affiliated with Wix?**
-No, this is an independent, third-party actor that reads the Wix App Market's public catalog.
+**Do I need a Wix account, cookie or proxy?**
+No. The actor reads public App Market responses directly and takes no proxy or credential input.
 
-**Do I need a Wix account?**
-No — browsing and searching the App Market doesn't require a login.
+**Why did my keyword search return fewer rows than `maxItems`?**
+The search endpoint returns at most 50 matches and does not support offsets. Browse by category or collection, or use `mode=all` with filters, for larger sets.
 
-**What categories can I use?**
-Wix organizes apps into six underlying categories (`marketing`, `ecommerce`, `booking--events`, `media--content`, `design-elements`, `communication`). The `category` field also accepts many common names like `online store`, `bookings`, `events`, `photography`, `blog`, `chat` and `analytics`, which map to the matching underlying category.
+**Why is `averageRating` missing on some records?**
+Those apps have no reviews (or the source reports a 0 rating with 0 reviews). `reviewCount` still shows `0`.
 
-**Why do some apps have no `averageRating` or `reviewCount`?**
-Those fields only appear once an app has accumulated enough reviews on the Market; very new apps may not have a rating yet.
+**How many apps are in the market?**
+The catalog held about 6,439 published apps when this revamp was verified; counts drift as apps are added or removed.
 
-**What does `pricingType` tell me?**
-Whether the app is entirely `free`, has a `freemium` tier (free plan plus paid upgrades), or is `paid`-only, as classified by the Market's own listing data.
+**How are pricing plans structured?**
+`pricingPlans` preserves plan name, title when present, monthly/yearly prices, yearly discount, one-time price, custom flag, features, benefits, plan description and custom text. Very large or usage-metered pricing blocks are not reproduced.
 
-**Can I get full monthly/yearly pricing plan breakdowns?**
-No — this actor returns the app's overall `pricingType` classification, not a line-by-line pricing plan table.
-
-**How many apps can I get in one run?**
-Up to 500 via `maxItems`; the Market returns apps in pages, and the actor pages through automatically until your cap or the available results are reached.
+**What happens when a specific app URL is wrong?**
+`byApp` skips unresolved references, keeps the order of resolved apps, and reports the skipped count in the status message.

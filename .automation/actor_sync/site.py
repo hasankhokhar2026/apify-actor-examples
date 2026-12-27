@@ -805,7 +805,7 @@ class Site:
             if example and example != default:
                 details.append(f"Example <code>{esc(example)}</code>")
             if allowed:
-                details.append(f"Allowed {esc(allowed)}")
+                details.append("Allowed " + literal_values(esc(allowed)))
             title = prop.get("title") or ""
             description = prop.get("description") or ""
             rows.append(f'<tr><th scope="row"><code>{esc(field)}</code>' + (f'<span class="field-title">{esc(title)}</span>' if title else "") + "</th>"
@@ -1342,6 +1342,18 @@ class LinkAudit(HTMLParser):
 # Generated text never claims a run, a test or experience: nothing here comes from running Actors.
 UNSOURCED_CLAIM = re.compile(r"\b(we tested|we've tested|our tests?|in our testing|in our experience|we ran|we measured|tested by us)\b", re.I)
 GARBAGE = re.compile(r"\bundefined\b|\bNaN\b|\[object Object\]|>None<|\$None|\bNone per\b|\{[a-z_]+\}|\{\{|&amp;[a-z]+;")
+
+
+# Enum values are the publisher's literal API values. TradingView's asset-type filter really takes "undefined" (all
+# types), so an allowed value spelled like a template leftover is shown as code: it reads as a value, and the leftover
+# check (which skips code) still catches real interpolation bugs in the prose (2026-12-27: it blocked Nimbryxo's
+# publication for 31 runs from 12-23).
+LITERAL_VALUE = re.compile(r"(?:^|(?<=, ))(undefined|null|None|NaN)(?=, | and \d+ more$|$)")
+
+
+def literal_values(text):
+    """'undefined, stock, crypto' -> '<code>undefined</code>, stock, crypto' (an escaped 'Allowed' list)."""
+    return LITERAL_VALUE.sub(lambda m: "<code>%s</code>" % m.group(1), text)
 
 
 def visible_text(page):

@@ -4,53 +4,71 @@
 
 # TradingView Market Screener & Quote Extractor
 
-TradingView aggregates prices, fundamentals and technical indicators across global markets. This actor screens stocks, crypto, forex, futures, commodities, ETFs, bonds and indices, fetches quotes for specific tickers, runs preset top-gainer/loser/most-active screens, or searches symbols by name — across 47 country markets. No login, no proxy.
+Pull live market snapshots straight from TradingView's public screener, symbol search and symbol profile data. Build custom stock screens across 70+ country markets, scan ETFs, crypto coins and pairs, forex, futures, commodities, bonds and indices, fetch quotes for a ticker list, find symbols by name, or inspect a company's profile, fundamentals and technical ratings. Everything works anonymously with no TradingView account, cookies, API key or proxy configuration.
 
 ## What this actor does
 
-- **14 modes:** eight asset-class screeners (`screenStocks`, `screenCrypto`, `screenForex`, `screenFutures`, `screenCommodities`, `screenETFs`, `screenBonds`, `screenIndices`), direct `byTicker` lookup, `searchSymbol` typeahead search, three preset screens (`topGainers`, `topLosers`, `mostActive`), and `byUrl` to resolve a tradingview.com link
-- **47 country/market codes** for stock screening, from the US and UK to emerging markets across Asia, Latin America, the Middle East and Africa
-- **Numeric and sector filters:** market cap range, volume floor, price range, sector list, plus a free-text keyword filter on symbol/name
-- **22 sort orders** covering market cap, volume, daily/weekly/monthly/yearly performance, RSI, P/E and dividend yield
-- Empty fields are omitted from records — a field only appears when TradingView published that value for the symbol
+- **16 modes:** country stock screening, ETF screening, crypto pairs, ranked crypto coins, forex, futures, commodity futures, bonds, indices, ticker quotes, symbol search, top gainers, top losers, most active, URL resolution and full symbol profiles
+- **71 verified country markets** for stocks and ETFs, from the US, UK, Germany, Japan and India to smaller exchanges across Europe, Asia, Latin America, the Middle East and Africa
+- **Filters that match how traders screen:** market cap range, volume floor, price range, daily change %, P/E range, dividend yield floor, RSI range, sector, exchange and a literal name/ticker keyword
+- **38 sort orders:** market cap, volume, price, daily/weekly/monthly/YTD/1-year performance, RSI, P/E, dividend yield, price/book, price/sales, return on equity, revenue, fund AUM, crypto rank and symbol name
+- **Rich records:** quote and OHLC fields, valuation ratios, income-statement/balance-sheet/cash-flow fundamentals, moving averages, oscillators, analyst ratings and price targets, 52-week and all-time ranges, ETF metadata, bond coupon/maturity, futures open interest and expiration, plus direct TradingView URLs
+- **Omit-empty records:** a field appears only when TradingView publishes a value for that symbol; there are no nulls, empty strings or placeholder values
+- **Paginated and deduplicated:** screener rows are fetched in pages up to `maxItems`, duplicate symbols are dropped, and symbol search follows TradingView's own result offset
 
 ## Output per record
 
-Field set varies by asset class; every record carries `recordType`, `siteName` (`"TradingView"`) and `url`.
+Every record includes `recordType`, `siteName` (`"TradingView"`), `scrapedAt` (ISO 8601 UTC), `symbol` (where available), `url` and `sourceUrl`.
 
-- **Stocks:** `symbol`, `ticker`, `exchange`, `name`, `description`, `close`, `changePercent`, `changeAbsolute`, `volume`, `marketCap`, `peRatio`, `epsTtm`, `dividendYield`, `sector`, `industry`, `country`, `currency`, `type`, `subtype`, `logoId`, `recommendAll`, `rsi`, `weeklyVolatility`, `perfWeek`, `perfMonth`, `perf3Month`, `perfYtd`, `perfYear`, `high52Week`, `low52Week`, `employeeCount`
-- **Crypto:** `name`, `close`, `changePercent24h`, `volume24h`, `marketCap`, `exchange`, `description`, `rank`, `circulatingSupply`, `totalSupply`, `currency`
-- **Forex:** `name`, `close`, `changePercent`, `changeAbsolute`, `volume`, `description`, `weeklyVolatility`, `rsi`, `perfWeek`, `perfMonth`, `perfYtd`
-- **Futures/commodities:** `name`, `close`, `changePercent`, `changeAbsolute`, `volume`, `description`, `exchange`, `expiration`
-- **Bonds:** `name`, `description`, `close`, `changePercent`, `changeAbsolute`, `volume`, `currency`, `type`, `subtype`, `exchange`
-- **Symbol search (`searchSymbol`):** `ticker`, `description`, `type`, `exchange`, `country`, `currency`, `isin`, `cusip`, `cikCode`, `logoId`, `providerId`, `sourceId`, `isPrimaryListing`, `typespecs[]`
-- `scrapedAt` — ISO 8601 UTC timestamp of the scrape
+- **Stock and ETF records:** `symbol`, `ticker`, `exchange`, `market`, `name`, `description`, `close`, `open`, `high`, `low`, `changePercent`, `changeAbsolute`, `volume`, `relativeVolume10d`, `averageVolume30d`, `valueTraded`, `marketCap`, `peRatio`, `pegRatio`, `priceToBook`, `priceToSales`, `priceToFreeCashFlow`, `enterpriseValue`, `evToEbitda`, `evToRevenue`, `epsTtm`, `epsDilutedTtm`, `dividendYield`, `dividendPayoutRatio`, `bookValuePerShare`, `totalRevenue`, `totalRevenueFy`, `grossProfit`, `operatingIncome`, `netIncome`, `ebitda`, `freeCashFlow`, `totalAssets`, `totalLiabilities`, `totalDebt`, `totalEquity`, `cashAndShortTermInvestments`, `currentRatio`, `quickRatio`, `debtToEquity`, `grossMargin`, `operatingMargin`, `netMargin`, `returnOnEquity`, `returnOnAssets`, `beta1Year`, `sharesOutstanding`, `floatShares`, `employeeCount`, `sector`, `industry`, `country`, `currency`, `type`, `subtype`, `logoId`, `logoUrl`, `updateMode`, `recommendAll`, `recommendMovingAverages`, `recommendOscillators`, `rsi`, `dailyVolatility`, `weeklyVolatility`, `monthlyVolatility`, `perf5Day`, `perfWeek`, `perfMonth`, `perf3Month`, `perf6Month`, `perfYtd`, `perfYear`, `sma20`, `sma50`, `sma200`, `ema20`, `ema50`, `macd`, `macdSignal`, `macdHist`, `stochK`, `stochD`, `adx`, `atr`, `cci20`, `williamsR`, `momentum`, `bbUpper`, `bbLower`, `bbBasis`, `high52Week`, `low52Week`, `allTimeHigh`, `allTimeLow`, `allTimeHighDate`, `allTimeLowDate`, `priceTargetAverage`, `priceTargetHigh`, `priceTargetLow`, `recommendationMark`, `recommendationBuy`, `recommendationHold`, `recommendationSell`, `recommendationTotal`, `earningsReleaseDate`, `earningsReleaseNextDate`, `ipoDate`, `dividendExDateRecent`, `dividendAmountRecent`
+- **ETF extras:** `nav`, `aum`, `expenseRatio`, `holdingsCount`, `dividendTreatment`, `indicatedAnnualDividend`, `nextDividendDate`, `dividendsFrequency`, `issuer`, `brand`, `indexProvider`, `launchDate`, `weightTop10`, `weightTop25`, `weightTop50`, `leveragedFlag`, `activelyManaged`, `currencyHedged`, `ucitsCompliant`
+- **Crypto pair and coin records:** `name`, `description`, `close`, `high24h`, `low24h`, `open24h`, `changePercent24h`, `changeAbsolute`, `volume`, `volume24h`, `marketCap`, `exchange`, `rank`, `circulatingSupply`, `totalSupply`, `currency`, `country`, `logoId`, `logoUrl`, `updateMode`, `rsi`, `recommendAll`, `recommendMovingAverages`, `recommendOscillators`, `weeklyVolatility`, `monthlyVolatility`, `perfWeek`, `perfMonth`, `perf3Month`, `perf6Month`, `perfYtd`, `perfYear`, `high52Week`, `low52Week`, `allTimeHigh`, `allTimeLow`
+- **Forex records:** `name`, `description`, `close`, `open`, `high`, `low`, `changePercent`, `changeAbsolute`, `volume`, `exchange`, `currency`, `country`, `sector`, `industry`, `logoId`, `updateMode`, `weeklyVolatility`, `monthlyVolatility`, `dailyVolatility`, `rsi`, `recommendAll`, `recommendMovingAverages`, `recommendOscillators`, `perf5Day`, `perfWeek`, `perfMonth`, `perf3Month`, `perf6Month`, `perfYtd`, `perfYear`, `high52Week`, `low52Week`, `allTimeHigh`, `allTimeLow`
+- **Futures and commodity records:** `name`, `description`, `close`, `open`, `high`, `low`, `changePercent`, `changeAbsolute`, `volume`, `openInterest`, `expiration`, `expirationDate`, `exchange`, `sector`, `industry`, `currency`, `country`, `logoId`, `updateMode`, `rsi`, `recommendAll`, `recommendMovingAverages`, `recommendOscillators`, `weeklyVolatility`, `perf5Day`, `perfWeek`, `perfMonth`, `perf3Month`, `perf6Month`, `perfYtd`, `perfYear`, `high52Week`, `low52Week`, `allTimeHigh`, `allTimeLow`
+- **Bond records:** `name`, `description`, `close`, `changePercent`, `changeAbsolute`, `coupon`, `maturityDate`, `currency`, `type`, `subtype`, `exchange`, `country`, `logoId`, `updateMode`, `perf5Day`, `perfWeek`, `perfMonth`, `perf3Month`, `perf6Month`, `perfYtd`, `perfYear`, `weeklyVolatility`, `high52Week`, `low52Week`, `allTimeHigh`, `allTimeLow`, `rsi`, `recommendAll`
+- **Index records:** the stock quote, performance, technical, analyst and range fields that TradingView publishes for indices (`close`, `changePercent`, `volume`, `recommendAll`, `rsi`, performance, moving averages, oscillators, 52-week and all-time ranges, `updateMode`, `url`)
+- **Symbol search records (`searchSymbol`):** `ticker`, `description`, `type`, `exchange`, `country`, `currency`, `isin`, `cusip`, `cikCode`, `logoId`, `logoUrl`, `providerId`, `sourceId`, `isPrimaryListing`, `typespecs[]`, `prefix`, `exchangeFullName`, `exchangeDescription`, `exchangeCountry`, `exchangeUrl`, `currencyLogoId`, `sourceLogoId`, `optionsSourceId`, `symbol`, `url`, `sourceUrl`
+- **Symbol profile records (`symbolDetails`):** all applicable stock/asset fields above plus `resolvedSymbol`, `shortName`, `tickerTitle`, `instrumentName`, `shortDescription`, `businessDescription`, `typespecs[]`, `countryCode`, `currencyCode`, `exchangeFullName`, `timezone`, `website`, `ceo`, `location`, `founded`, `isin`, `cusip`, `figi`, `cfiCode`, `earningsFiscalPeriod`, `earningsPerShareFq`, `revenueFq`, `earningsPerShareForecastNext`, `revenueForecastNext`, `hasFundamentals`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `screenStocks` | One of the 14 modes listed above |
-| `market` | string | `america` | Country/market code for stock-related modes (e.g. `uk`, `japan`, `india`, `brazil`) |
-| `tickers` | array | – | `EXCHANGE:TICKER` symbols to look up (mode=byTicker), e.g. `NASDAQ:AAPL` |
-| `searchQuery` | string | `AAPL` | Free-text symbol search term (mode=searchSymbol) |
-| `url` | string | – | A tradingview.com URL to resolve (mode=byUrl) |
-| `sortBy` | string | `market_cap_basic_desc` | Sort column + direction, e.g. `volume_desc`, `RSI_asc`, `name_asc` |
-| `minMarketCap` / `maxMarketCap` | integer | – | USD market cap bounds |
-| `minVolume` | integer | – | Daily volume floor |
-| `minPrice` / `maxPrice` | number | – | Last-price bounds |
-| `sectors` | array | – | Restrict stock screening to specific sectors |
-| `containsKeyword` | string | – | Case-insensitive substring filter on symbol or name |
-| `maxItems` | integer | `50` | Hard cap on emitted records (1–2000) |
+| `mode` | string | `screenStocks` | One of the 16 modes: `screenStocks`, `screenETFs`, `screenCrypto`, `screenCoins`, `screenForex`, `screenFutures`, `screenCommodities`, `screenBonds`, `screenIndices`, `byTicker`, `searchSymbol`, `topGainers`, `topLosers`, `mostActive`, `byUrl`, `symbolDetails` |
+| `market` | string | `america` | Country market for stock/ETF screens and stock presets (e.g. `uk`, `germany`, `japan`, `india`, `brazil`, `ksa`, `rsa`) |
+| `tickers` | array | `[]` | Symbols for `byTicker` and `symbolDetails`: `EXCHANGE:TICKER`, plain tickers, or TradingView symbol URLs |
+| `searchQuery` | string | – | Free-text query for `searchSymbol` (prefill `AAPL`) |
+| `url` | string | – | TradingView URL for `byUrl` (symbol, chart, market, market-movers pages) |
+| `searchType` | string | `undefined` | Asset-type filter for `searchSymbol`: `undefined`, `stock`, `crypto`, `forex`, `futures`, `bond`, `index`, `etf`, `options` |
+| `minMarketCap` | integer | – | Minimum market cap in quote currency (stocks, ETFs, crypto) |
+| `maxMarketCap` | integer | – | Maximum market cap in quote currency (stocks, ETFs, crypto) |
+| `minVolume` | integer | – | Minimum daily volume (skipped for bonds) |
+| `minPrice` | number | – | Minimum last price / close |
+| `maxPrice` | number | – | Maximum last price / close |
+| `minChangePercent` | number | – | Minimum daily change % |
+| `maxChangePercent` | number | – | Maximum daily change % |
+| `minPeRatio` | number | – | Minimum trailing P/E (stocks and ETFs) |
+| `maxPeRatio` | number | – | Maximum trailing P/E (stocks and ETFs) |
+| `minDividendYield` | number | – | Minimum dividend yield % (stocks and ETFs) |
+| `minRsi` | number | – | Minimum 14-period RSI |
+| `maxRsi` | number | – | Maximum 14-period RSI |
+| `sector` | string | All sectors (no sector filter) | Sector filter for stock/ETF/futures/forex screens |
+| `exchange` | string | – | Exchange code filter, e.g. `NASDAQ`, `LSE`, `XETR`, `TSE`, `NSE`, `BINANCE` |
+| `containsKeyword` | string | – | Case-insensitive literal substring on ticker or name |
+| `sortBy` | string | `market_cap_basic_desc` | Sort order for screener modes (38 options) |
+| `maxItems` | integer | `50` | Hard cap on emitted records (1–5000) |
 
-### Example: top US stocks by market cap
+### Example: US large-cap technology stocks with RSI below 60
 
 ```json
 {
   "mode": "screenStocks",
   "market": "america",
+  "sector": "Electronic Technology",
+  "minMarketCap": 100000000000,
+  "maxRsi": 60,
   "sortBy": "market_cap_basic_desc",
-  "maxItems": 20
+  "maxItems": 100
 }
 ```
 
@@ -60,20 +78,49 @@ Field set varies by asset class; every record carries `recordType`, `siteName` (
 {
   "mode": "topGainers",
   "market": "america",
+  "minPrice": 5,
+  "minVolume": 500000,
   "maxItems": 50
 }
 ```
 
-### Example: quotes for specific tickers
+### Example: quotes for a mixed watchlist
 
 ```json
 {
   "mode": "byTicker",
-  "tickers": ["NASDAQ:AAPL", "NASDAQ:MSFT", "NYSE:JPM"]
+  "tickers": ["NASDAQ:AAPL", "NYSE:JPM", "LSE:HSBA", "TSE:7203", "BINANCE:BTCUSDT", "FX_IDC:EURUSD"]
 }
 ```
 
-### Example: Indian large caps sorted by RSI
+### Example: search symbols and inspect one profile
+
+```json
+{
+  "mode": "searchSymbol",
+  "searchQuery": "reliance",
+  "searchType": "stock",
+  "maxItems": 20
+}
+```
+
+```json
+{
+  "mode": "symbolDetails",
+  "tickers": ["NASDAQ:AAPL", "AMEX:SPY"]
+}
+```
+
+### Example: ranked crypto coins and Indian large caps
+
+```json
+{
+  "mode": "screenCoins",
+  "minMarketCap": 1000000000,
+  "sortBy": "market_cap_calc_desc",
+  "maxItems": 50
+}
+```
 
 ```json
 {
@@ -85,36 +132,60 @@ Field set varies by asset class; every record carries `recordType`, `siteName` (
 }
 ```
 
+### Example: resolve a TradingView URL
+
+```json
+{
+  "mode": "byUrl",
+  "url": "https://www.tradingview.com/markets/stocks-usa/market-movers-gainers/"
+}
+```
+
 ## Use cases
 
-- **Screener automation** — run a saved screen (sector, market cap, RSI) on a schedule instead of checking TradingView manually
-- **Watchlist monitoring** — pull live quotes for a fixed ticker list via `byTicker`
-- **Cross-market research** — compare the same screen across multiple `market` codes to spot regional trends
-- **Crypto/forex tracking** — monitor top movers across crypto pairs or currency pairs alongside equities
-- **Symbol lookup** — resolve a company name to its exchange, ticker and identifiers (ISIN/CUSIP) via `searchSymbol`
+- **Quant research and backtesting inputs** - snapshot a filtered universe with fundamentals, technicals and performance in one scheduled run
+- **Watchlist and portfolio monitoring** - pull quotes for a fixed ticker list across exchanges, asset classes and currencies
+- **Market dashboards** - feed a live top-gainers, most-active or sector screen into a dashboard or spreadsheet
+- **Crypto and forex tracking** - compare ranked coins, trading pairs, major/minor/exotic currency pairs and futures contracts
+- **Fund and ETF research** - screen ETFs by AUM, expense ratio, holdings count, yield and issuer
+- **Company research and CRM enrichment** - resolve a ticker to its profile, identifiers, website, executives, fundamentals and TradingView URL
 
 ## FAQ
 
 **Is this affiliated with TradingView?**
-No, this is an independent, third-party actor that reads TradingView's publicly accessible screener and symbol-search data.
+No. This is an independent third-party actor that reads TradingView's publicly accessible screener, symbol-search and symbol-page data.
 
-**Do I need a TradingView account?**
-No — none of the modes require login; all data is from TradingView's anonymous public access.
+**Do I need a TradingView account or a proxy?**
+No. All modes work anonymously without cookies, API keys or proxy setup. The actor connects directly to TradingView's public endpoints.
 
-**How current are the prices?**
-Prices and metrics reflect TradingView's own data feed at the moment of the run — real-time for many major exchanges, delayed for others per TradingView's own licensing per exchange.
+**How fresh are the quotes?**
+Values reflect TradingView's data feed at run time. Crypto and forex are generally real-time; many equity exchanges are delayed by 15 minutes or more for anonymous visitors. Each record's `updateMode` says whether the row was real-time (`realtime`) or `delayed` for that exchange.
 
-**Can I get price history / OHLC candle data?**
-No — this actor returns current snapshot values (price, change, fundamentals), not historical bar-by-bar price series.
+**Why are some fields missing on some records?**
+TradingView publishes different columns per asset class and per exchange. A field is omitted when the source has no value for that symbol, so records are always clean and null-free. For example, `peRatio` and `sector` are stock/ETF fields, `circulatingSupply` is crypto-specific, and `coupon`/`maturityDate` are bond-specific.
 
-**Why does `searchSymbol` return fewer results than `maxItems`?**
-Symbol search returns a bounded set of best matches for a query regardless of `maxItems`; raise `maxItems` only helps for the screener-based modes, which can return far more rows.
+**Can I get historical price candles or full financial statements?**
+No. This actor returns current snapshots and the latest TTM/current fundamentals TradingView publishes through its public scanner. Historical OHLC candles are only available through an undocumented guest chart WebSocket (not shipped for reliability), and multi-year statement history is not exposed here; use an OHLC/statement source if you need them.
 
-**Why do some fields appear for stocks but not for crypto or forex?**
-Each asset class on TradingView publishes a different set of columns — for example, `peRatio` and `sector` only make sense for stocks, while `circulatingSupply` is crypto-specific. Records only include the fields relevant to that asset class.
+**Why does `symbolDetails` show fewer profile fields for crypto, forex or ETFs?**
+Company-profile fields such as `ceo`, `website`, `founded` and `isin` only exist for issuers that publish them. Crypto pairs, forex and some funds omit those fields; the quote, technical and performance fields still populate.
+
+**Does `searchSymbol` return every match?**
+TradingView's typeahead returns 50 matches per page and paginates via an offset. The actor follows those pages up to `maxItems`; the total number of available matches is whatever TradingView's search index holds for that query.
+
+**How do filters apply to asset classes that lack a field?**
+Filters are applied where the field exists: market-cap filters apply to stocks, ETFs, crypto pairs and coins; P/E and dividend-yield filters apply to stocks and ETFs; volume filters are skipped for bonds; sector filters apply to stocks, ETFs, futures and forex. Inverted ranges (minimum above maximum) produce zero records with a clear status message.
 
 **Why is `sortBy` a fixed list instead of a free-form column name?**
-A finite list of well-known sortable columns keeps results predictable across every supported market and asset class.
+A fixed list keeps results predictable across all supported asset classes. If a selected sort column does not exist for the chosen asset class, the actor falls back to that asset class's default sort column.
 
-**Does the market cap/volume/price filter apply before or after sorting?**
-The filters are applied to the full screened set before `maxItems` truncates it, so your cap counts only the rows that passed your filters.
+**How many records can one run return?**
+`maxItems` accepts 1 to 5000. The screener pages through TradingView's result set until the cap is reached or the source is exhausted; duplicate symbols are removed.
+
+## Limitations
+
+- **Snapshot data only:** no historical OHLC candles, intraday bars or time-series history; each run returns the current quote/metric snapshot.
+- **Historical financial statements:** this actor exposes current/TTM fundamentals and ratios from TradingView's public scanner, not multi-year statement tables. TradingView's public scanner does expose undocumented `*_fy_h` historical columns, which are intentionally not part of this actor's stable output schema; use a statement-history source or the public scanner directly if you need them.
+- **Options and CFD screeners:** TradingView's options scanner requires an underlying symbol and is not exposed as a general screener mode; the CFD host is dominated by synthetic crypto market-cap indexes and is not exposed separately.
+- **Symbol coverage:** quotes and profiles depend on TradingView's public symbol index. An exchange-qualified symbol that TradingView does not list returns no record, and a plain ticker is resolved to its primary listing.
+- **Delayed exchanges:** some equity markets are delayed for anonymous users; `updateMode` records the delay status reported by the source.

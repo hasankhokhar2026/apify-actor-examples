@@ -4,55 +4,128 @@
 
 # GoodRx Drug Price Comparison by Pharmacy & ZIP
 
-GoodRx aggregates discount coupon prices for prescription drugs across pharmacy chains in the US. This actor pulls that pricing directly from GoodRx's drug pages — look up one medication by name, search for drugs by keyword, or point it at specific GoodRx URLs you already have.
+Compare prescription prices from GoodRx for any drug and US location. Get GoodRx coupon, GoodRx Gold/member, mail-order and cash/retail prices at every pharmacy GoodRx lists, with pharmacy addresses, phone numbers and distance when GoodRx provides them, plus direct coupon links. Search drugs, conditions and drug classes, inspect every form and strength, read drug details, or pull batch lowest prices.
 
 ## What this actor does
 
-- Looks up a medication by name and returns its pharmacy-by-pharmacy price comparison, optionally localized to a ZIP code.
-- Searches GoodRx by keyword (e.g. a condition or drug class) to find matching drug pages.
-- Scrapes a list of GoodRx drug URLs directly, skipping the lookup/search step.
-- Computes the lowest, highest and average coupon price across the pharmacies found for a drug.
-- Omits any field GoodRx didn't show for that drug or pharmacy, so a record only carries data that was actually present.
+- **Five modes:** compare pharmacy prices for a drug by US location, batch lowest prices, search drugs/conditions/classes, read drug details, or scrape GoodRx drug URLs.
+- **Every price type:** GoodRx coupon, GoodRx Gold or similar membership, mail-order home delivery, and cash/retail prices, with direct coupon and order links.
+- **Pharmacy details:** address, city, state, ZIP, phone, coordinates and distance in miles when GoodRx returns them; filter by chain or pharmacy type and sort results.
+- **Exact prescription:** choose brand or generic label, form, strength and quantity, or emit every active prescription option in one run.
+- **Clean output:** fields GoodRx does not provide for a record are omitted rather than filled with placeholders.
 
 ## Output per record
 
-| Field | Description |
-|---|---|
-| `drugName` | Drug name (brand or generic), as shown on the page. |
-| `genericName` | Generic name, when the page lists one. |
-| `url` | GoodRx page the record came from. |
-| `form` | Drug form (tablet, capsule, liquid, etc.), drug-price records only. |
-| `dosage` | Dosage strength (e.g. 200 mg), drug-price records only. |
-| `quantity` | Pack quantity (e.g. 30 tablets), drug-price records only. |
-| `manufacturerCoupon` | Manufacturer coupon text, when GoodRx shows one. |
-| `pharmacies` | List of pharmacy price entries, each with `pharmacyName`, `price`, `couponPrice`, `distance` and `pharmacyType` — only the fields present for that pharmacy. |
-| `lowestPrice`, `highestPrice`, `averagePrice` | Lowest, highest and average coupon (or regular) price across the pharmacies found. |
-| `description` | Short description text, search results only. |
-| `recordType` | `drugPrices` for price lookups, `searchResult` for search matches. |
-| `scrapedAt` | ISO 8601 timestamp of when the record was collected. |
+### Price records (`recordType: "drugPrices"`)
+
+- `drugName`, `drugSlug`, `drugConceptId`, `drugId` — drug identity and GoodRx concept/instance IDs
+- `labelName`, `labelType` — brand or generic label and its type
+- `genericName` — generic label name when the selected version is generic
+- `drugClass` — `{ name, slug }` when GoodRx returns the drug class
+- `form`, `dosage`, `quantity`, `prescriptionSummary` — exactly what was priced
+- `lowestPrice`, `highestPrice`, `averagePrice` — across the pharmacy offers kept in the record
+- `lowestPriceType` — which headline price type produced `lowestPrice` (`coupon`, `homeDelivery` or `retail`)
+- `lowestCouponPrice`, `lowestMemberPrice`, `averageRetailPrice` — split out by price type
+- `priceCurrency` — `USD`
+- `pharmacyCount` — number of pharmacy offers in the record
+- `pharmacies[]` — one entry per pharmacy:
+  - `pharmacyName`, `pharmacyId`, `pharmacyLogo`, `sellerType`, `pharmacyType`
+  - `address`, `city`, `state`, `zipCode`, `phone`, `latitude`, `longitude`, `distance` (miles) when GoodRx returns them
+  - `price` — cash/retail price, when available
+  - `couponPrice` — GoodRx coupon price
+  - `memberPrice`, `memberProgram` — GoodRx Gold or similar membership price and program name
+  - `homeDeliveryPrice`, `orderUrl` — mail-order price and order link
+  - `lowestPrice`, `lowestPriceType`, `savingsPercent`, `couponUrl`, `couponNetwork`
+  - `pricingOptions[]` — every price option returned for that pharmacy, with `optionType` (`coupon`, `member`, `homeDelivery`, `retail`), `optionSubtype`, `name`, `price`, `couponUrl`/`url`, `network`, `programFee`, `programDescription` and `daysSupply` when available
+- `couponUrl` — direct link to the best coupon in the record
+- `location` — `zipCode`, `city`, `state`, `formattedAddress`, `latitude`, `longitude` when a location was resolved
+- `imageUrl` — drug package image from GoodRx's image CDN
+- `url`, `sourceUrl` — the GoodRx page and prescription configuration used
+- `recordType`, `scrapedAt`
+
+The headline `lowestPrice` compares coupon, mail-order and cash/retail prices. Paid-membership prices are reported separately in `lowestMemberPrice` and `memberPrice` so subscribers and non-subscribers can compare like with like.
+
+### Search results (`recordType: "searchResult"`)
+
+- `drugName`, `name`, `title`, `slug`
+- `resultType` — `drugConcept`, `drugClass`, `condition` or `sitemapMatch`
+- `url`, `sourceUrl`
+- `searchQuery`, `recordType`, `scrapedAt`
+
+### Drug details (`recordType: "drugInfo"`)
+
+- `drugName`, `drugSlug`, `drugConceptId`, `description`
+- `drugClass` — `{ name, slug }`
+- `conditions[]` — `{ name, slug }` (when `includeRelated` is true)
+- `similarDrugs[]` — `{ name, slug }` (when `includeRelated` is true)
+- `choices[]` — every label/form/strength option with `drugId`, `labelName`, `labelSlug`, `labelType`, `formName`, `formSlug`, `formSingular`, `formPlural`, `dosageName`, `dosageSlug`, `quantities`, `defaultQuantity`, `defaultForm`, `defaultDosage`, `lifecycle`, `schedule`, `singularDisplay`, `pluralDisplay`, images and `displayInfo` when available
+- `titles[]`, `aliasNames[]`
+- `url`, `sourceUrl`, `recordType`, `scrapedAt`
+
+### Lowest prices (`recordType: "lowestPrice"`)
+
+- `drugName`, `lowestPrice`, `priceCurrency`, `drugSlug`, `url`, `sourceUrl`, `recordType`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | String (select) | `drugPrices` | `drugPrices`, `search`, or `byUrl`. |
-| `drugName` | String | `ibuprofen` | Drug name to look up (`drugPrices` mode). |
-| `searchQuery` | String | – | Keyword to search GoodRx for (`search` mode). |
-| `zipCode` | String | – | US ZIP code for location-specific pharmacy prices and distances; leave blank for national pricing. |
-| `startUrls` | Array | – | GoodRx drug page URLs to scrape directly (`byUrl` mode). |
-| `maxItems` | Integer | `20` | Maximum number of records to return (1–100). |
+| `mode` | string | `drugPrices` | `drugPrices` / `search` / `byUrl` / `drugInfo` / `lowestPrices` |
+| `drugName` | string | – | Brand or generic drug name (mode=`drugPrices`, `drugInfo`, `lowestPrices`); the form prefills `ibuprofen` |
+| `drugNames` | array | – | Several drugs in one run; merged with `drugName` |
+| `searchQuery` | string | – | Keyword to search drugs, conditions and drug classes (mode=`search`) |
+| `startUrls` | array | – | GoodRx drug URLs to scrape (mode=`byUrl`; also accepted in `drugInfo`) |
+| `zipCode` | string | – | US ZIP or `City, ST` for local prices (mode=`drugPrices`, `byUrl`); prefilled with `10001` in the form |
+| `zipCodes` | array | – | Several ZIPs or city/state strings in one run |
+| `form` | string | – | Form slug, e.g. `tablet`, `capsule`, `inhaler` |
+| `dosage` | string | – | Strength, e.g. `20mg`, `500mg` |
+| `quantity` | integer | – | Units to price (1–99999) |
+| `label` | string | – | Brand or generic label slug, e.g. `ibuprofen` or `motrin` |
+| `includeAllDosages` | boolean | `false` | Emit every active label/form/strength instead of the default |
+| `includeRelated` | boolean | `true` | Include conditions and similar drugs in `drugInfo` records |
+| `pharmacyChains` | array | – | Keep pharmacies whose name contains one of these terms |
+| `pharmacyType` | string | `any` | `any` / `retail` / `mailOrder` |
+| `sortPharmaciesBy` | string | `lowestPrice` | `lowestPrice` / `retailPrice` / `savings` / `pharmacyName` |
+| `maxPharmaciesPerDrug` | integer | `30` | Pharmacy offers kept per price record (1–30) |
+| `maxItems` | integer | `50` | Hard record cap (1–1000) |
 
-### Example: price lookup near a ZIP code
+### Example: compare prices near a ZIP code
+
+```json
+{
+  "mode": "drugPrices",
+  "drugName": "lisinopril",
+  "zipCode": "10001",
+  "form": "tablet",
+  "dosage": "20mg",
+  "quantity": 90
+}
+```
+
+### Example: several drugs and ZIPs
+
+```json
+{
+  "mode": "drugPrices",
+  "drugNames": ["metformin", "atorvastatin", "amlodipine"],
+  "zipCodes": ["10001", "90210"],
+  "maxPharmaciesPerDrug": 10
+}
+```
+
+### Example: every available strength
 
 ```json
 {
   "mode": "drugPrices",
   "drugName": "ibuprofen",
-  "zipCode": "10001"
+  "zipCode": "60601",
+  "includeAllDosages": true,
+  "maxItems": 10
 }
 ```
 
-### Example: search by condition
+### Example: search the catalog
 
 ```json
 {
@@ -62,48 +135,94 @@ GoodRx aggregates discount coupon prices for prescription drugs across pharmacy 
 }
 ```
 
-### Example: scrape specific drug pages
+### Example: read drug details
+
+```json
+{
+  "mode": "drugInfo",
+  "drugName": "Ozempic",
+  "includeRelated": true
+}
+```
+
+### Example: batch lowest prices
+
+```json
+{
+  "mode": "lowestPrices",
+  "drugNames": ["ibuprofen", "metformin", "atorvastatin", "omeprazole"]
+}
+```
+
+### Example: scrape GoodRx URLs
 
 ```json
 {
   "mode": "byUrl",
   "startUrls": [
     { "url": "https://www.goodrx.com/metformin" },
-    { "url": "https://www.goodrx.com/lisinopril" }
-  ]
+    { "url": "https://www.goodrx.com/atorvastatin?form=tablet&dosage=40mg&quantity=30" }
+  ],
+  "zipCode": "90210"
 }
 ```
 
 ## Use cases
 
-- **Patient cost tools** — surface the cheapest nearby pharmacy for a prescription.
-- **Pricing research** — compare coupon savings for a drug across pharmacy chains or ZIP codes.
-- **Formulary comparison** — check generic versus brand-name coupon pricing side by side.
-- **Catalog enrichment** — attach current GoodRx pricing to a list of drugs you already track via `byUrl`.
-- **Price tracking** — rerun a lookup on a schedule to catch coupon price changes over time.
+- **Patient cost tools** — show the cheapest pickup or mail-order option near a user's ZIP code.
+- **Pharmacy price monitoring** — rerun a list of drugs and ZIPs on a schedule to track coupon, membership and retail changes.
+- **Formulary and benefit research** — compare brand versus generic pricing for the same molecule.
+- **Pharmacy network analysis** — see which chains and online pharmacies GoodRx lists for a prescription, with locations and distances.
+- **Catalog enrichment** — attach current GoodRx pricing and prescription options to your own drug catalog.
+- **Drug content pages** — populate condition, class and similar-drug context alongside current prices.
+
+## Limitations
+
+- GoodRx returns a limited set of pharmacy offers per prescription (at most 30). Some drugs or locations have fewer offers; some prescriptions return none at all.
+- Street address, phone and distance are shown only when GoodRx provides a nearby store for that pharmacy. Online pharmacies may have a phone and order link but no street address, and chain rows show the nearest matching store.
+- GoodRx prices change frequently and vary by pharmacy, ZIP code and exact prescription. A run is a live snapshot, not a guaranteed pharmacy price.
+- GoodRx drug pages and coupon links can challenge direct browser/HTTP visits with a bot check; coupon links open normally in a browser.
+- GoodRx can change its site or temporarily block automated requests without notice. The actor retries and fails softly with a status message instead of crashing when a lookup is unavailable.
+- Inventory, insurance adjudication, pharmacy checkout totals and printable coupon identifiers are not exposed by GoodRx's public data.
 
 ## FAQ
 
-**Do I need a GoodRx account or API key?**
-No. Every mode reads publicly visible pages, no login or key required.
+### Do I need a GoodRx account, cookies, an API key, a proxy or a browser?
 
-**What does `zipCode` change?**
-It localizes the pharmacy list and adds a `distance` to each pharmacy entry; leaving it blank returns GoodRx's national price view instead.
+No. The actor reads GoodRx's publicly visible prices and drug pages over cookieless HTTP. You do not need to sign in, provide cookies, register for an API key, configure a proxy or launch a browser.
 
-**What's the difference between `price` and `couponPrice` inside `pharmacies`?**
-`price` is the pharmacy's regular retail price; `couponPrice` is the discounted price when using the GoodRx coupon, usually the lower of the two.
+### Why do prices differ between ZIP codes?
 
-**Does this cover brand-name drugs too?**
-Yes, both brand and generic drug pages work in all three modes; GoodRx itself decides which name it displays first.
+GoodRx prices are set by pharmacy, location and the exact prescription. The same drug can cost different amounts in different ZIP codes and at different chains. Supply a ZIP code or city/state to price a specific area; leave it empty for GoodRx's national/default location.
 
-**Why do some records have no `pharmacies` or price fields?**
-GoodRx's price-comparison module doesn't load for every drug page, especially for less common medications; the actor leaves the field out rather than returning an empty list.
+### What is the difference between coupon, member, home-delivery and cash prices?
 
-**How many pharmacies come back per drug?**
-As many as GoodRx's own price-comparison module shows for that drug and location — this varies by drug and region.
+A coupon price is the standard GoodRx discount available without a paid membership. A member price requires a GoodRx Gold or similar paid program. Home-delivery prices are mail-order offers from online pharmacies. Cash/retail is the pharmacy's undiscounted price when GoodRx shows it. Each option is reported separately so you can compare like with like.
 
-**Can I mix a search and a direct URL scrape in one run?**
-No, each run uses a single mode; run it again with a different mode if you need both.
+### Why does a record have fewer than 30 pharmacies?
 
-**Is this affiliated with GoodRx?**
-No. This actor is an independent tool and is not affiliated with, endorsed by, or sponsored by GoodRx.
+GoodRx does not always return 30 offers. Some prescriptions, especially specialty drugs, have fewer offers or none in a given area, and some configurations return no offers at all. The actor reports exactly what GoodRx returned for that drug, strength, quantity and location.
+
+### Why are some fields missing?
+
+GoodRx does not expose every field for every drug or pharmacy. For example, a cash price, street address, package image or membership price may not exist for a given offer. Fields with no real value are omitted instead of being filled with placeholders.
+
+### How fresh is the data?
+
+Every run reads GoodRx live, so prices reflect what GoodRx shows at that moment. GoodRx prices and pharmacy availability change frequently; treat the output as a price comparison snapshot, not a guaranteed pharmacy price.
+
+### Can I compare multiple drugs or ZIP codes in one run?
+
+Yes. Use `drugNames` and `zipCodes` together. Each record is one drug prescription at one location, so a run with three drugs and two ZIPs can emit up to six price records per available configuration.
+
+### Does the actor work outside the United States?
+
+GoodRx is a US prescription price service. Use US ZIP codes or US city/state locations. Non-US locations are not supported by the source.
+
+### Why did a price lookup return no results?
+
+Check that the drug slug, form, strength, quantity and location exist on GoodRx. If the location is invalid the actor skips it and logs a warning. If GoodRx changes its site or temporarily blocks requests, the actor fails softly, leaves the dataset empty for that target and writes a clear status message; try again later. Search mode may still return partial matches.
+
+### Is this affiliated with GoodRx?
+
+No. This is an independent third-party tool and is not affiliated with, endorsed by, or sponsored by GoodRx.

@@ -4,118 +4,123 @@
 
 # TheSportsDB League, Team & Player Data Extractor
 
-[TheSportsDB](https://www.thesportsdb.com/) is a free, community-maintained sports database covering football, basketball, baseball, American football and dozens of other sports. This actor pulls past league results, a team's recent matches, player profile searches, or a league's upcoming fixtures, and returns clean structured records.
+Pull structured sports data from TheSportsDB's free public API: leagues, seasons, teams, players, fixtures, results, standings, venues, TV listings, live scores, event lineups/stats/timelines, and player career records. No registration, API key, cookies or proxy setup is needed.
 
 ## What this actor does
 
-- **Five modes:** `leagueEvents` (past matches for a league + season), `teamEvents` (last events for a team), `searchPlayers`, `searchTeams`, `leagueDetails` (upcoming fixtures for a league)
-- **Full match detail** on events: teams, score, venue, city, country, round, attendance, and media links
-- **Player and team search** by name, returning identity, nationality/country, league, stadium, and image URLs
-- **Covers TheSportsDB's full sport range** — soccer, basketball, baseball, NFL, NHL, and more, selected by `leagueId` or search query
-- Empty fields are omitted from records — a field only appears when TheSportsDB actually published that data
+- **39 modes:** `sports`, `countries`, `leagues`, `seasons`, `teams`, `teamPlayers`, `teamEquipment`, `searchTeams`, `searchPlayers`, `searchVenues`, `searchEvents`, `searchEventByFilename`, `lookupLeague`, `lookupTeam`, `lookupPlayer`, `lookupEvent`, `lookupVenue`, `leagueEvents`, `leagueDetails`, `teamEvents`, `teamNextEvents`, `eventsBySeason`, `eventsByRound`, `eventsByDay`, `liveScores`, `leagueTable`, `tvSchedule`, `eventHighlights`, `eventTV`, `eventResults`, `eventLineup`, `eventTimeline`, `eventStats`, `playerStats`, `playerHonours`, `playerFormerTeams`, `playerMilestones`, `playerContracts`, `playerResults`.
+- **Entity lookups:** fetch a league, team, player, event or venue by numeric ID or a pasted TheSportsDB page URL.
+- **Search:** find teams, players, venues and events by name; search events by filename.
+- **League and team coverage:** seasons, league tables, results, upcoming fixtures, team players/equipment, and events by season/round/day.
+- **Event detail:** TV listings, highlights, results, lineups, timelines and match statistics when published by the source.
+- **Player detail:** season/stat records, honours, former teams, milestones, contracts and results.
+- **Clean records:** empty/null fields are omitted; media and page URLs are validated and records carry `mode`, `recordType`, `scrapedAt` and `sourceUrl`.
 
 ## Output per record
 
-Fields vary by mode; every record also carries `mode` (which mode produced it) and `scrapedAt`.
+Every record includes `mode`, `recordType`, `scrapedAt` and `sourceUrl` where applicable. Entity-specific fields include:
 
-**League/team events** (`leagueEvents`, `teamEvents`, `leagueDetails`):
-- `eventId`, `eventName`, `sport`, `league`, `season`
-- `homeTeam`, `awayTeam`, `homeScore`, `awayScore`, `result`
-- `matchDate`, `matchTime`, `venue`, `city`, `country`
-- `status`, `round`, `spectators`
-- `thumbnailUrl`, `videoUrl` — media links, when published
-
-**Players** (`searchPlayers`):
-- `playerId`, `playerName`, `teamId`, `team`, `sport`
-- `nationality`, `position`, `dateBorn`, `status`
-- `thumbnailUrl`, `cutoutUrl`
-
-**Teams** (`searchTeams`):
-- `teamId`, `teamName`, `sport`, `league`, `country`, `stadium`
-- `description`, `website`
-- `badgeUrl`, `logoUrl`
+- **Leagues/Teams/Players/Venues:** IDs, names, alternate names, sport, league, country, formed/founded years, stadium/venue, location, description, website, social links, badges/logos, colours, gender, nationality, birth date, position, height, weight, team/contract details.
+- **Events:** event ID/name, league, season, round, date/time/timestamp, home/away teams and scores, status, venue/city/country, spectators, officials, broadcast/TV data, highlights/video/thumbnail, description, result/lineup/stat/timeline fields.
+- **Standings:** league/season/table position, team, played/won/drawn/lost, goals/points, form and group/division metadata.
+- **Player stats/career:** season, league, team, appearances, goals, assists, cards, minutes, honours, milestones, former teams, contracts and results.
+- All fields are source-driven and omit-empty; no placeholder or fabricated values.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `leagueEvents` | `leagueEvents` / `teamEvents` / `searchPlayers` / `searchTeams` / `leagueDetails` |
-| `leagueId` | integer | `4328` | TheSportsDB league ID (4328 = English Premier League) — used by `leagueEvents`/`leagueDetails` |
-| `season` | string | `2023-2024` | Season string — `YYYY-YYYY` for most leagues, `YYYY` for single-year leagues like MLS (mode=leagueEvents) |
-| `teamId` | integer | – | TheSportsDB team ID (mode=teamEvents) |
-| `query` | string | – | Player or team name to search (mode=searchPlayers/searchTeams) |
-| `maxItems` | integer | `50` | Maximum records to return (1–500) |
+| `mode` | string | `lookupLeague` | Which data mode to run (39 modes listed above) |
+| `leagueId` | integer | – | TheSportsDB league ID (4328 = English Premier League); defaults to 4328 for league-specific lookups when omitted |
+| `teamId` | integer | – | TheSportsDB team ID |
+| `playerId` | integer | – | TheSportsDB player ID |
+| `eventId` | integer | – | TheSportsDB event ID |
+| `venueId` | integer | – | TheSportsDB venue ID |
+| `query` | string | – | Name to search or event filename |
+| `url` | string | – | TheSportsDB page URL used instead of an ID |
+| `season` | string | – | Season string such as `2023-2024` or `2023` |
+| `date` | string | – | Date in `YYYY-MM-DD` format |
+| `round` | integer | – | Round number |
+| `sport` | string | Any sport | Sport filter (e.g. `Soccer`, `Basketball`, `Motorsport`) |
+| `country` | string | – | Country name as TheSportsDB spells it |
+| `channelId` | integer | – | TV channel ID (mode=tvSchedule) |
+| `maxItems` | integer | `50` | Maximum records to return (prefill `1`) |
+| `sortBy` | string | Any (TheSportsDB order) | Client-side sort: `dateAsc`, `dateDesc`, `nameAsc`, `nameDesc` |
+| `completeSeason` | boolean | false | Fetch every round for `eventsBySeason` and merge events |
 
-### Example: past Premier League results for a season
+## Examples
+
+### Look up a league
 
 ```json
-{
-  "mode": "leagueEvents",
-  "leagueId": 4328,
-  "season": "2023-2024",
-  "maxItems": 100
-}
+{"mode": "lookupLeague", "leagueId": 4328, "maxItems": 1}
 ```
 
-### Example: a team's recent matches
+### Fetch a league's past season events
 
 ```json
-{
-  "mode": "teamEvents",
-  "teamId": 133604,
-  "maxItems": 15
-}
+{"mode": "leagueEvents", "leagueId": 4328, "season": "2023-2024", "maxItems": 100}
 ```
 
-### Example: search for a player
+### Search players
 
 ```json
-{
-  "mode": "searchPlayers",
-  "query": "Kylian Mbappe"
-}
+{"mode": "searchPlayers", "query": "Kylian Mbappe", "maxItems": 5}
 ```
 
-### Example: upcoming fixtures for a league
+### Fetch live scores for a sport
 
 ```json
-{
-  "mode": "leagueDetails",
-  "leagueId": 4480,
-  "maxItems": 20
-}
+{"mode": "liveScores", "sport": "American Football", "maxItems": 5}
+```
+
+### Fetch an event's statistics
+
+```json
+{"mode": "eventStats", "eventId": 1032723, "maxItems": 1}
+```
+
+### Fetch a team by URL
+
+```json
+{"mode": "teamEvents", "url": "https://www.thesportsdb.com/team/133604-arsenal", "maxItems": 10}
 ```
 
 ## Use cases
 
-- **Sports analytics dashboards** — pull historical results for a league/season to analyze scoring and home/away trends
-- **Player scouting tools** — search players by name to build a reference database with nationality and position
-- **Fantasy sports apps** — track a team's recent results via `teamEvents` to inform lineup decisions
-- **Fixture previews** — use `leagueDetails` to generate upcoming-match content automatically
-- **Team reference data** — pull stadium, country and badge/logo info for team profile pages
+- Sports analytics dashboards and historical results
+- Team/player reference databases and scouting tools
+- Fixture and schedule feeds
+- Match previews, standings and performance research
+- Event media/lineup/stat enrichment
 
 ## FAQ
 
 **Is this affiliated with TheSportsDB?**
-No, this is an independent, third-party actor that reads TheSportsDB's free public API.
+No. This is an independent third-party actor that reads TheSportsDB's public API.
 
-**Do I need an API key?**
-No — this actor uses TheSportsDB's free public access tier, no registration or key required.
+**Do I need an API key, login or proxy?**
+No. The actor uses TheSportsDB's free public API without credentials, cookies or proxy configuration.
 
-**How many records can I get per run?**
-Up to 500 via `maxItems`; a league's season event list typically returns 30–400 matches depending on the league and format.
+**Which sports are covered?**
+All sports exposed by TheSportsDB, including soccer, basketball, American football, baseball, ice hockey, motorsport, tennis, cricket, rugby, golf and more. The free `sports` catalog itself returns only 2 rows due to an upstream cap; use the `leagues` mode with the `sport` filter to access all 38 known sports.
 
-**What sports are covered?**
-Whatever TheSportsDB itself covers for the league/team/player you query — soccer, basketball, baseball, American football, ice hockey, rugby, cricket and more.
+**Why do some modes return fewer records than requested?**
+TheSportsDB's free public API caps endpoints (for example countries 50, leagues 10, teams 10, team players 10, league table 5, season events 15, round 10). The actor reports the shortfall in its status message instead of fabricating rows; use `completeSeason=true` for full-season event lists.
 
-**What are some common `leagueId` values?**
-Premier League 4328, La Liga 4335, Bundesliga 4331, Serie A 4332, Ligue 1 4334, MLS 4346, NBA 4387, NFL 4391, UEFA Champions League 4480, Europa League 4481.
+**Why did an event highlights request return no records?**
+The free API only returns highlights when TheSportsDB has them for that date/filter; an empty result is a valid source response and the actor reports a clear status message.
 
-**Does this return live, in-progress scores?**
-No — this actor returns completed past events and scheduled upcoming fixtures as published by TheSportsDB's free tier; it does not poll for live, in-play score updates.
+**Does this return live in-progress scores?**
+`liveScores` returns the livescore data TheSportsDB's free tier publishes; other event modes return scheduled/completed events. Live data depends on source coverage and update timing.
 
-**Why is the `season` format different between leagues?**
-TheSportsDB itself stores seasons differently by league — European leagues use a `YYYY-YYYY` format (e.g. `2023-2024`) while single-year leagues like MLS use just `YYYY`.
+**Why do some fields vary between records?**
+TheSportsDB entities expose different fields by sport/entity type, and optional fields are omitted when absent.
 
-**Why do some events have no `homeScore`/`awayScore`?**
-Those fields are omitted when the match hasn't been played yet or TheSportsDB hasn't recorded a final score for it.
+## Limitations
+
+- The free public API allows about 30 requests/minute and has fixed per-endpoint list caps: `sports` catalog returns 2 rows, `countries` 50, `leagues` 10, `teams` 10, `teamPlayers` 10, `leagueTable` 5, `eventsBySeason` 15 and `eventsByRound` 10. Requests are paced at least 6.6s apart and 429 responses are retried with a bounded wait; `eventsBySeason` + `completeSeason=true` merges rounds to fetch a full season.
+- Premium v2 endpoints are not available with the public free key; the actor uses only free v1 endpoints.
+- Some detail endpoints (lineups, timelines, stats, highlights, TV listings) depend on source coverage/date/filter and may return empty results.
+- `lookup*` and `search*` modes require the matching ID, URL or query; missing or mismatched inputs fail soft with a status message.
+- `leagueId` is optional for `eventsByDay` and `eventHighlights`; it is only applied when explicitly set (league-specific modes default to 4328 when omitted).

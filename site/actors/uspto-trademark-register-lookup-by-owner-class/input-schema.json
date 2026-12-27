@@ -1,15 +1,131 @@
 {
-  "description": "Search USPTO trademark registrations by wordmark, owner, goods/services, serial number, or registration number.",
+  "description": "Search or look up US trademark records in the official USPTO trademark register, with optional TSDR dossier enrichment.",
   "properties": {
+    "attorneyName": {
+      "description": "Attorney of record name to search, e.g. `John Smith`.",
+      "editor": "textfield",
+      "title": "Attorney name (mode=byAttorney)",
+      "type": "string"
+    },
+    "designCode": {
+      "description": "USPTO design search code, e.g. `030111` or `03.01.11` (dots and spaces are ignored).",
+      "editor": "textfield",
+      "title": "Design code (mode=byDesignCode)",
+      "type": "string"
+    },
+    "designDescriptionQuery": {
+      "description": "Keyword or phrase to search in the design description, e.g. `foxes`.",
+      "editor": "textfield",
+      "title": "Design description keyword (mode=byDesignDescription)",
+      "type": "string"
+    },
+    "drawingCode": {
+      "default": "any",
+      "description": "Restrict results to a specific mark drawing code, or `any`.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "enumTitles": [
+        "Any drawing code",
+        "0 - Unknown",
+        "1 - Typed drawing",
+        "2 - Design only",
+        "3 - Design plus words, letters, and/or numbers",
+        "4 - Standard character mark",
+        "5 - Words, letters, and/or numbers in stylized form",
+        "6 - No drawing"
+      ],
+      "prefill": "any",
+      "title": "Drawing code filter",
+      "type": "string"
+    },
+    "fieldQuery": {
+      "description": "Raw USPTO search-builder query using field tags, e.g. `WM:tesla AND LD:true` or `FD:[2024-01-01 TO 2024-12-31]`.",
+      "editor": "textfield",
+      "title": "Field-tag query (mode=byFieldQuery)",
+      "type": "string"
+    },
+    "filedDateFrom": {
+      "description": "Include marks filed on or after this date, format `YYYY-MM-DD` (or `YYYYMMDD`).",
+      "editor": "textfield",
+      "title": "Filed date from",
+      "type": "string"
+    },
+    "filedDateTo": {
+      "description": "Include marks filed on or before this date, format `YYYY-MM-DD` (or `YYYYMMDD`).",
+      "editor": "textfield",
+      "title": "Filed date to",
+      "type": "string"
+    },
+    "filingBasis": {
+      "default": "any",
+      "description": "Restrict results to a specific current filing basis, or `any`.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "1A",
+        "1B",
+        "44D",
+        "44E",
+        "66A",
+        "NO FILING BASIS"
+      ],
+      "enumTitles": [
+        "Any filing basis",
+        "1(a) - Use in commerce",
+        "1(b) - Intent to use",
+        "44(d) - Foreign priority",
+        "44(e) - Foreign registration",
+        "66(a) - Madrid Protocol",
+        "No filing basis"
+      ],
+      "prefill": "any",
+      "title": "Filing basis filter",
+      "type": "string"
+    },
     "goodsAndServicesQuery": {
-      "description": "Free-text keyword to search within the goods & services description, e.g. `coffee`.",
+      "description": "Keyword or phrase to search within goods & services text, e.g. `coffee`.",
       "editor": "textfield",
       "title": "Goods & services keyword (mode=byGoodsServices)",
       "type": "string"
     },
+    "imageTextQuery": {
+      "description": "Text keyword to search in the USPTO image index (mode=byImage) when no `imageUrl` is given, e.g. `apple`.",
+      "editor": "textfield",
+      "title": "Image text query (mode=byImage)",
+      "type": "string"
+    },
+    "imageUrl": {
+      "description": "Public PNG/JPEG image URL to run through USPTO image similarity search, e.g. a mark image URL. Provide this or `imageTextQuery`.",
+      "editor": "textfield",
+      "title": "Image URL (mode=byImage)",
+      "type": "string"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "Fetch the keyless TSDR dossier for each emitted record and add status, ownership, attorney/correspondent contacts, maintenance dates, prosecution history, structured proceedings/assignments and translation fields. Adds one request per record.",
+      "prefill": false,
+      "title": "Include TSDR dossier details",
+      "type": "boolean"
+    },
+    "includeDocuments": {
+      "default": false,
+      "description": "Fetch the TSDR documents list for each emitted record and add document metadata and viewer URLs. Adds one request per record; document PDFs themselves are login/verification-gated.",
+      "prefill": false,
+      "title": "Include documents metadata",
+      "type": "boolean"
+    },
     "internationalClass": {
       "default": "any",
-      "description": "Restrict results to a single Nice Classification international class.",
+      "description": "Restrict results to a single Nice Classification class, or `any`. For multiple classes use `internationalClasses` as well.",
       "editor": "select",
       "enum": [
         "any",
@@ -117,23 +233,38 @@
       "title": "International (Nice) class filter",
       "type": "string"
     },
-    "internationalRegistrationNumbers": {
+    "internationalClasses": {
       "default": [],
-      "description": "WIPO Madrid Protocol international registration numbers, e.g. `0870749`.",
+      "description": "Optional list of additional Nice classes (`001`-`045`, `A`, `B`, `200`) combined with `internationalClass`; matches marks in any listed class.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Madrid international registration numbers (mode=byInternationalRegistrationNumber)",
+      "title": "Additional Nice classes",
       "type": "array"
+    },
+    "internationalRegistrationNumbers": {
+      "default": [],
+      "description": "WIPO Madrid Protocol international registration numbers, e.g. `0870749`. Matches both numeric international IDs and US reference forms such as `A0001658(0870749)`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Madrid numbers (mode=byInternationalRegistrationNumber)",
+      "type": "array"
+    },
+    "markDescriptionQuery": {
+      "description": "Keyword to search in the mark description field, e.g. `battery`.",
+      "editor": "textfield",
+      "title": "Mark description keyword (mode=byMarkDescription)",
+      "type": "string"
     },
     "markType": {
       "default": "any",
-      "description": "Restrict results to a specific mark type.",
+      "description": "Restrict results to a specific legal mark type, or `any`.",
       "editor": "select",
       "enum": [
         "any",
         "TRADEMARK",
         "SERVICE MARK",
-        "COLLECTIVE MARK",
+        "COLLECTIVE TRADEMARK",
+        "COLLECTIVE SERVICE MARK",
         "COLLECTIVE MEMBERSHIP MARK",
         "CERTIFICATION MARK"
       ],
@@ -141,7 +272,8 @@
         "Any type",
         "Trademark",
         "Service mark",
-        "Collective mark",
+        "Collective trademark",
+        "Collective service mark",
         "Collective membership mark",
         "Certification mark"
       ],
@@ -151,76 +283,141 @@
     },
     "maxItems": {
       "default": 20,
-      "description": "Hard cap on emitted records.",
-      "maximum": 500,
+      "description": "Hard cap on emitted trademark records. Searches above 10,000 use the upstream scroll API; image search is capped at 1,000 by USPTO.",
+      "maximum": 50000,
       "minimum": 1,
-      "prefill": 20,
+      "prefill": 2,
       "title": "Max items",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "What to search.",
+      "description": "What to run: keyword/general search, exact or batched number lookup, owner/goods/attorney/mark-description/design search, raw field-tag query, or image similarity search.",
       "editor": "select",
       "enum": [
         "search",
+        "generalSearch",
         "bySerialNumber",
         "byRegistrationNumber",
         "byOwner",
         "byGoodsServices",
+        "byAttorney",
+        "byMarkDescription",
+        "byDesignCode",
+        "byDesignDescription",
         "byProceedingNumber",
-        "byInternationalRegistrationNumber"
+        "byInternationalRegistrationNumber",
+        "byFieldQuery",
+        "byImage"
       ],
       "enumTitles": [
-        "Search by mark/keyword",
+        "Search by wordmark / keyword",
+        "General multi-field search",
         "Lookup by serial number(s)",
         "Lookup by registration number(s)",
-        "Search by owner/applicant name",
+        "Search by owner / applicant name",
         "Search by goods & services description",
+        "Search by attorney of record",
+        "Search by mark description",
+        "Search by design search code",
+        "Search by design description",
         "Lookup by TTAB proceeding number(s)",
-        "Lookup by Madrid international registration number(s)"
+        "Lookup by Madrid international registration number(s)",
+        "Raw USPTO field-tag / search-builder query",
+        "Image similarity search (image URL or text)"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
     "ownerName": {
-      "description": "Free-text owner/applicant name query, e.g. `nike inc`.",
+      "description": "Owner or applicant name to search, e.g. `nike inc`. Uses a phrase match so multi-word names do not match unrelated tokens.",
       "editor": "textfield",
       "title": "Owner / applicant name (mode=byOwner)",
       "type": "string"
     },
+    "ownerType": {
+      "default": "any",
+      "description": "Restrict results to a specific owner type, or `any`.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "ORIGINAL APPLICANT",
+        "ORIGINAL REGISTRANT",
+        "OWNER AT PUBLICATION",
+        "SUBSEQUENT OWNER BEFORE PUBLICATION",
+        "SUBSEQUENT OWNER AFTER PUBLICATION",
+        "SUBSEQUENT OWNER AFTER REGISTRATION"
+      ],
+      "enumTitles": [
+        "Any owner type",
+        "Original applicant",
+        "Original registrant",
+        "Owner at publication",
+        "Subsequent owner before publication",
+        "Subsequent owner after publication",
+        "Subsequent owner after registration"
+      ],
+      "prefill": "any",
+      "title": "Owner type filter",
+      "type": "string"
+    },
     "proceedingNumbers": {
       "default": [],
-      "description": "USPTO Trademark Trial and Appeal Board proceeding numbers (opposition/cancellation), e.g. `91177505`.",
+      "description": "Trademark Trial and Appeal Board proceeding numbers, e.g. `91177505`. A proceeding can link to several marks; batched in groups of 100.",
       "editor": "stringList",
       "prefill": [],
       "title": "TTAB proceeding numbers (mode=byProceedingNumber)",
       "type": "array"
     },
-    "proxyConfiguration": {
-      "default": {
-        "useApifyProxy": true
-      },
-      "description": "Optional Apify Proxy (free AUTO datacenter group). The USPTO search API is public and does not require proxy, but this can help if datacenter IPs get rate-limited.",
-      "editor": "proxy",
-      "prefill": {
-        "useApifyProxy": true
-      },
-      "title": "Proxy configuration",
-      "type": "object"
+    "register": {
+      "default": "any",
+      "description": "Restrict results to a specific USPTO register, or `any`.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "PRINCIPAL",
+        "SUPPLEMENTAL",
+        "PRINCIPAL-2(F)",
+        "PRINCIPAL-2(F)-IN PART"
+      ],
+      "enumTitles": [
+        "Any register",
+        "Principal register",
+        "Supplemental register",
+        "Principal register - Section 2(f)",
+        "Principal register - Section 2(f) in part"
+      ],
+      "prefill": "any",
+      "title": "Register filter",
+      "type": "string"
     },
     "registrationNumbers": {
       "default": [],
-      "description": "USPTO registration numbers, e.g. `2005764`.",
+      "description": "USPTO registration numbers, e.g. `2005764`. Accepts bare numbers or URLs; batched in groups of 100.",
       "editor": "stringList",
       "prefill": [],
       "title": "Registration numbers (mode=byRegistrationNumber)",
       "type": "array"
     },
+    "searchCoordinatedClasses": {
+      "default": false,
+      "description": "When class filters are set, search coordinated classes instead of the primary international class.",
+      "prefill": false,
+      "title": "Search coordinated classes",
+      "type": "boolean"
+    },
+    "searchQueries": {
+      "default": [],
+      "description": "Optional list of mark/keyword queries (mode=search or mode=generalSearch). Runs each term, deduplicates by serial number, and takes precedence over `searchQuery` when non-empty.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Multiple search queries",
+      "type": "array"
+    },
     "searchQuery": {
       "default": "apple",
-      "description": "Free-text trademark/wordmark query (mode=search), e.g. `apple` or `nike air`.",
+      "description": "Free-text wordmark or keyword query (mode=search or mode=generalSearch), e.g. `apple` or `nike air`. Ignored when `searchQueries` is non-empty.",
       "editor": "textfield",
       "prefill": "apple",
       "title": "Mark / keyword",
@@ -228,25 +425,63 @@
     },
     "serialNumbers": {
       "default": [],
-      "description": "USPTO application serial numbers, e.g. `74683130`.",
+      "description": "USPTO application serial numbers, e.g. `74683130`. Accepts bare numbers or TSDR/tmsearch URLs; batched in groups of 100.",
       "editor": "stringList",
       "prefill": [],
       "title": "Serial numbers (mode=bySerialNumber)",
       "type": "array"
     },
+    "sortBy": {
+      "default": "relevance",
+      "description": "Order results by relevance, wordmark, international class, serial number, or filing date.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "wordmarkAsc",
+        "wordmarkDesc",
+        "internationalClassAsc",
+        "internationalClassDesc",
+        "serialAsc",
+        "serialDesc",
+        "filedDateAsc",
+        "filedDateDesc"
+      ],
+      "enumTitles": [
+        "Relevance",
+        "Wordmark A to Z",
+        "Wordmark Z to A",
+        "International class ascending",
+        "International class descending",
+        "Serial number ascending",
+        "Serial number descending",
+        "Filing date oldest first",
+        "Filing date newest first"
+      ],
+      "prefill": "relevance",
+      "title": "Sort by",
+      "type": "string"
+    },
     "status": {
       "default": "any",
-      "description": "Restrict results to live (active) or dead (abandoned/cancelled/expired) trademark filings.",
+      "description": "Restrict results by live/dead or a more specific register status category.",
       "editor": "select",
       "enum": [
         "any",
         "live",
-        "dead"
+        "dead",
+        "pending",
+        "registered",
+        "abandoned",
+        "cancelled"
       ],
       "enumTitles": [
         "Any status",
         "Live only",
-        "Dead only"
+        "Dead only",
+        "Live pending applications",
+        "Live registered marks",
+        "Abandoned applications",
+        "Cancelled registrations"
       ],
       "prefill": "any",
       "title": "Status filter",
@@ -257,6 +492,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "USPTO Trademark Search Scraper Input",
+  "title": "USPTO Trademark Register Search Input",
   "type": "object"
 }

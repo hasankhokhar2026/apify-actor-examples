@@ -4,43 +4,39 @@
 
 # Treasury Debt, Rates & Gold Reserve Data Extractor
 
-The U.S. Department of the Treasury publishes federal financial figures through its public Fiscal Data service. This actor pulls records from eight of those datasets — national debt, Treasury security interest rates, government exchange rates, the Monthly Statement of the Public Debt, gifts to reduce the debt, daily cash balance, interest expense, and gold reserves — as clean structured records you can filter by date and field. No login, key, cookies, or proxy required.
+Every public dataset the U.S. Department of the Treasury publishes through its Fiscal Data REST service, available as one structured actor. It covers the well-known Debt to the Penny and Rates of Exchange series and also reaches all 185 verified API endpoints across 54 datasets — Monthly Treasury Statement tables, auction and buyback records, savings bond series, trust fund statements, TIPS/CPI indexes, receivables reports and more. Every request goes directly to the open Treasury endpoint: no account, API key, cookie, or proxy setup is needed.
 
 ## What this actor does
 
-- **Eight datasets to choose from:** Debt to the Penny, Treasury exchange rates, average interest rates on securities, Monthly Statement of the Public Debt, gifts to reduce the debt, Daily Treasury Statement cash balance, interest expense, and the U.S. gold reserve report
-- **Date-range filtering** on every dataset by record date
-- **Advanced field filtering** — compare any dataset field against a value with `eq`/`gt`/`gte`/`lt`/`lte`/`in`
-- **Field selection** — request only the columns you need, or get every field the dataset publishes
-- Empty fields are omitted from records — a field only appears when the dataset actually published that value
+- **185 verified endpoints, 54 datasets:** choose any endpoint from the `dataset` dropdown. The eight original dataset keys (`debtToPenny`, `exchangeRates`, `avgInterestRates`, `mspd`, `giftContributions`, `dailyTreasuryStatement`, `interestExpense`, `goldReserve`) remain valid and are listed first.
+- **Records or schema mode:** `mode=records` fetches data rows; `mode=schema` returns one metadata record describing the selected endpoint's fields, friendly labels, data types, formats, total count and total pages.
+- **Reporting-date ranges:** `recordDateFrom` and `recordDateTo` apply to the endpoint's own reporting date column — `record_date` for most endpoints, `index_date`, `operation_date`, `eff_date`, `redemp_period`, `original_issue_date`, `earning_period_start` or `settle_date` for the rest.
+- **Field filters:** compare any endpoint field using `eq`, `gt`, `gte`, `lt`, `lte` or `in` (comma-separated list). Invalid field names are caught before a request is sent.
+- **Flexible sorting:** `sort` flips the reporting-date order; `sortBy` accepts a custom comma-separated field expression such as `-avg_interest_rate_amt` or `security_desc,record_date`.
+- **Safe field selection:** `fields` limits which columns each record contains. The actor fetches complete rows and projects locally, so server-side aggregation or row collapsing never changes your result set.
+- **Multi-page fetching with deduplication:** requests exactly `maxItems` rows (up to 10,000), walking API pages with a fixed page size and dropping duplicate rows by canonical fingerprint.
+- **Typed values, clean output:** live `meta.dataTypes` drive number/integer/date conversion; literal `"null"` and blank values are omitted at every depth, so records never contain empty fields.
+- **Typed error records:** wrong dataset, field, filter, sort, or API rejection produce one `recordType: "error"` record with a readable message instead of a silent empty run.
 
-## Output per record
-
-Every record includes:
-
-- `record_date` — the reporting date for the record (`YYYY-MM-DD`)
-- `dataset` — which dataset this record came from (matches your `dataset` input)
-- `sourceUrl` — the Treasury Fiscal Data endpoint the record was read from
-- `recordType` — `"fiscalRecord"` for normal records, `"error"` for an invalid input/request
-- `scrapedAt` — ISO 8601 timestamp of the scrape
-
-Plus every dataset-specific field the API returned for that record — these vary by dataset. For example: `debtToPenny` includes `tot_pub_debt_out_amt`, `debt_held_public_amt`, `intragov_hold_amt`; `exchangeRates` includes `country`, `currency`, `exchange_rate`; `goldReserve` includes `facility_desc`, `fine_troy_ounce_qty`; `avgInterestRates` includes `security_desc`, `avg_interest_rate_amt`.
-
-## Input
+## Inputs
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `dataset` | string | `debtToPenny` | `debtToPenny` / `exchangeRates` / `avgInterestRates` / `mspd` / `giftContributions` / `dailyTreasuryStatement` / `interestExpense` / `goldReserve` |
-| `recordDateFrom` | string | – | Only return records on/after this date (`YYYY-MM-DD`) |
-| `recordDateTo` | string | – | Only return records on/before this date (`YYYY-MM-DD`) |
-| `fields` | string | – | Comma-separated list of fields to return; blank returns every field |
-| `filterField` | string | – | Dataset field name to filter on (advanced), e.g. `country` for `exchangeRates` |
-| `filterOp` | string | `eq` | `eq` / `gt` / `gte` / `lt` / `lte` / `in` |
-| `filterValue` | string | – | Value(s) to compare `filterField` against (comma-separated for `in`) |
-| `sort` | string | `-record_date` | `-record_date` (newest first) / `record_date` (oldest first) |
-| `maxItems` | integer | `50` | Maximum records to return (1–10,000) |
+| `mode` | string (select) | `records` | `records` fetches rows; `schema` inspects the endpoint definition and metadata. |
+| `dataset` | string (select) | `debtToPenny` | Any of the 185 verified endpoint keys (54 datasets). Required. |
+| `recordDateFrom` | string | – | Keep rows on/after this date (`YYYY-MM-DD`) using the endpoint's reporting date column. |
+| `recordDateTo` | string | – | Keep rows on/before this date (`YYYY-MM-DD`) using the endpoint's reporting date column. |
+| `fields` | string | – | Comma-separated endpoint fields to emit; blank emits all fields. |
+| `filterField` | string | – | Endpoint field to filter on (validated against the selected endpoint). |
+| `filterOp` | string (select) | `eq` | Comparison operator: `eq`, `gt`, `gte`, `lt`, `lte` or `in`. |
+| `filterValue` | string | – | Value for `filterField`; for `in`, a comma-separated list such as `Canada,Mexico`. |
+| `sort` | string (select) | `-record_date` | `-record_date` newest first or `record_date` oldest first, applied to the endpoint's reporting date column. |
+| `sortBy` | string | – | Advanced sort expression (`-field` descending, comma-separated for nested sort); overrides `sort`. |
+| `maxItems` | integer | `50` | Row ceiling, 1–10,000, fetched across API pages with deduplication. |
 
-### Example: latest national debt figures
+## Examples
+
+### Latest Debt to the Penny rows
 
 ```json
 {
@@ -50,7 +46,7 @@ Plus every dataset-specific field the API returned for that record — these var
 }
 ```
 
-### Example: exchange rates for specific countries, date-ranged
+### Exchange rates for selected countries in 2025
 
 ```json
 {
@@ -59,47 +55,152 @@ Plus every dataset-specific field the API returned for that record — these var
   "recordDateTo": "2025-12-31",
   "filterField": "country",
   "filterOp": "in",
-  "filterValue": "Canada,Mexico,United Kingdom"
+  "filterValue": "Canada,Mexico,United Kingdom",
+  "fields": "record_date,country,currency,exchange_rate"
 }
 ```
 
-### Example: only specific fields from the gold reserve report
+### Inspect the available fields of a dataset first
 
 ```json
 {
-  "dataset": "goldReserve",
-  "fields": "record_date,facility_desc,fine_troy_ounce_qty",
+  "mode": "schema",
+  "dataset": "tipsCpiDetail"
+}
+```
+
+### Top interest rates by security description
+
+```json
+{
+  "dataset": "avgInterestRates",
+  "recordDateFrom": "2025-01-01",
+  "sortBy": "-avg_interest_rate_amt,security_desc",
+  "filterField": "security_type_desc",
+  "filterOp": "eq",
+  "filterValue": "Marketable",
   "maxItems": 100
 }
 ```
 
-## Use cases
+## Output
 
-- **Economic research & journalism** — track the national debt, interest expense, and cash balance over time
-- **Finance dashboards** — feed daily debt and interest-rate figures into BI tools without manual downloads
-- **Compliance/FX reporting** — pull official government exchange rates by country and quarter for cross-border reporting
-- **Historical time-series analysis** — filter any dataset by date range to chart multi-year trends
-- **Government transparency tracking** — monitor gold reserve and public-debt-gift datasets that rarely change but matter for audits
+### Data records (`recordType: "fiscalRecord"`)
+
+Each row from the selected endpoint is emitted flat, keeping the endpoint's original field names. Numeric values become JSON numbers, integer-year/quarter/month/day columns become JSON integers, dates and text remain strings. Every record also carries:
+
+- `record_date` or the endpoint's own date column (e.g. `index_date`, `operation_date`) — reporting date.
+- `dataset` — the key you selected.
+- `sourceUrl` — the canonical Treasury API endpoint the row came from.
+- `recordType` — `"fiscalRecord"`.
+- `scrapedAt` — UTC ISO-8601 timestamp.
+
+Fields that are null in the upstream row (including literal `"null"` strings) are omitted rather than emitted as null. Fields not applicable to a row are omitted the same way.
+
+### Schema record (`recordType: "datasetSchema"`)
+
+`mode=schema` emits one record containing `dataset`, `datasetName`, `tableName`, `endpoint`, `dateField`, `totalCount`, `totalPages`, and a `fields` array whose entries list `name`, `label`, `dataType` and `dataFormat`. Use it to find valid field names for filters, sorts and projections.
+
+### Error record (`recordType: "error"`)
+
+Invalid inputs produce one error record instead of failing the run silently. It contains `error` (for example `invalid_dataset`, `invalid_fields`, `invalid_filter`, `invalid_sort`, `invalid_mode`, `http_404` or `api_error`), `message`, `input`, `sourceUrl`, `recordType` and `scrapedAt`. The run status message repeats the reason.
+
+## Dataset reference (54 API datasets)
+
+The input dropdown lists every endpoint with its dataset and table title. This summary shows the endpoint count per dataset and the keys for small datasets; use `mode=schema` or the dropdown titles to pick an endpoint in larger families.
+
+| Dataset | Endpoints | Keys / notes |
+|---|---|---|
+| Debt to the Penny | 1 | `debtToPenny` |
+| Treasury Reporting Rates of Exchange | 1 | `exchangeRates` |
+| Average Interest Rates on U.S. Treasury Securities | 1 | `avgInterestRates` |
+| U.S. Treasury Monthly Statement of the Public Debt (MSPD) | 7 | `mspd` + 6 more |
+| Gift Contributions to Reduce the Public Debt | 1 | `giftContributions` |
+| Daily Treasury Statement (DTS) | 9 | `dailyTreasuryStatement` + 8 more |
+| Interest Expense on the Public Debt Outstanding | 1 | `interestExpense` |
+| U.S. Treasury-Owned Gold | 1 | `goldReserve` |
+| Historical Debt Outstanding | 1 | `historicalDebtOutstanding` |
+| Monthly Treasury Statement (MTS) | 18 | `mtsTable1` + 17 more |
+| I Bonds Interest Rates | 1 | `iBondsInterestRates` |
+| Treasury Securities Auctions Data | 2 | `auctions`, `auctionsUpdated` |
+| Treasury Securities Upcoming Auctions Data | 2 | `upcomingAuctions`, `upcomingAuctionsUpdated` |
+| Record-Setting Treasury Securities Auction Data | 1 | `recordSettingAuction` |
+| Accrual Savings Bonds Redemption Tables (Discontinued) | 1 | `redemptionTables` |
+| Savings Bonds Value Files | 1 | `savingsBondsValueFiles` |
+| Treasury Securities Buybacks | 2 | `buybacksOperations`, `buybacksSecurityDetails` |
+| TIPS and CPI Data | 4 | `tipsCpiDetail`, `tipsCpiDetailUpdated`, `tipsCpiSummary`, `tipsCpiSummaryUpdated` |
+| Treasury Bulletin | 13 | `tbPdo1`, `tbOfs1`, `tbUscc1`, `tbFcp1`, `tbEsf1`, `tbFfo5` + 7 more |
+| Financial Report of the U.S. Government | 8 | `financialReportNetCost` + 7 more |
+| Schedules of Federal Debt | 2 | `schedulesFedDebt`, `schedulesFedDebtFytd` |
+| U.S. Treasury Savings Bonds: Issues, Redemptions, and Maturities by Series | 3 | `savingsBondsReport`, `savingsBondsMaturedUnredeemed`, `savingsBondsPieceInfo` |
+| Treasury Managed Accounts | 3 | `tmaContractDisputes`, `tmaNoFear`, `tmaUnclaimedMoney` |
+| FRN Daily Indexes | 2 | `frnDailyIndexes`, `frnDailyIndexesUpdated` |
+| Electronic Securities Transactions | 8 | `securitiesSales` + 7 more |
+| State and Local Government Series (SLGS) Daily Rate Table | 2 | `slgsDemandDepositRates`, `slgsTimeDepositRates` |
+| U.S. Government Revenue Collections | 1 | `revenueCollections` |
+| Schedules of Federal Debt by Day | 2 | `schedulesFedDebtDailyActivity`, `schedulesFedDebtDailySummary` |
+| Advances to State Unemployment Funds (Social Security Act Title XII) | 1 | `titleXii` |
+| Treasury Offset Program (TOP) | 1 | `treasuryOffsetProgram` |
+| Unemployment Trust Fund Report Selection | 5 | `utfAccountStatement` + 4 more |
+| Judgment Fund: Annual Report to Congress | 1 | `judgmentFundCongressReport` |
+| 120 Day Delinquent Debt Referral Compliance Report | 1 | `delinquentDebtReferralCompliance` |
+| Treasury Report on Receivables (TROR) | 1 | `treasuryReportOnReceivables` |
+| Treasury Certified Interest Rates: Monthly Certification | 6 | `tcirMonthlyTable1` + 5 more |
+| Treasury Certified Interest Rates: Annual Certification | 9 | `tcirAnnualTable1` + 8 more |
+| Treasury Bulletin: Trust Fund Reports | 34 | trust fund results/expected tables |
+| State and Local Government Series Securities (Non-Marketable) | 1 | `slgsSecurities` |
+| Unemployment Trust Fund: Quarterly Yields | 1 | `utfQuarterlyYields` |
+| Federal Borrowings Program Distribution and Transaction Data | 2 | `fbpBalances`, `fbpFutureDatedTransactions` |
+| Government Account Series Daily Activity Summary | 3 | `gasDailyActivityTotals`, `gasHeldByPublicDailyActivity`, `gasIntragovHoldingsDailyActivity` |
+| Receipts by Department | 1 | `receiptsByDepartment` |
+| IRS Tax Credit Bond Rates | 1 | `taxCreditBondRates` |
+| Savings Bonds Securities Sold (Discontinued) | 1 | `savingsBondsSecuritiesSold` |
+| Federal Investments Program: Interest Cost by Fund | 1 | `interestCostByFund` |
+| Federal Borrowings Program: Summary General Ledger Balances Report | 2 | `fbpGlBorrowingBalances`, `fbpGlRepayAdvanceBalances` |
+| Federal Borrowings Program: Interest on Uninvested Funds | 1 | `interestOnUninvestedFunds` |
+| Monthly State and Local Government Series (SLGS) Securities Program | 1 | `slgsStatistics` |
+| Treasury Certified Interest Rates: Quarterly Certification | 4 | `tcirQuarterlyTable1`, `tcirQuarterlyTable2a`, `tcirQuarterlyTable2b`, `tcirQuarterlyTable3` |
+| Federal Investments Program: Statement of Account | 3 | `fipStatementOfAccountTable1`, `fipStatementOfAccountTable2`, `fipStatementOfAccountTable3` |
+| Federal Credit Similar Maturity Rates | 1 | `federalCreditMaturityRates` |
+| Treasury Certified Interest Rates: Semi-Annual Certification | 1 | `tcirSemiAnnual` |
+| Federal Investments Program: Principal Outstanding | 2 | `fipPrincipalOutstandingTable1`, `fipPrincipalOutstandingTable2` |
+| Monthly Treasury Disbursements | 1 | `monthlyTreasuryDisbursements` |
+
+## Legacy compatibility
+
+Saved tasks that use the original input names keep working unchanged: `dataset`, `recordDateFrom`, `recordDateTo`, `fields`, `filterField`, `filterOp`, `filterValue`, `sort` and `maxItems` are all still accepted and honored. The eight original dataset keys still map to the same endpoints, records keep every original field name, and errors use the same `recordType: "error"` shape. New behavior is additive: 177 additional endpoints, `mode`, `sortBy`, multi-page retrieval, dedup, client-side projection, and broader numeric type conversion for newly exposed datasets. Legacy dataset numeric types are unchanged.
+
+## Data source and freshness
+
+All data is read live from `https://api.fiscaldata.treasury.gov/services/api/fiscal_service/`. The Treasury Fiscal Data service is open and public-domain; update frequency follows each published dataset's schedule (daily for Debt to the Penny and the Daily Treasury Statement, monthly for many statements and rates, quarterly or annual for others). Recent rows can be revised upstream and are returned exactly as published.
+
+## Limitations and notes
+
+- **Two site datasets are file-only, not API datasets:** Account of Receipts and Expenditures (historical PDFs) and Combined Statement (ZIP/PDF archive). Treasury exposes no JSON API endpoint for them; download them from the Fiscal Data dataset pages. Monthly Treasury Disbursements is included as the live API dataset `monthlyTreasuryDisbursements`.
+- **Maximum 10,000 rows per run.** This matches the upstream `page[size]` ceiling and the actor's `maxItems` bound. To gather a longer historical series, split it into date ranges or field-filtered runs.
+- **Six filter operators only.** The upstream API supports `eq`, `gt`, `gte`, `lt`, `lte` and `in`; text-search or "not equal" operators are not offered by the service.
+- **Field projection is local.** All columns are fetched, then `fields` selects the columns written to records; this avoids the upstream behavior where a reduced field list can aggregate and sum rows.
+- **Source-side row quirk:** the `v1/accounting/od/tcir_annual_table_6` endpoint reports `total-count: 21` but returns 20 rows (calendar year 2023 is absent) for every page size and sort order. The actor emits exactly what the API serves.
+- **Sparse columns are omitted per row.** Some endpoints declare columns that are null on many or all historical rows; those keys simply do not appear on rows where the value is empty.
+- **Numeric precision:** amounts are written as JSON numbers for usability. The largest 15–16 digit debt totals may lose sub-cent precision in floating point representation; values above 2^53 are not exact in every consumer.
+- **No XML or CSV passthrough input.** Upstream supports `format=csv` and `format=xml`; the actor normalizes everything to clean JSON records, and the Apify dataset can be exported to CSV/Excel/JSON from the platform.
 
 ## FAQ
 
-**Is this affiliated with the U.S. Treasury?**
-No, this is an independent, third-party actor that reads the Treasury's own public Fiscal Data API.
+**Is this actor endorsed by the U.S. Treasury?**  
+No. It is an independent reader of the Treasury Bureau of the Fiscal Service public data API, which is offered free and without registration.
 
-**Do I need an API key or account?**
-No — the Treasury Fiscal Data service is fully open, no login, key, cookies, or proxy needed.
+**Do I need a token, cookie, or proxy?**  
+No. Requests use plain HTTPS with no credentials, no cookies, and no proxy configuration, and the default prefill returns records immediately.
 
-**What date format should I use?**
-`YYYY-MM-DD` for both `recordDateFrom` and `recordDateTo`, e.g. `2026-01-01`. Malformed dates are ignored rather than causing a failure.
+**Which datasets should I start with?**  
+Use `debtToPenny` for daily national debt, `exchangeRates` for reporting exchange rates, `avgInterestRates` for average interest rates by security type, or `mtsTable1` for the Monthly Treasury Statement summary. Run `mode=schema` first whenever you want the exact field names of another dataset.
 
-**How do `filterField`, `filterOp` and `filterValue` work together?**
-They add a filter on top of the date range — e.g. `filterField=country`, `filterOp=eq`, `filterValue=Canada` restricts `exchangeRates` to Canada. Use `filterOp=in` with a comma-separated `filterValue` to match several values at once.
+**How do date filters behave on endpoints without `record_date`?**  
+The actor automatically uses the endpoint's own reporting date column (for example `index_date` on TIPS/CPI detail or `operation_date` on buybacks). Malformed dates are ignored rather than failing the run.
 
-**What happens if I choose an invalid dataset or field name?**
-The actor returns a single record with `recordType: "error"` describing what was wrong, instead of failing the whole run.
+**What happens if I mistype a field, filter, or sort field?**  
+You get one error record explaining the problem and listing the unknown name, plus a status message pointing to `mode=schema` for the valid field list. A result-free query returns no records and a status message saying nothing matched.
 
-**How fresh is the data?**
-Each run fetches live from the Treasury Fiscal Data API. Datasets update on their own government-published schedule: daily for Debt to the Penny and the Daily Treasury Statement, monthly for the Monthly Statement of the Public Debt, average interest rates, interest expense and gold reserve, and quarterly for exchange rates.
-
-**Why do records from different datasets have different fields?**
-Each Treasury dataset publishes its own set of columns — a debt record and an exchange-rate record describe different things, so their field sets don't overlap except for the common `record_date`/`dataset`/`sourceUrl`/`scrapedAt` fields.
+**Why is `scrapedAt` different for every row?**  
+It records the UTC time the actor produced that record, so downstream users can tell when a scrape ran even though the Treasury data itself is dated by `record_date` or the endpoint's own date field.

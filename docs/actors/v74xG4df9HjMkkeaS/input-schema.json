@@ -1,15 +1,15 @@
 {
-  "description": "Search Washington State's Corporations & Charities Filing System (ccfs.sos.wa.gov) for registered business entities.",
+  "description": "Search Washington State's Corporations & Charities Filing System (ccfs.sos.wa.gov): corporate summary exports, CFT charities/trusts/fundraisers, commercial registered agents, lookup lists and open helper checks.",
   "properties": {
     "businessName": {
-      "description": "Business name to search for, e.g. \"Microsoft\". Used with `mode=byBusinessName` (required) or as an optional filter in `advancedSearch`.",
+      "description": "Name to search. Required for mode=byBusinessName, optional in advancedSearch, the OrganizationName value for charitySearch/charityExportSearch, and the name for helperLookup name checks.",
       "editor": "textfield",
       "prefill": "Microsoft",
-      "title": "Business name (mode=byBusinessName, advancedSearch)",
+      "title": "Business or organization name",
       "type": "string"
     },
     "businessStatus": {
-      "description": "Filter results to a single business/entity status.",
+      "description": "Registered corporate status filter for mode=advancedSearch.",
       "editor": "select",
       "enum": [
         "1",
@@ -43,11 +43,11 @@
         "Voluntarily Dissolved",
         "Domesticated"
       ],
-      "title": "Business status (mode=advancedSearch)",
+      "title": "Business status (advancedSearch)",
       "type": "string"
     },
     "businessType": {
-      "description": "Filter results to a single registered business/entity type.",
+      "description": "Registered corporate entity type filter for advancedSearch; also sent as businessTypeID for helperType=charityNameAvailability.",
       "editor": "select",
       "enum": [
         "14",
@@ -147,70 +147,194 @@
         "WA Savings And Loan Association",
         "WA Social Purpose Corporation"
       ],
-      "title": "Business type (mode=advancedSearch)",
+      "sectionCaption": "Advanced corporate filters",
+      "sectionDescription": "Filters for mode=advancedSearch; all are applied through the open advanced CSV export. Person filters require the matching searchBy value.",
+      "title": "Business type (advancedSearch / charity name check)",
+      "type": "string"
+    },
+    "cftId": {
+      "description": "Internal CFT charity/trust/fundraiser ID, e.g. 7111. Required for mode=charityDetails.",
+      "editor": "textfield",
+      "title": "CFT ID (charityDetails)",
+      "type": "string"
+    },
+    "charitySearchBy": {
+      "default": "OrganizationName",
+      "description": "Which value identifies a charity, trust or fundraiser in charitySearch and charityExportSearch.",
+      "editor": "select",
+      "enum": [
+        "OrganizationName",
+        "RegistrationNumber",
+        "FEINNo",
+        "UBINumber"
+      ],
+      "enumTitles": [
+        "Organization name",
+        "Registration number",
+        "Federal EIN",
+        "UBI number"
+      ],
+      "prefill": "OrganizationName",
+      "sectionCaption": "CFT charities, trusts and fundraisers",
+      "sectionDescription": "Open CFT public search, summary detail and filing history. Non-charity types are addressable by CFT ID in charityDetails.",
+      "title": "Charity search field",
+      "type": "string"
+    },
+    "charityType": {
+      "default": "Charity",
+      "description": "Type parameter for mode=charityDetails. Charity, Trust and Fundraiser are verified for the open summary endpoint.",
+      "editor": "select",
+      "enum": [
+        "Charity",
+        "Trust",
+        "Fundraiser"
+      ],
+      "enumTitles": [
+        "Charity",
+        "Charitable trust",
+        "Commercial fundraiser"
+      ],
+      "prefill": "Charity",
+      "title": "CFT entity type (charityDetails)",
       "type": "string"
     },
     "expirationDate": {
-      "description": "Entity expiration date to filter on, format MM/DD/YYYY.",
+      "description": "Entity expiration date, format MM/DD/YYYY. Must be a real calendar date.",
       "editor": "textfield",
-      "title": "Expiration date (mode=advancedSearch)",
+      "title": "Expiration date (advancedSearch)",
       "type": "string"
     },
     "feinNumber": {
-      "description": "Federal Employer Identification Number of a registered nonprofit corporation, e.g. \"91-1234567\". Matches the Secretary of State's own Advanced Search \"Nonprofit EIN Provided\" filter.",
+      "description": "9-digit Federal Employer Identification Number, e.g. 91-1234567. Used as the advancedSearch nonprofit EIN filter, charitySearch/charityExportSearch with charitySearchBy=FEINNo, and helperLookup feinExists.",
       "editor": "textfield",
-      "title": "Nonprofit Federal EIN (mode=advancedSearch)",
+      "title": "Federal EIN",
       "type": "string"
     },
     "fetchDetails": {
       "default": false,
-      "description": "When enabled, opens each search result's detail page to collect registered agent addresses, formation/expiration dates, and governors. This requires the site's anti-bot check to re-verify on every detail page, which can add significant time per record. When disabled (default), only the summary fields visible in the search results table are returned -- fast and highly reliable.",
+      "description": "For charitySearch, fetch each record's open CFT summary: purpose, addresses, email/phone, renewal, tax-exempt status, officers, AKAs, financials and financial history. Corporate detail pages are Turnstile-gated and cannot be fetched; corporate modes always return open CSV summary fields.",
       "editor": "checkbox",
       "prefill": false,
-      "title": "Fetch full entity details (slower)",
+      "sectionCaption": "Output enrichment",
+      "sectionDescription": "Optional extra open requests. Leave off for the smallest/cheapest run.",
+      "title": "Fetch CFT summary details",
       "type": "boolean"
     },
     "formationDateFrom": {
-      "description": "Earliest date of incorporation/formation/registration, format MM/DD/YYYY.",
+      "description": "Earliest incorporation/formation date, format MM/DD/YYYY. Must be a real calendar date.",
       "editor": "textfield",
-      "title": "Formation date from (mode=advancedSearch)",
+      "title": "Formation date from (advancedSearch)",
       "type": "string"
     },
     "formationDateTo": {
-      "description": "Latest date of incorporation/formation/registration, format MM/DD/YYYY.",
+      "description": "Latest incorporation/formation date, format MM/DD/YYYY. Must be a real calendar date.",
       "editor": "textfield",
-      "title": "Formation date to (mode=advancedSearch)",
+      "title": "Formation date to (advancedSearch)",
       "type": "string"
     },
     "governorName": {
-      "description": "Search by governor (officer/director/member/manager) name. Mutually exclusive with `registeredAgentName` (set `searchBy=Principal`).",
+      "description": "Search by governor/officer/director/member name. Mutually exclusive with registeredAgentName; pair with searchBy=Principal.",
       "editor": "textfield",
-      "title": "Governor name (mode=advancedSearch)",
+      "title": "Governor name (advancedSearch)",
+      "type": "string"
+    },
+    "helperType": {
+      "default": "organizationNameByUBI",
+      "description": "Open helper endpoint to call in mode=helperLookup. Required values: businessName for name checks, ubiNumber for UBI helpers, feinNumber for feinExists.",
+      "editor": "select",
+      "enum": [
+        "businessNameAvailability",
+        "charityNameAvailability",
+        "organizationNameByUBI",
+        "entityDetailsByUBI",
+        "feinExists"
+      ],
+      "enumTitles": [
+        "Business name availability (CFT names)",
+        "Charity name availability",
+        "Organization name by UBI",
+        "Entity details by UBI (minimal fields)",
+        "FEIN exists check"
+      ],
+      "prefill": "organizationNameByUBI",
+      "title": "Helper lookup type (helperLookup)",
+      "type": "string"
+    },
+    "includeFilings": {
+      "default": false,
+      "description": "For charitySearch and charityDetails, add each entity's open CFT filing history as filings[]. Adds one request per record.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Include filing history",
+      "type": "boolean"
+    },
+    "lookupName": {
+      "default": "BusinessTypeIsPublic",
+      "description": "Picklist to download in mode=lookup. All values are live, open lookup lists from the CCFS API.",
+      "editor": "select",
+      "enum": [
+        "BusinessTypeIsPublic",
+        "BusinessStatus",
+        "AdvancedBusinessType",
+        "JurisdictionCountry",
+        "JurisdictionStates",
+        "State",
+        "FilingType",
+        "BusinessType",
+        "CFTStatus"
+      ],
+      "enumTitles": [
+        "Business types (47)",
+        "Business statuses (14)",
+        "Advanced business types (48)",
+        "Jurisdiction countries (234)",
+        "Jurisdiction states/territories (62)",
+        "Postal states/codes (75)",
+        "Filing types (374)",
+        "Filing/registration type list (98)",
+        "CFT statuses (5)"
+      ],
+      "prefill": "BusinessTypeIsPublic",
+      "sectionCaption": "Lookup lists and helper checks",
+      "sectionDescription": "Open reference and helper endpoints. Use mode=lookup for picklists or mode=helperLookup for name/UBI/FEIN checks.",
+      "title": "Lookup list (lookup)",
       "type": "string"
     },
     "maxItems": {
       "default": 25,
-      "description": "Maximum number of business records to return.",
-      "editor": "number",
-      "maximum": 500,
+      "description": "Hard cap on records emitted in the run. Corporate CSV results are trimmed locally; CFT and agent modes paginate until this cap or source exhaustion.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 25,
-      "title": "Max results",
+      "prefill": 1,
+      "sectionCaption": "Output control",
+      "title": "Maximum records",
       "type": "integer"
     },
     "mode": {
       "default": "byBusinessName",
-      "description": "How to search the Washington business registry.",
+      "description": "What to fetch from the Washington Secretary of State CCFS public data.",
       "editor": "select",
       "enum": [
         "byBusinessName",
         "byUBINumber",
-        "advancedSearch"
+        "advancedSearch",
+        "charitySearch",
+        "charityDetails",
+        "charityExportSearch",
+        "commercialRegisteredAgents",
+        "lookup",
+        "helperLookup"
       ],
       "enumTitles": [
-        "Search by Business Name",
-        "Search by UBI Number",
-        "Advanced Search (type, status, agent, governor, dates)"
+        "Businesses by name (corporate summary)",
+        "Business by UBI number (corporate summary)",
+        "Advanced corporate business search (summary)",
+        "Charities, trusts and fundraisers search",
+        "Charity/trust/fundraiser detail by CFT ID",
+        "Charity search CSV export (name, city, % program services)",
+        "Commercial registered agents directory",
+        "Lookup / picklist values",
+        "Open helper lookup (name check, UBI name, FEIN check)"
       ],
       "prefill": "byBusinessName",
       "title": "Search mode",
@@ -218,7 +342,7 @@
     },
     "nameMatchType": {
       "default": "Contains",
-      "description": "How `businessName` should be matched against registered entity names.",
+      "description": "How businessName is matched. Applies to byBusinessName, advancedSearch businessName filtering, and OrganizationName charity searches.",
       "editor": "select",
       "enum": [
         "Contains",
@@ -227,52 +351,46 @@
       ],
       "enumTitles": [
         "Contains",
-        "Starts With",
-        "Exact Match"
+        "Starts with",
+        "Exact match"
       ],
       "prefill": "Contains",
-      "title": "Name match type (mode=byBusinessName)",
+      "title": "Name match type",
       "type": "string"
     },
-    "proxyConfiguration": {
-      "default": {
-        "useApifyProxy": true
-      },
-      "description": "Washington's CCFS site is protected by a Cloudflare Turnstile challenge; Apify's free AUTO datacenter proxy group is used to render the page reliably.",
-      "editor": "proxy",
-      "prefill": {
-        "useApifyProxy": true
-      },
-      "title": "Proxy configuration",
-      "type": "object"
-    },
     "registeredAgentName": {
-      "description": "Search by registered agent name. Mutually exclusive with `governorName` (set `searchBy=Agent`).",
+      "description": "Search by registered agent name. Mutually exclusive with governorName; pair with searchBy=Agent.",
       "editor": "textfield",
-      "title": "Registered agent name (mode=advancedSearch)",
+      "title": "Registered agent name (advancedSearch)",
+      "type": "string"
+    },
+    "registrationNumber": {
+      "description": "Numeric CFT registration number, e.g. 2000074. Required when charitySearchBy=RegistrationNumber.",
+      "editor": "textfield",
+      "title": "Charity registration number",
       "type": "string"
     },
     "searchBy": {
       "default": "Agent",
-      "description": "Whether `registeredAgentName` or `governorName` should be used for the person-name search in Advanced Search.",
+      "description": "Which person-name field is used in advancedSearch. Setting a mismatched target returns a clear validation message instead of silently dropping the filter.",
       "editor": "select",
       "enum": [
         "Agent",
         "Principal"
       ],
       "enumTitles": [
-        "Registered Agent",
-        "Governor"
+        "Registered agent",
+        "Governor / principal"
       ],
       "prefill": "Agent",
-      "title": "Person search target (mode=advancedSearch)",
+      "title": "Person search target (advancedSearch)",
       "type": "string"
     },
     "ubiNumber": {
-      "description": "Washington Unified Business Identifier (UBI) number, e.g. \"600413485\" (Microsoft Corporation). Required for `mode=byUBINumber`.",
+      "description": "Washington 9-digit Unified Business Identifier, e.g. 600413485. Used by byUBINumber, charitySearch/charityExportSearch with charitySearchBy=UBINumber, and helperLookup UBI helpers.",
       "editor": "textfield",
       "prefill": "600413485",
-      "title": "UBI number (mode=byUBINumber)",
+      "title": "UBI number",
       "type": "string"
     }
   },
@@ -280,6 +398,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Washington SOS Business Search Scraper",
+  "title": "Washington SOS Business Search Scraper Input",
   "type": "object"
 }

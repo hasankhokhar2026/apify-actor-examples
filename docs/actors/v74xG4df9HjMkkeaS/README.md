@@ -4,130 +4,317 @@
 
 # Washington SOS Business Search Scraper
 
-Scrape **Washington State's Corporations & Charities Filing System** (ccfs.sos.wa.gov) — the Secretary of State's official registry of businesses, nonprofits, and charities registered in Washington. Search by business name, UBI number, or a full set of advanced filters (business type, status, registered agent, governor, formation/expiration date). Returns entity status, registered agent details, principal office address, formation date, jurisdiction, and governors. No login required.
+Washington's Secretary of State runs the **Corporations & Charities Filing System (CCFS)** at `ccfs.sos.wa.gov`, covering registered businesses, charitable organizations, trusts, commercial fundraisers and commercial registered agents. This actor collects the records the CCFS publishes through cookieless public endpoints: corporate summary exports, CFT charity/trust/fundraiser search and detail records, filing histories, the full commercial registered agents directory, live lookup picklists and open name/UBI/FEIN helper checks.
+
+Every run is credential-free and proxy-free. Records are omit-empty: a field the registry leaves blank is absent from the row instead of being written as `null` or an empty string. The state's Turnstile-protected corporate JSON search and detail endpoints are never called.
 
 ## What this actor does
 
-- **Three modes:** `byBusinessName`, `byUBINumber`, `advancedSearch`
-- **47 business/entity types** and **14 status values** available as filters, taken directly from the Secretary of State's own lookup lists
-- **Advanced search** by registered agent name, governor (officer/director/member) name, formation date range, expiration date, and nonprofit Federal EIN
-- **Optional detail enrichment** — pulls registered agent addresses, formation/expiration dates, jurisdiction, nature of business, nonprofit flags, and governors from each entity's full record
-- **Empty fields are omitted** — a field only appears on a record when the registry actually has a value for it
+- **Nine modes:** corporate summary search (`byBusinessName`, `byUBINumber`, `advancedSearch`), CFT search/detail/export (`charitySearch`, `charityDetails`, `charityExportSearch`), the commercial registered agents directory (`commercialRegisteredAgents`), picklists (`lookup`) and open helpers (`helperLookup`).
+- **Corporate summary export:** business name, UBI, type, status, principal office address, registered agent name and nonprofit EIN from the state's open CSV exports, including the 47 entity types, 14 statuses, formation/expiration dates, agent/governor name filters and FEIN filter.
+- **CFT charities, trusts and fundraisers:** name/registration/EIN/UBI search with pagination, optional full summary detail (officers, mission, addresses, tax status, financials, financial history, AKAs) and optional filing history.
+- **Commercial registered agents:** paged export of the open directory (agent ID, name, organization, type, email, phone, street address and postal details).
+- **Reference and helper data:** all nine live lookup lists and five open helper endpoints (business/charity name availability, organization name by UBI, minimal entity details by UBI, FEIN exists check).
+- **Duplicate-safe corporate rows:** alias/secondary rows returned by the corporate export are folded by UBI, preferring the row with the most populated fields.
 
-## Output per business
+## Search modes
 
-- `businessName`, `dbaBusinessName`
-- `ubiNumber` — Washington's Unified Business Identifier
-- `businessType`, `businessTypeId`
-- `businessStatus` — e.g. `ACTIVE`, `DELINQUENT`, `TERMINATED`
-- `principalOfficeStreetAddress`, `principalOfficeMailingAddress`
-- `registeredAgentName`, `registeredAgentStreetAddress`, `registeredAgentMailingAddress`
-- `formationDate` — date of incorporation/formation/registration
-- `expirationDate` — period of duration, if not perpetual
-- `nextAnnualReportDueDate`
-- `inactiveDate`
-- `jurisdiction` — state/country of formation
-- `natureOfBusiness` — NAICS description (when on file)
-- `nonprofitEIN`, `isCharitableNonprofit`, `grossRevenueOver500k`, `hasMembers`, `isPublicBenefitNonprofit`, `isHostHomeRegistered` — nonprofit-only fields
-- `governors[]` — `{ name, title }` for each listed governor/officer
-- `businessId` — CCFS internal record ID
-- `sourceUrl` — deep link to the entity's page on ccfs.sos.wa.gov
+| Mode | What it does | Main inputs |
+|---|---|---|
+| `byBusinessName` | Corporate summary export by name; `nameMatchType` filters the export locally. | `businessName`, `nameMatchType` |
+| `byUBINumber` | Corporate summary export by 9-digit UBI. `ubiNumber` always takes precedence over `businessName` in this mode. | `ubiNumber` |
+| `advancedSearch` | Corporate summary export with entity type, status, formation date range, expiration date, FEIN and agent/governor filters. | `businessName`, `businessType`, `businessStatus`, `registeredAgentName`, `governorName`, `searchBy`, `feinNumber`, dates |
+| `charitySearch` | Paginated CFT public search by organization name, registration number, FEIN or UBI. Optional summary detail and filing history per record. | `charitySearchBy`, `businessName` / `registrationNumber` / `feinNumber` / `ubiNumber`, `fetchDetails`, `includeFilings` |
+| `charityDetails` | Full CFT summary for one CFT ID; works for `Charity`, `Trust` and `Fundraiser`. Optional filing history. | `cftId`, `charityType`, `includeFilings` |
+| `charityExportSearch` | The CFT public CSV export (organization name, city, percent to program services). Row counts can differ from the search list; use `charitySearch` for the authoritative list. | `charitySearchBy` + matching value |
+| `commercialRegisteredAgents` | Full commercial registered agents directory, 100 rows per request. | `maxItems` |
+| `lookup` | One complete CCFS lookup list as key/value records. | `lookupName` |
+| `helperLookup` | One open helper check, selected with `helperType`. | `helperType` plus `businessName`, `ubiNumber` or `feinNumber` as required |
+
+## Output per record type
+
+All rows carry `recordType` and `scrapedAt` (UTC ISO 8601), and empty values are omitted at every depth.
+
+### `recordType: "business"` (corporate summary)
+
+- `businessName`
+- `ubiNumber` - Washington Unified Business Identifier, formatted as the state export returns it (for example `600 413 485`)
+- `businessType`, `businessStatus`
+- `principalOfficeStreetAddress`
+- `registeredAgentName`
+- `nonprofitEIN` - when the export row has a nonprofit EIN
 - `recordType: "business"`, `scrapedAt`
+
+Corporate exports do not include a CCFS `businessId` or an addressable `sourceUrl`, so those keys are not emitted on this path. See **Limitations** for the corporate detail fields that remain behind the state's Turnstile gate.
+
+### `recordType: "charity"` (CFT search and detail)
+
+Search rows always include:
+
+- `organizationName`, `cftId`, `registrationNumber`, `feinNumber`, `ubiNumber`
+- `organizationType` - CFT category (for example `Charity`, or the requested `charityType` in `charityDetails`)
+- `organizationStatus` - e.g. `Active`, `Closed`, `Delinquent`, `Involuntarily Closed`, `Merged`
+- `entityWebsite`
+- `entityMailingAddress`, `entityMailingCity`, `entityMailingState`, `entityMailingZip`
+
+When `fetchDetails=true` (or in `charityDetails`), the row additionally carries whichever fields the state publishes:
+
+- `organizationClassification` - summary business type such as `CHARITABLE ORGANIZATION`, `CHARITABLE TRUST`, `COMMERCIAL FUNDRAISER`
+- `purpose`, `entityEmailAddress`, `entityPhoneNumber`, `renewalDate`
+- `federalTaxExemptStatus`, `federalTaxExemptId`
+- `jurisdictionState`, `jurisdictionCountry`, `jurisdictionCategory`
+- `entityStreetAddress`, `entityCorrespondenceAddress`
+- `collectsContributionsInWA`, `contributionServicesComments`
+- `financials` - `beginningGrossAssets`, `endingGrossAssets`, `revenueFromSolicitations`, `revenueFromOtherSources`, `totalGrossReceipts`, `programServiceExpenses`, `expensesAll`, `percentToProgramServices`
+- `legalInfo` - `typeId`, `title`, `firstName`, `lastName`, `fullName`, `address`
+- `officers[]` - `officerId`, `firstName`, `lastName`, `fullName`, `entityName`, `title`, `typeId`, `officerBaseType`, `address`, `phoneNumber`, `emailAddress`, `status`, `isCFTOfficer`, `isPaidOfficerOrEmployee`, `isResponsibleForCharitableFundraisingInWA`
+- `akas[]` - `{ id, name }`
+- `financialHistory[]` - per-year `financialId`, `beginningDate`, `endingDate`, `beginningGrossAssets`, `endingGrossAssets`, `revenueFromSolicitations`, `revenueFromOtherSources`, `totalGrossReceipts`, `programServiceExpenses`, `expensesAll`, `percentToProgramServices`, `totalRevenue`, `totalExpenses`, `compensation`, `grantContributionsProgramService`, `comments`, `solicitationComments`, `status`
+- `detailFetched: true`
+
+When `includeFilings=true`, each charity row also gets `filings[]` with `filingNumber`, `filingDateTime`, `effectiveDate`, `filingType`, `transactionId`, `processedBy`, `processedDateTime`, `cftId`, `businessTypeId`, `comments`, `authorizerName` and `authorizerTitle` when present.
+
+### `recordType: "charityExportRow"`
+
+- `organizationName`, `city`, `percentToProgramServices`
+- `recordType: "charityExportRow"`, `scrapedAt`
+
+### `recordType: "commercialRegisteredAgent"`
+
+- `agentId`, `fullName`, `organizationName`, `entityName`
+- `firstName`, `lastName`, `agentType` (`E` entity or `I` individual)
+- `emailAddress`, `phoneNumber`
+- `streetAddress`, `city`, `state`, `zip5`, `zip4`, `country`
+- `isNonCommercial`
+- `recordType: "commercialRegisteredAgent"`, `scrapedAt`
+
+### `recordType: "lookup"`
+
+- `lookupName`, `key`, `value`
+- `recordType: "lookup"`, `scrapedAt`
+
+### `recordType: "helperLookup"`
+
+Every helper row has `helperType` and `recordType: "helperLookup"`. The specific fields depend on `helperType`:
+
+- `businessNameAvailability`: `businessId`, `businessName`, `checkBusinessName`, `availableStatus`, `isAvailable`, `isOrgBusinessName`, `filteredRecordId`
+- `charityNameAvailability`: `id`, `entityName`, `status`, `type`
+- `organizationNameByUBI`: `ubiNumber`, `organizationName`
+- `entityDetailsByUBI`: `ubiNumber`, `entityName`, `formationDate`, `businessType`, `jurisdictionId`, `jurisdictionCountryId`, `jurisdictionCategory`
+- `feinExists`: `feinNumber`, `feinNumberExists` (the raw validation flag returned by the state check)
 
 ## Input
 
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `mode` | string | `byBusinessName` | `byBusinessName` / `byUBINumber` / `advancedSearch` |
-| `businessName` | string | – | Business name (mode=byBusinessName, required; optional filter in advancedSearch) |
-| `nameMatchType` | string | `Contains` | `Contains` / `StartsWith` / `ExactMatch` (mode=byBusinessName) |
-| `ubiNumber` | string | – | UBI number, e.g. `600413485` (mode=byUBINumber, required) |
-| `businessType` | string | – | One of 47 registered entity types (mode=advancedSearch) |
-| `businessStatus` | string | – | One of 14 status values (mode=advancedSearch) |
-| `registeredAgentName` | string | – | Registered agent name search (mode=advancedSearch) |
-| `governorName` | string | – | Governor/officer name search (mode=advancedSearch) |
-| `searchBy` | string | `Agent` | `Agent` or `Principal` — which of the two name fields above is used |
-| `formationDateFrom` / `formationDateTo` | string | – | Formation date range, `MM/DD/YYYY` (mode=advancedSearch) |
-| `expirationDate` | string | – | Expiration date, `MM/DD/YYYY` (mode=advancedSearch) |
-| `feinNumber` | string | – | Nonprofit's Federal EIN, e.g. `91-1234567` (mode=advancedSearch) |
-| `maxItems` | integer | `25` | Maximum number of business records to return (1–500) |
-| `fetchDetails` | boolean | `false` | Fetch full entity detail (agent addresses, dates, governors) per result. Slower than the default summary-only search since it opens one extra page per result. Recommended only with a small `maxItems`. |
-| `proxyConfiguration` | object | AUTO | Apify proxy configuration |
+| Field | Type | Default | Prefill | Description |
+|---|---|---|---|---|
+| `mode` | select | `byBusinessName` | `byBusinessName` | One of the nine modes above. |
+| `businessName` | string | - | `Microsoft` | Business name (`byBusinessName`), optional name filter (`advancedSearch`), `OrganizationName` value (`charitySearch`, `charityExportSearch`) or name check value (`helperLookup`). |
+| `nameMatchType` | select | `Contains` | `Contains` | `Contains`, `StartsWith` or `ExactMatch`; applies to corporate name searches and `OrganizationName` charity searches. |
+| `ubiNumber` | string | - | `600413485` | 9-digit UBI (`byUBINumber`, `charitySearch`/`charityExportSearch` with `charitySearchBy=UBINumber`, `helperLookup` UBI helpers). |
+| `businessType` | select | - | - | 47 corporate entity types (`advancedSearch`); also sent as `businessTypeID` for `helperType=charityNameAvailability`. |
+| `businessStatus` | select | - | - | 14 corporate statuses (`advancedSearch`). |
+| `registeredAgentName` | string | - | - | Registered agent name filter (`advancedSearch`); requires `searchBy=Agent`. |
+| `governorName` | string | - | - | Governor/principal name filter (`advancedSearch`); requires `searchBy=Principal`. |
+| `searchBy` | select | `Agent` | `Agent` | `Agent` or `Principal`; selects which person-name field `advancedSearch` uses. |
+| `feinNumber` | string | - | - | 9-digit Federal EIN (`advancedSearch` nonprofit filter, `charitySearch`/`charityExportSearch` with `charitySearchBy=FEINNo`, `helperType=feinExists`). |
+| `formationDateFrom` | string | - | - | Earliest formation date, `MM/DD/YYYY` (real calendar date required; `advancedSearch`). |
+| `formationDateTo` | string | - | - | Latest formation date, `MM/DD/YYYY` (real calendar date required; `advancedSearch`). |
+| `expirationDate` | string | - | - | Expiration date, `MM/DD/YYYY` (real calendar date required; `advancedSearch`). |
+| `charitySearchBy` | select | `OrganizationName` | `OrganizationName` | `OrganizationName`, `RegistrationNumber`, `FEINNo` or `UBINumber` (`charitySearch`, `charityExportSearch`). |
+| `registrationNumber` | string | - | - | Numeric CFT registration number, e.g. `2000074` (`charitySearchBy=RegistrationNumber`). |
+| `cftId` | string | - | - | CFT internal ID, e.g. `7111` (`charityDetails`). |
+| `charityType` | select | `Charity` | `Charity` | `Charity`, `Trust` or `Fundraiser` (`charityDetails`). |
+| `lookupName` | select | `BusinessTypeIsPublic` | `BusinessTypeIsPublic` | `BusinessTypeIsPublic`, `BusinessStatus`, `AdvancedBusinessType`, `JurisdictionCountry`, `JurisdictionStates`, `State`, `FilingType`, `BusinessType` or `CFTStatus` (`lookup`). |
+| `helperType` | select | `organizationNameByUBI` | `organizationNameByUBI` | `businessNameAvailability`, `charityNameAvailability`, `organizationNameByUBI`, `entityDetailsByUBI` or `feinExists` (`helperLookup`). |
+| `fetchDetails` | boolean | `false` | `false` | Fetch the open CFT summary detail for each `charitySearch` record. Corporate detail pages are Turnstile-gated and cannot be fetched; corporate modes return summary fields from the open export. |
+| `includeFilings` | boolean | `false` | `false` | Add `filings[]` to `charitySearch` and `charityDetails` records (one extra request per record). |
+| `maxItems` | integer | `25` | `1` | Hard cap on emitted records, 1-10000. |
 
-### Example: quick search by business name
+`proxyConfiguration` is not an input in this version: every supported path is cookieless and works without a proxy. Any legacy `proxyConfiguration` key in an old saved input is ignored with an informational log line.
 
-```json
-{
-  "mode": "byBusinessName",
-  "businessName": "Microsoft",
-  "maxItems": 10
-}
-```
-
-### Example: lookup by UBI number
+### Example: Microsoft summary by UBI
 
 ```json
 {
   "mode": "byUBINumber",
-  "ubiNumber": "600413485"
+  "ubiNumber": "600413485",
+  "maxItems": 5
 }
 ```
 
-### Example: advanced search — active nonprofits formed since 2020
+### Example: active Washington profit corporations matching "Microsoft"
 
 ```json
 {
   "mode": "advancedSearch",
+  "businessName": "Microsoft",
+  "nameMatchType": "StartsWith",
+  "businessType": "86",
+  "businessStatus": "1",
+  "maxItems": 25
+}
+```
+
+### Example: nonprofit EIN filter and registered agent search
+
+```json
+{
+  "mode": "advancedSearch",
+  "registeredAgentName": "CORPORATION SERVICE COMPANY",
+  "searchBy": "Agent",
   "businessType": "73",
   "businessStatus": "1",
-  "formationDateFrom": "01/01/2020",
-  "formationDateTo": "12/31/2026",
+  "feinNumber": "911795425",
+  "maxItems": 10
+}
+```
+
+### Example: CFT charities matching "Foundation" with officers and filings
+
+```json
+{
+  "mode": "charitySearch",
+  "charitySearchBy": "OrganizationName",
+  "businessName": "Foundation",
+  "maxItems": 10,
+  "fetchDetails": true,
+  "includeFilings": true
+}
+```
+
+### Example: one trust by CFT ID
+
+```json
+{
+  "mode": "charityDetails",
+  "cftId": "850",
+  "charityType": "Trust",
+  "includeFilings": true
+}
+```
+
+### Example: commercial registered agents directory
+
+```json
+{
+  "mode": "commercialRegisteredAgents",
+  "maxItems": 250
+}
+```
+
+### Example: business status lookup
+
+```json
+{
+  "mode": "lookup",
+  "lookupName": "BusinessStatus",
   "maxItems": 50
 }
 ```
 
-### Example: search by registered agent, summary only (fast)
+### Example: open helper checks
 
 ```json
 {
-  "mode": "advancedSearch",
-  "registeredAgentName": "Corporation Service Company",
-  "searchBy": "Agent",
-  "fetchDetails": false,
-  "maxItems": 100
+  "mode": "helperLookup",
+  "helperType": "charityNameAvailability",
+  "businessName": "Microsoft",
+  "businessType": "86",
+  "maxItems": 20
 }
 ```
 
+## Data source and exact endpoint status
+
+Open, cookieless endpoints used by this actor:
+
+| Endpoint | Method / body | Used for |
+|---|---|---|
+| `/api/BusinessSearch/GetBusinessSearchListOnlineCSVExport` | POST form-urlencoded | Corporate name and UBI summary exports. |
+| `/api/BusinessSearch/GetAdvanceBusinessSearchListForOnlineCsvExport` | POST form-urlencoded, including nested address defaults | Advanced corporate summary export (type, status, dates, agent/principal, FEIN). |
+| `/api/CFTPublicSearch/GetCFTPublicEntityNameSearchList` | POST form-urlencoded | CFT charity/trust/fundraiser search, paginated by `PageID`/`PageCount` (100 per page verified). |
+| `/api/CFTPublicSearch/GetCFPublicSearchListExportNotLogIn` | POST form-urlencoded | CFT CSV export (name, city, percent to program services). |
+| `/api/CFTCommon/GetOnlieCharitiSummaryById` | GET `Type`, `CharityID` | CFT summary detail for Charity, Trust and Fundraiser. |
+| `/api/CFTCommon/GetFilingHistory` | POST form-urlencoded | CFT filing history. |
+| `/api/CommercialRegisteredAgents/GetCommercialAgentsList` | POST form-urlencoded | Commercial registered agents directory, 100 per page verified. |
+| `/api/Lookup/GetLookUpData` | GET `name` | Nine live picklists (business types/statuses, jurisdictions, states, filing types, CFT statuses). |
+| `/api/CFTCommon/GetBusinessNames` | GET `businessName` | Business name availability check. |
+| `/api/CFTCommon/GetBusinessNamesAvailability` | GET `businessName`, `businessTypeID`, `businessId` | Charity/trust name availability check. |
+| `/api/CFTCommon/GetOrganizationNamebyUBI` | GET `UBINumber` | Organization name for a UBI. |
+| `/api/CFTCommon/GetEntityDetailsByUBINumber` | GET `ubiNumber` | Minimal entity details by UBI (name, formation date, type, jurisdiction codes). |
+| `/api/CFTCommon/IsFEINNumberExists` | GET `feinNumber` | Raw FEIN validation flag. |
+
+Blocked and deliberately not called:
+
+- `BusinessSearch/GetBusinessSearchList` and `BusinessSearch/GetAdvanceBusinessSearchList` return HTTP 400 `"System verification in progress, please wait."` without a fresh Cloudflare Turnstile token; repeated unverified calls lead to HTTP 429 with a 30-minute wait.
+- `BusinessSearch/BusinessInformation`, `GetBusinessFilingList`, `GetBusinessNameHistoryList`, `GetBusinessSearchDetails` and `GetBusinessFilingTypeWithFormationType` are also Turnstile-gated.
+- No CAPTCHA/Turnstile bypass, browser-token workaround or fake detail endpoint is used.
+
+Data comes directly from the live CCFS API on each run. Empty values are omitted; values such as `false` and `0` from the API are kept.
+
+### Legal and commercial-use notice
+
+Washington **RCW 42.56.070(9)** restricts use of public records when a request is for a list of individuals for commercial purposes. This actor returns public registry data as published by the Secretary of State; you are responsible for ensuring that your use, including any use of officer, agent or contact fields, complies with Washington law and other applicable privacy rules. This actor is not affiliated with or endorsed by the Washington Secretary of State.
+
 ## Use cases
 
-- **Compliance & KYC** — verify a Washington business is active and check its registered agent before signing a contract
-- **Sales & lead generation** — build prospect lists of newly formed businesses in a given entity type or date range
-- **Nonprofit research** — find charitable nonprofits registered in Washington and their governance details
-- **Legal & registered-agent services** — monitor entities represented by a specific registered agent
-- **Market research** — track business formation trends by entity type over time
+- **Compliance and KYC:** confirm whether a Washington business or charity is active before onboarding or renewing a contract.
+- **Nonprofit research:** search CFT charities, trusts and fundraisers, inspect officers, financial history and filing timelines.
+- **Registered-agent services:** monitor which commercial registered agents appear in the state directory and export their contact details.
+- **Sales and lead generation:** build lists of active corporations by entity type, formation date window or registered agent.
+- **Data validation and master-data maintenance:** resolve a UBI to an organization name, check name availability, verify a FEIN flag or download fresh picklists.
+- **Finance and grant making:** review recent charity filings, program-service percentages and reported financials.
 
-## FAQ
+## Limitations and FAQ
 
-**Is this an official Washington Secretary of State product?**
-No. This is an independent, third-party actor that automates the same public search available at ccfs.sos.wa.gov. It is not affiliated with or endorsed by the Washington Secretary of State.
+### Why are formation dates, governors, DBA names, agent addresses or business IDs missing for corporate rows?
 
-**What is a UBI number?**
-The Unified Business Identifier is a 9-digit number Washington assigns to every registered business, used across state agencies (Secretary of State, Department of Revenue, Employment Security).
+Those fields live on the Turnstile-gated `BusinessInformation` detail endpoint. The open corporate CSV export publishes only seven columns: business name, UBI, business type, principal office address, registered agent name, status and nonprofit EIN. This actor does not bypass Turnstile, so corporate modes return those summary fields only. For charities, trusts and fundraisers, use `charitySearch` with `fetchDetails=true` or `charityDetails` to get the richer open CFT summary.
 
-**Why are some fields missing on a record?**
-Only fields the registry actually has data for are included. For example, `expirationDate` is omitted for entities with perpetual duration, and the nonprofit-specific fields only appear on nonprofit corporation types.
+### Why can a corporate row lack an address or nonprofit EIN?
 
-**Can I search historical (pre-2004) filings?**
-No — CCFS only covers current electronic filings. Washington's Digital Archives (digitalarchives.wa.gov) hosts historical documents, which this actor does not scrape.
+The state export leaves those cells blank for some entities. Empty values are omitted rather than filled with placeholders. Nonprofit EIN fill was about 21% across the sampled corporate export and varies by entity type.
 
-**Does `fetchDetails=false` return less accurate data?**
-No — the summary fields (name, UBI, type, status, principal address, registered agent name) are exactly what the registry's own search results table shows. Enabling `fetchDetails` adds extra fields (dates, full addresses, governors) that require opening each entity's detail page, which takes longer.
+### What happens to duplicate corporate rows from the export?
 
-**How current is the data?**
-Every run queries the live registry directly, so results reflect the registry's current state at run time.
+The export sometimes returns alias or name-history rows sharing a UBI, with one row partly blank. The actor folds rows by UBI and keeps the row with the most populated fields. Identical rows are not emitted twice.
 
-**Are trademark or UCC filings included?**
-No — this actor covers business entity search only. CCFS also hosts separate trademark and charity-fundraiser search tools that are out of scope for this actor.
+### Why is `nameMatchType` applied locally?
 
-**Why might a run return fewer records than expected?**
-The registry occasionally takes longer to respond when `fetchDetails` is enabled, since each record requires an extra page load. If a run is cut short, it finishes cleanly with whatever records it already collected rather than returning partial or fabricated data.
+The quick corporate export matches a Contains superset. `StartsWith` and `ExactMatch` are enforced on the returned rows. For very broad queries the export can contain many rows; processing is capped to protect the run, and a warning is placed in the status message if the cap is hit.
+
+### Why do some charity searches return mostly `Charity` types?
+
+The public CFT search list returns `Charity` records for the sampled organization-name queries; its API does not expose a reliable type filter in the public search endpoint. `charityDetails` supports `Charity`, `Trust` and `Fundraiser` by CFT ID, so known trust/fundraiser records can still be fetched directly.
+
+### What are the CFT detail fill rates?
+
+In the research sample of 35 diverse summaries, name, FEIN, registration number, status, organization type, mailing address, legal info and filing type were filled 100%; purpose, phone, street address and email were around 97%; renewal date, federal tax status and officers were about 86%; website, financial history, percent-to-program and gross receipts about 71%; UBI about 37%; AKA names about 26%. Conditional fields are omitted when the state has no value.
+
+### Does `includeFilings` work for trusts and fundraisers?
+
+Yes. The filing-history endpoint works with the CFT ID and type; for example a Trust record can return a long `CHARITABLE TRUST RENEWAL` history. Filings are added only when the endpoint returns rows.
+
+### What is `feinNumberExists` in `helperLookup`?
+
+It is the raw boolean returned by the state's `IsFEINNumberExists` validation check. The CCFS filing flow uses this check to warn when an entered EIN is already present; treat it as a validation signal, not a complete cross-registry lookup.
+
+### Why does `charityExportSearch` return different row counts or duplicates compared with `charitySearch`?
+
+The CFT CSV export endpoint and the CFT search-list endpoint do not agree on row counts and the export can repeat organizations with different percent-to-program values. The export is provided because it is an open surface, but `charitySearch` is the authoritative paged list.
+
+### Are there limits on commercial registered agents?
+
+The open directory has no search or filter parameters, only `PageID`/`PageCount` (100 rows per page verified; total was about 5,960 during research). Use `commercialRegisteredAgents` to export the directory and filter the dataset afterwards. Agent rows can contain personal contact details; see the legal notice above.
+
+### Are trademarks, UCC filings or pre-2004 records included?
+
+No. CCFS trademark/UCC tools are separate, and pre-2004 historical documents live with the Washington State Digital Archives. This actor covers the current CCFS public registry endpoints listed above.
+
+### Does this actor need cookies, API keys or a proxy?
+
+No. Every supported endpoint is cookieless and reachable without a proxy or account. Legacy inputs containing `proxyConfiguration` run normally and ignore that key.
+
+### What does `scrapedAt` mean?
+
+It is the UTC ISO 8601 time the record was written to the dataset. Each run reads the live CCFS API, so results reflect the registry at run time.

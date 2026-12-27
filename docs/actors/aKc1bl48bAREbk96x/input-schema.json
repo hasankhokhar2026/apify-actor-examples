@@ -1,21 +1,73 @@
 {
-  "description": "Search drugs by name, get price comparisons across pharmacies, or scrape any GoodRx URL to find the best coupon prices.",
+  "description": "Compare GoodRx coupon, membership, mail-order and cash prices across pharmacies by drug name and US ZIP code, search drugs, conditions and drug classes, read full drug details and prescription options, fetch batch lowest prices, or scrape GoodRx drug URLs.",
   "properties": {
+    "dosage": {
+      "description": "Strength slug or plain text, e.g. `20mg`, `500mg`, `0.4mg` (mode=drugPrices, byUrl).",
+      "editor": "textfield",
+      "title": "Dosage / strength",
+      "type": "string"
+    },
     "drugName": {
-      "default": "ibuprofen",
-      "description": "Drug name to look up prices for — e.g. `ibuprofen`, `lisinopril`, `metformin` (mode=drugPrices).",
+      "description": "Brand or generic drug name, e.g. `ibuprofen`, `lisinopril`, `Ozempic` (mode=drugPrices, drugInfo, lowestPrices). A GoodRx URL is also accepted.",
       "editor": "textfield",
       "prefill": "ibuprofen",
       "title": "Drug name",
       "type": "string"
     },
+    "drugNames": {
+      "default": [],
+      "description": "Several drugs to process in one run (mode=drugPrices, drugInfo, lowestPrices). Merged with `drugName` and deduplicated.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Drug names",
+      "type": "array"
+    },
+    "form": {
+      "description": "GoodRx form slug or plain text, e.g. `tablet`, `capsule`, `inhaler` (mode=drugPrices, byUrl). Leave empty for the page's default form.",
+      "editor": "textfield",
+      "sectionCaption": "Prescription options",
+      "sectionDescription": "Narrow the prescription configuration. Leave everything empty for GoodRx's default label, form, strength and quantity.",
+      "title": "Form",
+      "type": "string"
+    },
+    "includeAllDosages": {
+      "default": false,
+      "description": "Emit a record for every active label/form/strength combination instead of just the default prescription (mode=drugPrices, byUrl).",
+      "prefill": false,
+      "title": "All prescription options",
+      "type": "boolean"
+    },
+    "includeRelated": {
+      "default": true,
+      "description": "Include the drug's conditions and similar drugs in drugInfo records (mode=drugInfo).",
+      "prefill": true,
+      "sectionCaption": "Drug info options",
+      "title": "Include conditions and similar drugs",
+      "type": "boolean"
+    },
+    "label": {
+      "description": "Label slug to pin a specific brand or generic version, e.g. `ibuprofen` or `motrin` (mode=drugPrices, byUrl).",
+      "editor": "textfield",
+      "title": "Brand or generic label",
+      "type": "string"
+    },
     "maxItems": {
-      "default": 20,
-      "description": "Maximum number of drug records to emit.",
-      "maximum": 100,
+      "default": 50,
+      "description": "Hard cap on records emitted in this run.",
+      "maximum": 1000,
       "minimum": 1,
-      "prefill": 20,
-      "title": "Max items",
+      "prefill": 1,
+      "sectionCaption": "Output limits",
+      "title": "Max records",
+      "type": "integer"
+    },
+    "maxPharmaciesPerDrug": {
+      "default": 30,
+      "description": "Cap the number of pharmacy offers kept in each price record. GoodRx itself returns at most 30 offers per prescription (mode=drugPrices, byUrl).",
+      "maximum": 30,
+      "minimum": 1,
+      "prefill": 5,
+      "title": "Max pharmacies per drug",
       "type": "integer"
     },
     "mode": {
@@ -25,40 +77,110 @@
       "enum": [
         "drugPrices",
         "search",
-        "byUrl"
+        "byUrl",
+        "drugInfo",
+        "lowestPrices"
       ],
       "enumTitles": [
-        "Get drug prices and pharmacy comparison",
-        "Search drugs by name",
-        "Scrape any GoodRx URL directly"
+        "Compare pharmacy prices for a drug",
+        "Search drugs by keyword",
+        "Scrape GoodRx drug URLs",
+        "Read drug details and prescription options",
+        "Batch lowest prices (no ZIP needed)"
       ],
       "prefill": "drugPrices",
       "title": "Mode",
       "type": "string"
     },
+    "pharmacyChains": {
+      "default": [],
+      "description": "Only keep pharmacies whose name contains one of these terms, e.g. `CVS`, `Walmart`, `Costco` (mode=drugPrices, byUrl). Case-insensitive.",
+      "editor": "stringList",
+      "prefill": [],
+      "sectionCaption": "Pharmacy filters",
+      "sectionDescription": "Optional post-fetch filters applied to the pharmacy offers returned by GoodRx.",
+      "title": "Pharmacy chains",
+      "type": "array"
+    },
+    "pharmacyType": {
+      "default": "any",
+      "description": "Keep retail pharmacies, mail-order pharmacies, or both (mode=drugPrices, byUrl).",
+      "editor": "select",
+      "enum": [
+        "any",
+        "retail",
+        "mailOrder"
+      ],
+      "enumTitles": [
+        "All pharmacies",
+        "Retail / pickup only",
+        "Mail order / online only"
+      ],
+      "prefill": "any",
+      "title": "Pharmacy type",
+      "type": "string"
+    },
+    "quantity": {
+      "description": "Number of tablets, capsules or units to price (mode=drugPrices, byUrl). Use the drug's own standard quantity where possible.",
+      "maximum": 99999,
+      "minimum": 1,
+      "title": "Quantity",
+      "type": "integer"
+    },
     "searchQuery": {
-      "description": "Drug name or keyword to search GoodRx (mode=search).",
+      "description": "Drug name, condition or drug-class keyword to search GoodRx for (mode=search), e.g. `blood pressure` or `metformin`.",
       "editor": "textfield",
       "title": "Search query",
       "type": "string"
     },
+    "sortPharmaciesBy": {
+      "default": "lowestPrice",
+      "description": "Order of the pharmacy list inside each record (mode=drugPrices, byUrl).",
+      "editor": "select",
+      "enum": [
+        "lowestPrice",
+        "retailPrice",
+        "savings",
+        "pharmacyName"
+      ],
+      "enumTitles": [
+        "Lowest price first",
+        "Retail price first",
+        "Biggest savings first",
+        "Pharmacy name (A-Z)"
+      ],
+      "prefill": "lowestPrice",
+      "title": "Sort pharmacies by",
+      "type": "string"
+    },
     "startUrls": {
-      "description": "List of GoodRx URLs to scrape directly (mode=byUrl). Supports drug price pages.",
+      "default": [],
+      "description": "GoodRx drug-page or /prices/ URLs to scrape directly (mode=byUrl). URL parameters such as `form`, `dosage` and `quantity` are honoured. Drug URLs are also accepted in drugInfo mode.",
       "editor": "requestListSources",
-      "title": "Start URLs",
+      "prefill": [],
+      "title": "GoodRx drug URLs",
       "type": "array"
     },
     "zipCode": {
-      "description": "US ZIP code for location-specific pharmacy prices (e.g. `10001` for New York). Leave blank for national average prices.",
+      "description": "US ZIP code (`10001`) or city/state (`Beverly Hills, CA`) used for local pharmacy prices (mode=drugPrices, byUrl). Leave empty for GoodRx's national/default location.",
       "editor": "textfield",
-      "title": "ZIP code",
+      "prefill": "10001",
+      "title": "ZIP code or location",
       "type": "string"
+    },
+    "zipCodes": {
+      "default": [],
+      "description": "Several ZIP codes or city/state strings to price in one run (mode=drugPrices, byUrl). Merged with `zipCode` and deduplicated.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Locations",
+      "type": "array"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "GoodRx Scraper Input",
+  "title": "GoodRx Drug Price Comparison Input",
   "type": "object"
 }

@@ -4,117 +4,184 @@
 
 # Washington DOL License Lookup Scraper
 
-Scrape **Washington State's Department of Licensing (DOL) License Lookup**, the state's unified professional and business license verification tool covering **35 license categories in one search** — Real Estate, Notary Public, Cosmetology, Engineers, Architects, Private Investigators, Bail Bonds, Auctioneers, Home Inspectors, and more. Look up an exact license number within a profession and get licensee/business name, license number, credential type, status, and issue/expiration dates. No login required.
+Verify Washington State professional and business licenses through the Department of Licensing's public lookup at `professions.dol.wa.gov`. Enter one license number or a batch of numbers to get the matching records, or browse an entire profession category such as Notary Public, Real Estate, Cosmetology, Engineers, or Security Guards. Every record can be expanded with DOL's detail views and optional relation lists, and results can be narrowed by status, county, city, credential type, record type, and disciplinary flag. No login, cookies, API key, or proxy setup is needed.
 
 ## What this actor does
 
-- **35 license categories in one tool** — the key differentiator vs. single-profession state actors
-- **Exact license-number lookup**, scoped to a profession category (the same number can independently exist under different professions)
-- **Batch lookup:** pass a list of license numbers via `licenseNumbers` to check a whole roster in one run (all within the same profession)
-- **Detail enrichment (optional):** current issue date, original (first) issue date, expiration date, state, ZIP code
-- **Filters:** license status, Washington county
-- **Empty fields are omitted** — every record only contains fields DOL actually returned
+- **Two search modes:** `byLicenseNumber` for exact lookups (the default, compatible with existing tasks) and `byProfession` for category browsing.
+- **All 44 DOL profession categories** in the picklist, including an **Any profession** lookup that finds the same license number across categories.
+- **Batch lookups:** pass up to 25 numbers in `licenseNumbers` to check a roster in one run.
+- **Richer records:** both DOL detail views are merged to add dates, street address, state, ZIP, phone, DBA, parent business name, prior license print name, assumed names, and employee firm.
+- **Optional relations:** assumed-name, endorsement, associated-license, and related parent/child license lists can be enabled per run.
+- **Post-filters:** status, county, city, credential type, record type, and disciplinary-action flag.
+- **Empty fields are omitted** — records never contain `null`, empty strings, empty arrays, or placeholder values.
 
 ## Output per license record
 
-- `licenseeType` — `Individual` or `Business`, DOL's own record-type classification
-- `licenseeName` — for individual licensees, or `businessName` for business/firm licenses
-- `firstName`, `middleName`, `lastName`, `priorName` — for individual licensees, when on file
-- `licenseNumber` — the numeric license identifier
-- `licenseUniqueId` — the number plus credential type (DOL's own composite key)
-- `credentialType` — e.g. `Notary Public`, `Real Estate Broker`, `Cosmetologist`
-- `profession` — the license category searched
-- `status` — `Active` / `Inactive` / `Expired` / `Suspended` / `Revoked` / `Canceled`
-- `statusCategory` — normalized: `active` / `inactive` / `expired` / `suspended` / `revoked` / `canceled`
-- `subStatus` — e.g. `Deceased`, when on file
-- `hasDisciplinaryAction` — boolean
-- `issueDate`, `originalIssueDate`, `expirationDate`
-- `city`, `county`, `state`, `zip`
-- `employeeFirm` — sponsoring firm/employer, when on file
-- `relatedLicenseUniqueId` — a linked license record, when applicable
-- `sourceUrl` — the DOL license-lookup portal URL
+- `licenseeType` — `Individual` or `Business`, as classified by DOL
+- `licenseeName` — printable name for individual licensees
+- `businessName` — printable name for business/firm licenses
+- `firstName`, `middleName`, `lastName` — individual name parts, when recorded
+- `priorName` — prior name when DOL has prior name parts on file (DOL often records the same name as current)
+- `licenseNumber` — license number
+- `licenseUniqueId` — DOL composite key such as `9999-Notary Public`
+- `credentialType` — credential such as `Notary Public`, `Real Estate Broker`, `Salon Shop`, or `Architect`
+- `profession` — profession category; when searching `Any profession`, filled from the detail record's application type
+- `status` — raw DOL status: `Active`, `Inactive`, `Expired`, `Suspended`, `Revoked`, `Canceled`, or `Inactive-No Active Affiliations`
+- `statusCategory` — normalized: `active` / `inactive` / `expired` / `suspended` / `revoked` / `canceled` / `unknown`
+- `subStatus` — e.g. `Deceased`, `Retired`, `Out of business`, `Surrendered`
+- `hasDisciplinaryAction` — boolean DOL disciplinary-action flag
+- `issueDate`, `originalIssueDate`, `expirationDate` — ISO dates from the detail views
+- `street` — street address from DOL's business detail view (available for many individual records too)
+- `city`, `county`, `state`, `zip` — location fields
+- `phone` — business phone when recorded
+- `dbaName` — doing-business-as name when recorded
+- `parentBusinessName` — ultimate parent account name when recorded
+- `priorLicensePrintName` — prior license print name when recorded
+- `employeeFirm` — sponsoring firm or employer when recorded
+- `relatedLicenseUniqueId` — linked license identifier when recorded
+- `assumedNames[]` — objects with `name`, `status`, and `nameType`; includes the detail view's assumed-name text and structured records when `includeAssumedNames` is enabled
+- `endorsements[]` — objects with `endorsementType`, `status`, and `endorsementId` when `includeEndorsements` is enabled
+- `associatedLicenses[]` — objects with `parentLicenseNumber`, `parentLicenseName`, `parentLicenseStatus`, `parentLicenseType`, and `associationType` when `includeAssociatedLicenses` is enabled
+- `relatedParentLicenses[]`, `relatedChildLicenses[]` — objects with `licenseNumber`, `licenseUniqueId`, `applicantFullName`, `status`, and `city` when `includeRelatedLicenses` is enabled
+- `sourceUrl` — the DOL license lookup page URL
 - `recordType: "license"`, `scrapedAt`
 
 ## Input
 
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `profession` | string | `Notary Public` | License category to search within (35 options) |
-| `licenseNumber` | string | – | Exact license number to look up |
-| `licenseNumbers` | array | – | Optional extra license numbers to batch-lookup in the same profession |
-| `statusFilter` | string | `any` | `any` / `active` / `inactive` / `expired` / `suspended` / `revoked` / `canceled` |
-| `county` | string | – | Washington county filter (40 options incl. "Out of State") |
-| `fetchDetails` | boolean | `true` | Enrich each result with its detail record (dates, ZIP, state) |
-| `maxItems` | int | `10` | Hard cap (1–50). A single lookup typically returns 1–2 records; raise for batches |
-| `proxyConfiguration` | object | `{"useApifyProxy": true}` | Not needed in normal operation; used automatically as a fallback only if the source starts blocking direct requests |
+| Field | Type | Default | Prefill | Description |
+|---|---|---|---|---|
+| `mode` | string | `byLicenseNumber` | `byLicenseNumber` | `byLicenseNumber` looks up exact license numbers; `byProfession` browses one profession category. |
+| `profession` | string | `Notary Public` | `Notary Public` | One of the 44 DOL profession categories, or `""` (Any profession) for cross-profession number lookup. Required as a specific category in `byProfession` mode. |
+| `licenseNumber` | string | `""` | `9999` | Exact license number for `byLicenseNumber` mode. Ignored in `byProfession` mode. |
+| `licenseNumbers` | array of strings | `[]` | `[]` | Extra numbers for a batch lookup in `byLicenseNumber` mode; duplicates and blanks are skipped, up to 25 numbers. |
+| `statusFilter` | string | `any` | `any` | `any`, `active`, `inactive`, `expired`, `suspended`, `revoked`, or `canceled`. `Inactive-No Active Affiliations` maps to `inactive`. |
+| `county` | string | `""` | `""` | Any of Washington's 39 counties, `Out of State`, or blank. Exact, case-insensitive; records with no county are excluded when set. |
+| `city` | string | `""` | `""` | Exact, case-insensitive city filter; records with no city are excluded when set. |
+| `credentialType` | string | `""` | `""` | Any of the 109 individual/business credential types from the DOL picklists, or blank. Exact, case-insensitive. |
+| `recordType` | string | `any` | `any` | `any`, `Individual`, or `Business`. |
+| `hasDisciplinaryAction` | string | `any` | `any` | `any`, `yes` (flagged with an action), or `no` (explicitly flagged false). |
+| `fetchDetails` | boolean | `true` | `false` | Merge both DOL detail views for dates, street, ZIP, phone, DBA, parent, prior print name, employee firm, and assumed-name text. Adds two requests per emitted record. |
+| `includeAssumedNames` | boolean | `false` | `false` | Fetch structured assumed-name records for each emitted license. |
+| `includeEndorsements` | boolean | `false` | `false` | Fetch endorsement records for each emitted license. |
+| `includeAssociatedLicenses` | boolean | `false` | `false` | Fetch associated parent/employer license records for each emitted license. |
+| `includeRelatedLicenses` | boolean | `false` | `false` | Fetch DOL related parent and related child license lists for each emitted license. |
+| `maxItems` | integer | `10` | `1` | Hard cap on emitted records, `1`–`10000`. |
 
-### Example: look up a notary commission
+The daily test prefill is `mode=byLicenseNumber`, `profession=Notary Public`, `licenseNumber=9999`, `fetchDetails=false`, `maxItems=1`, which returns one record.
+
+### Example: look up a notary commission with full detail
 
 ```json
 {
+  "mode": "byLicenseNumber",
   "profession": "Notary Public",
-  "licenseNumber": "9999"
-}
-```
-
-### Example: look up a real estate license, active only
-
-```json
-{
-  "profession": "Real Estate",
-  "licenseNumber": "20512345",
-  "statusFilter": "active"
-}
-```
-
-### Example: look up a business/firm license
-
-```json
-{
-  "profession": "Cosmetology",
   "licenseNumber": "9999",
   "fetchDetails": true
 }
 ```
 
-### Example: batch-check a roster of notary commissions
+### Example: search a license number across every profession
 
 ```json
 {
+  "mode": "byLicenseNumber",
+  "profession": "",
+  "licenseNumber": "9999",
+  "fetchDetails": true,
+  "maxItems": 10
+}
+```
+
+### Example: batch-check a roster of licenses
+
+```json
+{
+  "mode": "byLicenseNumber",
   "profession": "Notary Public",
   "licenseNumber": "9999",
   "licenseNumbers": ["10000", "10001", "10002"],
-  "maxItems": 20
+  "maxItems": 25,
+  "fetchDetails": false
+}
+```
+
+### Example: browse active real-estate businesses in King County
+
+```json
+{
+  "mode": "byProfession",
+  "profession": "Real Estate",
+  "recordType": "Business",
+  "statusFilter": "active",
+  "county": "King",
+  "maxItems": 100,
+  "fetchDetails": false
+}
+```
+
+### Example: enrich one license with associated and related records
+
+```json
+{
+  "mode": "byLicenseNumber",
+  "profession": "Private Investigator",
+  "licenseNumber": "4297",
+  "fetchDetails": true,
+  "includeAssumedNames": true,
+  "includeEndorsements": true,
+  "includeAssociatedLicenses": true,
+  "includeRelatedLicenses": true
 }
 ```
 
 ## Use cases
 
-- **Employment & vendor screening** — confirm a professional's license is active before engaging them
-- **Compliance teams** — verify notary commissions, real estate licenses, or contractor credentials
-- **Consumer protection** — check a private investigator, security guard company, or home inspector's status
-- **Due diligence** — pull disciplinary-action flags and expiration dates for a known license number
-- **Real estate & title** — verify a broker's or firm's license before closing
+- **Employment and vendor screening** — confirm a professional's or firm's license is active, expired, or revoked before hiring or signing.
+- **Compliance and credential verification** — check notary commissions, broker and firm licenses, appraiser credentials, or security-guard companies.
+- **Consumer and public-interest research** — review a license's status, sub-status, disciplinary flag, and jurisdiction for a known license number.
+- **Real estate and title teams** — verify a broker's license and its associated firm before closing.
+- **Category coverage checks** — pull a profession's records by county, city, record type, or status to understand license counts and distribution.
+- **Relationship mapping** — connect a professional license to its employer or agency, endorsements, and assumed names.
+
+## Source notes
+
+- **Data source:** the Washington State Department of Licensing's public License Lookup at `professions.dol.wa.gov`. DOL states the lookup data is updated every morning by 6am Pacific and may not reflect same-day changes.
+- **Available search paths:** exact license number lookup, cross-profession number lookup, and profession-category browse. These paths do not require a login, cookies, or a proxy.
+- **Blocked search path:** DOL's Advanced Search by name, business name, UBI, license type, city, status, or county is protected by a visible Google reCAPTCHA challenge that must be solved in a browser before the server accepts the request. This actor does not bypass, solve, or use paid CAPTCHA services, so those searches are not available here.
+- **Coverage:** the profession picklist contains 44 values. Twenty-six categories have license records in the lookup; 18 return no records (nine are internal/back-office categories and nine are visible legacy or empty categories). Browsing an empty category returns zero records with an explanatory status message.
+- **Category browse size:** a profession browse request can return up to 10,000 rows and pagination uses DOL's record cursor. The actor keeps paginating until `maxItems` is reached or the category ends.
+- **Independent actor:** this is an independent third-party tool, not affiliated with or endorsed by the Washington State Department of Licensing.
+- **Public-records and commercial-use notice:** DOL's site states that use of lists of individuals provided on this site for commercial purposes is prohibited under Chapter 42.56 of the Revised Code of Washington. Use this actor for verification and research, not for building individual marketing or lead lists.
 
 ## FAQ
 
-**What is the data source?**
-The Washington State Department of Licensing's public License Lookup tool (professions.dol.wa.gov). Data is refreshed every morning by 6am Pacific.
+**Can I search by name, business name, or UBI?**
+No. Those fields belong to DOL's Advanced Search, which is gated by a visible reCAPTCHA challenge that the server validates before returning results. This actor deliberately does not automate CAPTCHA solving. If you only have a name, look the license up manually on `professions.dol.wa.gov` first, then use this actor with the resulting license number.
 
-**Is this affiliated with the Washington State Department of Licensing?**
-No. This is an independent third-party actor that uses DOL's public license-lookup feature.
+**Why does my cross-profession lookup have no `profession` field?**
+DOL's search response for an Any-profession lookup does not include the category. With `fetchDetails` enabled (the default) the actor fills `profession` from the detail record's application type. With `fetchDetails=false`, the category is omitted.
 
-**Why do I need to know the license number in advance?**
-DOL's public license-lookup tool offers two search paths: an exact license-number lookup (used by this actor) and a separate "Advanced Search" by name/county, which DOL gates behind a visible Google reCAPTCHA challenge that must be solved by a human in a browser. This actor does not use paid CAPTCHA-solving services, so only the exact license-number path is automated. If you don't already have the license number, look up the licensee by name once at professions.dol.wa.gov, then use this actor for structured/repeat lookups by number.
+**Why do some profession categories return nothing?**
+The DOL picklist includes internal workflow values and legacy categories that currently contain no license records. The 26 data-bearing categories are Appraisal Management Companies, Appraisers - Real Estate, Architects, Auctioneers and Auction Company, Bail Bonds, Body Art and Body Piercing, Camping Resorts, CDL Training and Examining, Cemeteries, Combative Sports, Cosmetology, Court Reporters, Driver Training School, Engineers, Funerals, Geologist, Home Inspector, Landscape Architects, Land Surveyors, Motorcycle Safety, Notary Public, On-Site Wastewater, Private Investigator, Real Estate, Security Guards, and Timeshares.
 
-**Why does the same license number sometimes return two records?**
-A license number is scoped to a profession category but not to individual-vs-business record type — some categories (e.g. Cosmetology) issue the same number to both an individual license and a business license independently. The actor returns every match.
+**Why can the same license number return several records?**
+A license number is not unique across professions or across individual and business record types. For example, `9999` exists as a Notary Public record and as both a Salon Shop and a Cosmetologist in Cosmetology. Cross-profession lookup returns every match, and records are deduplicated by DOL's composite license identifier.
 
 **Why are some fields missing on certain records?**
-Business licenses don't have a `licenseeName`/`firstName`/`lastName`; individual licenses don't have a `businessName`. Detail-only fields (dates, state, ZIP) only appear when `fetchDetails` is enabled.
+DOL only returns values it holds. Businesses usually lack personal name parts, phone, DBA, and parent account are populated only for some business records, street address is absent for a minority of records, and assumed names, endorsements, and related licenses are sparse. Fields with no value are omitted rather than emitted as `null`.
 
-**How fresh is the data?**
-DOL states its license-lookup data is updated every morning by 6am and may not reflect same-day changes.
+**Why does `priorName` sometimes match the current name?**
+DOL often stores the current name in its prior-name fields as well. The actor preserves whatever DOL returns instead of trying to guess whether a prior name is meaningful.
 
-**Can this be used for commercial purposes?**
-Per Washington's Revised Code of Washington (RCW 42.56), use of lists of individuals from this public record for commercial purposes is prohibited. This actor is intended for individual license-verification lookups, not for building mailing/marketing lists.
+**Does DOL's record type match the legal form of the business?**
+Not always. The actor preserves DOL's own `RecordTypeName` classification. Some records that look like businesses (for example an artist shop with an LLC name) are classified by DOL as `Individual`.
+
+**Are filters applied while browsing or after the download?**
+DOL only offers the license-number and profession-category query paths without CAPTCHA. Status, county, city, credential type, record type, and disciplinary filters are applied to each fetched record after DOL returns it. For narrow filters in a large category, the actor may scan more rows than it emits; `maxItems` caps emitted records.
+
+**How fresh is the data, and can this be used for commercial outreach?**
+DOL publishes the data each morning by 6am Pacific. The site carries a Washington public-records notice that commercial use of lists of individuals is prohibited under RCW 42.56. Keep usage limited to verification, compliance, or research, and consult DOL for any bulk-data or commercial-use request.
+
+**Do I need a proxy or an API key?**
+No. The actor connects directly to the public DOL lookup. Legacy tasks that still send a `proxyConfiguration` field continue to run, and that value is ignored.
