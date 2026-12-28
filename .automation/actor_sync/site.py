@@ -1346,7 +1346,7 @@ GARBAGE = re.compile(r"\bundefined\b|\bNaN\b|\[object Object\]|>None<|\$None|\bN
 
 # Enum values are the publisher's literal API values. TradingView's asset-type filter really takes "undefined" (all
 # types), so an allowed value spelled like a template leftover is shown as code: it reads as a value, and the leftover
-# check (which skips code) still catches real interpolation bugs in the prose (2026-12-27: it blocked Nimbryxo's
+# check (which skips code) still catches real interpolation bugs in the prose (2026-12-27: it blocked one brand's
 # publication for 31 runs from 12-23).
 LITERAL_VALUE = re.compile(r"(?:^|(?<=, ))(undefined|null|None|NaN)(?=, | and \d+ more$|$)")
 
