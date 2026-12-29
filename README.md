@@ -18,7 +18,7 @@ Apify's hosted MCP server loads exactly the Actors named in its `tools` paramete
 https://mcp.apify.com?tools=nimbryxo-studio/google-maps-review-and-contributor-activity,nimbryxo-studio/indeed-global-job-scraper-with-company-salary,nimbryxo-studio/youtube-caption-and-whisper-ai-transcript
 ```
 
-To use other Actors, replace the list after `tools=` with their tool names from the table below, separated by commas. Ready-made URLs by topic: [Developer Tools](mcp/developer-tools.md), [Lead Generation](mcp/lead-generation.md), [Ecommerce](mcp/ecommerce.md), [Social Media](mcp/social-media.md), [Jobs](mcp/jobs.md), [News](mcp/news.md), [AI](mcp/ai.md), [Other](mcp/other.md), [Business](mcp/business.md), [Integrations](mcp/integrations.md), [Real Estate](mcp/real-estate.md), [Marketing](mcp/marketing.md).
+To use other Actors, replace the list after `tools=` with their tool names from the table below, separated by commas. Ready-made URLs by topic: [Developer Tools](mcp/developer-tools.md), [Lead Generation](mcp/lead-generation.md), [Ecommerce](mcp/ecommerce.md), [Social Media](mcp/social-media.md), [Jobs](mcp/jobs.md), [News](mcp/news.md), [AI](mcp/ai.md), [Other](mcp/other.md), [Business](mcp/business.md), [Integrations](mcp/integrations.md), [Real Estate](mcp/real-estate.md), [Marketing](mcp/marketing.md), [SEO Tools](mcp/seo-tools.md), [Sports](mcp/sports.md), [Travel](mcp/travel.md).
 
 ### Claude (claude.ai and Claude Desktop)
 
@@ -368,7 +368,7 @@ Runs started from an assistant are billed to your Apify account at the Actor's p
 - **[Documentation website](https://hasankhokhar2026.github.io/apify-actor-examples/)**: one reference page per Actor with its output fields, input reference, run totals on each Apify plan and code in Python, JavaScript, cURL and MCP.
 - [CATALOG.md](CATALOG.md) and [actors.json](actors.json): the same Actors as a table and as JSON with stable Actor IDs.
 - [llms.txt](https://hasankhokhar2026.github.io/apify-actor-examples/llms.txt): the documentation index written for language models.
-- MCP setup by topic: [Developer Tools](mcp/developer-tools.md) (95), [Lead Generation](mcp/lead-generation.md) (71), [Ecommerce](mcp/ecommerce.md) (39), [Social Media](mcp/social-media.md) (28), [Jobs](mcp/jobs.md) (24), [News](mcp/news.md) (9), [AI](mcp/ai.md) (5), [Other](mcp/other.md) (4), [Business](mcp/business.md) (3), [Integrations](mcp/integrations.md) (3), [Real Estate](mcp/real-estate.md) (2), [Marketing](mcp/marketing.md) (1).
+- MCP setup by topic: [Developer Tools](mcp/developer-tools.md) (95), [Lead Generation](mcp/lead-generation.md) (71), [Ecommerce](mcp/ecommerce.md) (39), [Social Media](mcp/social-media.md) (28), [Jobs](mcp/jobs.md) (24), [News](mcp/news.md) (9), [AI](mcp/ai.md) (5), [Other](mcp/other.md) (4), [Business](mcp/business.md) (3), [Integrations](mcp/integrations.md) (3), [Real Estate](mcp/real-estate.md) (2), [Marketing](mcp/marketing.md) (1), [SEO Tools](mcp/seo-tools.md) (1), [Sports](mcp/sports.md) (1), [Travel](mcp/travel.md) (1).
 - Runnable Python examples: [Google Maps reviews to a rating summary](examples/google-maps-review-summary/README.md), [Indeed jobs and salary fields to CSV](examples/indeed-jobs-to-csv/README.md), [YouTube transcripts to source-linked notes](examples/youtube-transcript-notes/README.md).
 
 Reference files update automatically when a published Actor changes; current prices and availability are on Apify. Help: [SUPPORT.md](SUPPORT.md). Improvements: [CONTRIBUTING.md](CONTRIBUTING.md). Attribution and license: [NOTICE.md](NOTICE.md).
