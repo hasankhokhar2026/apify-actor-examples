@@ -1,9 +1,37 @@
 {
-  "description": "Find Chrome Web Store extensions and themes by URL, keyword, category, top chart or curated collection, and export listings or public reviews.",
+  "description": "Collect browser extensions, add-ons and userscripts from Chrome Web Store, Firefox Add-ons, Raycast, Greasy Fork, Microsoft Edge Add-ons and Opera Add-ons by URL/ID, keyword, category, chart, collection, website or author.",
   "properties": {
+    "addonType": {
+      "default": "",
+      "description": "Firefox Add-ons type filter for source=`firefox` (mode=`search` or `category`).",
+      "editor": "select",
+      "enum": [
+        "",
+        "extension",
+        "statictheme",
+        "dictionary",
+        "language"
+      ],
+      "enumTitles": [
+        "All types",
+        "Extension",
+        "Static Theme",
+        "Dictionary",
+        "Language Pack"
+      ],
+      "prefill": "",
+      "title": "Firefox add-on type",
+      "type": "string"
+    },
+    "authorId": {
+      "description": "Greasy Fork numeric author/user ID or profile URL, e.g. `663480` or `https://greasyfork.org/en/users/663480-victor`, for source=`greasyfork` and mode=`byAuthor`.",
+      "editor": "textfield",
+      "title": "Author ID or profile URL (Greasy Fork)",
+      "type": "string"
+    },
     "categories": {
       "default": [],
-      "description": "Store categories to browse (mode=`category`). Pick one or more; theme categories return themes.",
+      "description": "Chrome Web Store categories to browse (source=`chrome`, mode=`category`). Pick one or more; theme categories return themes.",
       "editor": "select",
       "items": {
         "enum": [
@@ -77,7 +105,7 @@
     },
     "categoryUrls": {
       "default": [],
-      "description": "Optional category page URLs for mode=`category`, e.g. https://chromewebstore.google.com/category/extensions/productivity/tools. Combine with `categories` or use alone.",
+      "description": "Optional Chrome Web Store category page URLs for source=`chrome`, mode=`category`, e.g. https://chromewebstore.google.com/category/extensions/productivity/tools. Combine with `categories` or use alone.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -88,7 +116,7 @@
     },
     "collectionUrls": {
       "default": [],
-      "description": "Curated store collection URLs (https://chromewebstore.google.com/collection/<id>) or bare collection IDs. Used when mode=`collection`.",
+      "description": "Chrome Web Store curated collection URLs (https://chromewebstore.google.com/collection/<id>) or bare IDs. Used when source=`chrome` and mode=`collection`.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -98,14 +126,72 @@
       "type": "array"
     },
     "developerNameContains": {
-      "description": "Keep items whose developer name contains this text (case-insensitive). Requires full details.",
+      "description": "Keep items whose developer/author name contains this text (case-insensitive).",
       "editor": "textfield",
       "title": "Developer name contains",
       "type": "string"
     },
+    "edgeCategory": {
+      "default": "",
+      "description": "Microsoft Edge Add-ons category for source=`edge`. Required for mode=`category`; for mode=`search` it optionally narrows the search category.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Edge-Extensions",
+        "Accessibility",
+        "Blogging",
+        "Communication",
+        "Developer-Tools",
+        "Entertainment",
+        "News-And-Weather",
+        "Photos",
+        "Productivity",
+        "Search-Tools",
+        "Shopping",
+        "Social",
+        "Sports",
+        "Animals",
+        "Art-And-Design",
+        "Cars",
+        "Colors",
+        "Entertainment-Themes",
+        "Games",
+        "Nature-And-Landscapes",
+        "Others",
+        "Space"
+      ],
+      "enumTitles": [
+        "All categories",
+        "All Edge extensions",
+        "Accessibility",
+        "Blogging",
+        "Communication",
+        "Developer Tools",
+        "Entertainment",
+        "News & Weather",
+        "Photos",
+        "Productivity",
+        "Search Tools",
+        "Shopping",
+        "Social",
+        "Sports",
+        "Animals (themes)",
+        "Art & Design (themes)",
+        "Cars (themes)",
+        "Colors (themes)",
+        "Entertainment (themes)",
+        "Games (themes)",
+        "Nature & Landscapes (themes)",
+        "Other themes",
+        "Space (themes)"
+      ],
+      "prefill": "",
+      "title": "Microsoft Edge category",
+      "type": "string"
+    },
     "establishedPublishersOnly": {
       "default": false,
-      "description": "Keep items from established publishers when the store marks them.",
+      "description": "Keep items marked as established publishers (Chrome Web Store exposes this flag).",
       "prefill": false,
       "title": "Established publishers only",
       "type": "boolean"
@@ -114,7 +200,7 @@
       "default": [
         "https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh"
       ],
-      "description": "Chrome Web Store detail or reviews URLs, or bare 32-character IDs. Used when mode=`urls` or mode=`reviews`.",
+      "description": "URLs or IDs for the selected source (or mixed sources with `source=auto`). Chrome Web Store: detail/review URLs or bare 32-character IDs. Firefox Add-ons: AMO URLs, slugs, numeric IDs or GUIDs. Raycast: store URLs or `author/name` slugs. Greasy Fork: script URLs or numeric IDs. Microsoft Edge / Opera: store URLs or extension IDs/slugs. Used when mode=`urls` (and Chrome `reviews`).",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -122,36 +208,88 @@
       "prefill": [
         "https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh"
       ],
-      "title": "Extension URLs or IDs",
+      "title": "Item URLs or IDs",
       "type": "array"
     },
     "featuredOnly": {
       "default": false,
-      "description": "Keep items carrying the Chrome Web Store Featured badge.",
+      "description": "Keep items carrying a store Featured/Recommended badge.",
       "prefill": false,
       "title": "Featured only",
       "type": "boolean"
     },
+    "firefoxCategory": {
+      "default": "",
+      "description": "Firefox Add-ons category filter for source=`firefox` (mode=`search` or `category`). The API requires a type when a category is used; extension is assumed unless `addonType` is set.",
+      "editor": "select",
+      "enum": [
+        "",
+        "alerts-updates",
+        "appearance",
+        "bookmarks",
+        "download-management",
+        "feeds-news-blogging",
+        "games-entertainment",
+        "language-support",
+        "photos-music-videos",
+        "privacy-security",
+        "search-tools",
+        "shopping",
+        "social-communication",
+        "tabs",
+        "web-development",
+        "other"
+      ],
+      "enumTitles": [
+        "All categories",
+        "Alerts & Updates",
+        "Appearance",
+        "Bookmarks",
+        "Download Management",
+        "Feeds, News & Blogging",
+        "Games & Entertainment",
+        "Language Support",
+        "Photos, Music & Videos",
+        "Privacy & Security",
+        "Search Tools",
+        "Shopping",
+        "Social & Communication",
+        "Tabs",
+        "Web Development",
+        "Other"
+      ],
+      "prefill": "",
+      "title": "Firefox category",
+      "type": "string"
+    },
     "includeDetails": {
       "default": true,
-      "description": "Fetch the full detail page for each listing. Adds descriptions, publisher data, privacy disclosures and related extensions, but costs one extra request per item.",
+      "description": "Fetch each item detail page where the source needs it. Adds descriptions, manifests/permissions, publisher data and screenshots, but costs one extra request per item. For Greasy Fork list modes it also fetches script metadata for target sites; for Raycast it adds screenshots/source details.",
       "prefill": true,
       "title": "Include full details",
       "type": "boolean"
     },
     "itemType": {
       "default": "all",
-      "description": "Keep extensions, themes or both.",
+      "description": "Keep one kind of item. Chrome uses `extension` or `theme`; Firefox maps extension, static theme, dictionary and language pack; Greasy Fork maps `userscript` and `library`; Edge maps extensions or themes; Raycast and Opera are extensions.",
       "editor": "select",
       "enum": [
         "all",
         "extension",
-        "theme"
+        "theme",
+        "userscript",
+        "library",
+        "dictionary",
+        "language"
       ],
       "enumTitles": [
-        "Extensions and themes",
-        "Extensions only",
-        "Themes only"
+        "All item types",
+        "Browser extensions",
+        "Themes",
+        "Userscripts",
+        "Code libraries",
+        "Dictionaries",
+        "Language packs"
       ],
       "prefill": "all",
       "title": "Item type",
@@ -232,7 +370,7 @@
       "type": "string"
     },
     "maxInstalls": {
-      "description": "Drop items with more installs than this.",
+      "description": "Drop items above this install/user/download metric.",
       "maximum": 1000000000,
       "minimum": 0,
       "title": "Maximum installs",
@@ -266,7 +404,7 @@
       "type": "integer"
     },
     "minInstalls": {
-      "description": "Drop items with fewer installs than this. The store publishes rounded install bands.",
+      "description": "Drop items below this install/user/download metric. Applies to the source-reported install or user count (Chrome install_count, Firefox active users/downloads, Edge active installs, Opera downloads, Raycast downloads, Greasy Fork total installs).",
       "maximum": 1000000000,
       "minimum": 0,
       "title": "Minimum installs",
@@ -283,7 +421,7 @@
     },
     "mode": {
       "default": "urls",
-      "description": "What to collect. `urls` = look up specific items; `search` = keyword search; `category` = browse a category; `topCharts` = editorial charts; `collection` = a curated store collection; `reviews` = public user reviews.",
+      "description": "What to collect. `urls` looks up specific URLs or IDs; `search` finds listings by keyword; `category` browses a store category; `topCharts`, `collection` and `reviews` are Chrome Web Store discovery modes; `bySite`, `libraries` and `byAuthor` are Greasy Fork modes. Unsupported modes are reported cleanly for the selected source. Legacy aliases `getById`, `getBySlug` and `byScriptIds` are accepted and mapped to `urls`.",
       "editor": "select",
       "enum": [
         "urls",
@@ -291,15 +429,27 @@
         "category",
         "topCharts",
         "collection",
-        "reviews"
+        "reviews",
+        "bySite",
+        "libraries",
+        "byAuthor",
+        "getById",
+        "getBySlug",
+        "byScriptIds"
       ],
       "enumTitles": [
-        "Specific extension URLs or IDs",
+        "Specific URLs or IDs",
         "Search by keyword",
         "Browse a category",
-        "Top charts (Trending, Popular, Notable)",
-        "Curated collection",
-        "Reviews of specific extensions"
+        "Top charts (Chrome Web Store)",
+        "Curated collection (Chrome Web Store)",
+        "Reviews of specific extensions (Chrome Web Store)",
+        "Browse userscripts by target website (Greasy Fork)",
+        "Browse code libraries (Greasy Fork)",
+        "Browse scripts by author (Greasy Fork)",
+        "Get by ID (legacy Firefox alias)",
+        "Get by slug (legacy Firefox/Raycast alias)",
+        "Lookup script IDs (legacy Greasy Fork alias)"
       ],
       "prefill": "urls",
       "title": "Mode",
@@ -307,10 +457,90 @@
     },
     "onlyRequestsAllUrls": {
       "default": false,
-      "description": "Keep items whose manifest requests <all_urls> or *://*/* host access.",
+      "description": "Keep items whose permissions request <all_urls> or *://*/* host access.",
       "prefill": false,
       "title": "Only broad host access",
       "type": "boolean"
+    },
+    "operaCategory": {
+      "default": "",
+      "description": "Opera Add-ons category for source=`opera` (mode=`category`). Leave empty to browse all extension categories.",
+      "editor": "select",
+      "enum": [
+        "",
+        "privacy-security",
+        "accessibility",
+        "appearance",
+        "blockchain-cryptocurrency",
+        "developer-tools",
+        "downloads",
+        "fun",
+        "music",
+        "news-weather",
+        "productivity",
+        "search",
+        "shopping",
+        "social",
+        "translation"
+      ],
+      "enumTitles": [
+        "All categories",
+        "Privacy & Security",
+        "Accessibility",
+        "Appearance",
+        "Blockchain & Cryptocurrency",
+        "Developer Tools",
+        "Downloads",
+        "Fun",
+        "Music",
+        "News & Weather",
+        "Productivity",
+        "Search",
+        "Shopping",
+        "Social",
+        "Translation"
+      ],
+      "prefill": "",
+      "title": "Opera category",
+      "type": "string"
+    },
+    "raycastCategory": {
+      "default": "",
+      "description": "Raycast Store category filter for source=`raycast` (mode=`search` or `category`).",
+      "editor": "select",
+      "enum": [
+        "",
+        "Communication",
+        "Data",
+        "Design Tools",
+        "Developer Tools",
+        "Finance",
+        "Fun",
+        "Media",
+        "News",
+        "Productivity",
+        "Security",
+        "System",
+        "Web"
+      ],
+      "enumTitles": [
+        "All categories",
+        "Communication",
+        "Data",
+        "Design Tools",
+        "Developer Tools",
+        "Finance",
+        "Fun",
+        "Media",
+        "News",
+        "Productivity",
+        "Security",
+        "System",
+        "Web"
+      ],
+      "prefill": "",
+      "title": "Raycast category",
+      "type": "string"
     },
     "reviewsLanguage": {
       "default": "all",
@@ -400,7 +630,7 @@
     },
     "searchQueries": {
       "default": [],
-      "description": "One or more keywords to search for (mode=`search`). Each keyword is paginated until `maxItems` is reached.",
+      "description": "One or more keywords for mode=`search` (or Greasy Fork/Chrome searches). Each keyword is paginated until `maxItems` is reached.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -409,25 +639,85 @@
       "title": "Search keywords",
       "type": "array"
     },
+    "site": {
+      "description": "Domain the userscripts run on, e.g. `youtube.com`, for source=`greasyfork` and mode=`bySite`.",
+      "editor": "textfield",
+      "title": "Target website (Greasy Fork)",
+      "type": "string"
+    },
     "sortBy": {
       "default": "relevance",
-      "description": "How mode=`category` orders extension categories. Theme categories and search results keep the store's own order.",
+      "description": "Order results. Supported values vary by source: Chrome category uses `relevance` or `highestRated`; Firefox accepts `recommended`, `users`, `rating`, `created`, `updated`, `name`, `downloads`; Edge accepts `relevance`, `rating`, `install`, `lastUpdatedTime`; Greasy Fork accepts `relevance`, `totalInstalls`, `ratings`, `created`, `updated`, `name`; Opera accepts `popular`, `rated`, `new`. Unknown values fall back to the source default.",
       "editor": "select",
       "enum": [
         "relevance",
-        "highestRated"
+        "highestRated",
+        "recommended",
+        "users",
+        "rating",
+        "created",
+        "updated",
+        "name",
+        "downloads",
+        "totalInstalls",
+        "ratings",
+        "install",
+        "lastUpdatedTime",
+        "popular",
+        "new",
+        "rated"
       ],
       "enumTitles": [
-        "Most relevant",
-        "Highest rated"
+        "Relevance",
+        "Highest rated (Chrome category)",
+        "Recommended (Firefox)",
+        "Most users (Firefox)",
+        "Highest rated",
+        "Newest first",
+        "Recently updated",
+        "Name (A-Z)",
+        "Most downloaded",
+        "Total installs (Greasy Fork)",
+        "Ratings (Greasy Fork)",
+        "Most installed (Edge)",
+        "Last updated (Edge)",
+        "Popular (Opera)",
+        "Newest (Opera)",
+        "Top rated (Opera)"
       ],
       "prefill": "relevance",
       "title": "Category sort order",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Which store to read. `auto` detects the source from pasted URLs or legacy input keys and falls back to Chrome Web Store. Pick `firefox`, `raycast`, `greasyfork`, `edge` or `opera` for those stores.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "chrome",
+        "firefox",
+        "raycast",
+        "greasyfork",
+        "edge",
+        "opera"
+      ],
+      "enumTitles": [
+        "Detect automatically",
+        "Chrome Web Store",
+        "Firefox Add-ons (AMO)",
+        "Raycast Store",
+        "Greasy Fork userscripts",
+        "Microsoft Edge Add-ons",
+        "Opera Add-ons"
+      ],
+      "prefill": "auto",
+      "title": "Store / source",
+      "type": "string"
+    },
     "topChart": {
       "default": "trending",
-      "description": "Which editorial chart to read (mode=`topCharts`). Each chart has 25 items.",
+      "description": "Which Chrome Web Store editorial chart to read (source=`chrome`, mode=`topCharts`). Each chart has 25 items.",
       "editor": "select",
       "enum": [
         "trending",
@@ -445,7 +735,7 @@
     },
     "verifiedOnly": {
       "default": false,
-      "description": "Keep items whose developer has a verified business/trader profile (EU DSA trader disclosure).",
+      "description": "Keep items whose publisher has a verified/trader flag (Chrome Web Store exposes this flag). Other sources without the flag return nothing.",
       "prefill": false,
       "title": "Verified business publishers only",
       "type": "boolean"
@@ -455,6 +745,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Chrome Web Store Extensions & Reviews Input",
+  "title": "Browser Extensions, Add-ons & Userscripts Input",
   "type": "object"
 }

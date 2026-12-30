@@ -1,6 +1,128 @@
 {
-  "description": "Quote, chart, fundamentals, news, analyst, holder, option, fund, filing, search, screener, trending and market-summary data from Yahoo Finance. No account, API key or proxy setup is required.",
+  "description": "Quotes, OHLCV and K-line history, financial statements, fundamentals, dividends, news, analyst ratings, rankings, filings, macro series, crypto and FX from Yahoo Finance, Barchart, East Money, Tonghuashun, StockAnalysis.com, Finviz, CNBC, SEC EDGAR, FRED, CoinGecko, Frankfurter and Tencent. No account, API key, cookie or proxy setup is required.",
   "properties": {
+    "adjustPrice": {
+      "default": "qfq",
+      "description": "How historical candles are adjusted: forward-adjusted (`qfq`), backward-adjusted (`hfq`) or raw (`none`).",
+      "editor": "select",
+      "enum": [
+        "qfq",
+        "hfq",
+        "none"
+      ],
+      "enumTitles": [
+        "Forward-adjusted",
+        "Backward-adjusted",
+        "Raw"
+      ],
+      "prefill": "qfq",
+      "title": "Price adjustment",
+      "type": "string"
+    },
+    "baseCurrency": {
+      "default": "USD",
+      "description": "Base currency for Frankfurter FX rates.",
+      "editor": "select",
+      "enum": [
+        "AUD",
+        "BRL",
+        "CAD",
+        "CHF",
+        "CNY",
+        "CZK",
+        "DKK",
+        "EUR",
+        "GBP",
+        "HKD",
+        "HUF",
+        "IDR",
+        "ILS",
+        "INR",
+        "ISK",
+        "JPY",
+        "KRW",
+        "MXN",
+        "MYR",
+        "NOK",
+        "NZD",
+        "PHP",
+        "PLN",
+        "RON",
+        "SEK",
+        "SGD",
+        "THB",
+        "TRY",
+        "USD",
+        "ZAR"
+      ],
+      "enumTitles": [
+        "Australian Dollar",
+        "Brazilian Real",
+        "Canadian Dollar",
+        "Swiss Franc",
+        "Chinese Yuan",
+        "Czech Koruna",
+        "Danish Krone",
+        "Euro",
+        "British Pound",
+        "Hong Kong Dollar",
+        "Hungarian Forint",
+        "Indonesian Rupiah",
+        "Israeli Shekel",
+        "Indian Rupee",
+        "Icelandic Krona",
+        "Japanese Yen",
+        "South Korean Won",
+        "Mexican Peso",
+        "Malaysian Ringgit",
+        "Norwegian Krone",
+        "New Zealand Dollar",
+        "Philippine Peso",
+        "Polish Zloty",
+        "Romanian Leu",
+        "Swedish Krona",
+        "Singapore Dollar",
+        "Thai Baht",
+        "Turkish Lira",
+        "US Dollar",
+        "South African Rand"
+      ],
+      "prefill": "USD",
+      "title": "Base currency",
+      "type": "string"
+    },
+    "coinIds": {
+      "default": [],
+      "description": "CoinGecko coin ids or symbols for `cryptoPrices`, e.g. `bitcoin`, `ethereum`, `BTC-USD`.",
+      "editor": "stringList",
+      "title": "Coin IDs or symbols",
+      "type": "array"
+    },
+    "coinOrder": {
+      "default": "market_cap_desc",
+      "description": "Order of CoinGecko market rows in `cryptoMarkets`.",
+      "editor": "select",
+      "enum": [
+        "market_cap_desc",
+        "market_cap_asc",
+        "volume_desc"
+      ],
+      "enumTitles": [
+        "Market cap descending",
+        "Market cap ascending",
+        "24h volume descending"
+      ],
+      "prefill": "market_cap_desc",
+      "title": "Crypto market order",
+      "type": "string"
+    },
+    "columns": {
+      "default": [],
+      "description": "Optional StockAnalysis data-point ids added to every screener/stock-list record, e.g. `revenueGrowth`, `shortFloat`, `roic`.",
+      "editor": "stringList",
+      "title": "Extra columns",
+      "type": "array"
+    },
     "concurrency": {
       "default": 4,
       "description": "Number of tickers fetched in parallel (mode=tickers).",
@@ -10,10 +132,152 @@
       "title": "Concurrency",
       "type": "integer"
     },
+    "containsKeyword": {
+      "description": "Only emit East Money news whose title or East Money stocks whose name contains this substring.",
+      "editor": "textfield",
+      "title": "Keyword in title or stock name",
+      "type": "string"
+    },
+    "country": {
+      "description": "Exact StockAnalysis country name, e.g. `United States` or `Ireland`.",
+      "editor": "textfield",
+      "title": "Country filter",
+      "type": "string"
+    },
+    "customList": {
+      "description": "Any stockanalysis.com list slug or URL, e.g. `dividend-aristocrats` or `https://stockanalysis.com/list/ai-stocks`.",
+      "editor": "textfield",
+      "title": "Custom StockAnalysis list",
+      "type": "string"
+    },
+    "dividendYieldMax": {
+      "description": "Only keep companies at or below this dividend yield, in percent.",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Dividend yield max (%)",
+      "type": "number"
+    },
+    "dividendYieldMin": {
+      "description": "Only keep companies at or above this dividend yield, in percent.",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Dividend yield min (%)",
+      "type": "number"
+    },
+    "earningsFrom": {
+      "description": "Earliest report date (`YYYY-MM-DD`) for StockAnalysis `earningsCalendar`. Blank uses the mode window.",
+      "editor": "textfield",
+      "title": "Earnings from date",
+      "type": "string"
+    },
+    "earningsStatus": {
+      "default": "upcoming",
+      "description": "Which StockAnalysis earnings calendar rows to collect.",
+      "editor": "select",
+      "enum": [
+        "upcoming",
+        "recent",
+        "all"
+      ],
+      "enumTitles": [
+        "Upcoming",
+        "Recent",
+        "Both"
+      ],
+      "prefill": "upcoming",
+      "title": "Earnings window",
+      "type": "string"
+    },
+    "earningsTo": {
+      "description": "Latest report date (`YYYY-MM-DD`) for StockAnalysis `earningsCalendar`. Blank uses the mode window.",
+      "editor": "textfield",
+      "title": "Earnings to date",
+      "type": "string"
+    },
     "endDate": {
-      "description": "Latest date for historical bars (`YYYY-MM-DD`). Overrides `range` (mode=tickers).",
+      "description": "Latest date (`YYYY-MM-DD`) for Yahoo/Price Scraper history, FRED series or Frankfurter FX history.",
       "editor": "textfield",
       "title": "History end date",
+      "type": "string"
+    },
+    "exchange": {
+      "default": "",
+      "description": "Filter the StockAnalysis stock universe by exchange.",
+      "editor": "select",
+      "enum": [
+        "",
+        "NASDAQ",
+        "NYSE",
+        "NYSEAMERICAN",
+        "NYSEARCA",
+        "BATS",
+        "TXSE"
+      ],
+      "enumTitles": [
+        "Any exchange",
+        "NASDAQ",
+        "NYSE",
+        "NYSE American",
+        "NYSE Arca",
+        "BATS",
+        "TXSE"
+      ],
+      "prefill": "",
+      "title": "Exchange filter",
+      "type": "string"
+    },
+    "filingFrom": {
+      "description": "Earliest filing date (`YYYY-MM-DD`) for SEC filings; blank leaves no lower bound.",
+      "editor": "textfield",
+      "title": "Filings from date",
+      "type": "string"
+    },
+    "filingTo": {
+      "description": "Latest filing date (`YYYY-MM-DD`) for SEC filings; blank leaves no upper bound.",
+      "editor": "textfield",
+      "title": "Filings to date",
+      "type": "string"
+    },
+    "financialType": {
+      "default": "income-statement",
+      "description": "StockAnalysis statement to collect in `financials` mode.",
+      "editor": "select",
+      "enum": [
+        "income-statement",
+        "balance-sheet",
+        "cash-flow-statement",
+        "ratios"
+      ],
+      "enumTitles": [
+        "Income statement",
+        "Balance sheet",
+        "Cash flow statement",
+        "Financial ratios"
+      ],
+      "prefill": "income-statement",
+      "title": "Statement type",
+      "type": "string"
+    },
+    "historyRange": {
+      "default": "6M",
+      "description": "How far back StockAnalysis daily price history goes.",
+      "editor": "select",
+      "enum": [
+        "6M",
+        "YTD",
+        "1Y",
+        "5Y",
+        "10Y"
+      ],
+      "enumTitles": [
+        "6 months",
+        "Year to date",
+        "1 year",
+        "5 years",
+        "10 years"
+      ],
+      "prefill": "6M",
+      "title": "StockAnalysis history range",
       "type": "string"
     },
     "includeAnalystPriceTargets": {
@@ -53,7 +317,7 @@
     },
     "includeFinancials": {
       "default": false,
-      "description": "Include annual income statement, balance sheet and cash-flow statement.",
+      "description": "Include annual financial statements (Yahoo and Zacks stockQuote; StockAnalysis uses mode `financials`).",
       "prefill": false,
       "title": "Include annual financials",
       "type": "boolean"
@@ -91,6 +355,13 @@
       "description": "Include technical outlook, research reports and significant developments.",
       "prefill": false,
       "title": "Include analyst insights",
+      "type": "boolean"
+    },
+    "includeKline": {
+      "default": true,
+      "description": "Emit K-line candles alongside East Money stock quotes.",
+      "prefill": true,
+      "title": "Include K-line history",
       "type": "boolean"
     },
     "includeNews": {
@@ -149,6 +420,13 @@
       "title": "Include splits",
       "type": "boolean"
     },
+    "includeTTM": {
+      "default": true,
+      "description": "Include the trailing-twelve-month column in annual StockAnalysis statements when published.",
+      "prefill": true,
+      "title": "Include TTM column",
+      "type": "boolean"
+    },
     "includeUpgradesDowngrades": {
       "default": false,
       "description": "Include the latest analyst rating changes.",
@@ -156,9 +434,15 @@
       "title": "Include upgrades and downgrades",
       "type": "boolean"
     },
+    "industry": {
+      "description": "Exact StockAnalysis industry name, e.g. `Semiconductors` or `Software - Infrastructure`.",
+      "editor": "textfield",
+      "title": "Industry filter",
+      "type": "string"
+    },
     "interval": {
       "default": "1d",
-      "description": "Candle interval. Intraday intervals have shorter Yahoo range limits; incompatible combinations are clamped and reported in the run status.",
+      "description": "Yahoo/Price Scraper candle interval. Intraday intervals have shorter Yahoo range limits; incompatible combinations are clamped and reported in the run status.",
       "editor": "select",
       "enum": [
         "1m",
@@ -192,6 +476,51 @@
       ],
       "prefill": "1d",
       "title": "Chart interval",
+      "type": "string"
+    },
+    "ipoStatus": {
+      "default": "all",
+      "description": "Which StockAnalysis IPO calendar rows to collect.",
+      "editor": "select",
+      "enum": [
+        "upcoming",
+        "recent",
+        "all"
+      ],
+      "enumTitles": [
+        "Upcoming",
+        "Recent",
+        "Both"
+      ],
+      "prefill": "all",
+      "title": "IPO status",
+      "type": "string"
+    },
+    "klineDays": {
+      "default": 60,
+      "description": "How many candles to emit per stock for East Money and Tencent K-line requests.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 60,
+      "title": "K-line candles",
+      "type": "integer"
+    },
+    "klinePeriod": {
+      "default": "day",
+      "description": "Candle granularity for East Money and Tencent K-line data.",
+      "editor": "select",
+      "enum": [
+        "day",
+        "week",
+        "month"
+      ],
+      "enumTitles": [
+        "Daily",
+        "Weekly",
+        "Monthly"
+      ],
+      "prefill": "day",
+      "title": "K-line period",
       "type": "string"
     },
     "language": {
@@ -248,6 +577,58 @@
       "title": "Language",
       "type": "string"
     },
+    "marketCapMax": {
+      "description": "Only keep companies at or below this market capitalisation.",
+      "maximum": 1000000000000000,
+      "minimum": 0,
+      "title": "Market cap max",
+      "type": "number"
+    },
+    "marketCapMin": {
+      "description": "Only keep companies at or above this market capitalisation.",
+      "maximum": 1000000000000000,
+      "minimum": 0,
+      "title": "Market cap min",
+      "type": "number"
+    },
+    "marketRank": {
+      "default": "allA",
+      "description": "Which East Money board to rank in `topGainers`.",
+      "editor": "select",
+      "enum": [
+        "shA",
+        "szA",
+        "allA",
+        "gem",
+        "us"
+      ],
+      "enumTitles": [
+        "Shanghai A-shares",
+        "Shenzhen A-shares",
+        "All A-shares",
+        "ChiNext (GEM)",
+        "US stocks"
+      ],
+      "prefill": "allA",
+      "title": "East Money market board",
+      "type": "string"
+    },
+    "maxChangePct": {
+      "description": "Drop East Money stock records whose daily change % is above this value.",
+      "maximum": 100,
+      "minimum": -100,
+      "title": "Max change % (East Money)",
+      "type": "number"
+    },
+    "maxItems": {
+      "default": 10000,
+      "description": "Global cap on emitted records across every source and mode. Source-specific limits still apply.",
+      "maximum": 10000,
+      "minimum": 1,
+      "prefill": 1,
+      "title": "Max records",
+      "type": "integer"
+    },
     "maxNews": {
       "default": 25,
       "description": "Maximum news items per ticker. Yahoo's news graph serves 200+ items through cursor pagination; the actor caps this request at 200.",
@@ -255,6 +636,15 @@
       "minimum": 1,
       "prefill": 10,
       "title": "Max news items",
+      "type": "integer"
+    },
+    "maxNewsItems": {
+      "default": 10,
+      "description": "News articles fetched per page of the Tonghuashun market news feed.",
+      "maximum": 50,
+      "minimum": 1,
+      "prefill": 10,
+      "title": "Max Tonghuashun news items",
       "type": "integer"
     },
     "maxOptionContracts": {
@@ -266,9 +656,16 @@
       "title": "Max contracts per side",
       "type": "integer"
     },
+    "maxPrice": {
+      "description": "Drop East Money stock records priced above this value.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Max price",
+      "type": "number"
+    },
     "maxResults": {
       "default": 50,
-      "description": "Maximum records for screener, customScreener, trending and marketSummary modes. Search uses maxSearchResults.",
+      "description": "Maximum records for Yahoo screener, customScreener, trending and marketSummary modes. Search uses maxSearchResults.",
       "maximum": 5000,
       "minimum": 1,
       "prefill": 1,
@@ -291,6 +688,20 @@
       "title": "Maximum strike",
       "type": "number"
     },
+    "minAbsChangePct": {
+      "description": "Drop Tonghuashun stock records whose absolute daily change % is below this threshold.",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Min absolute change % (Tonghuashun)",
+      "type": "integer"
+    },
+    "minChangePct": {
+      "description": "Drop East Money stock records whose daily change % is below this value.",
+      "maximum": 100,
+      "minimum": -100,
+      "title": "Min change % (East Money)",
+      "type": "number"
+    },
     "minImpliedVolatilityPercent": {
       "description": "Drop contracts below this implied volatility in percent, e.g. 25 means 25%.",
       "maximum": 1000,
@@ -304,6 +715,13 @@
       "minimum": 0,
       "title": "Minimum open interest",
       "type": "integer"
+    },
+    "minPrice": {
+      "description": "Drop East Money stock records priced below this value.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Min price",
+      "type": "number"
     },
     "minStrike": {
       "description": "Drop option contracts below this strike.",
@@ -321,7 +739,7 @@
     },
     "mode": {
       "default": "tickers",
-      "description": "What to scrape.",
+      "description": "What to scrape. The selected `source` decides which modes apply; shared modes such as `search` and `screener` route to the selected source.",
       "editor": "select",
       "enum": [
         "tickers",
@@ -329,18 +747,126 @@
         "screener",
         "customScreener",
         "trending",
-        "marketSummary"
+        "marketSummary",
+        "quotes",
+        "byStock",
+        "marketNews",
+        "byStockUrl",
+        "topGainers",
+        "byStockName",
+        "stockOverview",
+        "stockSummary",
+        "financials",
+        "statistics",
+        "forecast",
+        "dividends",
+        "priceHistory",
+        "etfOverview",
+        "ipoCalendar",
+        "earningsCalendar",
+        "stockList",
+        "secFilings",
+        "xbrlFacts",
+        "getMortgageRates",
+        "getInterestRates",
+        "getInflationData",
+        "getEmploymentData",
+        "getSeriesData",
+        "cryptoMarkets",
+        "cryptoPrices",
+        "fxLatest",
+        "fxHistory",
+        "kline"
       ],
       "enumTitles": [
-        "Tickers",
-        "Symbol search",
-        "Predefined screener",
-        "Custom region screener",
-        "Trending symbols",
-        "Market summary"
+        "Tickers - quotes, history, statements and optional extras (Yahoo)",
+        "Symbol search (Yahoo, East Money, Tonghuashun, StockAnalysis, Tencent)",
+        "Predefined screener or StockAnalysis screener",
+        "Custom region screener (Yahoo)",
+        "Trending symbols (Yahoo)",
+        "Market summary (Yahoo)",
+        "Batch quotes (Barchart or Tencent)",
+        "Quote + K-line history by stock code (East Money / Tonghuashun)",
+        "Market news feed (East Money / Tonghuashun)",
+        "Quote from stock page URLs (East Money / Tonghuashun)",
+        "Market ranking (East Money)",
+        "Resolve quote by stock name (East Money)",
+        "Stock overview (StockAnalysis / Finviz)",
+        "Ticker snapshot (StockAnalysis / Finviz / CNBC)",
+        "Financial statements (StockAnalysis)",
+        "Key statistics (StockAnalysis)",
+        "Analyst forecast (StockAnalysis)",
+        "Dividend history (StockAnalysis)",
+        "Daily price history (StockAnalysis)",
+        "ETF overview and holdings (StockAnalysis)",
+        "IPO calendar (StockAnalysis)",
+        "Earnings calendar (StockAnalysis)",
+        "Stock or ETF list (StockAnalysis)",
+        "SEC EDGAR filings",
+        "SEC XBRL company facts",
+        "Mortgage rates (FRED)",
+        "Interest rates (FRED)",
+        "Inflation data (FRED)",
+        "Employment data (FRED)",
+        "Custom FRED series",
+        "Crypto market ranking (CoinGecko)",
+        "Crypto prices (CoinGecko)",
+        "Latest FX rates (Frankfurter)",
+        "FX rate history (Frankfurter)",
+        "K-line history (Tencent)"
       ],
       "prefill": "tickers",
       "title": "Mode",
+      "type": "string"
+    },
+    "newsColumn": {
+      "default": "102",
+      "description": "Kuaixun flash-feed column for East Money `marketNews`.",
+      "editor": "select",
+      "enum": [
+        "100",
+        "102",
+        "103",
+        "104",
+        "105",
+        "106",
+        "107",
+        "110",
+        "111",
+        "112",
+        "113",
+        "114",
+        "115",
+        "118",
+        "120",
+        "122",
+        "125",
+        "127",
+        "128"
+      ],
+      "enumTitles": [
+        "All news",
+        "Finance",
+        "Stocks",
+        "Funds",
+        "Bonds",
+        "Gold",
+        "Forex",
+        "Global",
+        "Banking",
+        "Insurance",
+        "Real estate",
+        "Auto",
+        "Tech",
+        "Food & beverage",
+        "Travel",
+        "Sports",
+        "Health",
+        "Agriculture",
+        "Energy"
+      ],
+      "prefill": "102",
+      "title": "East Money news column",
       "type": "string"
     },
     "optionContractType": {
@@ -369,6 +895,48 @@
       "prefill": 1,
       "title": "Option expirations",
       "type": "integer"
+    },
+    "peRatioMax": {
+      "description": "Only keep companies at or below this trailing P/E ratio.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "P/E max",
+      "type": "number"
+    },
+    "peRatioMin": {
+      "description": "Only keep companies at or above this trailing P/E ratio.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "P/E min",
+      "type": "number"
+    },
+    "period": {
+      "default": "annual",
+      "description": "Annual or quarterly rows for StockAnalysis financials and statements.",
+      "editor": "select",
+      "enum": [
+        "annual",
+        "quarterly"
+      ],
+      "enumTitles": [
+        "Annual",
+        "Quarterly"
+      ],
+      "prefill": "annual",
+      "title": "Reporting period",
+      "type": "string"
+    },
+    "quoteCurrencies": {
+      "default": [
+        "EUR",
+        "GBP",
+        "JPY",
+        "CNY"
+      ],
+      "description": "Quote currencies for Frankfurter FX rates, e.g. `EUR`, `GBP`, `JPY`, `CNY`; blank uses EUR, GBP, JPY and CNY.",
+      "editor": "stringList",
+      "title": "Quote currencies",
+      "type": "array"
     },
     "range": {
       "default": "1mo",
@@ -402,6 +970,50 @@
       ],
       "prefill": "5d",
       "title": "Chart range",
+      "type": "string"
+    },
+    "rankDirection": {
+      "default": "desc",
+      "description": "Descending shows the top of the chosen field; ascending shows the bottom.",
+      "editor": "select",
+      "enum": [
+        "desc",
+        "asc"
+      ],
+      "enumTitles": [
+        "Descending (top)",
+        "Ascending (bottom)"
+      ],
+      "prefill": "desc",
+      "title": "East Money rank direction",
+      "type": "string"
+    },
+    "rankSort": {
+      "default": "changePct",
+      "description": "Sort field for East Money market rankings.",
+      "editor": "select",
+      "enum": [
+        "changePct",
+        "turnover",
+        "amount",
+        "volume",
+        "marketCap",
+        "mainNetInflow",
+        "volumeRatio",
+        "peRatio"
+      ],
+      "enumTitles": [
+        "Change %",
+        "Turnover rate",
+        "Trading amount",
+        "Trading volume",
+        "Market cap",
+        "Main net inflow",
+        "Volume ratio",
+        "PE ratio"
+      ],
+      "prefill": "changePct",
+      "title": "East Money rank field",
       "type": "string"
     },
     "region": {
@@ -478,6 +1090,20 @@
       "title": "Region",
       "type": "string"
     },
+    "revenueMax": {
+      "description": "Only keep companies at or below this trailing revenue.",
+      "maximum": 1000000000000000,
+      "minimum": 0,
+      "title": "Revenue max",
+      "type": "number"
+    },
+    "revenueMin": {
+      "description": "Only keep companies at or above this trailing revenue.",
+      "maximum": 1000000000000000,
+      "minimum": 0,
+      "title": "Revenue min",
+      "type": "number"
+    },
     "screenerId": {
       "default": "day_gainers",
       "description": "Yahoo predefined screener to run (mode=screener). Predefined screeners are US-centric; use mode=customScreener for a region-aware list.",
@@ -552,34 +1178,387 @@
       "title": "Custom screener sort",
       "type": "string"
     },
+    "screenerType": {
+      "default": "stocks",
+      "description": "Screen US stocks or US ETFs in StockAnalysis `screener` mode.",
+      "editor": "select",
+      "enum": [
+        "stocks",
+        "etfs"
+      ],
+      "enumTitles": [
+        "Stocks",
+        "ETFs"
+      ],
+      "prefill": "stocks",
+      "title": "Screener universe",
+      "type": "string"
+    },
     "searchQuery": {
-      "description": "Company, fund, index, currency or crypto name to search for (mode=search).",
+      "description": "Company, fund, index, currency or crypto name, or keyword, depending on the selected source. Used by Yahoo search, East Money and Tonghuashun news search, StockAnalysis search and Tencent symbol search.",
       "editor": "textfield",
       "prefill": "Apple",
       "title": "Search query",
       "type": "string"
     },
+    "searchSort": {
+      "default": "default",
+      "description": "East Money news search order. `default` keeps relevance ranking; `time` asks for newest-first.",
+      "editor": "select",
+      "enum": [
+        "time",
+        "default"
+      ],
+      "enumTitles": [
+        "Newest first",
+        "Relevance"
+      ],
+      "prefill": "default",
+      "title": "East Money news sort",
+      "type": "string"
+    },
+    "secFormType": {
+      "default": "",
+      "description": "Filter SEC EDGAR filings or StockAnalysis secFilings to one form type; blank keeps all forms.",
+      "editor": "select",
+      "enum": [
+        "",
+        "10-K",
+        "10-Q",
+        "8-K",
+        "20-F",
+        "40-F",
+        "6-K",
+        "S-1",
+        "S-3",
+        "424B4",
+        "DEF 14A",
+        "4",
+        "13F-HR",
+        "SC 13G",
+        "SC 13D",
+        "10-K/A",
+        "10-Q/A",
+        "8-K/A"
+      ],
+      "enumTitles": [
+        "Any form",
+        "10-K annual report",
+        "10-Q quarterly report",
+        "8-K current report",
+        "20-F foreign annual report",
+        "40-F Canadian annual report",
+        "6-K foreign interim report",
+        "S-1 IPO registration",
+        "S-3 shelf registration",
+        "424B4 prospectus",
+        "DEF 14A proxy statement",
+        "Form 4 insider trade",
+        "13F-HR institutional holdings",
+        "SC 13G passive stake",
+        "SC 13D activist stake",
+        "10-K/A amendment",
+        "10-Q/A amendment",
+        "8-K/A amendment"
+      ],
+      "prefill": "",
+      "title": "SEC form type",
+      "type": "string"
+    },
+    "sector": {
+      "default": "",
+      "description": "Filter the StockAnalysis stock universe by sector.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Technology",
+        "Financials",
+        "Healthcare",
+        "Consumer Discretionary",
+        "Communication Services",
+        "Industrials",
+        "Consumer Staples",
+        "Energy",
+        "Utilities",
+        "Real Estate",
+        "Materials"
+      ],
+      "enumTitles": [
+        "Any sector",
+        "Technology",
+        "Financials",
+        "Healthcare",
+        "Consumer Discretionary",
+        "Communication Services",
+        "Industrials",
+        "Consumer Staples",
+        "Energy",
+        "Utilities",
+        "Real Estate",
+        "Materials"
+      ],
+      "prefill": "",
+      "title": "Sector filter",
+      "type": "string"
+    },
+    "seriesId": {
+      "description": "FRED series ID for `getSeriesData`, e.g. `MORTGAGE30US`, `FEDFUNDS`, `CPIAUCSL`, `UNRATE`, `DGS10`.",
+      "editor": "textfield",
+      "title": "FRED series ID",
+      "type": "string"
+    },
+    "seriesIds": {
+      "default": [],
+      "description": "Additional FRED series IDs for `getSeriesData`, e.g. `MORTGAGE30US`, `FEDFUNDS`, `CPIAUCSL`, `UNRATE`, `DGS10`.",
+      "editor": "stringList",
+      "title": "Multiple FRED series IDs",
+      "type": "array"
+    },
+    "sortBy": {
+      "default": "marketCap",
+      "description": "StockAnalysis screener sort column.",
+      "editor": "select",
+      "enum": [
+        "marketCap",
+        "price",
+        "change",
+        "volume",
+        "peRatio",
+        "revenue",
+        "netIncome",
+        "employees",
+        "dividendYield",
+        "eps",
+        "beta",
+        "priceTarget",
+        "grossMargin",
+        "profitMargin",
+        "roe",
+        "aum",
+        "expenseRatio",
+        "holdings"
+      ],
+      "enumTitles": [
+        "Market cap",
+        "Price",
+        "Day change",
+        "Volume",
+        "P/E ratio",
+        "Revenue",
+        "Net income",
+        "Employees",
+        "Dividend yield",
+        "EPS",
+        "Beta",
+        "Price target",
+        "Gross margin",
+        "Profit margin",
+        "ROE",
+        "AUM (ETFs)",
+        "Expense ratio (ETFs)",
+        "Holdings count (ETFs)"
+      ],
+      "prefill": "marketCap",
+      "title": "Screener sort column",
+      "type": "string"
+    },
+    "sortDirection": {
+      "default": "desc",
+      "description": "Sort direction for the StockAnalysis screener.",
+      "editor": "select",
+      "enum": [
+        "desc",
+        "asc"
+      ],
+      "enumTitles": [
+        "Descending",
+        "Ascending"
+      ],
+      "prefill": "desc",
+      "title": "Screener sort direction",
+      "type": "string"
+    },
+    "source": {
+      "default": "yahoo",
+      "description": "Which public financial-data source to read. `yahoo` keeps existing Yahoo Finance tasks unchanged; `auto` detects the source from pasted URLs or source-specific modes; pick a source to force it for the whole run.",
+      "editor": "select",
+      "enum": [
+        "yahoo",
+        "auto",
+        "barchart",
+        "eastmoney",
+        "tonghuashun",
+        "stockanalysis",
+        "finviz",
+        "cnbc",
+        "secEdgar",
+        "fred",
+        "coingecko",
+        "frankfurter",
+        "tencent"
+      ],
+      "enumTitles": [
+        "Yahoo Finance",
+        "Auto-detect from URL or inputs",
+        "Barchart",
+        "East Money (China A-shares, news, rankings)",
+        "Tonghuashun (10jqka)",
+        "StockAnalysis.com",
+        "Finviz",
+        "CNBC quotes",
+        "SEC EDGAR",
+        "FRED economic data",
+        "CoinGecko",
+        "Frankfurter FX",
+        "Tencent quotes"
+      ],
+      "prefill": "yahoo",
+      "sectionCaption": "Source and scope",
+      "sectionDescription": "Pick a source, then a mode and its inputs. Yahoo Finance remains the default and the daily test prefill.",
+      "title": "Data source",
+      "type": "string"
+    },
     "startDate": {
-      "description": "Earliest date for historical bars (`YYYY-MM-DD`). Overrides `range` (mode=tickers).",
+      "description": "Earliest date (`YYYY-MM-DD`) for Yahoo/Price Scraper history, FRED series or Frankfurter FX history.",
       "editor": "textfield",
       "title": "History start date",
       "type": "string"
     },
+    "stockCodes": {
+      "default": [],
+      "description": "East Money and Tonghuashun stock codes: `600519`, `sh600519`, `SZ000001`, `300750` or `1.600519`.",
+      "editor": "stringList",
+      "title": "Stock codes (A-share)",
+      "type": "array"
+    },
+    "stockListType": {
+      "default": "large-cap",
+      "description": "Preset StockAnalysis list for `stockList` mode; ignored when `customList` is set.",
+      "editor": "select",
+      "enum": [
+        "all-stocks",
+        "mega-cap",
+        "large-cap",
+        "mid-cap",
+        "small-cap",
+        "micro-cap",
+        "nano-cap",
+        "nasdaq",
+        "nyse",
+        "amex",
+        "all-etfs"
+      ],
+      "enumTitles": [
+        "All US stocks",
+        "Mega cap (> $200B)",
+        "Large cap ($10B-$200B)",
+        "Mid cap ($2B-$10B)",
+        "Small cap ($300M-$2B)",
+        "Micro cap ($50M-$300M)",
+        "Nano cap (< $50M)",
+        "NASDAQ",
+        "NYSE",
+        "NYSE American / AMEX",
+        "All US ETFs"
+      ],
+      "prefill": "large-cap",
+      "title": "Stock list preset",
+      "type": "string"
+    },
+    "stockNames": {
+      "default": [],
+      "description": "East Money stock names to resolve via its public suggest API, e.g. `贵州茅台`.",
+      "editor": "stringList",
+      "title": "Stock names (Chinese)",
+      "type": "array"
+    },
+    "stockUrls": {
+      "default": [],
+      "description": "East Money or Tonghuashun quote-page URLs, e.g. `https://quote.eastmoney.com/sh600519.html` or `https://stockpage.10jqka.com.cn/600519/`.",
+      "editor": "stringList",
+      "title": "Stock page URLs",
+      "type": "array"
+    },
+    "symbols": {
+      "default": [],
+      "description": "Legacy alias for `tickers` used by Barchart and the old US stock price actor. Used when `tickers` is empty; for the old price actor inputs with `startDate`/`interval` are routed to Yahoo Finance history.",
+      "editor": "stringList",
+      "title": "Symbols (legacy alias)",
+      "type": "array"
+    },
+    "ticker": {
+      "description": "Single symbol or Finviz URL for Finviz lookups; `tickers[0]` is used when this is blank.",
+      "editor": "textfield",
+      "title": "Single ticker",
+      "type": "string"
+    },
     "tickers": {
       "default": [],
-      "description": "Symbols or Yahoo Finance quote URLs (mode=tickers). Examples: `AAPL`, `BRK.B`, `^GSPC`, `EURUSD=X`, `BTC-USD`, `7203.T`, `https://finance.yahoo.com/quote/AAPL/`.",
+      "description": "Symbols or quote URLs for the selected source. Yahoo examples: `AAPL`, `BRK.B`, `^GSPC`, `EURUSD=X`, `BTC-USD`, `7203.T`; StockAnalysis accepts `TSX:RY`; Tencent accepts `600519`, `sh600519`, `usAAPL`, `hk00700`.",
       "editor": "stringList",
       "prefill": [
         "AAPL"
       ],
       "title": "Tickers",
       "type": "array"
+    },
+    "vsCurrency": {
+      "default": "usd",
+      "description": "Denomination currency for CoinGecko crypto prices and market rows.",
+      "editor": "select",
+      "enum": [
+        "usd",
+        "eur",
+        "gbp",
+        "jpy",
+        "cny",
+        "inr",
+        "aud",
+        "cad",
+        "chf",
+        "btc",
+        "eth"
+      ],
+      "enumTitles": [
+        "US Dollar",
+        "Euro",
+        "British Pound",
+        "Japanese Yen",
+        "Chinese Yuan",
+        "Indian Rupee",
+        "Australian Dollar",
+        "Canadian Dollar",
+        "Swiss Franc",
+        "Bitcoin",
+        "Ethereum"
+      ],
+      "prefill": "usd",
+      "title": "Quote currency",
+      "type": "string"
+    },
+    "xbrlTaxonomy": {
+      "default": "all",
+      "description": "Which SEC companyfacts namespace to read in `xbrlFacts` mode.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "us-gaap",
+        "dei"
+      ],
+      "enumTitles": [
+        "All taxonomies",
+        "US GAAP",
+        "DEI"
+      ],
+      "prefill": "all",
+      "title": "XBRL taxonomy",
+      "type": "string"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Yahoo Finance Scraper Input",
+  "title": "Multi-Source Stock Market & Fundamentals Scraper Input",
   "type": "object"
 }

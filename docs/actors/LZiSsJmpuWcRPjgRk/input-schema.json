@@ -1,5 +1,5 @@
 {
-  "description": "Extract Capterra software profiles (pricing, features, integrations, alternatives, FAQs, media, ratings), browse category listings, search by name, and export reviews. No cookies, API keys or proxy setup needed.",
+  "description": "Extract software profiles from Capterra, GetApp, Software Advice, SoftwareSuggest, Serchen, TrustRadius and AlternativeTo, plus pricing plans from vendor pricing pages. Paste review-site URLs (auto-detected by host), search or browse categories, or pass company URLs. No cookies, API keys or proxy setup needed.",
   "properties": {
     "_probeBrowser": {
       "default": false,
@@ -15,52 +15,333 @@
       "title": "Diagnostic probe scope",
       "type": "string"
     },
+    "billingPeriod": {
+      "default": "",
+      "description": "Pricing-page mode: only emit plans with this detected billing cadence. Plans with an unknown period pass through.",
+      "editor": "select",
+      "enum": [
+        "",
+        "monthly",
+        "yearly"
+      ],
+      "enumTitles": [
+        "Any billing period",
+        "Monthly",
+        "Yearly"
+      ],
+      "prefill": "",
+      "title": "Billing period",
+      "type": "string"
+    },
+    "category": {
+      "default": "",
+      "description": "Choose a software category by name instead of pasting a category URL. Used for the selected source in mode=byCategoryUrls.",
+      "editor": "select",
+      "enum": [
+        "",
+        "accounting",
+        "analytics",
+        "appointment-scheduling",
+        "billing-invoicing",
+        "business-intelligence",
+        "call-center",
+        "cmms",
+        "cms",
+        "collaboration",
+        "construction",
+        "construction-management",
+        "content-management",
+        "cpq",
+        "crm",
+        "customer-experience",
+        "customer-support",
+        "cyber-security",
+        "dental",
+        "distribution",
+        "document-management",
+        "ecommerce",
+        "email-marketing",
+        "endpoint-security",
+        "erp",
+        "event-management",
+        "facility-management",
+        "field-service",
+        "field-service-management",
+        "fleet-management",
+        "healthcare",
+        "help-desk",
+        "home-health",
+        "hotel-management",
+        "hr-services",
+        "human-resources",
+        "insurance",
+        "inventory-management",
+        "it-service",
+        "learning-management",
+        "legal",
+        "live-chat",
+        "lms",
+        "long-term-care",
+        "manufacturing",
+        "manufacturing-engineering",
+        "manufacturing-software",
+        "marketing",
+        "marketing-automation",
+        "medical",
+        "membership-management",
+        "mental-health",
+        "nonprofit",
+        "payroll",
+        "pos",
+        "project-management",
+        "property-management",
+        "psa",
+        "real-estate",
+        "recruiting",
+        "restaurant-management",
+        "retail-pos",
+        "risk-management",
+        "sales-force-automation",
+        "seo",
+        "social-media",
+        "social-media-management",
+        "supply-chain-management",
+        "survey",
+        "task-management",
+        "team-collaboration",
+        "telemedicine",
+        "time-tracking",
+        "video-conferencing",
+        "voip",
+        "website-builder",
+        "workflow-management"
+      ],
+      "enumTitles": [
+        "(none)",
+        "Accounting",
+        "Analytics",
+        "Appointment Scheduling",
+        "Billing Invoicing",
+        "Business Intelligence",
+        "Call Center",
+        "Cmms",
+        "Cms",
+        "Collaboration",
+        "Construction",
+        "Construction Management",
+        "Content Management",
+        "Cpq",
+        "Crm",
+        "Customer Experience",
+        "Customer Support",
+        "Cyber Security",
+        "Dental",
+        "Distribution",
+        "Document Management",
+        "Ecommerce",
+        "Email Marketing",
+        "Endpoint Security",
+        "Erp",
+        "Event Management",
+        "Facility Management",
+        "Field Service",
+        "Field Service Management",
+        "Fleet Management",
+        "Healthcare",
+        "Help Desk",
+        "Home Health",
+        "Hotel Management",
+        "Hr Services",
+        "Human Resources",
+        "Insurance",
+        "Inventory Management",
+        "It Service",
+        "Learning Management",
+        "Legal",
+        "Live Chat",
+        "Lms",
+        "Long Term Care",
+        "Manufacturing",
+        "Manufacturing Engineering",
+        "Manufacturing Software",
+        "Marketing",
+        "Marketing Automation",
+        "Medical",
+        "Membership Management",
+        "Mental Health",
+        "Nonprofit",
+        "Payroll",
+        "Pos",
+        "Project Management",
+        "Property Management",
+        "Psa",
+        "Real Estate",
+        "Recruiting",
+        "Restaurant Management",
+        "Retail Pos",
+        "Risk Management",
+        "Sales Force Automation",
+        "Seo",
+        "Social Media",
+        "Social Media Management",
+        "Supply Chain Management",
+        "Survey",
+        "Task Management",
+        "Team Collaboration",
+        "Telemedicine",
+        "Time Tracking",
+        "Video Conferencing",
+        "Voip",
+        "Website Builder",
+        "Workflow Management"
+      ],
+      "prefill": "",
+      "title": "Category picker",
+      "type": "string"
+    },
     "categoryUrls": {
       "default": [],
-      "description": "Capterra category pages or slugs to browse (mode=byCategoryUrls), e.g. https://www.capterra.com/team-communication-software/ or `team-communication-software`. Use spaces or hyphens in the slug.",
+      "description": "Category page URLs or slugs to browse (mode=byCategoryUrls). Example: https://www.capterra.com/team-communication-software/ or `team-communication-software`. Each source accepts its own category URL format.",
       "editor": "stringList",
       "prefill": [],
       "title": "Category URLs",
       "type": "array"
     },
+    "companyUrls": {
+      "default": [
+        "https://asana.com"
+      ],
+      "description": "Company homepage or pricing-page URLs for mode=byCompanyUrls / source=pricingpage. Each company's pricing page is discovered automatically and its plans extracted (name, price, currency, billing period, features).",
+      "editor": "stringList",
+      "prefill": [
+        "https://asana.com"
+      ],
+      "title": "Company URLs",
+      "type": "array"
+    },
+    "currency": {
+      "default": "",
+      "description": "Pricing-page mode: only emit plans in this currency. Plans whose currency cannot be identified pass through.",
+      "editor": "select",
+      "enum": [
+        "",
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY",
+        "INR",
+        "CAD",
+        "AUD"
+      ],
+      "enumTitles": [
+        "Any currency",
+        "US Dollar ($)",
+        "Euro (€)",
+        "British Pound (£)",
+        "Japanese Yen (¥)",
+        "Indian Rupee (₹)",
+        "Canadian Dollar (C$)",
+        "Australian Dollar (A$)"
+      ],
+      "prefill": "",
+      "title": "Currency",
+      "type": "string"
+    },
+    "enableChangeDetection": {
+      "default": false,
+      "description": "Pricing-page mode: compare each company's plans against the previous run's snapshot and emit a priceChange record for new, removed or changed plans. The first run establishes the baseline.",
+      "prefill": false,
+      "title": "Enable price-change detection",
+      "type": "boolean"
+    },
     "fetchAllReviews": {
       "default": false,
-      "description": "Also walk the dedicated reviews pages to collect more reviews than the product page shows, up to Max reviews. Adds one request per review page.",
+      "description": "Capterra mode: also walk the dedicated reviews pages to collect more reviews than the product page shows, up to Max reviews. Adds one request per review page.",
       "prefill": false,
       "title": "Fetch more reviews",
       "type": "boolean"
     },
+    "freeTrialOnly": {
+      "default": false,
+      "description": "Keep only products that advertise a free trial.",
+      "prefill": false,
+      "title": "Free trial only",
+      "type": "boolean"
+    },
+    "freeVersionOnly": {
+      "default": false,
+      "description": "Keep only products that advertise a free version.",
+      "prefill": false,
+      "title": "Free version only",
+      "type": "boolean"
+    },
     "includeAlternatives": {
       "default": true,
-      "description": "Attach the products Capterra lists as alternatives (name, rating, price, URL).",
+      "description": "Attach alternatives listed for the product where the source publishes them.",
       "prefill": false,
       "title": "Include alternatives",
       "type": "boolean"
     },
+    "includeCompanySummary": {
+      "default": true,
+      "description": "Pricing-page mode: emit one summary record per company (pricing page found, plan count).",
+      "prefill": true,
+      "title": "Include company summary records",
+      "type": "boolean"
+    },
     "includeFaqs": {
       "default": true,
-      "description": "Attach the product FAQ entries shown on the Capterra profile.",
+      "description": "Attach FAQ entries shown on the product profile (Capterra).",
       "prefill": false,
       "title": "Include FAQs",
       "type": "boolean"
     },
+    "includeFeatures": {
+      "default": true,
+      "description": "Pricing-page mode: include the extracted feature bullet points for each plan.",
+      "prefill": true,
+      "title": "Include plan features",
+      "type": "boolean"
+    },
     "includeReviews": {
       "default": true,
-      "description": "Attach the latest reviews that Capterra publishes on the product page. Set false for the smallest possible run.",
+      "description": "Attach reviews to product records where the source publishes them. Set false for the smallest possible run.",
       "prefill": false,
       "title": "Include reviews",
       "type": "boolean"
     },
+    "keyword": {
+      "description": "Pricing-page mode: only emit plans whose name or features contain this text (case-insensitive).",
+      "editor": "textfield",
+      "title": "Plan keyword filter",
+      "type": "string"
+    },
     "maxItems": {
       "default": 10,
-      "description": "Maximum number of product records to emit.",
-      "maximum": 250,
+      "description": "Maximum number of records to emit across all sources.",
+      "maximum": 2000,
       "minimum": 1,
       "prefill": 1,
       "sectionCaption": "Output options",
-      "sectionDescription": "Control how many products and how much extra data each record contains.",
-      "title": "Max products",
+      "sectionDescription": "Control how many products/plans and how much extra data each record contains.",
+      "title": "Max records",
       "type": "integer"
+    },
+    "maxPlansPerCompany": {
+      "default": 20,
+      "description": "Pricing-page mode: cap on distinct plans emitted per company.",
+      "maximum": 50,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max plans per company",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Pricing-page mode: drop plans priced above this amount (in the plan's own currency).",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Maximum plan price",
+      "type": "number"
     },
     "maxReviewRating": {
       "default": 0,
@@ -80,6 +361,22 @@
       "title": "Max reviews per product",
       "type": "integer"
     },
+    "minPrice": {
+      "description": "Pricing-page mode: drop plans priced below this amount (in the plan's own currency).",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Minimum plan price",
+      "type": "number"
+    },
+    "minRating": {
+      "default": 0,
+      "description": "Drop products whose overall rating is below this value (0-5). 0 means no minimum.",
+      "maximum": 5,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum product rating",
+      "type": "number"
+    },
     "minReviewRating": {
       "default": 0,
       "description": "Keep only reviews with at least this star rating. 0 means no minimum.",
@@ -89,19 +386,38 @@
       "title": "Minimum review rating",
       "type": "integer"
     },
+    "minReviews": {
+      "default": 0,
+      "description": "Drop products with fewer than this many reviews. 0 means no minimum.",
+      "maximum": 100000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum review count",
+      "type": "integer"
+    },
     "mode": {
       "default": "byProductUrls",
-      "description": "What to scrape. Product URLs give the full profile; search queries resolve up to 20 products per query; category URLs walk a ranked category listing.",
+      "description": "What to scrape. byProductUrls scrapes product/profile pages (URLs from any supported review site are auto-detected). bySearchQueries searches by name. byCategoryUrls walks category listings. byCompanyUrls extracts plans from vendor pricing pages.",
       "editor": "select",
       "enum": [
         "byProductUrls",
         "bySearchQueries",
-        "byCategoryUrls"
+        "byCategoryUrls",
+        "byCompanyUrls",
+        "byCategory",
+        "softwareDetails",
+        "search",
+        "byUrl"
       ],
       "enumTitles": [
-        "Scrape product URLs",
+        "Scrape product/profile URLs",
         "Search by product or category name",
-        "Browse category listings"
+        "Browse category listings",
+        "Extract plans from company pricing pages",
+        "By category (legacy alias for Browse category listings)",
+        "Software details (legacy alias for Scrape product/profile URLs)",
+        "Search (legacy alias for Search by product or category name)",
+        "By URL (legacy alias for Scrape product/profile URLs)"
       ],
       "prefill": "byProductUrls",
       "title": "Mode",
@@ -111,7 +427,7 @@
       "default": [
         "https://www.capterra.com/p/135003/Slack/"
       ],
-      "description": "Capterra product pages to scrape (mode=byProductUrls). Paste full URLs such as https://www.capterra.com/p/135003/Slack/ , /p/id/slug paths, or compare URLs (both products are expanded). Regional capterra.* domains are accepted.",
+      "description": "Product/profile URLs to scrape (mode=byProductUrls). Accepts Capterra URLs (including compare URLs that expand to both products), GetApp software URLs, Software Advice profile URLs, SoftwareSuggest product URLs, Serchen company URLs, TrustRadius product URLs and AlternativeTo software URLs. Regional Capterra domains are accepted. Hosts are auto-detected when source is capterra.",
       "editor": "stringList",
       "prefill": [
         "https://www.capterra.com/p/135003/Slack/"
@@ -121,7 +437,7 @@
     },
     "reviewSort": {
       "default": "most_recent",
-      "description": "How attached reviews are ordered before the per-product limit is applied.",
+      "description": "How attached Capterra reviews are ordered before the per-product limit is applied.",
       "editor": "select",
       "enum": [
         "most_recent",
@@ -141,7 +457,7 @@
     },
     "searchQueries": {
       "default": [],
-      "description": "Product names or category terms to search on Capterra (mode=bySearchQueries), e.g. `Slack`, `project management software`, `CRM`. Capterra returns up to 20 products per query.",
+      "description": "Product names or category terms to search (mode=bySearchQueries). Supported on Capterra (up to 20 products per query), Serchen and AlternativeTo. Example: `Slack`, `project management software`, `CRM`.",
       "editor": "stringList",
       "prefill": [],
       "title": "Search queries",
@@ -149,22 +465,54 @@
     },
     "sortBy": {
       "default": "featured",
-      "description": "Order of products inside a category listing (mode=byCategoryUrls).",
+      "description": "Order of products inside a category listing (mode=byCategoryUrls). Capterra supports featured, most_reviews, highest_rated and alphabetical; GetApp supports relevance and reviews.",
       "editor": "select",
       "enum": [
         "featured",
         "most_reviews",
         "highest_rated",
-        "alphabetical"
+        "alphabetical",
+        "relevance",
+        "reviews"
       ],
       "enumTitles": [
         "Featured (Capterra default)",
         "Most reviews",
         "Highest rated",
-        "Alphabetical"
+        "Alphabetical",
+        "Relevance (GetApp default)",
+        "Most reviewed (GetApp)"
       ],
       "prefill": "featured",
       "title": "Category sort",
+      "type": "string"
+    },
+    "source": {
+      "default": "capterra",
+      "description": "Which site to use for searches, category browsing and URLs. Pasted URLs from another supported review site are auto-detected when source is capterra (the default). Choose pricingpage or mode=byCompanyUrls for vendor pricing pages.",
+      "editor": "select",
+      "enum": [
+        "capterra",
+        "getapp",
+        "serchen",
+        "softwareadvice",
+        "softwaresuggest",
+        "trustradius",
+        "alternativeto",
+        "pricingpage"
+      ],
+      "enumTitles": [
+        "Capterra",
+        "GetApp",
+        "Serchen",
+        "Software Advice",
+        "SoftwareSuggest",
+        "TrustRadius",
+        "AlternativeTo",
+        "Vendor pricing pages"
+      ],
+      "prefill": "capterra",
+      "title": "Source site",
       "type": "string"
     }
   },
@@ -172,6 +520,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Capterra Scraper Input",
+  "title": "Software Review & Pricing Extractor Input",
   "type": "object"
 }
