@@ -1,5 +1,5 @@
 {
-  "description": "Get the ranked trending topics of any country or city on X, or list every place X publishes trends for. No login, cookies or API key needed.",
+  "description": "Get the ranked trending topics of any country or city on X, read X's Explore tabs, or list every place X publishes trends for. Includes post counts when X publishes them. No login, cookies or API key needed.",
   "properties": {
     "allLocations": {
       "default": false,
@@ -10,23 +10,46 @@
     },
     "dedupeAcrossLocations": {
       "default": false,
-      "description": "When the same trend appears in several requested locations, keep one row with all locations and the best rank instead of one row per location.",
+      "description": "When the same trend appears in several requested locations (mode=trends), keep one row with all locations and the best rank instead of one row per location.",
       "prefill": false,
       "title": "Merge repeated trends across locations",
       "type": "boolean"
     },
     "excludeHashtags": {
       "default": false,
-      "description": "Skip trends that start with #. X applies this filter before returning the list.",
+      "description": "Skip trends that start with #. Works in both trends and explore modes.",
       "prefill": false,
       "title": "Exclude hashtags",
       "type": "boolean"
+    },
+    "exploreCategory": {
+      "default": "trending",
+      "description": "Which X Explore tab to read in explore mode. Trending and For you are available without login; other tabs are login-gated.",
+      "editor": "select",
+      "enum": [
+        "trending",
+        "for_you"
+      ],
+      "enumTitles": [
+        "Trending tab",
+        "For you tab"
+      ],
+      "prefill": "trending",
+      "title": "Explore tab (mode=explore)",
+      "type": "string"
     },
     "includeSearchUrls": {
       "default": true,
       "description": "Include a ready-made X search link for every trend.",
       "prefill": true,
       "title": "Include search links",
+      "type": "boolean"
+    },
+    "includeTweetVolume": {
+      "default": true,
+      "description": "Include the post count X publishes for high-volume trends. X returns a count only for some trends; the field is omitted when X does not publish one.",
+      "prefill": true,
+      "title": "Include post counts",
       "type": "boolean"
     },
     "locations": {
@@ -50,7 +73,7 @@
     },
     "maxTrendsPerLocation": {
       "default": 50,
-      "description": "How many ranked trends to keep for each location. X publishes up to 50.",
+      "description": "How many ranked trends to keep for each location or Explore tab. X publishes up to 50.",
       "maximum": 50,
       "minimum": 1,
       "prefill": 3,
@@ -59,15 +82,17 @@
     },
     "mode": {
       "default": "trends",
-      "description": "Choose whether to collect the current trends or list the places X publishes trends for.",
+      "description": "Choose whether to collect trends for places, list every place X publishes trends for, or read X's Explore tabs in the new web format.",
       "editor": "select",
       "enum": [
         "trends",
-        "locations"
+        "locations",
+        "explore"
       ],
       "enumTitles": [
         "Trends now by location",
-        "List all available locations"
+        "List all available locations",
+        "Explore tabs (Trending / For you)"
       ],
       "prefill": "trends",
       "title": "Mode",

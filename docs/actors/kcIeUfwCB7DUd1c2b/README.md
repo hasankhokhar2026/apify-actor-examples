@@ -9,12 +9,12 @@ Capture clean screenshots of public X posts, threads and profiles — **no login
 ## What this actor does
 
 - **Four capture modes:** `postCard` (one post), `thread` (root post + contiguous same-author replies), `profileHeader` (header only) and `fullProfilePage` (the loaded profile preview)
-- **Verified targets:** the canonical post id and author handle are checked, so a short ID that resolves to another author is reported as `wrong_author` instead of a false success
+- **Verified targets:** the canonical post id and author handle are checked, so a short ID that resolves to another author is reported as `wrong_author` instead of a false success; reply links capture the focal post, not its parent
 - **Honest failure states:** protected, deleted, missing and login-walled pages return typed, non-billable status rows
 - **Clean captures:** headers, sidebars, login prompts, the late "Continue to X" gate, sticky top bars, video player chrome and community notes are hidden automatically; the overlay hide is repeated after a 2.5s settle
 - **Image control:** PNG, JPEG or WEBP, quality setting for JPEG/WEBP, and real 1x/2x/3x pixel density with `effectiveScale` reported
 - **Custom viewport:** width and height from 320×240 up to 3840×2160
-- **Optional details:** post ID, URL, author handle, text snippet, and profile or author follower counts when X shows them
+- **Optional details:** post ID, URL, author handle, clean post text snippet, author follower/following/post counts, exact poll choices and votes, and community-note id/full text — read from X's live post data with the rendered page as fallback
 - **Both themes in one run:** `bothThemes` captures dark and light versions with unique files and one row per theme
 - **Evidence pack:** `includeEvidence` saves a gzipped DOM snapshot and a JSON manifest to the key-value store, and reports `screenshotSha256`, `domSnapshotSha256`, `evidenceKey` and `manifestKey` on each row
 - **Empty fields are omitted:** never null, empty strings or empty arrays/objects.
@@ -190,10 +190,10 @@ This produces two screenshot rows (`theme: "dark"` and `theme: "light"`), each w
 - Logged-out post pages render only the first ~4–10 replies. The `See all the replies / Continue to X` gate appears after scrolling; `/replies` is a 404/login redirect for guests, so deeper reply paging is not available.
 - Thread captures only contain the articles X renders in the logged-out DOM. A gate is reported as truncation only when its DOM position is before or inside the last captured part; a gate appended after the last article is the normal end of the preview. Non-author replies stop the contiguous block. Full unroll is not guaranteed.
 - `maxThreadHeight` is expressed in CSS pixels and is clamped automatically so the DPR-scaled image cannot exceed the 32,767 px screenshot ceiling (32,767 / 16,383 / 10,922 CSS px at 1x/2x/3x). Clipped threads report `threadComplete: false` with `truncatedReason: max_height` or `dpr_height_limit`.
-- Poll metadata is limited to the choices X renders or syndication binds (2–4 choices). Quote counts, places, full follower lists and sensitive flags are not available cookieless.
-- Community-note text is captured as text; the note is hidden from the image. The note id is included when the syndication/DOM link exposes it.
+- Poll metadata is read from X's public post data when present (2–4 choices with votes, percentages, finality and end time); if that lookup is unavailable, the rendered poll block is used. Quote counts, places, full follower lists and sensitive flags are not emitted in the metadata expansion.
+- Community-note id and full text come from X's public post data when available, with the rendered note as fallback; the note is hidden from the image.
 - A bare short post ID can collide with an older post id. When the requested handle does not match the canonical author, the row fails with `wrong_author` rather than capturing the wrong post.
-- Metadata counts, poll and community-note fields are added only when X displays them.
+- Metadata counts, poll and community-note fields are added only when X exposes them for that post.
 - Capture failures (for example a deleted post) produce a typed `status` row plus a `runSummary`, so a run is never silently empty or billed as a success.
 - **Both themes** doubles runtime, screenshots and dataset rows; files and evidence keys remain unique per theme.
 - **Include evidence pack** adds the DOM snapshot (gzipped, typically ~7% of the screenshot size) and a manifest per capture. The DOM is the post-hide rendered markup, not the raw HTTP response.
@@ -210,6 +210,8 @@ This produces two screenshot rows (`theme: "dark"` and `theme: "light"`), each w
 ## FAQ
 
 **Can I screenshot private accounts or posts?** No. Only public posts and profiles are accessible.
+
+**Where do poll, community-note and author counts come from?** From X's public post data for the captured post (with the rendered page as fallback). Nothing requires login or cookies, and fields X does not show for a post are omitted.
 
 **What resolution are the screenshots?** The viewport defaults to 1440×900 and is configurable from 320×240 up to 3840×2160. With `2x` or `3x` pixel density the saved image is two or three times larger on each side. The actual dimensions are always reported in `width` and `height`.
 

@@ -4,15 +4,16 @@
 
 # X Trends Lookup by Country, City & WOEID
 
-Get the ranked trending topics on X (Twitter) for any country, city, ISO country code, slug or WOEID — or list every place X publishes trends for. Each trend row carries its rank, type, ready-made search link, and the country and parent place where it is trending. No login, cookies or API key needed.
+Get the ranked trending topics on X (Twitter) for any country, city, ISO country code, slug or WOEID — or read X's Explore tabs in the new web format, or list every place X publishes trends for. Trend rows carry rank, type, ready-made search links, the country and parent place where they are trending, and the post count whenever X publishes one. No login, cookies or API key needed.
 
 ## What this actor does
 
-- **Two modes:** `trends` for the current ranked list of any place, `locations` for the full catalog X publishes trends for
+- **Three modes:** `trends` for the current ranked list of any place, `explore` for X's Trending and For you tabs in the new web GraphQL format, and `locations` for the full catalog X publishes trends for
 - **Finds places by any common form:** all 467 catalog places, 62 ISO country codes, URL slugs, friendly aliases and numeric WOEIDs
-- **Adds context:** country, country code, place type and parent country or metro on every trend row
+- **Adds context:** country, country code, place type and parent country or metro on every location trend row
+- **Reads the new Explore format:** `context`, topic `category`, post counts parsed from X's post-count line, and `groupedTrends` aliases
 - **Compares markets:** `locationCount`, `locationsTrendingIn` and `bestRank` show where the same trend appears, with an optional merge
-- **Filters:** remove hashtags, keep only trends containing your keywords, and cap each place at 1–50 trends
+- **Filters:** remove hashtags, keep only trends containing your keywords, toggle post counts and search links, and cap each place or tab at 1–50 trends
 - **Empty fields are omitted** rather than returned as `null` or placeholders
 
 ## Output per trend (`mode = trends`)
@@ -29,6 +30,7 @@ Get the ranked trending topics on X (Twitter) for any country, city, ISO country
 - `isHashtag`, `isCashtag` — boolean helpers for filtering
 - `query` — the decoded X search query behind the trend
 - `searchUrl`, `trendUrl` — ready-made search link on x.com
+- `tweetVolume` — the post count X publishes for high-volume trends (omitted when X returns no count)
 - `locationCount` — number of requested places where this trend appears
 - `locationsTrendingIn` — those places, in the order you requested them
 - `bestRank` — the best (lowest) rank the trend reached across those places
@@ -36,7 +38,22 @@ Get the ranked trending topics on X (Twitter) for any country, city, ISO country
 - `asOf` — the timestamp X returns with that place's list; it can advance on each call
 - `collectedAt` — when this row was collected (the completion time of that place's request)
 
-`tweetVolume` is not part of the output because X's public trends endpoint stopped publishing post counts for trends. No volume is invented or zero-filled.
+Post counts are optional at the source. X returns a count only for some trends; when it is absent, `tweetVolume` is omitted. No volume is invented or zero-filled.
+
+## Output per trend (`mode = explore`)
+
+The `explore` mode reads X's Explore timeline (`GenericTimelineById`, the new `TimelineTrend` web format) for the Trending or For you tab. Rows keep the same trend fields as above, with:
+
+- `location: "X Explore"`
+- `rank` — X's rank, or the tab order when X does not send a rank
+- `context` — X's context line, such as `Trending worldwide`, `Trending in Pakistan` or `Politics · Trending`
+- `category` — the topic label from that line when present, such as `Politics`, `Sports`, `Technology`, `Business & finance`, `Arts & culture` or `Only on X`
+- `groupedTrends` — related names grouped under the same trend when X provides them
+- `tweetVolume` — post count parsed from X's post-count line when present
+- `searchUrl`, `trendUrl`, `query` — normalized from X's search deep link
+- `collectedAt` — when the row was collected
+
+Explore rows do not carry `woeid`, `country`, `countryCode`, `placeType`, `parentWoeid`, `parentLocation` or `asOf` because that timeline is not tied to a requested place and X sends no snapshot timestamp for it.
 
 ## Output per location (`mode = locations`)
 
@@ -55,8 +72,8 @@ A run can also contain rows with `type: "status"`:
 - `unknownLocation` — the place was not recognized; `didYouMean` suggests close matches
 - `ambiguousLocation` — several places share the name; `candidates` lists each one with its country and WOEID
 - `notAvailable` — X does not serve trends for that place
-- `noTrends` — X returned an empty list for that place
-- `noMatchingTrends` — trends existed, but your keyword filter removed them all
+- `noTrends` — X returned an empty list for that place or Explore tab
+- `noMatchingTrends` — trends existed, but your keyword or hashtag filter removed them all
 - `rateLimited` / `error` — the request could not be completed; retrying usually helps
 - `collectionSummary` — one summary row in all-locations runs with `trendCount`, `locationsWithTrends`, `locationsTotal`, `locationsWithoutTrends`, `notAvailableLocations` and `failedLocations`
 
@@ -66,14 +83,16 @@ In `allLocations` mode the run emits one `collectionSummary` row instead of one 
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `trends` | `trends` to collect the current ranked list, `locations` to list every place X supports |
+| `mode` | string | `trends` | `trends` for ranked trends by place, `explore` for X Explore tabs, `locations` to list every place X supports |
+| `exploreCategory` | string | `trending` | For mode=explore: `trending` or `for_you` |
 | `locations` | array of strings | `["Worldwide"]` | Places to collect (mode=trends). Names, ISO codes, slugs, aliases and WOEIDs are accepted. Put `all` to collect every place |
-| `allLocations` | boolean | `false` | Collect every place X serves (currently 467); ignores `locations` when on |
-| `maxTrendsPerLocation` | integer | `50` | Trends to keep per place (1–50); X publishes at most 50 |
-| `excludeHashtags` | boolean | `false` | Skip trends that start with `#` |
+| `allLocations` | boolean | `false` | Collect every place X serves (currently 467); ignores `locations` when on (mode=trends) |
+| `maxTrendsPerLocation` | integer | `50` | Trends to keep per place or Explore tab (1–50); X publishes at most 50 |
+| `excludeHashtags` | boolean | `false` | Skip trends that start with `#` in trends and explore modes |
 | `trendNameContains` | array of strings | `[]` | Keep only trends whose name contains at least one of these words (case-insensitive) |
-| `dedupeAcrossLocations` | boolean | `false` | Keep one row per trend across all requested places, with every place and the best rank |
+| `dedupeAcrossLocations` | boolean | `false` | Keep one row per trend across all requested places, with every place and the best rank (mode=trends) |
 | `includeSearchUrls` | boolean | `true` | Add `searchUrl` and `trendUrl` to each trend |
+| `includeTweetVolume` | boolean | `true` | Include `tweetVolume` when X publishes a post count; set to `false` to omit it |
 | `placeTypeFilter` | string | `all` | For mode=locations: `all`, `country`, `town`, `worldwide` or `unknown` |
 | `proxyConfiguration` | object | – | Optional proxy override for very large or repeated runs |
 
@@ -111,6 +130,27 @@ In `allLocations` mode the run emits one `collectionSummary` row instead of one 
 }
 ```
 
+### Example: X Explore Trending tab
+
+```json
+{
+  "mode": "explore",
+  "exploreCategory": "trending",
+  "maxTrendsPerLocation": 50,
+  "includeTweetVolume": true
+}
+```
+
+### Example: X Explore For you tab, hashtags removed
+
+```json
+{
+  "mode": "explore",
+  "exploreCategory": "for_you",
+  "excludeHashtags": true
+}
+```
+
 ### Example: list every place, countries only
 
 ```json
@@ -137,20 +177,23 @@ This requests up to 50 trends for each of the 467 places (about 21,700 rows in a
 - **Social listening** — follow what is breaking out in one city or across several markets
 - **Newsroom monitoring** — spot emerging stories by place before they reach national coverage
 - **Brand and campaign tracking** — filter trends by keyword and see which markets pick them up
+- **Explore context** — read X's Trending or For you tabs with topic labels, grouped trends and post counts
 - **Content planning** — use the ready-made search links to explore a trend on X
 - **Market comparison** — compare ranked trends across countries without running separate jobs
 - **Location discovery** — export the full 467-place catalog with country, place type and parent place
 
 ## Limitations
 
-- **No tweet volume.** X's public trends endpoint stopped publishing post counts for trends, so no `tweetVolume` is returned and none is estimated.
-- **No history.** X's public trends endpoint returns only the current ranked list. Schedule the actor and keep the datasets if you need a time series.
-- **At most 50 trends per place.** X caps each place at 50 and does not paginate. Request more places for broader coverage.
-- **No category filter.** X's public trends response has no News/Sports/Entertainment category. Use `trendNameContains` to keep the topics you care about, or `excludeHashtags`.
+- **Post counts are partial.** X returns a post count only for some high-volume trends; when X leaves it out, `tweetVolume` is omitted and no number is estimated or zero-filled.
+- **Explore tabs are limited.** Without login, only the Trending and For you tabs return data. The News, Sports and Entertainment tabs are login-gated or empty for anonymous requests. The For you tab can return fewer trends than Trending (six were returned in the live check).
+- **Explore tabs reflect X's network location.** X personalizes the Explore timeline to the network location of the request, not to a place you pass in. Use `mode=trends` and `locations` to collect trends for any specific country, city or WOEID.
+- **Context and topic categories come from Explore.** The location trends endpoint has no context, category or grouped-trends field; those fields are present on Explore rows when X sends them.
+- **No history.** Both X trends surfaces return only the current snapshot. Schedule the actor and keep the datasets if you need a time series.
+- **At most 50 trends per place or tab.** X caps each list at 50 and does not paginate. Request more places for broader coverage.
 - **Some places return no trends.** A few places have an empty list at any moment; the actor emits a `noTrends` row. A very small number are not served at all (`notAvailable`). In `allLocations` mode those places are counted in the `collectionSummary` row instead of getting a per-place row.
 - **X may repeat a trend inside one place.** When X returns the same trend twice in a place's top 50, the actor keeps one row at the better rank.
 - **Search links may ask you to log in.** `searchUrl` and `trendUrl` are the canonical x.com search links. X shows its login wall to logged-out browsers, but the links open search for signed-in users.
-- **Current snapshot only.** `asOf` is the timestamp X returns with the list; it can advance on every call even when the trends did not change. `collectedAt` is the completion time of that place's request, so one long run has different values per place.
+- **Current snapshot only.** `asOf` is the timestamp X returns with a location list; it can advance on every call even when the trends did not change. `collectedAt` is the completion time of that request, so one long run has different values per place.
 
 ## FAQ
 
@@ -166,8 +209,17 @@ Use the city name (`London`, `Tokyo`, `Sao Paulo`), its slug (`sao-paulo`) or it
 **Why does `Barcelona` return an ambiguous-location row?**
 X lists more than one place called Barcelona. Add the country code, for example `Barcelona, ES`, or use the WOEID shown in the `candidates` list. Bare `Singapore` returns the country entry; use its WOEID to get the city entry.
 
-**Why is there no `tweetVolume` field?**
-X's public trends endpoint stopped publishing post counts for trends. The actor does not estimate, infer or zero-fill a number, because any such value would be misleading.
+**Why is `tweetVolume` missing on some trends?**
+X publishes a post count only for some high-volume trends. When X returns no count, the field is omitted. The actor does not estimate, infer or zero-fill a number, because any such value would be misleading. Set `includeTweetVolume` to `false` if you do not want the field at all.
+
+**What does the explore mode return?**
+It reads X's Explore timeline in the new web format and returns the Trending or For you tab. Rows include X's `context` line, a topic `category` when X labels one, `groupedTrends` aliases, post counts when present, and normalized search links.
+
+**Why does explore mode show trends for a place I did not ask for?**
+X personalizes the Explore timeline to the network location of the request. The `context` field shows the place X used, such as `Trending worldwide` or `Trending in Pakistan`. To collect a specific place, use `mode=trends` with `locations`.
+
+**What is the difference between `context` and `category`?**
+`context` is X's full line, for example `Politics · Trending` or `Trending in Pakistan`. `category` is the topic label before ` · Trending` when one exists; it is omitted for a plain `Trending in ...` or `Trending worldwide` context.
 
 **What does `locationCount` tell me?**
 It is the number of requested places where that trend appears. `locationsTrendingIn` names them and `bestRank` gives the lowest rank across them. With `dedupeAcrossLocations` enabled, those places are merged into one row.
@@ -184,14 +236,14 @@ X recalculates trends continuously. `asOf` is the timestamp X returns with each 
 **Can I get more than 50 trends for one place?**
 No. X's public endpoint returns at most 50 trends per place and has no pagination. Request several places to widen coverage.
 
-**Why is there no News/Sports/Entertainment category filter?**
-X's public trends response does not include a category. The actor does not invent one. Use `trendNameContains` for the topics you care about, or `excludeHashtags`.
+**Why is there no category filter?**
+The location trends endpoint does not include a category. Explore rows carry X's `category` label, and you can use `trendNameContains` or `excludeHashtags` to narrow any list.
 
 **Why do the search links ask me to log in?**
 X shows a login wall to logged-out browsers. The links are still the canonical x.com search URLs and open search for signed-in users.
 
 **Can I get historical trends?**
-No. The public trends surface exposes only the current snapshot; the actor does not claim history.
+No. The public trends surfaces expose only the current snapshot; the actor does not claim history.
 
 **Is this affiliated with X?**
 No. This is an independent actor that reads publicly visible trending data and is not affiliated with, endorsed by or sponsored by X Corp.

@@ -4,15 +4,16 @@
 
 # X/Twitter Keyword & Hashtag Tweet Search
 
-Give this actor a list of keywords, phrases or hashtags and it pulls back matching X (formerly Twitter) posts — full text, engagement counts, media and the author who wrote each one. No sign-in, cookies or developer credentials needed; it reads the same public search results any visitor sees.
+Give this actor a list of keywords, phrases or hashtags and it pulls back matching X (formerly Twitter) posts — full text, engagement counts, media and the author who wrote each one. No sign-in, cookies or developer credentials needed: it tries X's logged-out search and discovery endpoints, then hydrates every discovered post through X's public persisted GraphQL endpoint (the new x-web format).
 
 ## What this actor does
 
 - Runs each entry in `keywords` as its own independent search, so a single job can cover several unrelated topics at once.
-- Targets up to 1,000 posts per keyword via `maxTweets`; how many actually come back depends on how much volume that keyword has on X. A 300-row target has been verified (about 297 s); 500/1,000 are not verified, so treat `maxTweets` as a target, not a promise.
-- Runs several X search lanes (`latest`, `media`, opt-in `media-product`, `links`, optionally `replies`) and walks backwards through `since_time`/`until_time` windows. Guest search has **no cursor paging**; time-window backfill is the only way past the ~20-row page cap (a `product=Media` page can return 41-45 rows).
+- Targets up to 1,000 posts per keyword via `maxTweets`; how many actually come back depends on how much volume that keyword has on X. A 300-row target has been verified on guest-search builds (about 297 s); 500/1,000 are not verified, so treat `maxTweets` as a target, not a promise. When logged-out search is gated (measured 2026-12-30), the actor falls back to Bing News discovery and still hydrates every post through X's persisted endpoint.
+- Runs several X search lanes (`latest`, `media`, opt-in `media-product`, `links`, optionally `replies`) and walks backwards through `since_time`/`until_time` windows when guest search answers. Guest search has **no cursor paging**; time-window backfill is the only way past the ~20-row page cap (a `product=Media` page can return 41-45 rows).
+- Hydrates discovered posts through the new x-web persisted `TweetResultByRestId` operation (new `details` / `counts` / `core` schema) so text, author, engagement counts, media, quote/reply context and entities come from X itself. The old classic/SSR/syndication routes remain as fallbacks.
 - `Latest` returns newest-first. `Top` is **engagement-ranked output, not X's real Top timeline**: X never serves Top to logged-out callers, so the actor collects Latest pages and sorts them by like count client-side.
-- Narrows by language, date window, retweets/replies, verification, media presence, quotes, mentions, author, reply target, conversation id, and minimum like/retweet/reply counts.
+- Narrows by language, date window, retweets/replies, verification, media presence, quotes, mentions, author, reply target, conversation id, and minimum like/retweet/reply counts. The filters are sent as X operators when guest search answers and are also enforced client-side over hydrated Bing rows when it does not.
 - Supports multi-word `matchMode` (`all`, `any`, `exact`) and `excludeWords`.
 - With `onlyNew` enabled, returns only posts newer than the previous run for the same `monitorId` + keyword. The actor persists a numeric snowflake watermark and an overlap window in the key-value store.
 - Stamps every row with `searchTerm`, `source` (`x-search` or `bing-news`), `sourceLane` (`latest` / `media` / `media-product` / `links` / `replies` / `window` / `bing` / `bing-title-only`) and `degraded`.
@@ -23,7 +24,7 @@ Give this actor a list of keywords, phrases or hashtags and it pulls back matchi
 
 Core fields on every post record: `id`, `url`, `text`, `createdAt`, `language` (when X reports one), `searchTerm`, `source`, `sourceLane`, `degraded`, `type: "post"` and `collectedAt`.
 
-Engagement comes through `replyCount`, `retweetCount`, `likeCount`, `quoteCount`, `bookmarkCount`, and `viewCount`, plus a computed `engagementRate` — `(likes + retweets + replies + quotes) ÷ followers` — included only once the author's follower count is known and nonzero. Missing retweets/quotes/bookmarks/views/followers/bio are backfilled from the FxTwitter mirror after the X refresh; X values always win and only missing fields are copied.
+Engagement comes through `replyCount`, `retweetCount`, `likeCount`, `quoteCount`, `bookmarkCount`, and `viewCount`, plus a computed `engagementRate` — `(likes + retweets + replies + quotes) ÷ followers` — included only once the author's follower count is known and nonzero. Both the classic schema and the new x-web schema (`details.full_text`, `counts.*`, `core.user_results`, `media_entities2`, `reply_to_results` / `reply_to_user_results`, `quoted_tweet_results`) normalize to the same camelCase fields. Missing retweets/quotes/bookmarks/views/followers/bio are backfilled from the FxTwitter mirror after the X refresh; X values always win and only missing fields are copied. The new persisted tweet query does not expose `author.createdAt`, so that field is omitted unless an enrichment fallback fills it.
 
 Post-type context: `isReply`, `isRetweet`, `isQuote`, `isNoteTweet`, and, for replies, `conversationId`, `inReplyToTweetId`, `inReplyToUserId`, `inReplyToUsername`, `parentTweet` (a nested summary of the post being replied to, when available). Every post row also carries `recordType: "post"`, `sourceUrl` (the canonical post URL) and `scrapedAt`.
 
@@ -114,15 +115,18 @@ Every run also ends with one `type: "summary"` row carrying `recordType: "runSum
 
 ## Known hard limits
 
-Measured directly (no proxy, no cookies, no browser) in live probes on 2026-11-08:
+Measured directly (no proxy, no cookies, no browser) in fresh live probes on 2026-12-30, with earlier measurements kept where noted:
 
-- **Guest search is a lottery.** Only ~6% of Latest bursts answered in a 32-attempt probe, and the 300-row backfill used 5,259 attempts / 20 answered bursts (0.38%). The same query can return 20 rows in seconds later, but there is no SLA.
+- **Logged-out X search is gated (Dec 2026).** Classic guest `SearchTimeline` answered 404 in 22/22 fresh attempts (GET and POST), the new x-web persisted `SearchByRawQuery` answered 404 in 6/6, and a logged-out browser visit to `x.com/search` redirected to login/trends. Earlier builds measured a ~6% guest-search lottery (0.38% on a 300-row backfill); the actor still tries guest search and automatically falls back to Bing News discovery.
+- **The new x-web output format is parsed.** X now serves the Vite x-web shell (no SSR seroval), persisted GraphQL operations at `api.x.com/graphql/<id>/<op>`, and a tweet schema with `details` / `counts` / `core` / `media_entities2` instead of only `legacy`. The actor parses both formats; `TweetResultByRestId` and `UserOriginalsTimeline` persisted operations answer 200 with a guest token.
+- **Syndication CDN is blocked.** `cdn.syndication.twimg.com/tweet-result` answers 403 for every token/parameter tested; the persisted `TweetResultByRestId` endpoint replaces it for hydration and enrichment.
+- **New-schema field gap.** The persisted tweet query does not include `author.createdAt`; it is omitted unless an enrichment fallback fills it. `conversationId` is omitted for new-schema replies because the new payload does not carry it.
 - **No real `Top`.** X serves Top only to signed-in callers, so `Top` output is a client-side like-sort of the Latest rows that were collected.
 - **No cursor paging.** One answered page is ~20 rows; `product=Media` can return 41-45. Backfill beyond one page is time-window walking only.
-- **300 rows is the measured backfill ceiling.** 300/300 was reached on `bitcoin`; 500 and 1,000 are unverified targets.
-- **Bing News is stale and shallow.** It discovers newsworthy posts only (0/65 sampled rows were <24 h old, 53/65 were <7 d) and walks at most 5 RSS pages (~50 unique ids). It cannot honour operator queries.
+- **300 rows is the measured guest-search ceiling.** 300/300 was reached on `bitcoin` on earlier builds; 500 and 1,000 are unverified targets.
+- **Bing News is stale and shallow.** It discovers newsworthy posts only (0/65 sampled rows were <24 h old, 53/65 were <7 d) and walks at most 5 RSS pages (~50 unique ids). Active filters, match modes and excluded words are applied client-side over hydrated Bing rows, so saved filtered inputs still work, but author/conversation-specific queries can under-return because Bing discovery is plain-keyword. Hydration gives those rows full X fields; discovery remains degraded (`source: "bing-news"`, `degraded: true`).
 - **Monitoring is duplicate suppression, not complete coverage.** `onlyNew` plus the overlap window protects the page boundary; posts published between runs can be missed when a keyword produces more than one page per interval.
-- **Enrichment depends on one third-party mirror.** FxTwitter fills retweets/quotes/bookmarks/views/author fields; vxtwitter/fxwitter/fixupx were unusable in the same environment. If FxTwitter fails, those fields stay absent; rows are still returned.
+- **Enrichment depends on one third-party mirror for gaps.** FxTwitter fills any counts/author fields X omits (and `author.createdAt` when the new schema lacks it); vxtwitter/fxwitter/fixupx were unusable in the same environment. If FxTwitter fails, those fields stay absent; rows are still returned.
 
 ## Input
 
@@ -155,7 +159,7 @@ Measured directly (no proxy, no cookies, no browser) in live probes on 2026-11-0
 | `minimumRetweets` | integer | – | Floor on retweet count. |
 | `minimumReplies` | integer | – | Floor on reply count. |
 | `onlyNew` | boolean | `false` | Return only posts newer than the previous run for this keyword. |
-| `monitoringEnabled` | boolean | `false` | Alias that enables `onlyNew` when `onlyNew` is not provided. |
+| `monitoringEnabled` | boolean | `false` | Alias that enables `onlyNew` (a true value wins over the schema default). |
 | `monitorId` | string | `default` | Namespace for the saved watermark; use different ids for independent schedules. `monitoringStateKey` is accepted as an alias. |
 | `overlapMinutes` | integer | `10` | Search this far before the previous run so late-arriving posts are not missed. |
 | `maxAgeDays` | integer | `90` | Never walk further back than this, even after a long gap. |
@@ -238,10 +242,10 @@ Measured directly (no proxy, no cookies, no browser) in live probes on 2026-11-0
 ## FAQ
 
 **Do I need an X account or developer credentials?**
-No — there's no credential field in the input at all. The actor reads what any logged-out visitor can already see on X's own search.
+No — there's no credential field in the input at all. The actor uses X's logged-out endpoints with a guest token; when X gates logged-out search it falls back to Bing News discovery and still hydrates posts through X's public persisted endpoint.
 
 **How many posts will I actually get per keyword?**
-Up to `maxTweets`, but that's a ceiling, not a promise. Guest search answers intermittently and returns ~20 rows per answered page (41-45 on an answered `product=Media` page). The actor multiplies those pages with lanes and time windows. A 300-row target has been verified; targets above 300 are unverified. An obscure keyword may return only a handful.
+Up to `maxTweets`, but that's a ceiling, not a promise. When guest search answers it returns ~20 rows per page (41-45 on a `product=Media` page) and the actor multiplies pages with lanes and time windows; when X gates logged-out search, Bing News supplies newsworthy posts (~50 unique ids per keyword) with full X hydration. A 300-row target was verified on guest-search builds; targets above 300 are unverified. An obscure keyword may return only a handful.
 
 **Why did I get a different count on a second identical run?**
 X's logged-out search doesn't expose stable, full pagination, and what it surfaces can shift between requests. If you need more rows, use `onlyNew: false`, narrow the date window, or add lanes rather than assuming something broke.
@@ -250,16 +254,16 @@ X's logged-out search doesn't expose stable, full pagination, and what it surfac
 `Latest` for anything time-sensitive — breaking news, live mentions, a campaign in progress. `Top` gives you the strongest engagement among the rows the actor could collect, but it is a client-side like-sort of Latest results, not X's real Top timeline (X does not serve Top to guests).
 
 **How does only-new monitoring work without a cursor?**
-The actor saves `lastMaxId` (numeric 19-digit snowflake), `lastRunAt` and the last 1,000 seen ids in the key-value store under `xkw:<sha1(monitorId + keyword)>`. Each run searches from `lastRunAt - overlapMinutes` (capped by `maxAgeDays`) and keeps rows with an id numerically above the watermark or created inside the overlap window and not already seen. A blocked run never advances the watermark. Bing-only fallback rows are remembered as seen so they are not re-emitted, but they leave the X gap open for the next run.
+The actor saves `lastMaxId` (numeric 19-digit snowflake), `lastRunAt` and the last 1,000 seen ids in the named key-value store `x-twitter-keywords-monitoring` under `xkw-<sha1(monitorId + keyword)>`. Each run searches from `lastRunAt - overlapMinutes` (capped by `maxAgeDays`) and keeps rows with an id numerically above the watermark or created inside the overlap window and not already seen. A blocked run never advances the watermark. Bing-only fallback rows are remembered as seen so they are not re-emitted, but they leave the X gap open for the next run.
 
 **Is a proxy required?**
 No, it's optional. Add one mainly if you're running large or frequent jobs from the same IP and want extra headroom against rate limiting.
 
 **How current is the data?**
-Fully live — each run queries X at the moment it executes. Put the actor on a schedule with `onlyNew` for ongoing monitoring. Bing News fallback rows are not real-time: in live probes only 1.2% were under 24 hours old.
+Each run queries X's endpoints at the moment it executes; guest-search rows are live when search answers. When the Bing News fallback is used, discovery is not real-time: in live probes only 1.2% of Bing-discovered rows were under 24 hours old, though the post content is hydrated fresh from X.
 
 **Why is a row marked `degraded: true`?**
-It came from the Bing News fallback (hydrated or title-only). Those rows are newsworthy-only, can be days or years old, and lack retweets/quotes/views/bookmarks/followers until the enrichment layer fills what it can.
+It came from the Bing News fallback (hydrated or title-only). Discovery is newsworthy-only and can be days or years old; hydration fills text, author, engagement, media and quote/reply context from X's persisted endpoint, and the enrichment layer fills any remaining gaps.
 
 **How do I get the results into another tool?**
 Pull the dataset from the run page or the Apify API, wire up a webhook, or connect it to Zapier, Make, Google Sheets, or similar no-code tools.

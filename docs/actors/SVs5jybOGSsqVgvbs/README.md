@@ -214,9 +214,9 @@ The `srtUrl`/`vttUrl` links point at the run's default (unnamed) key-value store
 
 The actor tries the richest cookieless source first and degrades gracefully:
 
-1. **RSC SSR** on `x.com` (full text, all counts, author bio/followers, quote/repost originals)
-2. **Guest GraphQL** with the exact query id and variables the RSC page used (including the relay-provider variables X validates)
-3. **Syndication CDN** (fast, no auth, but truncated long text and missing counts — used only to fill gaps)
+1. **Guest GraphQL** (`api.x.com/graphql`, with current query IDs, relay variables and the exact operation shapes the live web client uses): full text, all counts, author bio/followers, quote/repost/reply originals
+2. **RSC SSR** on `x.com` when a page still embeds it (legacy format kept for backward compatibility; current X pages are a JS-only shell with no dehydrated data)
+3. **Syndication CDN** (fast when available, but lossy; currently returns HTTP 403 from cookieless clients and is kept only as a best-effort fallback)
 4. **FxTwitter** (third-party last resort for identity/text basics)
 
 No cookies, login, browser or proxy are required. Proxies are optional for large or repeated runs.
@@ -266,5 +266,7 @@ Long videos are split into 10-minute chunks automatically. The actor runs with 8
 **Why is a row missing `segments` or `fullTranscript`?** `outputFormat` controls which fields are filled, and unavailable transcripts never contain transcript fields — they are `status` rows with an `errorCode` and message.
 
 **Can a deleted or protected post be transcribed?** No. Deleted or never-existing posts return `not_found`; protected posts and profiles return `protected` / `profile_protected` because only approved followers can read them.
+
+**Does the actor still work after X changes its page format?** Yes. It resolves posts and profiles through X's guest GraphQL operations (including the query IDs the live web client uses), parses the current GraphQL schema and still accepts legacy RSC page payloads. No login or cookies are involved.
 
 **Is this affiliated with X?** No. This is an independent tool and is not affiliated with, endorsed by, or sponsored by X Corp.

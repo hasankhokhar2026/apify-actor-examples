@@ -8,12 +8,12 @@ Collect public X profiles and posts without login, cookies, developer keys or AP
 
 ## What it collects
 
-- **Profile header** from the public profile page: handle, display name, bio, bio links and emails, location, website, join date, follower/following/post/media/like counters, verification type, avatar, banner, public birth date, pinned post and professional label.
-- **Latest posts** from the profile's server-rendered originals timeline, strictly newest first, topped up through the cursor-paged timeline when the target is higher than the 5-9 server-rendered rows. A pinned post is marked `isPinned` but stays in its chronological position (and may exceed the cap by one).
-- **Top posts** ranked by total engagement. X exposes no public Top tab to logged-out callers, so the actor combines the guest search Top product with the profile timeline candidate pool and ranks the merged set locally; a pinned post is not promoted above its earned rank.
+- **Profile header** from X's current x-web GraphQL profile operations: handle, display name, bio, bio links and emails, location, website, join date, follower/following/post/media/like counters, verification type, avatar, banner, public birth date, pinned post and professional label. The expanded and header `UserByScreenName` shapes are merged so fields only one copy carries are filled without relying on a mirror.
+- **Latest posts** from the current x-web originals timeline plus the cursor-paged guest originals timeline, strictly newest first. The x-web originals response carries the pinned post and the newest few rows; the cursor walk fills the rest. A pinned post is marked `isPinned` but stays in its chronological position (and may exceed the cap by one).
+- **Top posts** ranked by total engagement. X exposes no public Top tab to logged-out callers, so the actor combines the guest `UserOriginalsTimeline` ranked view (`sortByMostLiked`) with the profile timeline candidate pool and ranks the merged set locally; a pinned post is not promoted above its earned rank.
 - **Media posts** by filtering the collected timelines to photos, videos and GIFs. X does not serve a full media tab to logged-out callers. Filter-heavy runs page the timeline until the requested number of matching rows is found or the source ceiling is reached, so rare GIF matches are not missed by a fixed buffer.
-- **Replies and Highlights** as best-effort groups. Highlights are cursor-paged through the legacy guest query, so large curated sets return their full observed depth; replies remain limited. X sometimes refuses those guest timelines; the actor reports `repliesLimited` or `highlightsLimited` instead of pretending the account has none.
-- **Specific post URLs** through `postUrls`: the focal post plus up to three server-rendered replies per URL.
+- **Replies and Highlights** as best-effort groups. Highlights are cursor-paged through the legacy guest query, so large curated sets return their full observed depth. Replies remain limited: X now redirects guest reply/search routes to login, so the actor reports `repliesLimited` instead of pretending the account has none.
+- **Specific post URLs** through `postUrls`: the focal post and up to three guest `TweetDetail` replies per URL, with bookmark/language fields refreshed through `TweetResultByRestId`.
 - **Derived activity metrics** on profile rows: account age, followers/following ratio, posts per day, last post date, days since the last post, recent average likes/replies/reposts/views and a recent engagement percentage.
 - **Provenance and timestamps** on every row: `type`, `recordType`, `sourceUrl`, `collectedAt` and `scrapedAt`.
 
@@ -157,22 +157,23 @@ Status rows explain a skipped, protected, missing, empty or limited account:
 
 ## Data source and limits
 
-- **Primary:** the public profile HTML, including X's server-rendered `GraphQLRequestStream.Completed` payload. This is the same page any logged-out visitor sees.
-- **Fallbacks:** guest GraphQL (`UserByScreenName` header, cursor-paged `UserTweets` ranked timeline, Highlights), the syndication timeline, and the public FxTwitter mirror. Guest `UserByScreenName` is merged before FxTwitter; FxTwitter is a third-party mirror and remains the last resort for post views or a missing header field.
+- **Primary:** the current x-web guest GraphQL operations (`UserByScreenName` expanded and header shapes, `UserOriginalsTimeline`, `TweetResultByRestId`, `TweetDetail`, `userIdRedirectQuery`, cursor-paged `UserTweets`, and `UserHighlightsTweets`). In December 2026 X replaced server-rendered `GraphQLRequestStream` pages with a client-rendered x-web shell (`isSsrDisabled: true`), so the actor detects that shell and uses these operations; older SSR payloads are still parsed when served.
+- **Fallbacks:** the syndication profile timeline, oEmbed, and the public FxTwitter mirror. FxTwitter is a third-party mirror and remains the last resort for a missing header field or an unavailable guest response.
 - **No credentials:** no cookies, login, API key or user proxy is required.
 - **Proxy:** the actor tries a direct connection first, then the Apify AUTO datacenter tier after a real block. A paid residential tier is hardcoded as a last resort and is never a schema default. A user-supplied `proxyConfiguration` overrides the built-in ladder.
 
 ### Honest limits
 
 - **About panel:** login-only. The legacy `about` value remains in the `include` enum for saved-task compatibility and is labeled as unavailable; requesting it emits an `aboutUnavailable` status instead of failing the task.
-- **Full replies:** X does not serve the full reply tab to logged-out callers, and the guest reply timeline/search refuses most attempts. Replies remain best effort and report `repliesLimited` when empty; use `postUrls` for a focal post plus up to three server-rendered replies.
-- **Full media tab:** X's `/media` route is a login wall for guests and the guest `UserMedia` operation returns 404. Media mode filters the collected timelines instead; cursor pagination can now collect far more media posts than the old one-page path.
-- **Deep history:** the guest `UserTweets` bottom cursor pages a profile timeline back to X's ceiling of about 3,200 posts, and `maxPostsPerProfile` supports 1-1000. Guest search is not reliable, so older-row top-ups beyond the cursor are best effort.
+- **Full replies:** X now redirects guest `/with_replies` and search routes to login, and the old guest reply operations return 404. Replies remain best effort and report `repliesLimited` when empty; use `postUrls` for a focal post plus up to three guest `TweetDetail` replies.
+- **Full media tab:** X's `/media` route is a login wall for guests and the guest `UserMedia` operation returns 404. Media mode filters the collected timelines instead; cursor pagination can collect far more media posts than a one-page path.
+- **Deep history:** the guest `UserTweets` bottom cursor pages a profile timeline back to X's ceiling of about 3,200 posts, and `maxPostsPerProfile` supports 1-1000. The x-web `UserOriginalsTimeline` endpoint returns only the pinned row plus about four rows and has no cursor for guests, so deeper rows come from the cursor walk.
 - **Highlights:** the old `userId` Highlights query pages the curated set through its bottom cursor, not a fixed 20-row page. Observed depths include 113 (second-opinion sample), 287 (NASA) and 1,097 (elonmusk), bounded by the account's Highlights set and `maxPostsPerProfile`. The live `screenName` query remains a one-page fallback.
-- **Syndication quota:** about 30 profile timeline lookups per IP per 15 minutes. The actor falls back to guest GraphQL and FxTwitter instead of retrying forever.
-- **`listedCount`:** best effort only. Syndication returns a placeholder `0` and that value is never published; only a search author snapshot carries the real count, and guest search itself is limited.
-- **`postedFrom`, `place`:** conditional. `postedFrom` is filled when the timeline row carries a top-level `source`; `place` is not exposed by current cookieless payloads and is omitted.
-- **Views:** recent posts get views from the status page; tweets from before X introduced view counts have no view count anywhere.
+- **Search and top:** guest `SearchTimeline` now returns 404 for all known query ids and the search page redirects to login. Top mode uses the guest ranked originals view (`sortByMostLiked`) plus engagement ranking over the collected timeline instead of search; `searchLimited` is reported only when the reachable timeline cannot meet the target.
+- **Syndication:** the profile timeline endpoint still works but is rate-limited to about 30 lookups per IP per 15 minutes. The `cdn.syndication.twimg.com/tweet-result` endpoint returns HTTP 403 for every tweet-test variant and is skipped after the first refusal; current GraphQL detail/result operations replace it.
+- **`listedCount`:** best effort only. Syndication returns a placeholder `0` and that value is never published; the search author snapshot that could carry the real count is no longer reachable for guests, so the field is normally omitted.
+- **`postedFrom`, `place`:** conditional. `postedFrom` is filled when a row carries a `source` field; `place` is not exposed by current cookieless payloads and is omitted.
+- **Views:** current guest `TweetResultByRestId` and the new-schema timeline carry view counts; tweets from before X introduced view counts have no view count anywhere.
 - **4K video:** the 4K MP4 can be hundreds of megabytes. `media.url` prefers 1080p or lower; the 4K URL stays in `variants`.
 
 ## FAQ
