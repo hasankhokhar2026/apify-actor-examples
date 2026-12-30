@@ -1,6 +1,26 @@
 {
-  "description": "Search YellowPages.com by keyword and location, browse a category, enrich business profile URLs, or replay any Yellow Pages search/category/profile URL.",
+  "description": "Search YellowPages.com and 29 national business directories by keyword, category and location; replay profile URLs; enrich contact details, hours, geo, ratings and reviews.",
   "properties": {
+    "brand": {
+      "description": "Brand name for Yellow Pages Egypt brand search.",
+      "editor": "textfield",
+      "title": "Brand",
+      "type": "string"
+    },
+    "businessUrls": {
+      "default": [],
+      "description": "Profile, listing or search URLs. When mode is businessDetail or startUrls these URLs are replayed by the selected directory.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Business profile or listing URLs",
+      "type": "array"
+    },
+    "category": {
+      "description": "Directory category name, slug or category URL (vendor categories, trade names, etc.). Custom values are mapped onto each source automatically.",
+      "editor": "textfield",
+      "title": "Category or category slug",
+      "type": "string"
+    },
     "categoryFilter": {
       "default": "none",
       "description": "Apply Yellow Pages' own category filter where the site supports it.",
@@ -23,6 +43,26 @@
       "title": "Category slug (mode=category)",
       "type": "string"
     },
+    "city": {
+      "description": "City name for directories that take a separate city (FreeIndex, MisterWhat, Pagini Aurii, VetLocator, MerchantCircle).",
+      "editor": "textfield",
+      "title": "City",
+      "type": "string"
+    },
+    "dedupeByCompany": {
+      "default": true,
+      "description": "Yellow Pages Singapore: collapse duplicate listings of the same company.",
+      "prefill": true,
+      "title": "Dedupe by company",
+      "type": "boolean"
+    },
+    "deliveryOnly": {
+      "default": false,
+      "description": "GuiaMais: keep only businesses that offer delivery.",
+      "prefill": false,
+      "title": "Delivery only",
+      "type": "boolean"
+    },
     "detailUrls": {
       "default": [],
       "description": "Full Yellow Pages business profile URLs containing `/mip/`, e.g. `https://www.yellowpages.com/new-york-ny/mip/some-business-123456`.",
@@ -31,6 +71,20 @@
       "title": "Business profile URLs (mode=businessDetail)",
       "type": "array"
     },
+    "enrichCrossSource": {
+      "default": true,
+      "description": "Yellow Pages Singapore: also check the sibling SME listing when the primary listing lacks details.",
+      "prefill": true,
+      "title": "Singapore cross-source enrichment",
+      "type": "boolean"
+    },
+    "extractWebsiteEmails": {
+      "default": false,
+      "description": "Yellow Pages Singapore: visit the business website to extract public email addresses.",
+      "prefill": false,
+      "title": "Extract website emails",
+      "type": "boolean"
+    },
     "fetchBusinessDetails": {
       "default": false,
       "description": "Visit each result's profile page to add hours, geo, description, email, services, brands, payments, social links and reviews.",
@@ -38,6 +92,28 @@
       "sectionCaption": "Detail enrichment",
       "title": "Fetch full business details",
       "type": "boolean"
+    },
+    "fypleCountry": {
+      "description": "Country edition for Fyple.",
+      "editor": "select",
+      "enum": [
+        "us",
+        "gb",
+        "za",
+        "nz",
+        "au",
+        "ie"
+      ],
+      "enumTitles": [
+        "United States",
+        "United Kingdom",
+        "South Africa",
+        "New Zealand",
+        "Australia",
+        "Ireland"
+      ],
+      "title": "Fyple country edition",
+      "type": "string"
     },
     "geoLocationTerms": {
       "default": "New York, NY",
@@ -62,12 +138,40 @@
       "title": "Has an email only",
       "type": "boolean"
     },
+    "hasPhoneOnly": {
+      "default": false,
+      "description": "Keep only businesses with a published phone number.",
+      "prefill": false,
+      "title": "Has a phone number only",
+      "type": "boolean"
+    },
+    "hasPhotosOnly": {
+      "default": false,
+      "description": "GuiaMais: keep only businesses with published photos.",
+      "prefill": false,
+      "title": "Has photos only",
+      "type": "boolean"
+    },
     "hasWebsiteOnly": {
       "default": false,
       "description": "Only keep businesses that list a website.",
       "prefill": false,
       "title": "Has a website only",
       "type": "boolean"
+    },
+    "imenikHrList": {
+      "description": "List ordering for Imenik.eu when mode is browse. Use latest or popular; overrides mode when set.",
+      "editor": "select",
+      "enum": [
+        "latest",
+        "popular"
+      ],
+      "enumTitles": [
+        "Newest companies",
+        "Most popular"
+      ],
+      "title": "Imenik.eu list mode",
+      "type": "string"
     },
     "includeAds": {
       "default": true,
@@ -83,12 +187,48 @@
       "title": "Include closed businesses",
       "type": "boolean"
     },
+    "includeDetails": {
+      "default": true,
+      "description": "Visit each listing profile page to add hours, full contact details, photos, categories and description where the source provides them.",
+      "prefill": true,
+      "sectionCaption": "International options",
+      "title": "Fetch full business profiles",
+      "type": "boolean"
+    },
     "includeReviews": {
       "default": false,
       "description": "Add each business's reviews. This opens the profile page and follows review pages, so runs are slower.",
       "prefill": false,
       "title": "Include customer reviews",
       "type": "boolean"
+    },
+    "keywordFilter": {
+      "description": "Client-side keyword filter on name/category/description for sources that support it.",
+      "editor": "textfield",
+      "title": "Keyword filter",
+      "type": "string"
+    },
+    "language": {
+      "description": "Language for Thailand Yellow Pages (th/en) and Yellow Pages Egypt (en/ar).",
+      "editor": "select",
+      "enum": [
+        "en",
+        "ar",
+        "th"
+      ],
+      "enumTitles": [
+        "English",
+        "Arabic",
+        "Thai"
+      ],
+      "title": "Directory language",
+      "type": "string"
+    },
+    "location": {
+      "description": "City, region, province or postcode for added sources. For YellowPages.com use `geoLocationTerms`.",
+      "editor": "textfield",
+      "title": "Location",
+      "type": "string"
     },
     "locationSlug": {
       "description": "Yellow Pages location slug, e.g. `new-york-ny`, `los-angeles-ca`, `chicago-il`.",
@@ -103,6 +243,13 @@
       "minimum": 0,
       "prefill": 150,
       "title": "Max detail pages per run",
+      "type": "integer"
+    },
+    "maxEstablishmentYear": {
+      "description": "JordanYP: keep businesses established in or before this year.",
+      "maximum": 2100,
+      "minimum": 1800,
+      "title": "Maximum establishment year",
       "type": "integer"
     },
     "maxItems": {
@@ -131,6 +278,13 @@
       "minimum": 0,
       "prefill": 10,
       "title": "Max reviews per business",
+      "type": "integer"
+    },
+    "minEstablishmentYear": {
+      "description": "JordanYP: keep businesses established in or after this year.",
+      "maximum": 2100,
+      "minimum": 1800,
+      "title": "Minimum establishment year",
       "type": "integer"
     },
     "minRating": {
@@ -185,19 +339,23 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to scrape: keyword search, category browse, known profile URLs, or pasted Yellow Pages URLs.",
+      "description": "What to scrape. YellowPages.com uses search, category, businessDetail and startUrls. Added international directories map search, category, browse and detail onto their native modes; businessDetail/startUrls replay profile URLs.",
       "editor": "select",
       "enum": [
         "search",
         "category",
         "businessDetail",
-        "startUrls"
+        "startUrls",
+        "browse",
+        "detail"
       ],
       "enumTitles": [
         "Search by keyword + location",
         "Browse a category + location",
         "Enrich business profile URLs",
-        "Replay pasted Yellow Pages URLs"
+        "Replay pasted directory URLs",
+        "Browse all / index / latest listings",
+        "Business profile URLs"
       ],
       "prefill": "search",
       "sectionCaption": "What to scrape",
@@ -218,6 +376,142 @@
       "title": "Currently open only",
       "type": "boolean"
     },
+    "openSundayOnly": {
+      "default": false,
+      "description": "PawnGuru: keep only pawn shops open on Sunday.",
+      "prefill": false,
+      "title": "Open on Sunday only",
+      "type": "boolean"
+    },
+    "pawnGuruChain": {
+      "description": "Pawn shop chain slug for PawnGuru mode byChain.",
+      "editor": "select",
+      "enum": [
+        "cash-america-pawn",
+        "ezpawn",
+        "value-pawn-jewelry",
+        "first-cash-pawn",
+        "national-pawn",
+        "super-pawn",
+        "pawn-america",
+        "pawn-1",
+        "usa-pawn-jewelry",
+        "capital-pawn",
+        "la-familia-pawn-jewelry",
+        "superpawn",
+        "amigo-pawn-jewelry",
+        "max-pawn"
+      ],
+      "enumTitles": [
+        "Cash America Pawn",
+        "EZPAWN",
+        "Value Pawn & Jewelry",
+        "First Cash Pawn",
+        "National Pawn",
+        "Super Pawn",
+        "Pawn America",
+        "Pawn 1",
+        "USA Pawn & Jewelry",
+        "Capital Pawn",
+        "La Familia Pawn & Jewelry",
+        "SuperPawn",
+        "Amigo Pawn & Jewelry",
+        "Max Pawn"
+      ],
+      "title": "PawnGuru chain",
+      "type": "string"
+    },
+    "pawnGuruCuratedList": {
+      "description": "Curated list slug for PawnGuru mode curatedList.",
+      "editor": "select",
+      "enum": [
+        "best-pawn-shops-for-jewelry",
+        "best-pawn-shops-for-watches",
+        "best-pawn-shops-for-electronics",
+        "best-pawn-shops-for-tools",
+        "best-pawn-shops-for-musical-instruments",
+        "best-pawn-shops-for-firearms",
+        "oldest-pawn-shops-in-america",
+        "famous-pawn-shops-from-tv"
+      ],
+      "enumTitles": [
+        "Best for jewelry",
+        "Best for watches",
+        "Best for electronics",
+        "Best for tools",
+        "Best for musical instruments",
+        "Best for firearms",
+        "Oldest pawn shops in America",
+        "Famous pawn shops from TV"
+      ],
+      "title": "PawnGuru curated list",
+      "type": "string"
+    },
+    "pawnGuruMode": {
+      "description": "PawnGuru listing mode; overrides the generic mode when set.",
+      "editor": "select",
+      "enum": [
+        "byCity",
+        "byState",
+        "byChain",
+        "fflOnly",
+        "openSundayOnly",
+        "bestRated",
+        "curatedList"
+      ],
+      "enumTitles": [
+        "By city",
+        "By state",
+        "By chain",
+        "FFL dealers only",
+        "Open Sunday only",
+        "Best rated",
+        "Curated list"
+      ],
+      "title": "PawnGuru mode",
+      "type": "string"
+    },
+    "postalCode": {
+      "description": "US ZIP code for VetLocator; postal code filters where a source accepts one.",
+      "editor": "textfield",
+      "title": "Postal code or ZIP",
+      "type": "string"
+    },
+    "premiumOnly": {
+      "default": false,
+      "description": "Keep only premium/featured listings (FreeIndex) or rated businesses (MisterWhat).",
+      "prefill": false,
+      "title": "Premium or rated only",
+      "type": "boolean"
+    },
+    "radius": {
+      "description": "VetLocator ZIP-search radius in miles.",
+      "editor": "select",
+      "enum": [
+        "5",
+        "10",
+        "15",
+        "25",
+        "50",
+        "100"
+      ],
+      "enumTitles": [
+        "5 miles",
+        "10 miles",
+        "15 miles",
+        "25 miles",
+        "50 miles",
+        "100 miles"
+      ],
+      "title": "Search radius (miles)",
+      "type": "string"
+    },
+    "region": {
+      "description": "Region, county, province or governorate for Kiwi Directory, Yellow Pages Kenya, Trang Vang Vietnam, Thailand Yellow Pages and Egypt.",
+      "editor": "textfield",
+      "title": "Region or province",
+      "type": "string"
+    },
     "searchQueries": {
       "default": [],
       "description": "More keywords to run. Each term is cross-joined with every location, and duplicates are skipped.",
@@ -226,12 +520,45 @@
       "title": "Additional search terms (mode=search)",
       "type": "array"
     },
+    "searchQuery": {
+      "description": "Business type or keyword for added sources. YellowPages.com keeps using `searchTerms`; this field also works there as a legacy alias.",
+      "editor": "textfield",
+      "sectionCaption": "International directory search",
+      "title": "Search keyword (international directories)",
+      "type": "string"
+    },
     "searchTerms": {
       "default": "restaurants",
       "description": "A business type or keyword, e.g. `restaurants`, `plumbers`, `Starbucks`. Leave blank to list every business at the location.",
       "editor": "textfield",
       "prefill": "restaurants",
       "title": "Search terms (mode=search)",
+      "type": "string"
+    },
+    "soopageMarket": {
+      "default": "sg",
+      "description": "Country edition for Soopage editions source.",
+      "editor": "select",
+      "enum": [
+        "sg",
+        "my",
+        "ae",
+        "ca",
+        "au",
+        "in",
+        "nz"
+      ],
+      "enumTitles": [
+        "Singapore",
+        "Malaysia",
+        "United Arab Emirates",
+        "Canada",
+        "Australia",
+        "India",
+        "New Zealand"
+      ],
+      "prefill": "sg",
+      "title": "Soopage country market",
       "type": "string"
     },
     "sortBy": {
@@ -255,6 +582,95 @@
       "title": "Sort order",
       "type": "string"
     },
+    "source": {
+      "default": "yellowpages",
+      "description": "Which business directory to scrape. YellowPages.com is the original target; pick any international directory, or Auto to detect the directory from pasted URLs. Native source keys and folder names are accepted as aliases.",
+      "editor": "select",
+      "enum": [
+        "yellowpages",
+        "businesslistmy",
+        "cypindex",
+        "detelefoongids",
+        "freeindex",
+        "fyple",
+        "ghanayello",
+        "guiamais",
+        "imenikhr",
+        "imenikrs",
+        "jordanyp",
+        "kiwidirectory",
+        "maltayp",
+        "merchantcircle",
+        "misterwhat",
+        "paginiaurii",
+        "pawnguru",
+        "seccionamarilla",
+        "soopage",
+        "telefoonboek",
+        "thailandyellowpages",
+        "vetlocator",
+        "vrisko",
+        "yellowpagesegypt",
+        "yellowpageskenya",
+        "yellowpagessingapore",
+        "soopageeditions",
+        "openstreetmap",
+        "auto"
+      ],
+      "enumTitles": [
+        "YellowPages.com (United States)",
+        "BusinessList.my (Malaysia)",
+        "Pals Cyprus Directory (Cyprus)",
+        "Telefoonboek.nl (Netherlands, DeTelefoongids engine)",
+        "FreeIndex (United Kingdom)",
+        "Fyple (US, UK, CA, ZA, NZ, AU, IE)",
+        "Yellow Pages Ghana",
+        "GuiaMais (Brazil)",
+        "Imenik.eu (Croatia)",
+        "Imenik.rs (Serbia)",
+        "JordanYP (Jordan)",
+        "Kiwi Directory (New Zealand)",
+        "Soopage Malta",
+        "MerchantCircle (United States)",
+        "MisterWhat (United Kingdom)",
+        "Pagini Aurii (Romania)",
+        "PawnGuru (United States)",
+        "Sección Amarilla (Mexico)",
+        "Soopage Indonesia",
+        "Telefoonboek.nl (Netherlands)",
+        "Thailand Yellow Pages",
+        "VetLocator (United States)",
+        "Vrisko (Greece)",
+        "Yellow Pages Egypt",
+        "Yellow Pages Kenya",
+        "Yellow Pages Singapore",
+        "Soopage country editions (SG, MY, AE, CA, AU, IN, NZ)",
+        "OpenStreetMap businesses (Overpass API, global)",
+        "Auto-detect from pasted URLs"
+      ],
+      "prefill": "yellowpages",
+      "sectionCaption": "Directory source",
+      "title": "Directory source",
+      "type": "string"
+    },
+    "sourceSort": {
+      "description": "Result ordering where the source supports it. YellowPages.com keeps using `sortBy`.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "rating",
+        "reviews",
+        "name"
+      ],
+      "enumTitles": [
+        "Relevance",
+        "Highest rating",
+        "Most reviews",
+        "Name (A-Z)"
+      ],
+      "title": "Sort order (international directories)",
+      "type": "string"
+    },
     "startPage": {
       "default": 1,
       "description": "Start at this results page. Useful when resuming a long search; ignored for profile URLs.",
@@ -271,12 +687,66 @@
       "prefill": [],
       "title": "Yellow Pages URLs (mode=startUrls)",
       "type": "array"
+    },
+    "state": {
+      "description": "State or region code or name for GuiaMais, VetLocator, MerchantCircle, Seccion Amarilla, PawnGuru and Fyple.",
+      "editor": "textfield",
+      "title": "State, region or prefecture",
+      "type": "string"
+    },
+    "verifiedOnly": {
+      "default": false,
+      "description": "Keep only businesses the source marks as verified/claimed.",
+      "prefill": false,
+      "title": "Verified businesses only",
+      "type": "boolean"
+    },
+    "vetAnimalType": {
+      "description": "VetLocator animal-type facet id.",
+      "editor": "textfield",
+      "title": "VetLocator animal type facet ID",
+      "type": "string"
+    },
+    "vetCategory": {
+      "description": "VetLocator listing category.",
+      "editor": "select",
+      "enum": [
+        "general",
+        "emergency",
+        "holistic",
+        "housecall",
+        "equine",
+        "otherPetProfessional"
+      ],
+      "enumTitles": [
+        "General practice",
+        "Emergency",
+        "Holistic",
+        "Housecall",
+        "Equine",
+        "Other pet professional"
+      ],
+      "title": "VetLocator category",
+      "type": "string"
+    },
+    "vetSpecialty": {
+      "description": "VetLocator specialty facet id (see VetLocator category page).",
+      "editor": "textfield",
+      "title": "VetLocator specialty facet ID",
+      "type": "string"
+    },
+    "whatsappOnly": {
+      "default": false,
+      "description": "Sección Amarilla: keep only businesses with WhatsApp contact.",
+      "prefill": false,
+      "title": "WhatsApp only",
+      "type": "boolean"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "YellowPages.com Business Directory Scraper Input",
+  "title": "YellowPages & International Business Directory Scraper Input",
   "type": "object"
 }

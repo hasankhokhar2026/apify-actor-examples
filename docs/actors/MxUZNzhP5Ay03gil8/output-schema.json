@@ -1,13 +1,13 @@
 {
   "actorOutputSchemaVersion": 1,
-  "description": "One record per product, search result, or bestseller entry, plus explicit error rows. Fields include ASIN/parent ASIN, price/list price/coupon/deal, rating/review count, BSR, seller/buybox, offers, availability, variants, images/videos/specs/A+ text, top review snippets, marketplace, URL, and scrapedAt. Empty fields are omitted.",
+  "description": "One record per product, search result, bestseller entry, fee estimate or explicit error row. Product records carry ASIN/parent ASIN, price/list price/coupon/deal, rating/review count, BSR, seller/buybox, offers, availability, variants, images/videos/specs/A+ text, top review snippets, marketplace, URL and scrapedAt. Fee-estimate records carry package dimensions, Amazon referral/FBA/closing/storage fees, net payout, profit, margin, ROI, break-even and FBA-vs-FBM comparison. Every record carries source and recordType; empty fields are omitted.",
   "properties": {
     "products": {
-      "description": "Dataset containing product, searchResult, bestseller, and error records.",
+      "description": "Dataset containing product, searchResult, bestseller, feeEstimate and error records.",
       "template": "{{links.apiDefaultDatasetUrl}}/items",
-      "title": "Amazon products and discovery results",
+      "title": "Amazon products, discovery results and fee estimates",
       "type": "string"
     }
   },
-  "title": "Amazon Multi-Domain Product Price & Detail Scraper Output"
+  "title": "Amazon Product Prices, Details & FBA Profit Calculator Output"
 }

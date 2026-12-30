@@ -1,6 +1,6 @@
 # Lead Generation Actors over MCP
 
-Nimbryxo Studio publishes 71 Apify Actors whose main topic is lead generation, reading 54 websites. Paste one of the URLs below into your MCP client and the Actors it names become tools.
+Nimbryxo Studio publishes 70 Apify Actors whose main topic is lead generation, reading 54 websites. Paste one of the URLs below into your MCP client and the Actors it names become tools.
 
 [Back to the README](../README.md)
 
@@ -63,8 +63,7 @@ Nimbryxo Studio publishes 71 Apify Actors whose main topic is lead generation, r
 | **Yelp** | [Yelp Business Profiles & Review History Extractor](https://apify.com/nimbryxo-studio/yelp-business-search-and-review-scraper) | Returns Name, Rating, Reviews and 29 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/yelp-business-search-and-review-scraper/) | `nimbryxo-studio/yelp-business-search-and-review-scraper` |
 | **YouTube** | [YouTube Channel Contact Email Finder](https://apify.com/nimbryxo-studio/youtube-channel-contact-email-finder) | Returns Channel ID, Handle, Channel name and 13 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/youtube-channel-contact-email-finder/) | `nimbryxo-studio/youtube-channel-contact-email-finder` |
 | **Zameen.com** | [Zameen.com Pakistan Property Price & Area Scraper](https://apify.com/nimbryxo-studio/zameen-com-pakistan-property-price-and-area) | Returns title, price, purpose and 5 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/zameen-com-pakistan-property-price-and-area/) | `nimbryxo-studio/zameen-com-pakistan-property-price-and-area` |
-| **Zillow** | [Zillow For-Sale, Rent & Sold Listing Extractor](https://apify.com/nimbryxo-studio/zillow-for-sale-rent-and-sold-listing-extractor) | Returns Address, Price, Sold Price and 55 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/zillow-for-sale-rent-and-sold-listing-extractor/) | `nimbryxo-studio/zillow-for-sale-rent-and-sold-listing-extractor` |
-|  | [Zillow Upcoming Open House Finder by City or ZIP](https://apify.com/nimbryxo-studio/zillow-upcoming-open-house-finder-by-city-or-zip) | Returns Start, End, Address and 41 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/zillow-upcoming-open-house-finder-by-city-or-zip/) | `nimbryxo-studio/zillow-upcoming-open-house-finder-by-city-or-zip` |
+| **Zillow** | [Zillow Upcoming Open House Finder by City or ZIP](https://apify.com/nimbryxo-studio/zillow-upcoming-open-house-finder-by-city-or-zip) | Returns Start, End, Address and 41 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/zillow-upcoming-open-house-finder-by-city-or-zip/) | `nimbryxo-studio/zillow-upcoming-open-house-finder-by-city-or-zip` |
 | **Zomato** | [Zomato Restaurant, Menu & Review Data Extractor](https://apify.com/nimbryxo-studio/zomato-city-restaurant-and-cuisine-filter-scraper) | Returns Type, Name, Cuisines and 22 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/zomato-city-restaurant-and-cuisine-filter-scraper/) | `nimbryxo-studio/zomato-city-restaurant-and-cuisine-filter-scraper` |
 | **Zonaprop** | [Zonaprop Argentina Property Search & Geolocation Scraper](https://apify.com/nimbryxo-studio/zonaprop-argentina-property-search-and-geolocation) | Returns Title, Listing Type, Property Type and 27 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/zonaprop-argentina-property-search-and-geolocation/) | `nimbryxo-studio/zonaprop-argentina-property-search-and-geolocation` |
 | **Zoopla** | [Zoopla UK Property Listings and Lease Details Scraper](https://apify.com/nimbryxo-studio/zoopla-uk-property-listings-and-lease-details) | Returns title, priceLabel, address and 3 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/zoopla-uk-property-listings-and-lease-details/) | `nimbryxo-studio/zoopla-uk-property-listings-and-lease-details` |
@@ -101,13 +100,13 @@ https://mcp.apify.com?tools=nimbryxo-studio/linkedin-profile-scraper-with-compan
 Every Actor on this page, part 4 of 5:
 
 ```text
-https://mcp.apify.com?tools=nimbryxo-studio/stubhub-live-event-and-venue-finder-by-category,nimbryxo-studio/tiktok-follow-graph-and-audience-export-scraper,nimbryxo-studio/tiqets-attraction-and-ticket-price-finder-by-city,nimbryxo-studio/tripadvisor-hotel-restaurant-and-attraction-finder,nimbryxo-studio/united-real-estate-city-and-zip-listing-search,nimbryxo-studio/username-lookup-across-400-plus-social-platforms,nimbryxo-studio/vitals-com-physician-search-and-profile-extractor,nimbryxo-studio/yandex-maps-business-search-details-and-reviews,nimbryxo-studio/yello-ae-business-listings-by-category-and-emirate,nimbryxo-studio/yelp-business-search-and-review-scraper,nimbryxo-studio/youtube-channel-contact-email-finder,nimbryxo-studio/zameen-com-pakistan-property-price-and-area,nimbryxo-studio/zillow-for-sale-rent-and-sold-listing-extractor,nimbryxo-studio/zillow-upcoming-open-house-finder-by-city-or-zip,nimbryxo-studio/zomato-city-restaurant-and-cuisine-filter-scraper
+https://mcp.apify.com?tools=nimbryxo-studio/stubhub-live-event-and-venue-finder-by-category,nimbryxo-studio/tiktok-follow-graph-and-audience-export-scraper,nimbryxo-studio/tiqets-attraction-and-ticket-price-finder-by-city,nimbryxo-studio/tripadvisor-hotel-restaurant-and-attraction-finder,nimbryxo-studio/united-real-estate-city-and-zip-listing-search,nimbryxo-studio/username-lookup-across-400-plus-social-platforms,nimbryxo-studio/vitals-com-physician-search-and-profile-extractor,nimbryxo-studio/yandex-maps-business-search-details-and-reviews,nimbryxo-studio/yello-ae-business-listings-by-category-and-emirate,nimbryxo-studio/yelp-business-search-and-review-scraper,nimbryxo-studio/youtube-channel-contact-email-finder,nimbryxo-studio/zameen-com-pakistan-property-price-and-area,nimbryxo-studio/zillow-upcoming-open-house-finder-by-city-or-zip,nimbryxo-studio/zomato-city-restaurant-and-cuisine-filter-scraper,nimbryxo-studio/zonaprop-argentina-property-search-and-geolocation
 ```
 
 Every Actor on this page, part 5 of 5:
 
 ```text
-https://mcp.apify.com?tools=nimbryxo-studio/zonaprop-argentina-property-search-and-geolocation,nimbryxo-studio/zoopla-uk-property-listings-and-lease-details,nimbryxo-studio/bar-standards-board-barrister-register-scraper,nimbryxo-studio/company-name-to-website-and-social-profile,nimbryxo-studio/florida-dbpr-license-lookup-by-name-number,nimbryxo-studio/goc-optician-and-optometrist-register-scraper,nimbryxo-studio/uk-public-sector-tender-and-contract-notices,nimbryxo-studio/us-land-for-sale-listings-scraper,nimbryxo-studio/us-people-search-and-address-lookup-scraper,nimbryxo-studio/username-search-and-cross-platform-identity,nimbryxo-studio/washington-dol-license-lookup-scraper
+https://mcp.apify.com?tools=nimbryxo-studio/zoopla-uk-property-listings-and-lease-details,nimbryxo-studio/bar-standards-board-barrister-register-scraper,nimbryxo-studio/company-name-to-website-and-social-profile,nimbryxo-studio/florida-dbpr-license-lookup-by-name-number,nimbryxo-studio/goc-optician-and-optometrist-register-scraper,nimbryxo-studio/uk-public-sector-tender-and-contract-notices,nimbryxo-studio/us-land-for-sale-listings-scraper,nimbryxo-studio/us-people-search-and-address-lookup-scraper,nimbryxo-studio/username-search-and-cross-platform-identity,nimbryxo-studio/washington-dol-license-lookup-scraper
 ```
 
 Google Maps only (3 Actors):
@@ -126,12 +125,6 @@ Reddit only (2 Actors):
 
 ```text
 https://mcp.apify.com?tools=nimbryxo-studio/reddit-keyword-search-with-advanced-filters,nimbryxo-studio/reddit-subreddit-post-filter-and-moderation
-```
-
-Zillow only (2 Actors):
-
-```text
-https://mcp.apify.com?tools=nimbryxo-studio/zillow-for-sale-rent-and-sold-listing-extractor,nimbryxo-studio/zillow-upcoming-open-house-finder-by-city-or-zip
 ```
 
 For a single Actor, put its tool name from the table after `https://mcp.apify.com?tools=`; for several, separate the names with commas.

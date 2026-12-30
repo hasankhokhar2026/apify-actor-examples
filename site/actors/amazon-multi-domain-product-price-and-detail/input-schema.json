@@ -1,5 +1,5 @@
 {
-  "description": "Provide products (URLs or ASINs) and/or discovery inputs (keyword terms, search URLs, bestseller lists). Locale, currency, delivery ZIP, and search filters are optional.",
+  "description": "Provide products (URLs or ASINs), discovery inputs (keyword terms, search URLs, bestseller lists), or FBA/FBM fee-estimate inputs (ASINs/URLs, keywords or defined products). Locale, currency, delivery ZIP and filters are optional.",
   "properties": {
     "asins": {
       "default": [],
@@ -16,6 +16,13 @@
       ],
       "title": "ASINs",
       "type": "array"
+    },
+    "averageInventoryUnits": {
+      "description": "Average units kept in stock. Leave empty to use monthly units.",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Average inventory units",
+      "type": "integer"
     },
     "bestsellerUrls": {
       "default": [],
@@ -39,6 +46,13 @@
       "prefill": "",
       "title": "Brand / Keyword Refinement",
       "type": "string"
+    },
+    "compareFbm": {
+      "default": true,
+      "description": "Add merchant-fulfilled (FBM) referral and closing fees next to the FBA estimate.",
+      "prefill": true,
+      "title": "Compare FBA with merchant-fulfilled",
+      "type": "boolean"
     },
     "condition": {
       "default": "any",
@@ -147,6 +161,153 @@
       "title": "Deals Only",
       "type": "boolean"
     },
+    "definedProducts": {
+      "default": [],
+      "description": "Products that are not in the Amazon catalog. Each entry needs package dimensions, weight, category and a selling price.",
+      "editor": "json",
+      "items": {
+        "properties": {
+          "averageInventoryUnits": {
+            "description": "Average units kept in stock. Defaults to monthly units.",
+            "maximum": 10000000,
+            "minimum": 0,
+            "title": "Average inventory units",
+            "type": "integer"
+          },
+          "category": {
+            "description": "Amazon fee category name for the selected marketplace, for example `Consumer Electronics` (US) or `Elektronik-Zubehör` (DE). Leave empty to use the first available category.",
+            "title": "Fee category",
+            "type": "string"
+          },
+          "categoryId": {
+            "description": "Optional Amazon fee-category ID. Overrides the category name when supplied.",
+            "title": "Fee category ID (advanced)",
+            "type": "string"
+          },
+          "dimensionUnit": {
+            "default": "auto",
+            "description": "Unit for length, width and height. Auto uses the marketplace default.",
+            "editor": "select",
+            "enum": [
+              "auto",
+              "inches",
+              "centimeters",
+              "millimeters"
+            ],
+            "enumTitles": [
+              "Auto (marketplace default)",
+              "Inches",
+              "Centimeters",
+              "Millimeters"
+            ],
+            "title": "Dimension unit",
+            "type": "string"
+          },
+          "inboundShippingCost": {
+            "description": "Cost to send one unit to Amazon.",
+            "maximum": 1000000000,
+            "minimum": 0,
+            "title": "Inbound shipping cost",
+            "type": "number"
+          },
+          "monthlyUnits": {
+            "description": "Expected units sold per month for monthly profit and storage allocation.",
+            "maximum": 1000000,
+            "minimum": 1,
+            "title": "Monthly units",
+            "type": "integer"
+          },
+          "otherCostPerUnit": {
+            "description": "Optional ads, prep, returns or other per-unit costs.",
+            "maximum": 1000000000,
+            "minimum": 0,
+            "title": "Other cost per unit",
+            "type": "number"
+          },
+          "packageHeight": {
+            "description": "Package height.",
+            "maximum": 1000000,
+            "minimum": 0.0001,
+            "title": "Package height",
+            "type": "number"
+          },
+          "packageLength": {
+            "description": "Longest package side.",
+            "maximum": 1000000,
+            "minimum": 0.0001,
+            "title": "Package length",
+            "type": "number"
+          },
+          "packageWeight": {
+            "description": "Total shipping weight of the packaged unit.",
+            "maximum": 1000000,
+            "minimum": 0.0001,
+            "title": "Package weight",
+            "type": "number"
+          },
+          "packageWidth": {
+            "description": "Package width.",
+            "maximum": 1000000,
+            "minimum": 0.0001,
+            "title": "Package width",
+            "type": "number"
+          },
+          "productCost": {
+            "description": "Cost to acquire one unit.",
+            "maximum": 1000000000,
+            "minimum": 0,
+            "title": "Product cost",
+            "type": "number"
+          },
+          "sellingPrice": {
+            "description": "Planned item price in the marketplace currency.",
+            "maximum": 1000000000,
+            "minimum": 0.01,
+            "title": "Selling price",
+            "type": "number"
+          },
+          "title": {
+            "description": "Optional name used to identify the row in the output.",
+            "title": "Label",
+            "type": "string"
+          },
+          "weightUnit": {
+            "default": "auto",
+            "description": "Unit for the package weight. Auto uses the marketplace default.",
+            "editor": "select",
+            "enum": [
+              "auto",
+              "pounds",
+              "kilograms",
+              "ounces",
+              "grams"
+            ],
+            "enumTitles": [
+              "Auto (marketplace default)",
+              "Pounds",
+              "Kilograms",
+              "Ounces",
+              "Grams"
+            ],
+            "title": "Weight unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sellingPrice",
+          "packageLength",
+          "packageWidth",
+          "packageHeight",
+          "packageWeight"
+        ],
+        "type": "object"
+      },
+      "prefill": [],
+      "sectionCaption": "FBA Fee & Profit",
+      "sectionDescription": "Estimate Amazon FBA and FBM fees, net payout, profit, margin, ROI and break-even for products that are not in the catalog. Fee estimates are available for 19 marketplaces (the 19 Revenue Calculator stores).",
+      "title": "Defined products (mode=defineProduct)",
+      "type": "array"
+    },
     "deliveryCountry": {
       "default": "auto",
       "description": "Optional country hint. When `postalCode` is empty, a representative local ZIP for that country is used. A country alone is not sent to Amazon.",
@@ -173,7 +334,8 @@
         "SG",
         "TR",
         "AE",
-        "US"
+        "US",
+        "ZA"
       ],
       "enumTitles": [
         "Auto (marketplace default)",
@@ -197,7 +359,8 @@
         "Singapore",
         "Turkey",
         "United Arab Emirates",
-        "United States"
+        "United States",
+        "South Africa"
       ],
       "prefill": "auto",
       "sectionCaption": "Delivery",
@@ -226,6 +389,15 @@
       "title": "Fail on Empty",
       "type": "boolean"
     },
+    "inboundShippingCost": {
+      "default": 0,
+      "description": "Your cost to send one unit to Amazon.",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Inbound shipping per unit",
+      "type": "number"
+    },
     "includeDetails": {
       "default": true,
       "description": "Fetch each discovery result's product page for full price, seller, variants, specs, reviews, and media fields. Disable for a cheaper search-card-only run.",
@@ -239,6 +411,27 @@
       "description": "Emit an error row (recordType=error, reason, httpStatus) when a product or discovery input fails instead of silently dropping it.",
       "prefill": true,
       "title": "Include Failure Rows",
+      "type": "boolean"
+    },
+    "includeFeeBreakdown": {
+      "default": true,
+      "description": "Add a feeBreakdown array with every referral, fulfillment, storage, prep and optional fee Amazon returned.",
+      "prefill": true,
+      "title": "Include every fee line",
+      "type": "boolean"
+    },
+    "includeFutureFees": {
+      "default": false,
+      "description": "Add Amazon's announced future fulfillment and storage fee amounts from the same fee response.",
+      "prefill": false,
+      "title": "Include announced future fees",
+      "type": "boolean"
+    },
+    "includeProductPageDetails": {
+      "default": true,
+      "description": "Fetch the public Amazon product page when package dimensions are missing, so FBA fees can use them. Adds one request per product that needs it.",
+      "prefill": true,
+      "title": "Read public product pages for dimensions",
       "type": "boolean"
     },
     "includeSponsored": {
@@ -288,7 +481,8 @@
         "ja_JP",
         "ar_AE",
         "ar_SA",
-        "ar_EG"
+        "ar_EG",
+        "en_ZA"
       ],
       "enumTitles": [
         "Auto (marketplace default)",
@@ -312,7 +506,8 @@
         "Japanese",
         "Arabic (UAE)",
         "Arabic (Saudi Arabia)",
-        "Arabic (Egypt)"
+        "Arabic (Egypt)",
+        "English (South Africa)"
       ],
       "prefill": "auto",
       "title": "Language",
@@ -320,7 +515,7 @@
     },
     "marketplace": {
       "default": "auto",
-      "description": "Marketplace used for bare ASINs and keyword search terms. `auto` uses the first product URL's domain, or amazon.com.",
+      "description": "Marketplace for bare ASINs and keyword terms, or the fee schedule when estimating. Auto uses the URL domain, domains list or amazon.com.",
       "editor": "select",
       "enum": [
         "auto",
@@ -344,31 +539,71 @@
         "amazon.in",
         "amazon.co.jp",
         "amazon.com.au",
-        "amazon.sg"
+        "amazon.sg",
+        "amazon.co.za",
+        "US",
+        "CA",
+        "MX",
+        "BR",
+        "UK",
+        "DE",
+        "FR",
+        "IT",
+        "ES",
+        "NL",
+        "SE",
+        "PL",
+        "TR",
+        "AE",
+        "SA",
+        "IN",
+        "JP",
+        "AU",
+        "SG"
       ],
       "enumTitles": [
-        "Auto (from input URLs)",
-        "United States",
-        "Canada",
-        "Mexico",
-        "Brazil",
-        "United Kingdom",
-        "Germany",
-        "France",
-        "Italy",
-        "Spain",
-        "Netherlands",
-        "Belgium",
-        "Sweden",
-        "Poland",
-        "Turkey",
-        "United Arab Emirates",
-        "Saudi Arabia",
-        "Egypt",
-        "India",
-        "Japan",
-        "Australia",
-        "Singapore"
+        "Auto (detect from URL or Amazon.com)",
+        "United States (amazon.com)",
+        "Canada (amazon.ca)",
+        "Mexico (amazon.com.mx)",
+        "Brazil (amazon.com.br)",
+        "United Kingdom (amazon.co.uk)",
+        "Germany (amazon.de)",
+        "France (amazon.fr)",
+        "Italy (amazon.it)",
+        "Spain (amazon.es)",
+        "Netherlands (amazon.nl)",
+        "Belgium (amazon.com.be)",
+        "Sweden (amazon.se)",
+        "Poland (amazon.pl)",
+        "Turkey (amazon.com.tr)",
+        "United Arab Emirates (amazon.ae)",
+        "Saudi Arabia (amazon.sa)",
+        "Egypt (amazon.eg)",
+        "India (amazon.in)",
+        "Japan (amazon.co.jp)",
+        "Australia (amazon.com.au)",
+        "Singapore (amazon.sg)",
+        "South Africa (amazon.co.za)",
+        "United States (legacy code US)",
+        "Canada (legacy code CA)",
+        "Mexico (legacy code MX)",
+        "Brazil (legacy code BR)",
+        "United Kingdom (legacy code UK)",
+        "Germany (legacy code DE)",
+        "France (legacy code FR)",
+        "Italy (legacy code IT)",
+        "Spain (legacy code ES)",
+        "Netherlands (legacy code NL)",
+        "Sweden (legacy code SE)",
+        "Poland (legacy code PL)",
+        "Turkey (legacy code TR)",
+        "United Arab Emirates (legacy code AE)",
+        "Saudi Arabia (legacy code SA)",
+        "India (legacy code IN)",
+        "Japan (legacy code JP)",
+        "Australia (legacy code AU)",
+        "Singapore (legacy code SG)"
       ],
       "prefill": "auto",
       "sectionCaption": "Marketplace & Locale",
@@ -377,7 +612,7 @@
     },
     "maxItems": {
       "default": 50,
-      "description": "Maximum number of search/bestseller rows across all discovery inputs. Explicit product URLs/ASINs are always processed.",
+      "description": "Cap on discovery rows or fee-estimate rows (1-1000). Explicit product inputs are not capped.",
       "maximum": 1000,
       "minimum": 1,
       "prefill": 1,
@@ -387,7 +622,7 @@
     },
     "maxPages": {
       "default": 3,
-      "description": "Maximum search-result pages to read per keyword or search URL (1-20).",
+      "description": "Pages per keyword/search URL (1-20). In fee keyword mode this is the number of 16-product catalog pages per keyword.",
       "maximum": 20,
       "minimum": 1,
       "prefill": 1,
@@ -433,6 +668,52 @@
       "title": "Minimum Rating",
       "type": "string"
     },
+    "mode": {
+      "default": "products",
+      "description": "What to run: scrape Amazon products and discovery lists, or estimate Amazon FBA/FBM fees and seller profit by ASIN/product URL, keyword catalog search or a self-defined product.",
+      "editor": "select",
+      "enum": [
+        "products",
+        "feeByProduct",
+        "feeByKeyword",
+        "feeDefineProduct",
+        "byProduct",
+        "byKeyword",
+        "defineProduct"
+      ],
+      "enumTitles": [
+        "Product & discovery scraping",
+        "FBA fee estimate by ASIN or URL",
+        "FBA fee estimate by keyword",
+        "FBA fee estimate for a defined product",
+        "Legacy: FBA fee estimate by ASIN or URL (byProduct)",
+        "Legacy: FBA fee estimate by keyword (byKeyword)",
+        "Legacy: FBA fee estimate for a defined product (defineProduct)"
+      ],
+      "prefill": "products",
+      "sectionCaption": "Mode",
+      "sectionDescription": "Choose product scraping or the FBA/FBM fee-and-profit calculator. Legacy mode names byProduct, byKeyword and defineProduct map to the fee modes.",
+      "title": "Mode",
+      "type": "string"
+    },
+    "monthlyUnits": {
+      "default": 1,
+      "description": "Expected units sold per month, used for monthly profit and storage allocation.",
+      "maximum": 1000000,
+      "minimum": 1,
+      "prefill": 1,
+      "title": "Monthly units sold",
+      "type": "integer"
+    },
+    "otherCostPerUnit": {
+      "default": 0,
+      "description": "Optional ads, prep, returns, taxes or other per-unit costs.",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Other cost per unit",
+      "type": "number"
+    },
     "postalCode": {
       "default": "",
       "description": "Local ZIP/postal code for the delivery location. The actor validates it against the marketplace format and skips the location change if it does not match.",
@@ -449,9 +730,149 @@
       "title": "Prime Only",
       "type": "boolean"
     },
+    "productCost": {
+      "default": 0,
+      "description": "Your cost to acquire one unit, used for profit, margin and ROI.",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Product cost per unit",
+      "type": "number"
+    },
+    "productOverrides": {
+      "default": [],
+      "description": "Optional per-ASIN selling price, costs, units or package dimensions. Overrides take priority over the common values below.",
+      "editor": "json",
+      "items": {
+        "properties": {
+          "asin": {
+            "description": "Amazon ASIN this override applies to.",
+            "title": "ASIN",
+            "type": "string"
+          },
+          "averageInventoryUnits": {
+            "description": "Average units in stock for this ASIN.",
+            "maximum": 10000000,
+            "minimum": 0,
+            "title": "Average inventory units",
+            "type": "integer"
+          },
+          "dimensionUnit": {
+            "default": "auto",
+            "description": "Unit for the override package dimensions.",
+            "editor": "select",
+            "enum": [
+              "auto",
+              "inches",
+              "centimeters",
+              "millimeters"
+            ],
+            "enumTitles": [
+              "Auto (marketplace default)",
+              "Inches",
+              "Centimeters",
+              "Millimeters"
+            ],
+            "title": "Dimension unit",
+            "type": "string"
+          },
+          "inboundShippingCost": {
+            "description": "Cost to send one unit of this ASIN to Amazon.",
+            "maximum": 1000000000,
+            "minimum": 0,
+            "title": "Inbound shipping cost",
+            "type": "number"
+          },
+          "monthlyUnits": {
+            "description": "Expected monthly units for this ASIN.",
+            "maximum": 1000000,
+            "minimum": 1,
+            "title": "Monthly units",
+            "type": "integer"
+          },
+          "otherCostPerUnit": {
+            "description": "Optional per-unit costs for this ASIN.",
+            "maximum": 1000000000,
+            "minimum": 0,
+            "title": "Other cost per unit",
+            "type": "number"
+          },
+          "packageHeight": {
+            "description": "Package height.",
+            "maximum": 1000000,
+            "minimum": 0.0001,
+            "title": "Package height",
+            "type": "number"
+          },
+          "packageLength": {
+            "description": "Longest package side.",
+            "maximum": 1000000,
+            "minimum": 0.0001,
+            "title": "Package length",
+            "type": "number"
+          },
+          "packageWeight": {
+            "description": "Override package weight.",
+            "maximum": 1000000,
+            "minimum": 0.0001,
+            "title": "Package weight",
+            "type": "number"
+          },
+          "packageWidth": {
+            "description": "Package width.",
+            "maximum": 1000000,
+            "minimum": 0.0001,
+            "title": "Package width",
+            "type": "number"
+          },
+          "productCost": {
+            "description": "Cost to acquire one unit of this ASIN.",
+            "maximum": 1000000000,
+            "minimum": 0,
+            "title": "Product cost",
+            "type": "number"
+          },
+          "sellingPrice": {
+            "description": "Planned item price for this ASIN.",
+            "maximum": 1000000000,
+            "minimum": 0.01,
+            "title": "Selling price",
+            "type": "number"
+          },
+          "weightUnit": {
+            "default": "auto",
+            "description": "Unit for the override package weight.",
+            "editor": "select",
+            "enum": [
+              "auto",
+              "pounds",
+              "kilograms",
+              "ounces",
+              "grams"
+            ],
+            "enumTitles": [
+              "Auto (marketplace default)",
+              "Pounds",
+              "Kilograms",
+              "Ounces",
+              "Grams"
+            ],
+            "title": "Weight unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "asin"
+        ],
+        "type": "object"
+      },
+      "prefill": [],
+      "title": "Per-ASIN overrides",
+      "type": "array"
+    },
     "productUrls": {
       "default": [],
-      "description": "Amazon product URLs to scrape. Any mix of the 21 supported country domains is allowed, e.g. https://www.amazon.com/dp/B0B8PD8TTP.",
+      "description": "Amazon product URLs to scrape or price. Any mix of the 22 supported country domains is allowed, e.g. https://www.amazon.com/dp/B0B8PD8TTP.",
       "editor": "stringList",
       "example": [
         "https://www.amazon.com/dp/B0B8PD8TTP",
@@ -504,7 +925,8 @@
         "SA",
         "SG",
         "BE",
-        "EG"
+        "EG",
+        "ZA"
       ],
       "enumTitles": [
         "Auto (per marketplace)",
@@ -528,7 +950,8 @@
         "Saudi Arabia",
         "Singapore",
         "Belgium",
-        "Egypt"
+        "Egypt",
+        "South Africa"
       ],
       "prefill": "AUTO",
       "title": "Proxy Country",
@@ -574,6 +997,15 @@
       "title": "Search URLs",
       "type": "array"
     },
+    "sellingPrice": {
+      "description": "Planned price applied to every product that has no per-ASIN override. Leave empty to use the current featured-offer price.",
+      "maximum": 1000000000,
+      "minimum": 0.01,
+      "sectionCaption": "Costs & Economics",
+      "sectionDescription": "Your own costs and sales assumptions. Amazon fees always come from the Revenue Calculator.",
+      "title": "Selling price for all products",
+      "type": "number"
+    },
     "sortBy": {
       "default": "relevance",
       "description": "Sort order for keyword searches. Search-URL pass-through keeps its own sort.",
@@ -612,6 +1044,26 @@
       ],
       "prefill": "any",
       "title": "Stock",
+      "type": "string"
+    },
+    "storageSeason": {
+      "default": "auto",
+      "description": "Which Amazon monthly storage rate to use. Auto picks peak (Oct-Dec) or non-peak (Jan-Sep) from today's month.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "janSep",
+        "octDec"
+      ],
+      "enumTitles": [
+        "Auto (current month)",
+        "January-September (non-peak)",
+        "October-December (peak)"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "Fee Options",
+      "sectionDescription": "Control fee detail, FBA-vs-FBM comparison and future fee rows.",
+      "title": "Storage fee season",
       "type": "string"
     }
   },

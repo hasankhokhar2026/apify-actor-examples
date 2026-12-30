@@ -1,20 +1,20 @@
 {
   "actorOutputSchemaVersion": 1,
-  "description": "One record per unique email address with verdict, confidence, checks that actually ran, MX and provider details, typo suggestion, alias flags, SMTP response details, catch-all confidence, domain health and a recommended next action.",
+  "description": "One record per unique email address with verdict, confidence, checks, MX, domain health, SMTP and external-check details, or one record per phone number with validity, formats, country, line type, carrier, geocode, timezones and short-code flags. A SUMMARY key-value record holds run totals.",
   "properties": {
     "results": {
-      "description": "Dataset containing one verification record per unique email address, with only the fields that were actually measured.",
+      "description": "Dataset containing one verification record per unique email address, or one phone record per phone number, with only fields that were measured. Phone mode can append one summary row.",
       "template": "{{links.apiDefaultDatasetUrl}}/items",
-      "title": "Email Verification Results",
+      "title": "Verification Results",
       "type": "string"
     },
     "summary": {
-      "description": "Key-value store record named SUMMARY with input, truncation, per-domain cap and verdict totals for the run.",
+      "description": "Key-value store record named SUMMARY with source, totals, truncation, per-domain cap, verdict or phone breakdowns for the run.",
       "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/SUMMARY",
       "title": "Batch Summary",
       "type": "string"
     }
   },
-  "title": "Bulk Email Deliverability & SMTP Verification Output",
+  "title": "Bulk Email Verifier & Phone Number Validator Output",
   "type": "object"
 }

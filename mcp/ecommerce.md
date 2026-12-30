@@ -1,6 +1,6 @@
 # Ecommerce Actors over MCP
 
-Nimbryxo Studio publishes 39 Apify Actors whose main topic is ecommerce, reading 35 websites. Paste one of the URLs below into your MCP client and the Actors it names become tools.
+Nimbryxo Studio publishes 38 Apify Actors whose main topic is ecommerce, reading 34 websites. Paste one of the URLs below into your MCP client and the Actors it names become tools.
 
 [Back to the README](../README.md)
 
@@ -8,7 +8,7 @@ Nimbryxo Studio publishes 39 Apify Actors whose main topic is ecommerce, reading
 | --- | --- | --- | --- |
 | **Amazon** | [Amazon Best Sellers & Rankings Scraper](https://apify.com/nimbryxo-studio/amazon-best-sellers-and-rankings-scraper) | Returns rank, asin, title and 25 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/amazon-best-sellers-and-rankings-scraper/) | `nimbryxo-studio/amazon-best-sellers-and-rankings-scraper` |
 |  | [Amazon Creator Storefront & Idea List Scraper](https://apify.com/nimbryxo-studio/amazon-creator-storefront-and-idea-list-scraper) | Returns recordType, handle, status and 8 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/amazon-creator-storefront-and-idea-list-scraper/) | `nimbryxo-studio/amazon-creator-storefront-and-idea-list-scraper` |
-|  | [Amazon Multi-Domain Product Price & Detail Scraper](https://apify.com/nimbryxo-studio/amazon-multi-domain-product-price-and-detail) | Returns Type, Product Title, ASIN and 6 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/amazon-multi-domain-product-price-and-detail/) | `nimbryxo-studio/amazon-multi-domain-product-price-and-detail` |
+|  | [Amazon Product Prices, Details & FBA Profit Calculator](https://apify.com/nimbryxo-studio/amazon-multi-domain-product-price-and-detail) | Returns Source, Type, Product Title and 7 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/amazon-multi-domain-product-price-and-detail/) | `nimbryxo-studio/amazon-multi-domain-product-price-and-detail` |
 |  | [Amazon Third-Party Seller Profile & Storefront Catalog](https://apify.com/nimbryxo-studio/amazon-third-party-seller-profile-and-storefront) | Returns Record Type, Seller ID, Seller Name and 6 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/amazon-third-party-seller-profile-and-storefront/) | `nimbryxo-studio/amazon-third-party-seller-profile-and-storefront` |
 | **AutoScout24** | [AutoScout24 Car Search Across 9 European Markets](https://apify.com/nimbryxo-studio/autoscout24-car-search-across-9-european-markets) | Returns ID, Title, Make and 142 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/autoscout24-car-search-across-9-european-markets/) | `nimbryxo-studio/autoscout24-car-search-across-9-european-markets` |
 | **Banggood** | [Banggood Deals, Specs & Review Scraper](https://apify.com/nimbryxo-studio/banggood-deals-specs-and-review-scraper) | Returns title, brand, price and 15 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/banggood-deals-specs-and-review-scraper/) | `nimbryxo-studio/banggood-deals-specs-and-review-scraper` |
@@ -44,7 +44,6 @@ Nimbryxo Studio publishes 39 Apify Actors whose main topic is ecommerce, reading
 | **Wegmans** | [Wegmans Grocery Catalog & Category Price Extractor](https://apify.com/nimbryxo-studio/wegmans-grocery-catalog-and-category-price) | Returns name, price, loyaltyPrice and 7 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/wegmans-grocery-catalog-and-category-price/) | `nimbryxo-studio/wegmans-grocery-catalog-and-category-price` |
 | **Wholesale Central** | [Wholesale Central Supplier Directory Scraper](https://apify.com/nimbryxo-studio/wholesale-central-supplier-directory-scraper) | Returns name, category, city and 6 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/wholesale-central-supplier-directory-scraper/) | `nimbryxo-studio/wholesale-central-supplier-directory-scraper` |
 | **Wine** | [Wine Catalog Search by Type, Region & Vintage](https://apify.com/nimbryxo-studio/wine-catalog-search-by-type-region-and-vintage) | Returns wineName, winery, vintage and 9 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/wine-catalog-search-by-type-region-and-vintage/) | `nimbryxo-studio/wine-catalog-search-by-type-region-and-vintage` |
-| **YellowPages.com** | [YellowPages.com Business Leads, Ratings & Reviews Scraper](https://apify.com/nimbryxo-studio/yellowpages-com-business-listings-and-ratings) | Returns name, primaryCategory, phone and 8 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/yellowpages-com-business-listings-and-ratings/) | `nimbryxo-studio/yellowpages-com-business-listings-and-ratings` |
 
 ## Ready-made server URLs
 
@@ -63,7 +62,7 @@ https://mcp.apify.com?tools=nimbryxo-studio/edmunds-new-and-used-car-inventory-p
 Every Actor on this page, part 3 of 3:
 
 ```text
-https://mcp.apify.com?tools=nimbryxo-studio/njuskalo-hr-multi-category-ad-scraper,nimbryxo-studio/pinterest-pins-profiles-boards-and-idea-topics,nimbryxo-studio/teachers-pay-teachers-resource-and-store-catalog,nimbryxo-studio/trustpilot-review-and-business-rating-scraper,nimbryxo-studio/websiteclosers-business-for-sale-listings-scraper,nimbryxo-studio/wegmans-grocery-catalog-and-category-price,nimbryxo-studio/wholesale-central-supplier-directory-scraper,nimbryxo-studio/wine-catalog-search-by-type-region-and-vintage,nimbryxo-studio/yellowpages-com-business-listings-and-ratings
+https://mcp.apify.com?tools=nimbryxo-studio/njuskalo-hr-multi-category-ad-scraper,nimbryxo-studio/pinterest-pins-profiles-boards-and-idea-topics,nimbryxo-studio/teachers-pay-teachers-resource-and-store-catalog,nimbryxo-studio/trustpilot-review-and-business-rating-scraper,nimbryxo-studio/websiteclosers-business-for-sale-listings-scraper,nimbryxo-studio/wegmans-grocery-catalog-and-category-price,nimbryxo-studio/wholesale-central-supplier-directory-scraper,nimbryxo-studio/wine-catalog-search-by-type-region-and-vintage
 ```
 
 Amazon only (4 Actors):

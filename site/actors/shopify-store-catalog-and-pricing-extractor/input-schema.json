@@ -1,9 +1,15 @@
 {
-  "description": "Scrape one or many Shopify storefronts: full catalog, collection, single product, in-store search, or the collection directory.",
+  "description": "Export products, variants, collections and prices from any public Shopify store or a ready brand preset. Cookieless public storefront JSON/HTML only.",
   "properties": {
+    "ageRange": {
+      "description": "Keep products whose parsed age range, tags or title contain this text (case-insensitive), e.g. `0-3 Months`.",
+      "editor": "textfield",
+      "title": "Age range",
+      "type": "string"
+    },
     "available": {
       "default": "any",
-      "description": "Keep all products, only products with at least one purchasable variant, or only sold-out products.",
+      "description": "Keep all products, only products with at least one purchasable variant, or only sold-out products. Legacy `inStockOnly` and `availableOnly` map to `available`.",
       "editor": "select",
       "enum": [
         "any",
@@ -19,13 +25,25 @@
       "title": "Availability",
       "type": "string"
     },
+    "category": {
+      "description": "Keep products whose parsed category, product type, collection or tags contain this text (case-insensitive).",
+      "editor": "textfield",
+      "title": "Category contains",
+      "type": "string"
+    },
     "collectionHandles": {
       "default": [],
-      "description": "Collection handles or collection URLs, e.g. `new-arrivals`, `sale`, or `https://store.com/collections/sale`. Handles are applied to every store in `storeUrls`; a full collection URL is applied to its own store.",
+      "description": "Collection handles or collection URLs, e.g. `new-arrivals`, `sale`, or `https://store.com/collections/sale`. Handles are applied to every store in `storeUrls`; a full collection URL is applied to its own store. Legacy `collection`, `collectionHandle` and `customCollectionHandle` are mapped here.",
       "editor": "stringList",
       "prefill": [],
       "title": "Collection handles (mode=collection)",
       "type": "array"
+    },
+    "color": {
+      "description": "Keep products with a colour option, variant colour, tag or title containing this text (case-insensitive). Legacy `colour` is mapped here.",
+      "editor": "textfield",
+      "title": "Colour contains",
+      "type": "string"
     },
     "country": {
       "description": "Two-letter ISO country code passed as `?country=` to the storefront, e.g. `US`, `GB`, `DE`.",
@@ -41,11 +59,31 @@
       "title": "Currency",
       "type": "string"
     },
+    "discountMinPercent": {
+      "description": "Keep products discounted by at least this percent (0-100). Products without a discount are dropped.",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Minimum discount percent",
+      "type": "number"
+    },
     "flattenVariants": {
       "default": false,
       "description": "Emit one `recordType: variant` row per variant instead of one product row with nested variants. Variant and product IDs are de-duplicated.",
       "prefill": false,
       "title": "One row per variant",
+      "type": "boolean"
+    },
+    "gender": {
+      "description": "Keep products matching this gender/department (e.g. `Men's`, `Women's`, `Boys`, `Girls`, `Unisex`) in tags, options, title or parsed gender.",
+      "editor": "textfield",
+      "title": "Gender / department",
+      "type": "string"
+    },
+    "includeCollectionInfo": {
+      "default": false,
+      "description": "In `collection` mode, emit one `recordType: collectionInfo` metadata row per collection handle from `/collections/<handle>.json` before its products. Extra records are not counted toward `maxItems`.",
+      "prefill": false,
+      "title": "Include collection info record",
       "type": "boolean"
     },
     "includeDetails": {
@@ -55,9 +93,22 @@
       "title": "Include barcode, weight and inventory",
       "type": "boolean"
     },
+    "includeSuggestions": {
+      "default": false,
+      "description": "In `search` mode, also emit one `recordType: searchSuggestions` row with related search terms and matched collections from Shopify's suggest endpoint. Extra records are not counted toward `maxItems`.",
+      "prefill": false,
+      "title": "Include search suggestion record",
+      "type": "boolean"
+    },
+    "keyword": {
+      "description": "Keep products whose title, vendor, type, description, tags or collection contain this text (case-insensitive). In `search` mode, an omitted `searchQuery` falls back to this value. Legacy `containsKeyword` is mapped here.",
+      "editor": "textfield",
+      "title": "Keyword filter",
+      "type": "string"
+    },
     "maxItems": {
       "default": 1000,
-      "description": "Hard cap on dataset rows across all stores. When `flattenVariants` is on, each variant row counts as one.",
+      "description": "Hard cap on dataset product, variant and collection records across all stores. When `flattenVariants` is on, each variant row counts as one. Optional searchSuggestion/collectionInfo records are not counted.",
       "maximum": 50000,
       "minimum": 1,
       "prefill": 3,
@@ -74,22 +125,29 @@
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Drop products whose lowest variant price is above this value.",
+      "description": "Drop products whose lowest variant price is above this value. Legacy `priceMax` is mapped here.",
       "maximum": 1000000,
       "minimum": 0,
       "title": "Maximum price",
       "type": "number"
     },
     "minPrice": {
-      "description": "Drop products whose lowest variant price is below this value.",
+      "description": "Drop products whose lowest variant price is below this value. Legacy `priceMin` is mapped here.",
       "maximum": 1000000,
       "minimum": 0,
       "title": "Minimum price",
       "type": "number"
     },
+    "minProductsCount": {
+      "description": "In `collections` mode, drop collections whose reported products count is below this value.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Minimum products count (mode=collections)",
+      "type": "integer"
+    },
     "mode": {
       "default": "catalog",
-      "description": "What to scrape. `catalog` walks the public product feed, `collection` walks specific collections, `product` fetches exact product handles, `search` uses the storefront search suggestions, `collections` lists collection metadata, and `auto` detects the type of each URL in `startUrls`.",
+      "description": "What to scrape. `catalog` walks the public product feed, `collection` walks specific collections, `product` fetches exact product handles, `search` uses storefront search suggestions (and optionally a catalog scan), `collections` lists collection metadata, `recommendations` reads related products for product handles, and `auto` detects the type of each URL in `startUrls`.",
       "editor": "select",
       "enum": [
         "catalog",
@@ -97,7 +155,22 @@
         "product",
         "search",
         "collections",
-        "auto"
+        "auto",
+        "recommendations",
+        "browseCollection",
+        "byCollection",
+        "browseCategory",
+        "browseByCategory",
+        "byCategory",
+        "listCollections",
+        "byHandle",
+        "byProductHandles",
+        "byProductIds",
+        "byUrl",
+        "allProducts",
+        "browseAll",
+        "relatedProducts",
+        "related"
       ],
       "enumTitles": [
         "Full store catalog",
@@ -105,22 +178,44 @@
         "Specific products",
         "In-store search",
         "Collection directory",
-        "Auto-detect from URLs"
+        "Auto-detect from URLs",
+        "Related product recommendations",
+        "Browse a collection (legacy)",
+        "Browse a collection (legacy alias)",
+        "Browse a category (legacy alias)",
+        "Browse a category (legacy)",
+        "Browse a category (legacy alias)",
+        "List collections (legacy)",
+        "Lookup by handle (legacy)",
+        "Lookup by product handles (legacy)",
+        "Lookup by product IDs (legacy)",
+        "Fetch product URLs (legacy)",
+        "All products (legacy)",
+        "Browse all (legacy)",
+        "Related products (legacy)",
+        "Recommendations (legacy)"
       ],
       "prefill": "catalog",
       "title": "Mode",
       "type": "string"
     },
+    "onSaleOnly": {
+      "default": false,
+      "description": "Keep only products whose price is below a compare-at price.",
+      "prefill": false,
+      "title": "On sale only",
+      "type": "boolean"
+    },
     "productHandles": {
       "default": [],
-      "description": "Product handles or product URLs, e.g. `dark-roast-coffee` or `https://store.com/products/dark-roast-coffee`. Handles are applied to every store in `storeUrls`; a full product URL is applied to its own store.",
+      "description": "Product handles or product URLs, e.g. `dark-roast-coffee` or `https://store.com/products/dark-roast-coffee`. Handles are applied to every store in `storeUrls`; a full product URL is applied to its own store. Legacy `handle`, `productHandle`, `productUrl` and `urls` are mapped here.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product handles (mode=product)",
+      "title": "Product handles (mode=product or recommendations)",
       "type": "array"
     },
     "productType": {
-      "description": "Keep products whose product type contains this text (case-insensitive).",
+      "description": "Keep products whose product type contains this text (case-insensitive). Legacy `productTypeContains` and `productTypeFilter` are mapped here.",
       "editor": "textfield",
       "title": "Product type contains",
       "type": "string"
@@ -132,14 +227,138 @@
       "type": "object"
     },
     "searchQuery": {
-      "description": "In-store search term. Shopify's public suggest endpoint returns at most 10 products per store and has no pagination.",
+      "description": "In-store search term. Shopify's public suggest endpoint returns at most 10 products per store; set `searchScan` to `catalog` (or `auto` on supported presets) to scan the store catalog for more matches.",
       "editor": "textfield",
       "title": "Search query (mode=search)",
       "type": "string"
     },
+    "searchScan": {
+      "default": "auto",
+      "description": "In `search` mode, `auto` uses catalog scanning for the seiko, mamasandpapas, woodcraft and patagonia presets and suggestions-only elsewhere. `suggest` returns at most 10 suggestions per store; `catalog` scans `/products.json` after suggestions to collect more matches.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "suggest",
+        "catalog"
+      ],
+      "enumTitles": [
+        "Auto (preset-aware)",
+        "Suggest only (max 10)",
+        "Scan full catalog"
+      ],
+      "prefill": "auto",
+      "title": "Search scan",
+      "type": "string"
+    },
+    "site": {
+      "default": "any",
+      "description": "Optional ready preset for a supported Shopify store. `any` uses `storeUrls`/`startUrls`. Picking a preset adds that store automatically, so it works without `storeUrls`.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "chicme",
+        "seiko",
+        "fashionnova",
+        "mamasandpapas",
+        "nixon",
+        "patagonia",
+        "toolnut",
+        "woodcraft",
+        "zulily",
+        "allbirds",
+        "kith",
+        "rothys",
+        "colourpop",
+        "brooklinen",
+        "rebag",
+        "stadiumgoods"
+      ],
+      "enumTitles": [
+        "Any store (use store URLs)",
+        "ChicMe",
+        "Seiko USA",
+        "Fashion Nova (SSR pages)",
+        "Mamas & Papas UK",
+        "Nixon",
+        "Patagonia Australia",
+        "Tool Nut",
+        "Woodcraft",
+        "Zulily",
+        "Allbirds",
+        "Kith",
+        "Rothy's",
+        "ColourPop",
+        "Brooklinen",
+        "Rebag",
+        "Stadium Goods"
+      ],
+      "prefill": "any",
+      "title": "Store preset",
+      "type": "string"
+    },
+    "size": {
+      "description": "Keep products that have a variant size option exactly equal to this value (case-insensitive), e.g. `M` or `XL`.",
+      "editor": "textfield",
+      "title": "Size equals",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "default",
+      "description": "Client-side sort applied before `maxItems` when it is not a store-order option. Legacy `sort` and source sort values are mapped here.",
+      "editor": "select",
+      "enum": [
+        "default",
+        "relevance",
+        "best-selling",
+        "manual",
+        "price-ascending",
+        "price-descending",
+        "title-ascending",
+        "title-descending",
+        "created-descending",
+        "created-ascending",
+        "price_asc",
+        "price_desc",
+        "name_asc",
+        "name_desc",
+        "priceAsc",
+        "priceDesc",
+        "titleAsc",
+        "titleDesc",
+        "newest",
+        "priceLowToHigh",
+        "priceHighToLow"
+      ],
+      "enumTitles": [
+        "Store order",
+        "Relevance (search order)",
+        "Best selling (store order)",
+        "Manual (store order)",
+        "Price: low to high",
+        "Price: high to low",
+        "Title: A to Z",
+        "Title: Z to A",
+        "Newest first",
+        "Oldest first",
+        "Price: low to high (legacy)",
+        "Price: high to low (legacy)",
+        "Title: A to Z (legacy)",
+        "Title: Z to A (legacy)",
+        "Price: low to high (legacy alias)",
+        "Price: high to low (legacy alias)",
+        "Title: A to Z (legacy alias)",
+        "Title: Z to A (legacy alias)",
+        "Newest first (legacy)",
+        "Price: low to high (legacy alias)",
+        "Price: high to low (legacy alias)"
+      ],
+      "prefill": "default",
+      "title": "Sort order",
+      "type": "string"
+    },
     "startUrls": {
       "default": [],
-      "description": "Store, collection or product URLs. In `auto` mode each URL selects its own job: `/products/<handle>` fetches one product, `/collections/<handle>` fetches a collection, any other store URL fetches the catalog. In the other modes these URLs add stores and, for collection/product modes, their handles.",
+      "description": "Store, collection or product URLs. In `auto` mode each URL selects its own job: `/products/<handle>` fetches one product, `/collections/<handle>` fetches a collection, `/collections` lists collections, any other store URL fetches the catalog. In the other modes these URLs add stores and, for collection/product modes, their handles. Legacy `urls` is mapped here.",
       "editor": "stringList",
       "prefill": [],
       "title": "Start URLs (mixed, optional)",
@@ -154,16 +373,30 @@
       "title": "Shopify store URLs",
       "type": "array"
     },
+    "subCategory": {
+      "description": "Keep products whose parsed sub-category, category, product type or tags contain this text (case-insensitive).",
+      "editor": "textfield",
+      "title": "Sub-category contains",
+      "type": "string"
+    },
     "tag": {
       "description": "Keep products with at least one tag containing this text (case-insensitive).",
       "editor": "textfield",
       "title": "Tag contains",
       "type": "string"
     },
+    "tagsInclude": {
+      "default": [],
+      "description": "Keep products that have at least one of these exact tags (case-insensitive), e.g. `[\"Sale\", \"New Arrival\"]`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Tags include (any of)",
+      "type": "array"
+    },
     "vendor": {
-      "description": "Keep products whose vendor contains this text (case-insensitive).",
+      "description": "Keep products whose vendor contains this text (case-insensitive). Legacy `brand` is mapped to this filter.",
       "editor": "textfield",
-      "title": "Vendor contains",
+      "title": "Vendor / brand contains",
       "type": "string"
     }
   },

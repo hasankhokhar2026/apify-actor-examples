@@ -1,6 +1,6 @@
 # Real Estate Actors over MCP
 
-Nimbryxo Studio publishes 2 Apify Actors whose main topic is real estate, reading 2 websites. Paste one of the URLs below into your MCP client and the Actors it names become tools.
+Nimbryxo Studio publishes 3 Apify Actors whose main topic is real estate, reading 3 websites. Paste one of the URLs below into your MCP client and the Actors it names become tools.
 
 [Back to the README](../README.md)
 
@@ -8,13 +8,14 @@ Nimbryxo Studio publishes 2 Apify Actors whose main topic is real estate, readin
 | --- | --- | --- | --- |
 | **Airbnb** | [Airbnb Stay Finder: Nightly Rates, Fees & Availability](https://apify.com/nimbryxo-studio/airbnb-listing-price-and-location-finder) | Returns Name, Nightly price, Stay total and 27 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/airbnb-listing-price-and-location-finder/) | `nimbryxo-studio/airbnb-listing-price-and-location-finder` |
 | **Vrbo** | [Vrbo Destination Rental Listings Extractor](https://apify.com/nimbryxo-studio/vrbo-destination-rental-listings-extractor) | $0.99 per 1,000 results on the Free plan. [Fields and docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/vrbo-destination-rental-listings-extractor/) | `nimbryxo-studio/vrbo-destination-rental-listings-extractor` |
+| **Zillow** | [Zillow, HotPads & PropertyShark Home Listings and Sales](https://apify.com/nimbryxo-studio/zillow-for-sale-rent-and-sold-listing-extractor) | Returns Source, Address, Price and 235 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/zillow-for-sale-rent-and-sold-listing-extractor/) | `nimbryxo-studio/zillow-for-sale-rent-and-sold-listing-extractor` |
 
 ## Ready-made server URLs
 
 Every Actor on this page:
 
 ```text
-https://mcp.apify.com?tools=nimbryxo-studio/airbnb-listing-price-and-location-finder,nimbryxo-studio/vrbo-destination-rental-listings-extractor
+https://mcp.apify.com?tools=nimbryxo-studio/airbnb-listing-price-and-location-finder,nimbryxo-studio/vrbo-destination-rental-listings-extractor,nimbryxo-studio/zillow-for-sale-rent-and-sold-listing-extractor
 ```
 
 For a single Actor, put its tool name from the table after `https://mcp.apify.com?tools=`; for several, separate the names with commas.
@@ -28,7 +29,7 @@ Open **Settings > Connectors**, choose **Add custom connector**, paste the URL a
 ### Claude Code
 
 ```bash
-claude mcp add apify "https://mcp.apify.com?tools=nimbryxo-studio/airbnb-listing-price-and-location-finder,nimbryxo-studio/vrbo-destination-rental-listings-extractor" -t http
+claude mcp add apify "https://mcp.apify.com?tools=nimbryxo-studio/airbnb-listing-price-and-location-finder,nimbryxo-studio/vrbo-destination-rental-listings-extractor,nimbryxo-studio/zillow-for-sale-rent-and-sold-listing-extractor" -t http
 ```
 
 Claude Code opens the Apify sign-in page the first time it uses the server.
@@ -41,7 +42,7 @@ Add this to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project) and sign i
 {
   "mcpServers": {
     "apify": {
-      "url": "https://mcp.apify.com?tools=nimbryxo-studio/airbnb-listing-price-and-location-finder,nimbryxo-studio/vrbo-destination-rental-listings-extractor"
+      "url": "https://mcp.apify.com?tools=nimbryxo-studio/airbnb-listing-price-and-location-finder,nimbryxo-studio/vrbo-destination-rental-listings-extractor,nimbryxo-studio/zillow-for-sale-rent-and-sold-listing-extractor"
     }
   }
 }
@@ -59,7 +60,7 @@ Clients that cannot sign in with OAuth can send your Apify API token in a header
 {
   "mcpServers": {
     "apify": {
-      "url": "https://mcp.apify.com?tools=nimbryxo-studio/airbnb-listing-price-and-location-finder,nimbryxo-studio/vrbo-destination-rental-listings-extractor",
+      "url": "https://mcp.apify.com?tools=nimbryxo-studio/airbnb-listing-price-and-location-finder,nimbryxo-studio/vrbo-destination-rental-listings-extractor,nimbryxo-studio/zillow-for-sale-rent-and-sold-listing-extractor",
       "headers": {
         "Authorization": "Bearer <APIFY_TOKEN>"
       }
