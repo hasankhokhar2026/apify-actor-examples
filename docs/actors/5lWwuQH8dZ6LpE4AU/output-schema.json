@@ -1,13 +1,13 @@
 {
   "actorOutputSchemaVersion": 1,
-  "description": "Employee reviews scraped from Glassdoor with ratings, pros and cons, reviewer context, language data, employer responses, company context, company logo, and canonical review URLs. With onlyNew, reviews also carry isNew, firstSeenAt, lastSeenAt, changed, and lastChangedAt monitoring fields. The run status and RUN_SUMMARY key-value record expose the saved/available/siteTotal/stopReason completeness contract, plus monitorId/newReviews/unchangedReviews when monitoring is on. Set includeCompanySummary to add companySummary records to the same dataset.",
+  "description": "Employee reviews and workplace ratings from Glassdoor, CareerBliss, InHerSight, Vault, Comparably, Kununu and Fairygodboss. Every record carries source, recordType, sourceUrl and scrapedAt; Glassdoor keeps its ratings, pros, cons, employer responses, company context and canonical review URLs. With onlyNew, Glassdoor reviews also carry isNew, firstSeenAt, lastSeenAt, changed and lastChangedAt monitoring fields. The run status and RUN_SUMMARY key-value record expose the Glassdoor saved/available/siteTotal/stopReason completeness contract, plus monitorId/newReviews/unchangedReviews when monitoring is on. Set includeCompanySummary to add companySummary records to the same dataset.",
   "properties": {
     "reviews": {
-      "description": "Dataset containing one record per Glassdoor employee review.",
+      "description": "Dataset containing one record per employee review, salary, company overview, ranking row, job listing, directory entry or search result, with a source field identifying the site.",
       "template": "{{links.apiDefaultDatasetUrl}}/items",
-      "title": "Company Reviews",
+      "title": "Employee Reviews & Workplace Records",
       "type": "string"
     }
   },
-  "title": "Glassdoor Employee Reviews Output"
+  "title": "Employee Reviews & Workplace Ratings Export Output"
 }

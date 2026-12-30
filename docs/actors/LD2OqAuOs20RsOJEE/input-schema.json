@@ -1,8 +1,32 @@
 {
-  "description": "Search or browse Kickstarter campaigns, or look up projects by creator, URL or ID. Funding, backer, reward, add-on, FAQ, update, comment and creator data can be collected in one run.",
+  "description": "Search or browse crowdfunding campaigns and projects on Kickstarter, Indiegogo, Gamefound, Open Collective and Republic. Collect funding goals, amounts raised, percent funded, backers/contributors, creators, categories, countries, rewards, updates and media as structured JSON.",
   "properties": {
+    "accountTypes": {
+      "default": "",
+      "description": "(source=opencollective) Restrict results to one account type. Leave blank to return all types.",
+      "editor": "select",
+      "enum": [
+        "",
+        "COLLECTIVE",
+        "FUND",
+        "ORGANIZATION",
+        "PROJECT",
+        "INDIVIDUAL"
+      ],
+      "enumTitles": [
+        "All types",
+        "Collective — open-source community or initiative",
+        "Fund — fiscal sponsor that manages multiple projects",
+        "Organization — company, foundation, or corporate sponsor",
+        "Project — sub-project under a parent collective",
+        "Individual — individual contributor or creator"
+      ],
+      "prefill": "",
+      "title": "Account types (Open Collective)",
+      "type": "string"
+    },
     "category": {
-      "description": "(mode=category requires it; also filters mode=search) Kickstarter category or subcategory. In search mode it narrows results; in category mode it is the browse target.",
+      "description": "Browse or narrow by category. Kickstarter categories (174 values) work with source=kickstarter; Indiegogo top-level categories (tech, creative, community, gaming) and Gamefound categories (BoardAndCardGames, TTRPG, Accessories, VideoGames, Others) work with their sources. In Kickstarter search mode it narrows results; in category mode it is the browse target.",
       "editor": "select",
       "enum": [
         "art",
@@ -178,7 +202,16 @@
         "theater/immersive",
         "theater/musical",
         "theater/plays",
-        "theater/spaces"
+        "theater/spaces",
+        "tech",
+        "creative",
+        "community",
+        "gaming",
+        "BoardAndCardGames",
+        "TTRPG",
+        "Accessories",
+        "VideoGames",
+        "Others"
       ],
       "enumTitles": [
         "Art",
@@ -354,13 +387,22 @@
         "Theater › Immersive",
         "Theater › Musical",
         "Theater › Plays",
-        "Theater › Spaces"
+        "Theater › Spaces",
+        "Indiegogo: Tech & Innovation",
+        "Indiegogo: Creative Works",
+        "Indiegogo: Community Projects",
+        "Indiegogo: Gaming Culture",
+        "Gamefound: Board & Card Games",
+        "Gamefound: TTRPG",
+        "Gamefound: Accessories",
+        "Gamefound: Video Games",
+        "Gamefound: Others"
       ],
-      "title": "Category",
+      "title": "Category / sub-category",
       "type": "string"
     },
     "country": {
-      "description": "Filter by the creator's country (one of Kickstarter's supported countries).",
+      "description": "(source=kickstarter primary) Filter by the creator's country (one of Kickstarter's 25 supported countries); also checked against records from other sources that publish a country.",
       "editor": "select",
       "enum": [
         "AU",
@@ -420,20 +462,27 @@
       "type": "string"
     },
     "creator": {
-      "description": "(mode=creator) Creator username or profile URL, e.g. \"uster\" or \"https://www.kickstarter.com/profile/uster\".",
+      "description": "(source=kickstarter, mode=creator) Creator username or profile URL, e.g. \"uster\" or \"https://www.kickstarter.com/profile/uster\".",
       "editor": "textfield",
       "title": "Creator",
       "type": "string"
     },
+    "fundedOnly": {
+      "default": false,
+      "description": "Drop campaigns that have not reached their funding goal (records without both goal and raised values pass through).",
+      "prefill": false,
+      "title": "Funded campaigns only",
+      "type": "boolean"
+    },
     "goalMax": {
-      "description": "Maximum funding goal in USD.",
+      "description": "Maximum funding goal (USD on Kickstarter; native currency on other sources when published).",
       "maximum": 1000000000,
       "minimum": 0,
       "title": "Maximum goal (USD)",
       "type": "number"
     },
     "goalMin": {
-      "description": "Minimum funding goal in USD.",
+      "description": "Minimum funding goal (USD on Kickstarter; native currency on other sources when published).",
       "maximum": 1000000000,
       "minimum": 0,
       "title": "Minimum goal (USD)",
@@ -441,7 +490,7 @@
     },
     "includeDetails": {
       "default": true,
-      "description": "Fetch each project's full campaign data: story/description, risks, FAQs, reward tiers and add-ons, creator profile, updates/timeline and comments (with replies). Set false for fast listing-only runs.",
+      "description": "Fetch each campaign's full detail data. Kickstarter adds story/risks/FAQs/rewards/add-ons/updates/comments/creator history; Indiegogo/Gamefound open each campaign page for story, rewards, tags, creator and currency data. Set false for fast listing-only runs.",
       "prefill": false,
       "sectionCaption": "Detail enrichment",
       "sectionDescription": "Extra per-project data fetched from Kickstarter's project GraphQL. Disable for large listing runs.",
@@ -450,20 +499,27 @@
     },
     "includeSimilarProjects": {
       "default": false,
-      "description": "Also attach up to 4 recommended live projects similar to each scraped project (requires includeDetails).",
+      "description": "(source=kickstarter) Also attach up to 4 recommended live projects similar to each scraped project (requires includeDetails).",
       "prefill": false,
       "title": "Include similar projects",
       "type": "boolean"
     },
+    "isActive": {
+      "default": false,
+      "description": "(source=opencollective) Only return collectives that have received contributions in the last year.",
+      "prefill": false,
+      "title": "Active only (Open Collective)",
+      "type": "boolean"
+    },
     "location": {
-      "description": "City, region or country to filter by, e.g. \"Los Angeles\", \"Japan\", \"Berlin\". Resolved to Kickstarter's location id automatically; overrides country when both are set.",
+      "description": "(source=kickstarter) City, region or country to filter by, e.g. \"Los Angeles\", \"Japan\", \"Berlin\". Resolved to Kickstarter's location id automatically; overrides country when both are set.",
       "editor": "textfield",
       "title": "Location",
       "type": "string"
     },
     "maxComments": {
       "default": 25,
-      "description": "Maximum top-level comments to include per project when full details are enabled (cursor-paginated up to 500). 0 skips comments.",
+      "description": "(source=kickstarter) Maximum top-level comments to include per project when full details are enabled (up to 500). 0 skips comments.",
       "maximum": 500,
       "minimum": 0,
       "prefill": 25,
@@ -472,7 +528,7 @@
     },
     "maxResults": {
       "default": 50,
-      "description": "Maximum number of project records to return in this run (across all queries/targets).",
+      "description": "Maximum number of records to return in this run across all queries/targets/sources.",
       "maximum": 2000,
       "minimum": 1,
       "prefill": 3,
@@ -482,34 +538,83 @@
     },
     "maxUpdates": {
       "default": 20,
-      "description": "Maximum timeline events (updates, launch/success events) to include per project when full details are enabled (cursor-paginated up to 500). 0 skips timeline/updates.",
+      "description": "(source=kickstarter) Maximum timeline events (updates, launch/success events) to include per project when full details are enabled (up to 500). 0 skips timeline/updates.",
       "maximum": 500,
       "minimum": 0,
       "prefill": 20,
       "title": "Max timeline events / updates",
       "type": "integer"
     },
+    "minBackers": {
+      "description": "Drop campaigns with fewer backers than this (applies to records that publish a backer/contributor count).",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Minimum backers",
+      "type": "integer"
+    },
+    "minContributors": {
+      "default": 0,
+      "description": "(source=opencollective) Only return collectives with at least this many contributors/backers.",
+      "maximum": 100000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum contributors (Open Collective)",
+      "type": "integer"
+    },
+    "minRaised": {
+      "description": "Drop campaigns that raised less than this (native currency of the source).",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Minimum raised",
+      "type": "number"
+    },
     "mode": {
       "default": "search",
-      "description": "What to fetch: keyword search, category browse, projects by a creator, or lookup by project URL/ID.",
+      "description": "What to fetch. Kickstarter: search, category, creator, byUrl, byId. Indiegogo / Gamefound: discoverTrending, discoverEndingSoon, discoverNewest, discoverMostFunded, discoverCategory, searchCampaigns, byCampaign, byUrl, byId. Open Collective: search, byTag, bySlugs. Republic: browseCompanies, searchCompanies, companyDetails, byUrl, byId.",
       "editor": "select",
       "enum": [
         "search",
         "category",
         "creator",
         "byUrl",
-        "byId"
+        "byId",
+        "discoverTrending",
+        "discoverEndingSoon",
+        "discoverNewest",
+        "discoverMostFunded",
+        "discoverCategory",
+        "searchCampaigns",
+        "byCampaign",
+        "byTag",
+        "bySlugs",
+        "browseCompanies",
+        "searchCompanies",
+        "companyDetails",
+        "searchByIndustry",
+        "recentRaises"
       ],
       "enumTitles": [
         "Search by keyword",
         "Browse a category",
-        "Projects by creator",
+        "Projects by creator (Kickstarter)",
         "Lookup by project URL",
-        "Lookup by project ID or slug"
+        "Lookup by project ID or slug",
+        "Indiegogo / Gamefound: trending campaigns",
+        "Indiegogo / Gamefound: ending soon",
+        "Indiegogo / Gamefound: newest campaigns",
+        "Indiegogo / Gamefound: most funded",
+        "Indiegogo / Gamefound: browse a category",
+        "Indiegogo / Gamefound: search campaigns by keyword",
+        "Indiegogo / Gamefound: look up campaigns by slug",
+        "Open Collective: browse by tag",
+        "Open Collective: look up collectives by slug",
+        "Republic: browse open companies",
+        "Republic: search companies by keyword",
+        "Republic: look up companies by URL or slug",
+        "Republic: search by industry (legacy alias for keyword search)",
+        "Republic: recent raises (legacy alias for browse)"
       ],
       "prefill": "search",
-      "sectionCaption": "Mode and targets",
-      "sectionDescription": "Choose one mode and fill the fields marked (mode=...).",
       "title": "Mode",
       "type": "string"
     },
@@ -528,14 +633,14 @@
       "type": "number"
     },
     "pledgedMax": {
-      "description": "Maximum amount pledged, converted to USD.",
+      "description": "Maximum amount pledged/raised (USD on Kickstarter; native currency on other sources).",
       "maximum": 1000000000,
       "minimum": 0,
       "title": "Maximum pledged (USD)",
       "type": "number"
     },
     "pledgedMin": {
-      "description": "Minimum amount pledged, converted to USD.",
+      "description": "Minimum amount pledged/raised (USD on Kickstarter; native currency on other sources).",
       "maximum": 1000000000,
       "minimum": 0,
       "title": "Minimum pledged (USD)",
@@ -543,7 +648,7 @@
     },
     "projectIds": {
       "default": [],
-      "description": "(mode=byId) Numeric project IDs, bare project slugs, or creator/project slugs. Duplicates are removed.",
+      "description": "(mode=byId, byCampaign, bySlugs) Numeric project IDs, bare slugs, or creator/project slugs from any supported source. Duplicates are removed.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -552,9 +657,27 @@
       "title": "Project IDs or slugs",
       "type": "array"
     },
+    "projectType": {
+      "default": "campaign",
+      "description": "(source=indiegogo, gamefound) Keep active crowdfunding campaigns, marketplace products or both.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "campaign",
+        "marketplace"
+      ],
+      "enumTitles": [
+        "Any (default)",
+        "Crowdfunding campaigns only",
+        "Marketplace products only"
+      ],
+      "prefill": "campaign",
+      "title": "Project type",
+      "type": "string"
+    },
     "projectUrls": {
       "default": [],
-      "description": "(mode=byUrl) Kickstarter project page URLs, e.g. \"https://www.kickstarter.com/projects/creator/slug\". Duplicates are removed.",
+      "description": "(mode=byUrl, byCampaign, bySlugs, companyDetails) Project/company URLs from any supported source (Kickstarter, Indiegogo, Gamefound, Open Collective, Republic). Duplicates are removed and the source is detected from the host when `source` is not set.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -567,17 +690,17 @@
       "default": [
         "smartwatch"
       ],
-      "description": "(mode=search) One or more keywords, e.g. \"board game\", \"smartwatch\". Each query is paginated and results are deduplicated; maxResults caps the combined total.",
+      "description": "(mode=search, searchCampaigns, searchCompanies, discoverTrending...) One or more keywords, e.g. \"board game\", \"smartwatch\". Legacy single-key text inputs (query, searchQuery, searchTerm) map here in code.",
       "editor": "stringList",
       "prefill": [
         "smartwatch"
       ],
-      "title": "Search queries",
+      "title": "Search queries / keywords",
       "type": "array"
     },
     "sort": {
       "default": "popularity",
-      "description": "Result ordering. \"distance\" requires a location/country; \"magic\" is Kickstarter's relevance mix.",
+      "description": "Result ordering. Kickstarter uses magic, popularity, newest, ending soonest, most funded, most backed or distance (requires location/country); Indiegogo/Gamefound also use trending and ending_soon.",
       "editor": "select",
       "enum": [
         "magic",
@@ -586,31 +709,59 @@
         "end_date",
         "most_funded",
         "most_backed",
-        "distance"
+        "distance",
+        "trending",
+        "ending_soon"
       ],
       "enumTitles": [
         "Magic (Kickstarter relevance)",
-        "Popularity",
+        "Popularity / Trending",
         "Newest",
-        "Ending soonest",
+        "Ending soonest (Kickstarter)",
         "Most funded",
         "Most backed",
-        "Distance (requires location)"
+        "Distance (requires location)",
+        "Trending on Indiegogo / Gamefound",
+        "Ending soon (Indiegogo / Gamefound)"
       ],
       "prefill": "popularity",
       "title": "Sort by",
       "type": "string"
     },
+    "source": {
+      "default": "kickstarter",
+      "description": "Which crowdfunding platform to read. `kickstarter` (default) reads Kickstarter; `indiegogo` and `gamefound` read their campaign feeds and detail pages; `opencollective` reads the public Open Collective GraphQL API; `republic` reads Republic's public offering API. Legacy saved inputs without `source` route by their mode or pasted URL.",
+      "editor": "select",
+      "enum": [
+        "kickstarter",
+        "indiegogo",
+        "gamefound",
+        "opencollective",
+        "republic"
+      ],
+      "enumTitles": [
+        "Kickstarter (default)",
+        "Indiegogo",
+        "Gamefound",
+        "Open Collective",
+        "Republic"
+      ],
+      "prefill": "kickstarter",
+      "sectionCaption": "Source, mode and targets",
+      "sectionDescription": "Choose the platform and what to fetch; fields marked (mode=...) or (source=...) apply to those selections.",
+      "title": "Source platform",
+      "type": "string"
+    },
     "staffPicksOnly": {
       "default": false,
-      "description": "Only return Kickstarter staff-picked (Projects We Love) campaigns.",
+      "description": "(source=kickstarter) Only return Kickstarter staff-picked (Projects We Love) campaigns.",
       "prefill": false,
       "title": "Projects We Love only",
       "type": "boolean"
     },
     "state": {
       "default": "any",
-      "description": "Filter by campaign state. \"active\" matches live, upcoming and late-pledge campaigns; \"any\" includes ended projects.",
+      "description": "Filter by campaign state. \"active\" matches live, upcoming and late-pledge campaigns; \"any\" includes ended projects. \"ended\" and \"in_demand\" apply to Indiegogo/Gamefound and map to completed/late-pledge records on Kickstarter.",
       "editor": "select",
       "enum": [
         "any",
@@ -621,7 +772,9 @@
         "successful",
         "failed",
         "canceled",
-        "submitted"
+        "submitted",
+        "ended",
+        "in_demand"
       ],
       "enumTitles": [
         "Any state",
@@ -632,12 +785,90 @@
         "Successful",
         "Failed",
         "Canceled",
-        "Submitted (legacy / upcoming)"
+        "Submitted (legacy / upcoming)",
+        "Ended (successful, failed or canceled)",
+        "InDemand (post-campaign sales)"
       ],
       "prefill": "any",
       "sectionCaption": "Filters and sorting",
       "sectionDescription": "Applied to Discover-based modes (search, category, creator) and checked against every project record.",
-      "title": "Project state",
+      "title": "State / status",
+      "type": "string"
+    },
+    "subCategory": {
+      "description": "(source=indiegogo) Narrower Indiegogo sub-category such as film, audio or board-and-card-games. When set it filters results by topic and takes precedence over the top-level Indiegogo category.",
+      "editor": "select",
+      "enum": [
+        "productivity",
+        "travel-and-outdoors",
+        "home",
+        "energy-and-green-tech",
+        "camera-gear",
+        "health-and-fitness",
+        "transportation",
+        "phones-and-accessories",
+        "fashion-and-wearables",
+        "food-and-beverages",
+        "audio",
+        "education",
+        "film",
+        "comics",
+        "music",
+        "writing-and-publishing",
+        "dance-and-theater",
+        "art",
+        "web-series-and-tv-shows",
+        "podcasts-blogs-and-vlogs",
+        "photography",
+        "wellness",
+        "culture",
+        "local-businesses",
+        "environment",
+        "human-rights",
+        "board-and-card-games",
+        "video-games",
+        "tabletop-rpg",
+        "gaming-accessories"
+      ],
+      "enumTitles": [
+        "Productivity",
+        "Travel & Outdoors",
+        "Home",
+        "Energy & Green Tech",
+        "Camera Gear",
+        "Health & Fitness",
+        "Transportation",
+        "Phones & Accessories",
+        "Fashion & Wearables",
+        "Food & Beverages",
+        "Audio",
+        "Education",
+        "Film",
+        "Comics",
+        "Music",
+        "Writing & Publishing",
+        "Dance & Theater",
+        "Art",
+        "Web Series & TV Shows",
+        "Podcasts, Blogs & Vlogs",
+        "Photography",
+        "Wellness",
+        "Culture",
+        "Local Businesses",
+        "Environment",
+        "Human Rights",
+        "Board & Card Games",
+        "Video Games",
+        "Tabletop RPG",
+        "Gaming Accessories"
+      ],
+      "title": "Sub-category (Indiegogo)",
+      "type": "string"
+    },
+    "tag": {
+      "description": "(source=opencollective, mode=byTag) Tag to filter collectives by, e.g. javascript, python, climate, education.",
+      "editor": "textfield",
+      "title": "Tag (Open Collective)",
       "type": "string"
     }
   },
@@ -645,6 +876,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Kickstarter Scraper Input",
+  "title": "Crowdfunding Campaign Scraper Input",
   "type": "object"
 }

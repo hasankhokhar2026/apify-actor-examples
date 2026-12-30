@@ -1,36 +1,131 @@
 {
   "properties": {
+    "archiveFrom": {
+      "description": "In wayback: earliest capture date to include, as YYYY-MM-DD or YYYYMMDD. Leave blank for the beginning of the archive.",
+      "editor": "textfield",
+      "title": "Archive captures from",
+      "type": "string"
+    },
+    "archiveTo": {
+      "description": "In wayback: latest capture date to include, as YYYY-MM-DD or YYYYMMDD. Leave blank for the latest captures.",
+      "editor": "textfield",
+      "title": "Archive captures to",
+      "type": "string"
+    },
+    "boundaryRegex": {
+      "default": ".*",
+      "description": "In linkGraph: only URLs matching this regular expression at the start are followed and counted as internal; other links are recorded as external and never crawled. The default matches every URL.",
+      "editor": "textfield",
+      "prefill": ".*",
+      "sectionCaption": "Link graph crawling",
+      "title": "Crawl boundary regex",
+      "type": "string"
+    },
+    "checkExternalLinks": {
+      "default": true,
+      "description": "In brokenLinkCheck: also probe links that point outside the start URL's host. Turn off to check only same-host links.",
+      "prefill": true,
+      "sectionCaption": "Broken-link checking",
+      "title": "Check external links",
+      "type": "boolean"
+    },
     "deduplicateUrls": {
       "default": true,
-      "description": "Emit each page URL once even when it appears in several sitemaps. Turn off to keep one row per sitemap listing.",
+      "description": "Emit each page URL once even when it appears in several sitemaps, archive captures or input rows.",
       "prefill": true,
       "title": "Remove duplicate URLs",
       "type": "boolean"
     },
     "discoverSitemaps": {
       "default": true,
-      "description": "When the input is a domain or homepage, read robots.txt, the homepage <link rel=\"sitemap\"> hint, common sitemap paths and—when no sitemap is advertised—the homepage's RSS/Atom autodiscovery links. Turn off to read only the exact URLs you supplied.",
+      "description": "In sitemapInventory and sitemapAudit: when the input is a domain or homepage, read robots.txt, the homepage sitemap link, HTTP Link sitemap hints, common sitemap paths, llms.txt paths and—when no sitemap is advertised—the homepage's RSS/Atom autodiscovery links. Turn off to read only the exact URLs you supplied.",
       "prefill": true,
       "title": "Find sitemaps automatically",
       "type": "boolean"
     },
+    "emitUrls": {
+      "default": false,
+      "description": "In sitemapAudit: also push one record per URL found inside every discovered sitemap (subject to maxUrls, filters and metadata toggles). Off emits sitemap health records only.",
+      "prefill": false,
+      "title": "Emit per-URL records",
+      "type": "boolean"
+    },
+    "exportFormat": {
+      "default": "both",
+      "description": "In linkGraph: save graph.json, graph.png, or both to the run's key-value store.",
+      "editor": "select",
+      "enum": [
+        "both",
+        "json",
+        "image"
+      ],
+      "enumTitles": [
+        "Both (JSON + PNG)",
+        "JSON only",
+        "PNG image only"
+      ],
+      "prefill": "both",
+      "title": "Graph export format",
+      "type": "string"
+    },
+    "fetchUrlCounts": {
+      "default": true,
+      "description": "In sitemapAudit: parse each discovered sitemap body to report its type, URL count and lastmod. Turn off to skip body parsing and report only URL, status, content type and size.",
+      "prefill": true,
+      "title": "Fetch URL counts",
+      "type": "boolean"
+    },
     "followSitemapIndexes": {
       "default": true,
-      "description": "When a sitemap index points to child sitemaps, fetch and merge them. Turn off to read only the sitemap files you supplied and stop at any index.",
+      "description": "In sitemapInventory and sitemapAudit: when a sitemap index points to child sitemaps, fetch and process them. Turn off to stop at any index.",
       "prefill": true,
       "title": "Follow sitemap indexes",
       "type": "boolean"
     },
+    "graphLayout": {
+      "default": "hierarchical",
+      "description": "In linkGraph: layout used when rendering graph.png.",
+      "editor": "select",
+      "enum": [
+        "hierarchical",
+        "spring",
+        "circular",
+        "random"
+      ],
+      "enumTitles": [
+        "Hierarchical (top-down)",
+        "Spring (force-directed)",
+        "Circular",
+        "Random"
+      ],
+      "prefill": "hierarchical",
+      "title": "Graph layout",
+      "type": "string"
+    },
+    "includeAllCaptures": {
+      "default": false,
+      "description": "In wayback: include every archived status code. Off keeps only captures whose recorded status is 200.",
+      "prefill": false,
+      "title": "Include non-200 captures",
+      "type": "boolean"
+    },
     "includeAlternates": {
       "default": true,
-      "description": "Add the xhtml:link hreflang alternates attached to a URL, including x-default, even when the sitemap uses a legacy xhtml namespace.",
+      "description": "In sitemapInventory and sitemapAudit emitUrls: add xhtml:link hreflang alternates, including x-default, even when the sitemap uses a legacy xhtml namespace.",
       "prefill": true,
       "title": "Include hreflang alternates",
       "type": "boolean"
     },
+    "includeExternal": {
+      "default": true,
+      "description": "In linkGraph: add external links to graph.json and graph.png. External pages are never crawled either way; turn off to keep the graph to pages inside boundaryRegex.",
+      "prefill": true,
+      "title": "Include external links in the graph",
+      "type": "boolean"
+    },
     "includeImages": {
       "default": true,
-      "description": "Add the image sitemap entries attached to a URL (location, title, caption, license, geo location).",
+      "description": "In sitemapInventory and sitemapAudit emitUrls: add the image sitemap entries attached to a URL (location, title, caption, license, geo location).",
       "prefill": true,
       "sectionCaption": "Metadata to include",
       "title": "Include image metadata",
@@ -38,34 +133,61 @@
     },
     "includeNews": {
       "default": true,
-      "description": "Add the Google News entries attached to a URL: publication name and language, publication date, headline, genres, keywords and stock tickers.",
+      "description": "In sitemapInventory and sitemapAudit emitUrls: add Google News metadata: publication name and language, publication date, headline, genres, keywords and stock tickers.",
       "prefill": true,
       "title": "Include Google News metadata",
       "type": "boolean"
     },
     "includeVideos": {
       "default": true,
-      "description": "Add the video sitemap entries attached to a URL, including thumbnail, player/content URLs, duration, dates, tags, categories, ratings, restrictions and live status.",
+      "description": "In sitemapInventory and sitemapAudit emitUrls: add video sitemap metadata, including thumbnail, player/content URLs, duration, dates, tags, categories, ratings, restrictions and live status.",
       "prefill": true,
       "title": "Include video metadata",
       "type": "boolean"
     },
     "keepUrlsWithoutLastmod": {
       "default": false,
-      "description": "When a date filter is set, also keep URLs and feed items that carry no usable date. Without this, undated entries are dropped by the date filter.",
+      "description": "In sitemapInventory: when a date filter is set, also keep URLs and feed items that carry no usable date. Without this, undated entries are dropped by the date filter.",
       "prefill": false,
       "title": "Keep URLs without a date",
       "type": "boolean"
     },
     "lastmodAfter": {
-      "description": "Keep URLs whose lastmod, feed date or news publication date is on or after this point. Use an ISO date (2026-01-01), a full timestamp, or a relative window such as \"7 days\", \"24 hours\" or \"2 weeks\". Leave blank to keep every URL.",
+      "description": "In sitemapInventory: keep URLs whose lastmod, feed date or news publication date is on or after this point. Accepts an ISO date (2026-01-01), a full timestamp, or a relative window such as \"7 days\", \"24 hours\" or \"2 weeks\". Leave blank to keep every URL.",
       "editor": "textfield",
       "title": "Only URLs modified on or after",
       "type": "string"
     },
+    "maxConcurrency": {
+      "default": 10,
+      "description": "In brokenLinkCheck and urlStatus: how many link/URL requests run in parallel.",
+      "maximum": 50,
+      "minimum": 1,
+      "prefill": 10,
+      "title": "Maximum concurrent checks",
+      "type": "integer"
+    },
+    "maxCrawlDepth": {
+      "default": 1,
+      "description": "In brokenLinkCheck and linkGraph: how many link hops to follow from the start URL. 0 checks only the start page; 1 follows links one level deep, and so on.",
+      "maximum": 10,
+      "minimum": 0,
+      "prefill": 1,
+      "title": "Maximum crawl depth",
+      "type": "integer"
+    },
+    "maxPages": {
+      "default": 50,
+      "description": "In brokenLinkCheck and linkGraph: hard cap on how many pages are fetched. Keeps runs bounded on large sites.",
+      "maximum": 5000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Maximum pages to crawl",
+      "type": "integer"
+    },
     "maxSitemapDepth": {
       "default": 5,
-      "description": "How many levels of nested sitemap indexes to follow. 0 reads only the supplied sitemaps, 1 follows one index level, and so on.",
+      "description": "In sitemapInventory and sitemapAudit: how many levels of nested sitemap indexes to follow. 0 reads only the supplied sitemaps, 1 follows one index level, and so on.",
       "maximum": 10,
       "minimum": 0,
       "prefill": 5,
@@ -74,7 +196,7 @@
     },
     "maxSitemaps": {
       "default": 1000,
-      "description": "Stop after attempting this many sitemap files (indexes and child sitemaps both count). Protects very large sitemap trees such as newspaper archives.",
+      "description": "In sitemapInventory and sitemapAudit: stop after attempting this many sitemap files (indexes, child sitemaps and audited sitemap records all count). Protects very large sitemap trees.",
       "maximum": 10000,
       "minimum": 1,
       "prefill": 1000,
@@ -84,28 +206,96 @@
     },
     "maxUrls": {
       "default": 0,
-      "description": "Total URL rows to emit across all inputs. Set to 0 for no limit. Filtered and duplicate URLs do not count toward this cap.",
+      "description": "Total URL rows to emit across all inputs (sitemapInventory, sitemapAudit emitUrls, urlStatus and wayback). Set to 0 for no limit. Filtered and duplicate URLs do not count toward this cap.",
       "maximum": 1000000,
       "minimum": 0,
       "prefill": 500,
       "title": "Maximum URLs",
       "type": "integer"
     },
+    "mode": {
+      "default": "sitemapInventory",
+      "description": "What to do with the supplied URLs. sitemapInventory reads sitemap, sitemap-index, gzip, text, RSS/Atom, llms.txt and robots.txt sources into one URL inventory. sitemapAudit discovers and health-checks every sitemap for a site. brokenLinkCheck crawls pages from your start URLs and reports links that fail. linkGraph crawls pages within a boundary and writes a page dataset plus graph JSON/PNG exports. urlStatus checks a URL list and reads page metadata. wayback reads historical URLs from the Wayback Machine CDX API.",
+      "editor": "select",
+      "enum": [
+        "sitemapInventory",
+        "sitemapAudit",
+        "brokenLinkCheck",
+        "linkGraph",
+        "urlStatus",
+        "wayback"
+      ],
+      "enumTitles": [
+        "Sitemap URL inventory",
+        "Sitemap discovery & health audit",
+        "Broken link & 404 check",
+        "Link graph crawl",
+        "Bulk URL status & page audit",
+        "Wayback Machine archived URLs"
+      ],
+      "prefill": "sitemapInventory",
+      "sectionCaption": "Mode",
+      "title": "Mode",
+      "type": "string"
+    },
+    "nodeLabels": {
+      "default": "path",
+      "description": "In linkGraph: what each node label shows in graph.png.",
+      "editor": "select",
+      "enum": [
+        "url",
+        "path",
+        "title",
+        "index"
+      ],
+      "enumTitles": [
+        "Full URL",
+        "URL path",
+        "Page title",
+        "Node index"
+      ],
+      "prefill": "path",
+      "title": "Graph node labels",
+      "type": "string"
+    },
+    "recheckBlockedLinks": {
+      "default": true,
+      "description": "In brokenLinkCheck: when a link returns 401/403/405/429/451, retry it once through the automatic Apify proxy before reporting it as broken, avoiding anti-bot false positives. No proxy setup is needed.",
+      "prefill": true,
+      "title": "Re-check blocked-looking links",
+      "type": "boolean"
+    },
+    "renderJs": {
+      "default": false,
+      "description": "In linkGraph: render each page in a headless browser before reading its links, for sites whose links are inserted by JavaScript. Slower; leave off for static HTML.",
+      "prefill": false,
+      "title": "Render JavaScript pages",
+      "type": "boolean"
+    },
+    "requestDelay": {
+      "default": 1000,
+      "description": "In linkGraph: wait this many milliseconds between page fetches to be polite to the server.",
+      "maximum": 10000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Delay between page requests (ms)",
+      "type": "integer"
+    },
     "sameHostOnly": {
       "default": false,
-      "description": "Drop URLs whose hostname differs from the host of your input URLs. Useful when a sitemap includes CDN or alternate-domain pages you do not want.",
+      "description": "Drop URLs whose hostname differs from the first input URL's host. Useful when a sitemap, archive query or status list includes CDN or alternate-domain pages.",
       "prefill": false,
       "title": "Only URLs on the input host",
       "type": "boolean"
     },
     "startUrls": {
-      "description": "One or more URLs. Accepts a sitemap, sitemap index, .xml.gz file, sitemap.txt, RSS/Atom feed, robots.txt URL, bare domain (example.com) or homepage. With discovery on, site URLs are resolved through robots.txt, the homepage's sitemap link and common sitemap paths.",
+      "description": "One or more URLs. In sitemapInventory: a sitemap, sitemap index, .xml.gz file, sitemap.txt, RSS/Atom feed, llms.txt, robots.txt URL, bare domain or homepage. In sitemapAudit: site roots, homepages, robots.txt or direct sitemap URLs. In brokenLinkCheck and linkGraph: the page URL(s) where crawling starts. In urlStatus: the URLs to check. In wayback: the domain or URL prefix to look up in the Wayback Machine. Bare domains are normalized to https.",
       "editor": "stringList",
       "minItems": 1,
       "prefill": [
         "https://onescales.com/sitemap.xml"
       ],
-      "sectionCaption": "Sitemaps to read",
+      "sectionCaption": "URLs to process",
       "title": "Sitemap, site or feed URLs",
       "type": "array"
     },
@@ -116,7 +306,7 @@
       "type": "string"
     },
     "urlFilterInclude": {
-      "description": "Keep only URLs that match this pattern. Interpretation depends on URL match mode: a regular expression, a plain-text substring, or a wildcard pattern. Leave blank to keep every URL.",
+      "description": "Keep only URLs that match this pattern. Interpretation depends on URL match mode: a regular expression, a plain-text substring, or a wildcard pattern. Applies to emitted URL rows in sitemapInventory, sitemapAudit, urlStatus and wayback. Leave blank to keep every URL.",
       "editor": "textfield",
       "sectionCaption": "URL filters",
       "title": "URLs matching (include filter)",
@@ -139,12 +329,24 @@
       "prefill": "regex",
       "title": "URL filter mode",
       "type": "string"
+    },
+    "userAgent": {
+      "description": "Override the default Chrome User-Agent used for every request in any mode. Most sites accept the default; set this only if a target server filters by user agent.",
+      "editor": "textfield",
+      "title": "Custom User-Agent (optional)",
+      "type": "string"
+    },
+    "waitForSelector": {
+      "description": "In linkGraph: CSS selector to wait for after page load before reading links. Setting this enables JavaScript rendering for the run.",
+      "editor": "textfield",
+      "title": "Wait for CSS selector",
+      "type": "string"
     }
   },
   "required": [
     "startUrls"
   ],
   "schemaVersion": 1,
-  "title": "Website Sitemap URL Inventory Extractor Input",
+  "title": "Website Sitemap URL Inventory, Link Checker & Site Crawler Input",
   "type": "object"
 }

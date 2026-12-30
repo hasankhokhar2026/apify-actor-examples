@@ -2,6 +2,65 @@
   "actorSpecification": 1,
   "fields": {
     "properties": {
+      "activeListingCount": {
+        "description": "Active listing count",
+        "nullable": true,
+        "type": "number"
+      },
+      "activeListingCountMoMPct": {
+        "description": "Active listing count month-over-month change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "activeListingCountYoYPct": {
+        "description": "Active listing count year-over-year change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "areaCode": {
+        "description": "HUD internal area code",
+        "type": "string"
+      },
+      "areaName": {
+        "description": "HUD Fair Market Rent area name",
+        "type": "string"
+      },
+      "averageListingPrice": {
+        "description": "Average listing price (USD)",
+        "nullable": true,
+        "type": "number"
+      },
+      "averageListingPriceMoMPct": {
+        "description": "Average listing price month-over-month change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "averageListingPriceYoYPct": {
+        "description": "Average listing price year-over-year change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "averageRent": {
+        "description": "Average comparable monthly rent (USD)",
+        "nullable": true,
+        "type": "number"
+      },
+      "bathrooms": {
+        "description": "Bathroom count used for the lookup",
+        "type": "string"
+      },
+      "bedrooms": {
+        "description": "Bedroom label or count used for the lookup",
+        "type": "string"
+      },
+      "category": {
+        "description": "Metric category",
+        "type": "string"
+      },
+      "cbsaCode": {
+        "description": "CBSA metro code",
+        "type": "string"
+      },
       "change12mPct": {
         "description": "Percent change vs 12 months earlier",
         "nullable": true,
@@ -22,19 +81,56 @@
         "nullable": true,
         "type": "number"
       },
+      "changeFromPrevious": {
+        "description": "Absolute change from previous observation",
+        "nullable": true,
+        "type": "number"
+      },
+      "changeFromPreviousPct": {
+        "description": "Percent change from previous observation",
+        "nullable": true,
+        "type": "number"
+      },
       "city": {
         "description": "City name",
         "nullable": true,
         "type": "string"
+      },
+      "comparables": {
+        "description": "Real (non-placeholder) comparable rentals",
+        "nullable": true,
+        "type": "array"
+      },
+      "confidencePercent": {
+        "description": "RentEst confidence score (percent)",
+        "nullable": true,
+        "type": "number"
       },
       "county": {
         "description": "County name",
         "nullable": true,
         "type": "string"
       },
+      "countyFips": {
+        "description": "County FIPS code",
+        "type": "string"
+      },
+      "countyName": {
+        "description": "HUD county or county-town name",
+        "type": "string"
+      },
+      "currency": {
+        "description": "ISO currency code, USD",
+        "type": "string"
+      },
       "dataSource": {
         "description": "Zillow or Zillow Research",
         "type": "string"
+      },
+      "dataSources": {
+        "description": "Data sources reported by the source",
+        "nullable": true,
+        "type": "array"
       },
       "dataset": {
         "description": "marketScan dataset key",
@@ -49,6 +145,24 @@
       "date": {
         "description": "Observation month-end date (history rows)",
         "nullable": true,
+        "type": "string"
+      },
+      "efficiencyFmr": {
+        "description": "HUD Fair Market Rent for a studio/efficiency unit (USD)",
+        "nullable": true,
+        "type": "number"
+      },
+      "estimatedRent": {
+        "description": "RentEst estimated monthly rent (USD)",
+        "nullable": true,
+        "type": "number"
+      },
+      "fipsCode": {
+        "description": "HUD FIPS geographic code",
+        "type": "string"
+      },
+      "fmrType": {
+        "description": "Always Fair Market Rent",
         "type": "string"
       },
       "forSaleInventory": {
@@ -71,6 +185,19 @@
         "nullable": true,
         "type": "number"
       },
+      "fourBedroomFmr": {
+        "description": "HUD Fair Market Rent for a 4-bedroom unit (USD)",
+        "nullable": true,
+        "type": "number"
+      },
+      "frequency": {
+        "description": "Observation frequency",
+        "type": "string"
+      },
+      "geoId": {
+        "description": "Census Reporter geography ID",
+        "type": "string"
+      },
       "geography": {
         "description": "marketScan geography: metro, state, county, city, zip, neighborhood or us",
         "nullable": true,
@@ -81,6 +208,30 @@
         "nullable": true,
         "type": "integer"
       },
+      "householdRank": {
+        "description": "Realtor.com household rank",
+        "nullable": true,
+        "type": "number"
+      },
+      "housingUnits": {
+        "description": "Total housing units",
+        "nullable": true,
+        "type": "number"
+      },
+      "impliedSqft": {
+        "description": "RentEst implied interior square footage",
+        "nullable": true,
+        "type": "number"
+      },
+      "isMetro": {
+        "description": "True for a HUD metropolitan area row, false for a non-metro county row",
+        "nullable": true,
+        "type": "boolean"
+      },
+      "lastUpdated": {
+        "description": "Source timestamp of the latest update",
+        "type": "string"
+      },
       "latestDate": {
         "description": "Date of the latest value (YYYY-MM-DD)",
         "nullable": true,
@@ -88,6 +239,11 @@
       },
       "latestValue": {
         "description": "Latest value in the selected Zillow Research series",
+        "nullable": true,
+        "type": "number"
+      },
+      "latitude": {
+        "description": "Latitude",
         "nullable": true,
         "type": "number"
       },
@@ -104,13 +260,73 @@
         "description": "city, state, county, zip, neighborhood or country",
         "type": "string"
       },
+      "longitude": {
+        "description": "Longitude",
+        "nullable": true,
+        "type": "number"
+      },
+      "matchedPropertiesCount": {
+        "description": "Number of matched comparable properties",
+        "nullable": true,
+        "type": "number"
+      },
+      "maxRent": {
+        "description": "Maximum monthly rent (USD)",
+        "nullable": true,
+        "type": "number"
+      },
+      "meanRent": {
+        "description": "Mean monthly rent (USD)",
+        "nullable": true,
+        "type": "number"
+      },
+      "medianDaysOnMarket": {
+        "description": "Median days on market",
+        "nullable": true,
+        "type": "number"
+      },
+      "medianDaysOnMarketMoMPct": {
+        "description": "Median days on market month-over-month change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "medianDaysOnMarketYoYPct": {
+        "description": "Median days on market year-over-year change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
       "medianDaysToPending": {
         "description": "Median days to pending",
         "nullable": true,
         "type": "number"
       },
+      "medianGrossRent": {
+        "description": "Median gross rent (USD/month)",
+        "nullable": true,
+        "type": "number"
+      },
+      "medianGrossRentMarginOfError": {
+        "description": "Median gross rent margin of error (USD/month)",
+        "nullable": true,
+        "type": "number"
+      },
+      "medianGrossRentPctOfIncome": {
+        "description": "Median gross rent as percent of household income",
+        "nullable": true,
+        "type": "number"
+      },
+      "medianHomeValue": {
+        "description": "Median home value (USD)",
+        "nullable": true,
+        "type": "number"
+      },
+      "medianHomeValueMarginOfError": {
+        "description": "Median home value margin of error (USD)",
+        "nullable": true,
+        "type": "number"
+      },
       "medianListingPrice": {
-        "description": "Median listing price ($)",
+        "description": "Median listing price (USD)",
         "nullable": true,
         "type": "number"
       },
@@ -119,8 +335,58 @@
         "nullable": true,
         "type": "array"
       },
+      "medianListingPriceMoMPct": {
+        "description": "Median listing price month-over-month change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "medianListingPricePerSquareFoot": {
+        "description": "Median listing price per square foot (USD)",
+        "nullable": true,
+        "type": "number"
+      },
+      "medianListingPricePerSquareFootMoMPct": {
+        "description": "Price per square foot month-over-month change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "medianListingPricePerSquareFootYoYPct": {
+        "description": "Price per square foot year-over-year change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "medianListingPriceYoYPct": {
+        "description": "Median listing price year-over-year change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "medianRent": {
+        "description": "Median monthly rent (USD)",
+        "nullable": true,
+        "type": "number"
+      },
       "medianSalePrice": {
         "description": "Median sale price ($)",
+        "nullable": true,
+        "type": "number"
+      },
+      "medianSquareFeet": {
+        "description": "Median listing square feet",
+        "nullable": true,
+        "type": "number"
+      },
+      "medianSquareFeetMoMPct": {
+        "description": "Median square feet month-over-month change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "medianSquareFeetYoYPct": {
+        "description": "Median square feet year-over-year change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "medianYearBuilt": {
+        "description": "Median year built",
         "nullable": true,
         "type": "number"
       },
@@ -134,13 +400,61 @@
         "nullable": true,
         "type": "string"
       },
+      "minRent": {
+        "description": "Minimum monthly rent (USD)",
+        "nullable": true,
+        "type": "number"
+      },
+      "modelUsed": {
+        "description": "Model reported by the source",
+        "type": "string"
+      },
+      "month": {
+        "description": "Metric month (YYYY-MM)",
+        "type": "string"
+      },
       "nationalZhviLatest": {
         "description": "National ZHVI benchmark ($)",
         "nullable": true,
         "type": "number"
       },
+      "newListingCount": {
+        "description": "New listing count",
+        "nullable": true,
+        "type": "number"
+      },
+      "newListingCountMoMPct": {
+        "description": "New listing count month-over-month change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "newListingCountYoYPct": {
+        "description": "New listing count year-over-year change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
       "newListings": {
         "description": "New listings count",
+        "nullable": true,
+        "type": "number"
+      },
+      "occupiedHousingUnits": {
+        "description": "Occupied housing units",
+        "nullable": true,
+        "type": "number"
+      },
+      "oneBedroomFmr": {
+        "description": "HUD Fair Market Rent for a 1-bedroom unit (USD)",
+        "nullable": true,
+        "type": "number"
+      },
+      "ownerOccupiedSharePct": {
+        "description": "Owner-occupied share (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "ownerOccupiedUnits": {
+        "description": "Owner-occupied housing units",
         "nullable": true,
         "type": "number"
       },
@@ -164,9 +478,127 @@
         "nullable": true,
         "type": "number"
       },
-      "propertyType": {
-        "description": "Housing cut: allHomes, singleFamily, condo, multiFamily, bottomTier, topTier, bedrooms1-5",
+      "pendingListingCount": {
+        "description": "Pending listing count",
         "nullable": true,
+        "type": "number"
+      },
+      "pendingListingCountMoMPct": {
+        "description": "Pending listing count month-over-month change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "pendingListingCountYoYPct": {
+        "description": "Pending listing count year-over-year change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "pendingRatioMoMPp": {
+        "description": "Pending ratio month-over-month change (percentage points)",
+        "nullable": true,
+        "type": "number"
+      },
+      "pendingRatioPct": {
+        "description": "Pending ratio (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "pendingRatioYoYPp": {
+        "description": "Pending ratio year-over-year change (percentage points)",
+        "nullable": true,
+        "type": "number"
+      },
+      "percentile25Rent": {
+        "description": "25th percentile monthly rent (USD)",
+        "nullable": true,
+        "type": "number"
+      },
+      "percentile75Rent": {
+        "description": "75th percentile monthly rent (USD)",
+        "nullable": true,
+        "type": "number"
+      },
+      "postalCode": {
+        "description": "ZIP code",
+        "type": "string"
+      },
+      "previousValue": {
+        "description": "Previous observation value",
+        "nullable": true,
+        "type": "number"
+      },
+      "priceIncreasedCount": {
+        "description": "Price-increased listing count",
+        "nullable": true,
+        "type": "number"
+      },
+      "priceIncreasedCountMoMPct": {
+        "description": "Price-increased count month-over-month change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "priceIncreasedCountYoYPct": {
+        "description": "Price-increased count year-over-year change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "priceIncreasedShareMoMPp": {
+        "description": "Price-increased share month-over-month change (percentage points)",
+        "nullable": true,
+        "type": "number"
+      },
+      "priceIncreasedSharePct": {
+        "description": "Share of listings with a price increase (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "priceIncreasedShareYoYPp": {
+        "description": "Price-increased share year-over-year change (percentage points)",
+        "nullable": true,
+        "type": "number"
+      },
+      "priceReducedCount": {
+        "description": "Price-reduced listing count",
+        "nullable": true,
+        "type": "number"
+      },
+      "priceReducedCountMoMPct": {
+        "description": "Price-reduced count month-over-month change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "priceReducedCountYoYPct": {
+        "description": "Price-reduced count year-over-year change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "priceReducedShareMoMPp": {
+        "description": "Price-reduced share month-over-month change (percentage points)",
+        "nullable": true,
+        "type": "number"
+      },
+      "priceReducedSharePct": {
+        "description": "Share of listings with a price reduction (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "priceReducedShareYoYPp": {
+        "description": "Price-reduced share year-over-year change (percentage points)",
+        "nullable": true,
+        "type": "number"
+      },
+      "propertyType": {
+        "description": "Housing cut (Zillow market scan) or RentEst/Rentometer property type",
+        "nullable": true,
+        "type": "string"
+      },
+      "qualityFlag": {
+        "description": "Realtor.com quality flag",
+        "nullable": true,
+        "type": "number"
+      },
+      "queryAddress": {
+        "description": "Input address, ZIP or location string",
         "type": "string"
       },
       "rank": {
@@ -180,7 +612,7 @@
         "type": "string"
       },
       "recordType": {
-        "description": "regionMarketTrends, marketHistoryObservation or marketObservation",
+        "description": "Record type: regionMarketTrends, marketHistoryObservation, marketObservation, fmr, rentEstimate, rentometerMarketRent, fredObservation, censusHousing or realtorMarketMetric",
         "type": "string"
       },
       "regionDisplayName": {
@@ -203,10 +635,40 @@
         "nullable": true,
         "type": "string"
       },
+      "release": {
+        "description": "Census ACS release ID",
+        "type": "string"
+      },
+      "releaseName": {
+        "description": "Census ACS release name",
+        "type": "string"
+      },
+      "releaseYears": {
+        "description": "Census ACS release years",
+        "type": "string"
+      },
       "rentalHistory": {
         "description": "Monthly rental index history, newest first: [{date, zori}]",
         "nullable": true,
         "type": "array"
+      },
+      "renterOccupiedSharePct": {
+        "description": "Renter-occupied share (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "renterOccupiedUnits": {
+        "description": "Renter-occupied housing units",
+        "nullable": true,
+        "type": "number"
+      },
+      "resolvedAddress": {
+        "description": "Resolved Rentometer area or RentEst search address",
+        "type": "string"
+      },
+      "resultUrl": {
+        "description": "Canonical result page URL",
+        "type": "string"
       },
       "saleAsOf": {
         "description": "Date of latest sale metrics (YYYY-MM-DD)",
@@ -218,8 +680,30 @@
         "nullable": true,
         "type": "number"
       },
+      "sampleSize": {
+        "description": "Number of properties in the source sample",
+        "nullable": true,
+        "type": "number"
+      },
       "scrapedAt": {
         "description": "ISO 8601 scrape timestamp",
+        "type": "string"
+      },
+      "searchRadiusMiles": {
+        "description": "Search radius in miles",
+        "nullable": true,
+        "type": "number"
+      },
+      "seasonalAdjustment": {
+        "description": "Seasonal adjustment label",
+        "type": "string"
+      },
+      "seriesId": {
+        "description": "FRED series ID",
+        "type": "string"
+      },
+      "seriesTitle": {
+        "description": "FRED series title",
         "type": "string"
       },
       "sizeRank": {
@@ -231,9 +715,18 @@
         "description": "Zillow URL slug",
         "type": "string"
       },
+      "source": {
+        "description": "Source key: zillow, hudFmr, rentEst, rentometer, fred, censusReporter or realtor",
+        "type": "string"
+      },
       "sourceUrl": {
         "description": "Canonical source URL",
         "type": "string"
+      },
+      "sqft": {
+        "description": "Requested or comparable interior square footage",
+        "nullable": true,
+        "type": "number"
       },
       "state": {
         "description": "Full state name",
@@ -245,6 +738,40 @@
         "nullable": true,
         "type": "string"
       },
+      "stateCodes": {
+        "description": "Multiple state codes for multi-state metro areas",
+        "nullable": true,
+        "type": "array"
+      },
+      "stateName": {
+        "description": "Full state or territory name",
+        "type": "string"
+      },
+      "threeBedroomFmr": {
+        "description": "HUD Fair Market Rent for a 3-bedroom unit (USD)",
+        "nullable": true,
+        "type": "number"
+      },
+      "totalListingCount": {
+        "description": "Total listing count",
+        "nullable": true,
+        "type": "number"
+      },
+      "totalListingCountMoMPct": {
+        "description": "Total listing count month-over-month change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "totalListingCountYoYPct": {
+        "description": "Total listing count year-over-year change (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "twoBedroomFmr": {
+        "description": "HUD Fair Market Rent for a 2-bedroom unit (USD)",
+        "nullable": true,
+        "type": "number"
+      },
       "unit": {
         "description": "USD, USD/month, USD/year, USD/sqft, percent, fraction, ratio, count, days, index or years",
         "nullable": true,
@@ -253,6 +780,16 @@
       "url": {
         "description": "Zillow home-values page URL",
         "type": "string"
+      },
+      "vacancyRatePct": {
+        "description": "Vacancy rate (percent)",
+        "nullable": true,
+        "type": "number"
+      },
+      "vacantHousingUnits": {
+        "description": "Vacant housing units",
+        "nullable": true,
+        "type": "number"
       },
       "value": {
         "description": "Observation value (history rows)",
@@ -293,6 +830,10 @@
         "description": "Percent difference from the parent state ZHVI",
         "nullable": true,
         "type": "number"
+      },
+      "year": {
+        "description": "HUD fiscal year",
+        "type": "string"
       },
       "zhvfAsOf": {
         "description": "Forecast period end date (YYYY-MM-DD)",
@@ -344,6 +885,10 @@
         "nullable": true,
         "type": "number"
       },
+      "zipCode": {
+        "description": "ZIP code",
+        "type": "string"
+      },
       "zoriAsOf": {
         "description": "Date of latest ZORI value (YYYY-MM-DD)",
         "nullable": true,
@@ -377,8 +922,46 @@
     },
     "type": "object"
   },
-  "title": "Zillow Housing Data",
+  "title": "Multi-Source Housing Market Data",
   "views": {
+    "censusHousing": {
+      "display": {
+        "component": "table",
+        "properties": {}
+      },
+      "title": "Census housing",
+      "transformation": {
+        "fields": [
+          "regionName",
+          "geography",
+          "medianHomeValue",
+          "medianGrossRent",
+          "medianYearBuilt",
+          "rank",
+          "release",
+          "scrapedAt"
+        ]
+      }
+    },
+    "fredSeries": {
+      "display": {
+        "component": "table",
+        "properties": {}
+      },
+      "title": "FRED observations",
+      "transformation": {
+        "fields": [
+          "seriesId",
+          "seriesTitle",
+          "date",
+          "value",
+          "unit",
+          "changeFromPreviousPct",
+          "sourceUrl",
+          "scrapedAt"
+        ]
+      }
+    },
     "history": {
       "display": {
         "component": "table",
@@ -418,6 +1001,28 @@
           "value",
           "unit",
           "regionId"
+        ]
+      }
+    },
+    "hudFmr": {
+      "display": {
+        "component": "table",
+        "properties": {}
+      },
+      "title": "HUD Fair Market Rents",
+      "transformation": {
+        "fields": [
+          "areaName",
+          "countyName",
+          "stateCode",
+          "year",
+          "isMetro",
+          "efficiencyFmr",
+          "oneBedroomFmr",
+          "twoBedroomFmr",
+          "threeBedroomFmr",
+          "fourBedroomFmr",
+          "scrapedAt"
         ]
       }
     },
@@ -531,6 +1136,50 @@
           "medianSalePrice",
           "medianDaysToPending",
           "saleToListRatio",
+          "scrapedAt"
+        ]
+      }
+    },
+    "realtorMarket": {
+      "display": {
+        "component": "table",
+        "properties": {}
+      },
+      "title": "Realtor.com listing metrics",
+      "transformation": {
+        "fields": [
+          "regionName",
+          "stateCode",
+          "month",
+          "medianListingPrice",
+          "activeListingCount",
+          "newListingCount",
+          "medianDaysOnMarket",
+          "priceReducedSharePct",
+          "rank",
+          "scrapedAt"
+        ]
+      }
+    },
+    "rentEstimates": {
+      "display": {
+        "component": "table",
+        "properties": {}
+      },
+      "title": "Rent estimates",
+      "transformation": {
+        "fields": [
+          "queryAddress",
+          "bedrooms",
+          "propertyType",
+          "medianRent",
+          "estimatedRent",
+          "percentile25Rent",
+          "percentile75Rent",
+          "confidencePercent",
+          "matchedPropertiesCount",
+          "resultUrl",
+          "source",
           "scrapedAt"
         ]
       }

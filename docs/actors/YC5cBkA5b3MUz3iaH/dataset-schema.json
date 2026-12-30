@@ -1,6 +1,78 @@
 {
   "actorSpecification": 1,
   "views": {
+    "audit": {
+      "display": {
+        "component": "table",
+        "properties": {
+          "anchorText": {
+            "format": "text",
+            "label": "Anchor text"
+          },
+          "byteCount": {
+            "format": "number",
+            "label": "Bytes"
+          },
+          "contentType": {
+            "format": "text",
+            "label": "Content type"
+          },
+          "depth": {
+            "format": "number",
+            "label": "Depth"
+          },
+          "errorReason": {
+            "format": "text",
+            "label": "Error reason"
+          },
+          "healthStatus": {
+            "format": "text",
+            "label": "Health"
+          },
+          "httpStatus": {
+            "format": "number",
+            "label": "HTTP status"
+          },
+          "mode": {
+            "format": "text",
+            "label": "Mode"
+          },
+          "recordType": {
+            "format": "text",
+            "label": "Record type"
+          },
+          "sourcePage": {
+            "format": "link",
+            "label": "Source page"
+          },
+          "url": {
+            "format": "link",
+            "label": "URL"
+          },
+          "urlCount": {
+            "format": "number",
+            "label": "URL count"
+          }
+        }
+      },
+      "title": "Audit & link health",
+      "transformation": {
+        "fields": [
+          "url",
+          "recordType",
+          "mode",
+          "httpStatus",
+          "contentType",
+          "byteCount",
+          "urlCount",
+          "healthStatus",
+          "errorReason",
+          "sourcePage",
+          "anchorText",
+          "depth"
+        ]
+      }
+    },
     "extensions": {
       "display": {
         "component": "table",
@@ -27,7 +99,7 @@
           },
           "title": {
             "format": "text",
-            "label": "Feed title"
+            "label": "Title"
           },
           "url": {
             "format": "link",
@@ -65,13 +137,25 @@
             "format": "text",
             "label": "Host"
           },
+          "httpStatus": {
+            "format": "number",
+            "label": "HTTP status"
+          },
           "lastmod": {
             "format": "text",
             "label": "Last modified"
           },
+          "mode": {
+            "format": "text",
+            "label": "Mode"
+          },
           "priority": {
             "format": "number",
             "label": "Priority"
+          },
+          "recordType": {
+            "format": "text",
+            "label": "Record type"
           },
           "sitemapDepth": {
             "format": "number",
@@ -79,11 +163,11 @@
           },
           "source": {
             "format": "link",
-            "label": "Source sitemap"
+            "label": "Source"
           },
           "sourceType": {
             "format": "text",
-            "label": "Sitemap format"
+            "label": "Source format"
           },
           "url": {
             "format": "link",
@@ -91,10 +175,13 @@
           }
         }
       },
-      "title": "URLs",
+      "title": "URLs & records",
       "transformation": {
         "fields": [
           "url",
+          "recordType",
+          "mode",
+          "httpStatus",
           "lastmod",
           "changefreq",
           "priority",

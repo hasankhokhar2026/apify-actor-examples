@@ -2,6 +2,10 @@
   "actorSpecification": 1,
   "fields": {
     "properties": {
+      "accountType": {
+        "description": "Open Collective account type label (alias)",
+        "type": "string"
+      },
       "addOns": {
         "description": "Add-on rewards (detail)",
         "type": "array"
@@ -34,9 +38,41 @@
         "description": "Number of backers",
         "type": "integer"
       },
+      "backgroundImageUrl": {
+        "description": "Background image URL",
+        "type": "string"
+      },
+      "balance": {
+        "description": "Current balance",
+        "type": "number"
+      },
       "blurb": {
         "description": "Short project pitch",
         "type": "string"
+      },
+      "campaignDay": {
+        "description": "Campaign day counter",
+        "type": "integer"
+      },
+      "campaignEnd": {
+        "description": "Campaign end timestamp (ISO 8601)",
+        "type": "string"
+      },
+      "campaignGoal": {
+        "description": "Funding goal in native currency (Indiegogo/Gamefound)",
+        "type": "number"
+      },
+      "campaignStart": {
+        "description": "Campaign start timestamp (ISO 8601)",
+        "type": "string"
+      },
+      "cardImageUrl": {
+        "description": "Company card image URL",
+        "type": "string"
+      },
+      "catalogCategoryId": {
+        "description": "Catalog category numeric ID",
+        "type": "integer"
       },
       "category": {
         "description": "Primary (sub)category name",
@@ -46,6 +82,10 @@
         "description": "Primary category numeric ID",
         "type": "integer"
       },
+      "categoryName": {
+        "description": "Category display name (Indiegogo/Gamefound/Republic)",
+        "type": "string"
+      },
       "categorySlug": {
         "description": "Primary category slug/key",
         "type": "string"
@@ -54,12 +94,32 @@
         "description": "Category discover URL",
         "type": "string"
       },
+      "childrenAccountsCount": {
+        "description": "Number of child accounts/projects",
+        "type": "integer"
+      },
       "comments": {
         "description": "Top-level comments with nested replies (detail)",
         "type": "array"
       },
       "commentsCount": {
         "description": "Displayable comment count reported by Kickstarter (detail)",
+        "type": "integer"
+      },
+      "companyId": {
+        "description": "Republic company identifier/slug",
+        "type": "string"
+      },
+      "companySlug": {
+        "description": "Republic company URL slug",
+        "type": "string"
+      },
+      "companyUrl": {
+        "description": "Republic company page URL",
+        "type": "string"
+      },
+      "contributorsCount": {
+        "description": "Number of contributors/backers",
         "type": "integer"
       },
       "convertedPledgedAmount": {
@@ -77,6 +137,10 @@
       "createdAt": {
         "description": "Project draft/creation time (ISO 8601 UTC)",
         "type": "string"
+      },
+      "creator": {
+        "description": "Creator summary object ({id, name, urlName, url, avatarUrl, description, displayedLocation, joinedOn})",
+        "type": "object"
       },
       "creatorAvatar": {
         "description": "Creator avatar URL",
@@ -170,12 +234,20 @@
         "description": "Creator profile URL",
         "type": "string"
       },
+      "creatorUrlName": {
+        "description": "Creator URL slug",
+        "type": "string"
+      },
       "creatorWebsites": {
         "description": "Creator website URLs (detail)",
         "type": "array"
       },
       "currency": {
         "description": "Project currency code",
+        "type": "string"
+      },
+      "currencyCode": {
+        "description": "ISO currency code",
         "type": "string"
       },
       "currencySymbol": {
@@ -190,6 +262,10 @@
         "description": "Campaign deadline (ISO 8601 UTC)",
         "type": "string"
       },
+      "description": {
+        "description": "Longer description when published (Open Collective/long-form sources)",
+        "type": "string"
+      },
       "descriptionHtml": {
         "description": "Campaign story HTML (detail)",
         "type": "string"
@@ -198,8 +274,16 @@
         "description": "Campaign story plain text (detail)",
         "type": "string"
       },
+      "discount": {
+        "description": "Offering discount, when published",
+        "type": "string"
+      },
       "environmentalCommitments": {
         "description": "Environmental commitments ({category, description}, detail)",
+        "type": "array"
+      },
+      "expenseCategories": {
+        "description": "Expense category tags",
         "type": "array"
       },
       "faqs": {
@@ -209,6 +293,30 @@
       "faqsCount": {
         "description": "Number of FAQs included (detail)",
         "type": "integer"
+      },
+      "followersCount": {
+        "description": "Campaign follower count",
+        "type": "integer"
+      },
+      "fundedAt": {
+        "description": "Timestamp when the campaign reached its goal",
+        "type": "string"
+      },
+      "fundedPercent": {
+        "description": "Percent of goal raised (Indiegogo/Gamefound)",
+        "type": "number"
+      },
+      "fundingGoal": {
+        "description": "Funding goal in USD (Republic)",
+        "type": "number"
+      },
+      "fundsGathered": {
+        "description": "Amount raised in native currency (Indiegogo/Gamefound)",
+        "type": "number"
+      },
+      "githubHandle": {
+        "description": "GitHub handle",
+        "type": "string"
       },
       "goal": {
         "description": "Funding goal in the project's currency",
@@ -223,11 +331,34 @@
         "type": "boolean"
       },
       "id": {
-        "description": "Kickstarter numeric project ID",
-        "type": "integer"
+        "description": "Project/campaign numeric ID (Kickstarter, Indiegogo, Gamefound) or string account ID (Open Collective)",
+        "type": [
+          "integer",
+          "string"
+        ]
+      },
+      "imageUrl": {
+        "description": "Cover/thumbnail image URL (shared across sources; Kickstarter uses photoFull/photoLarge when present)",
+        "type": "string"
       },
       "inPostCampaignPledgingPhase": {
         "description": "Whether late pledges are open after the campaign",
+        "type": "boolean"
+      },
+      "isActive": {
+        "description": "Whether the account is active",
+        "type": "boolean"
+      },
+      "isArchived": {
+        "description": "Whether the account is archived",
+        "type": "boolean"
+      },
+      "isFrozen": {
+        "description": "Open Collective frozen flag",
+        "type": "boolean"
+      },
+      "isIncognito": {
+        "description": "Open Collective incognito flag",
         "type": "boolean"
       },
       "isLaunched": {
@@ -236,6 +367,10 @@
       },
       "isPledgeOverTimeAllowed": {
         "description": "Whether pledge over time is allowed",
+        "type": "boolean"
+      },
+      "isPublished": {
+        "description": "Whether the campaign is published",
         "type": "boolean"
       },
       "isSharingProjectBudget": {
@@ -258,6 +393,14 @@
         "description": "Launch time (ISO 8601 UTC)",
         "type": "string"
       },
+      "legacyId": {
+        "description": "Open Collective legacy numeric account ID",
+        "type": "integer"
+      },
+      "legalName": {
+        "description": "Legal entity name",
+        "type": "string"
+      },
       "location": {
         "description": "Display location (city/region)",
         "type": "string"
@@ -269,6 +412,10 @@
       "locationId": {
         "description": "Kickstarter location WOE id",
         "type": "integer"
+      },
+      "locationName": {
+        "description": "Location display name",
+        "type": "string"
       },
       "locationShortName": {
         "description": "Short location name",
@@ -290,12 +437,52 @@
         "description": "Kickstarter location page URL",
         "type": "string"
       },
+      "logoUrl": {
+        "description": "Company logo URL",
+        "type": "string"
+      },
+      "longDescription": {
+        "description": "Open Collective long description",
+        "type": "string"
+      },
+      "maximumFundingAmount": {
+        "description": "Maximum offering amount (Republic)",
+        "type": "number"
+      },
+      "maximumInvestmentAmount": {
+        "description": "Maximum investment amount",
+        "type": "number"
+      },
+      "memberOfCount": {
+        "description": "Number of parent collectives the account belongs to",
+        "type": "integer"
+      },
+      "membersCount": {
+        "description": "Number of members",
+        "type": "integer"
+      },
+      "minInvestment": {
+        "description": "Minimum investment amount",
+        "type": "number"
+      },
       "minPledge": {
         "description": "Minimum pledge amount (detail)",
         "type": "number"
       },
       "name": {
         "description": "Project title",
+        "type": "string"
+      },
+      "originalType": {
+        "description": "Source project type code (1 campaign, 2 marketplace)",
+        "type": "integer"
+      },
+      "parentAccountName": {
+        "description": "Parent account name",
+        "type": "string"
+      },
+      "parentAccountSlug": {
+        "description": "Parent account slug",
         "type": "string"
       },
       "parentCategory": {
@@ -309,6 +496,18 @@
       "percentFunded": {
         "description": "Percent of funding goal raised",
         "type": "number"
+      },
+      "phase": {
+        "description": "Campaign lifecycle phase code",
+        "type": "integer"
+      },
+      "phaseLabel": {
+        "description": "Campaign lifecycle phase label",
+        "type": "string"
+      },
+      "phaseLabelRaw": {
+        "description": "Phase label text shown on the listing card",
+        "type": "string"
       },
       "photoFull": {
         "description": "Project cover photo (full card size)",
@@ -330,6 +529,10 @@
         "description": "Project cover photo thumbnail",
         "type": "string"
       },
+      "platform": {
+        "description": "Source platform label for Indiegogo/Gamefound/Republic records",
+        "type": "string"
+      },
       "pledged": {
         "description": "Pledged amount in the project's currency",
         "type": "number"
@@ -342,12 +545,28 @@
         "description": "Project notice (detail)",
         "type": "string"
       },
+      "projectProperties": {
+        "description": "Board-game/campaign properties (minPlayers, maxPlayers, minAge, playTime, ...)",
+        "type": "object"
+      },
+      "publishedDate": {
+        "description": "Campaign publication timestamp (ISO 8601)",
+        "type": "string"
+      },
       "query": {
         "description": "Search keyword or selector that produced this record",
         "type": "string"
       },
+      "raisedAmount": {
+        "description": "Amount raised in USD (Republic)",
+        "type": "number"
+      },
       "recordType": {
         "description": "Record type (project)",
+        "type": "string"
+      },
+      "repositoryUrl": {
+        "description": "Code repository URL",
         "type": "string"
       },
       "rewards": {
@@ -366,16 +585,36 @@
         "description": "ISO 8601 UTC scrape timestamp",
         "type": "string"
       },
+      "securityType": {
+        "description": "Offering security type (e.g. SAFE)",
+        "type": "string"
+      },
       "sharesCount": {
         "description": "Share count (detail)",
         "type": "integer"
+      },
+      "shortDescription": {
+        "description": "Short campaign pitch/tagline (Indiegogo/Gamefound/Republic)",
+        "type": "string"
       },
       "similarProjects": {
         "description": "Recommended live projects similar to this project (includeSimilarProjects, detail)",
         "type": "array"
       },
+      "siteName": {
+        "description": "Display name of the source platform",
+        "type": "string"
+      },
       "slug": {
         "description": "Bare project URL slug",
+        "type": "string"
+      },
+      "socialLinks": {
+        "description": "Social links ({type, url})",
+        "type": "array"
+      },
+      "source": {
+        "description": "Source platform (kickstarter, indiegogo, gamefound, opencollective, republic)",
         "type": "string"
       },
       "sourceUrl": {
@@ -402,9 +641,41 @@
         "description": "Last state change time (ISO 8601 UTC)",
         "type": "string"
       },
+      "statsCurrency": {
+        "description": "Currency code of the funding stats",
+        "type": "string"
+      },
+      "storyHtml": {
+        "description": "Campaign story HTML",
+        "type": "string"
+      },
+      "storyText": {
+        "description": "Campaign story plain text",
+        "type": "string"
+      },
+      "stretchGoals": {
+        "description": "Stretch goals ({goalAmount, title, description, imageUrl})",
+        "type": "array"
+      },
+      "tabUrls": {
+        "description": "Campaign tab URLs (rewards, updates, comments, faq)",
+        "type": "object"
+      },
+      "tagline": {
+        "description": "Republic company tagline",
+        "type": "string"
+      },
       "tags": {
         "description": "Project tag names when present (detail)",
         "type": "array"
+      },
+      "teamMembers": {
+        "description": "Team members ({name, title, bio})",
+        "type": "array"
+      },
+      "teamSize": {
+        "description": "Number of team members",
+        "type": "integer"
       },
       "timeline": {
         "description": "Project timeline events ({type, timestamp, ...}, detail)",
@@ -413,6 +684,34 @@
       "timelineTotalCount": {
         "description": "Total timeline events reported by Kickstarter (detail)",
         "type": "integer"
+      },
+      "totalAmountReceived": {
+        "description": "Total amount received (Open Collective)",
+        "type": "number"
+      },
+      "totalAmountSpent": {
+        "description": "Total amount spent",
+        "type": "number"
+      },
+      "totalBackersCount": {
+        "description": "Total backer count including post-campaign/rewards",
+        "type": "integer"
+      },
+      "totalFundsGathered": {
+        "description": "Total amount raised including post-campaign/rewards (Indiegogo/Gamefound)",
+        "type": "number"
+      },
+      "twitterHandle": {
+        "description": "Twitter/X handle",
+        "type": "string"
+      },
+      "type": {
+        "description": "Open Collective account type (COLLECTIVE, FUND, ORGANIZATION, PROJECT, INDIVIDUAL)",
+        "type": "string"
+      },
+      "updatedAt": {
+        "description": "Last update timestamp",
+        "type": "string"
       },
       "updates": {
         "description": "Project updates ({id, type, title, number, publishedAt, author..., bodyHtml, bodyText, counts, imageUrls}, detail)",
@@ -437,6 +736,10 @@
       "usdType": {
         "description": "Kickstarter USD conversion type",
         "type": "string"
+      },
+      "valuation": {
+        "description": "Company valuation",
+        "type": "number"
       },
       "verifiedCreatorName": {
         "description": "Verified creator identity name (detail)",
@@ -469,11 +772,19 @@
       "watchesCount": {
         "description": "Watcher/follower count (detail)",
         "type": "integer"
+      },
+      "website": {
+        "description": "Website URL",
+        "type": "string"
+      },
+      "yearlyBudget": {
+        "description": "Yearly budget",
+        "type": "number"
       }
     },
     "type": "object"
   },
-  "title": "Kickstarter Projects",
+  "title": "Crowdfunding Campaign Records",
   "views": {
     "detailed": {
       "display": {
@@ -608,6 +919,7 @@
       "title": "Detailed Results",
       "transformation": {
         "fields": [
+          "source",
           "id",
           "name",
           "blurb",
@@ -695,6 +1007,7 @@
       "title": "Overview",
       "transformation": {
         "fields": [
+          "source",
           "id",
           "name",
           "creatorName",

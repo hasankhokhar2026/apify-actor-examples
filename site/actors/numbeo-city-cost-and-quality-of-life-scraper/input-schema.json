@@ -38,6 +38,36 @@
       "title": "City 2 (comparison)",
       "type": "string"
     },
+    "continent": {
+      "default": "",
+      "description": "Restrict Nomad List city results to a continent. Leave empty for all continents.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Asia",
+        "Europe",
+        "North America",
+        "South America",
+        "Africa",
+        "Oceania",
+        "Central America"
+      ],
+      "enumTitles": [
+        "Any continent",
+        "Asia",
+        "Europe",
+        "North America",
+        "South America",
+        "Africa",
+        "Oceania",
+        "Central America"
+      ],
+      "prefill": "",
+      "sectionCaption": "Source filters",
+      "sectionDescription": "Optional filters for the Nomad List, WalletHub, LivingCost, WorldData and World Population Review sources.",
+      "title": "Nomad List continent filter",
+      "type": "string"
+    },
     "countries": {
       "default": [],
       "description": "Additional country names for the country and market-price modes.",
@@ -1405,6 +1435,28 @@
       "title": "Display currency",
       "type": "string"
     },
+    "entityNameContains": {
+      "description": "Case-insensitive substring the state, city or country name must contain in ranking modes.",
+      "editor": "textfield",
+      "title": "Entity name contains",
+      "type": "string"
+    },
+    "includeMethodology": {
+      "default": false,
+      "description": "WalletHub `mode=ranking` only: emit one extra `methodology` record per study with scoring criteria, metric highlights, expert panel, related studies and reader questions.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Include methodology record",
+      "type": "boolean"
+    },
+    "maxCostUsd": {
+      "description": "Nomad List filter: keep cities whose monthly cost for a nomad is at most this many US dollars.",
+      "editor": "number",
+      "maximum": 100000,
+      "minimum": 1,
+      "title": "Maximum monthly cost (USD)",
+      "type": "number"
+    },
     "maxItems": {
       "default": 5,
       "description": "Hard cap on emitted records. Rankings can return 500+ rows; raise this to get the full table.",
@@ -1414,6 +1466,22 @@
       "prefill": 1,
       "title": "Max items",
       "type": "integer"
+    },
+    "maxRank": {
+      "description": "WalletHub and ranking sources: keep entries with rank at most this number.",
+      "editor": "number",
+      "maximum": 500,
+      "minimum": 1,
+      "title": "Maximum rank",
+      "type": "integer"
+    },
+    "maxTemperatureC": {
+      "description": "Nomad List filter: keep cities whose current temperature is at most this many degrees Celsius.",
+      "editor": "number",
+      "maximum": 50,
+      "minimum": -50,
+      "title": "Maximum temperature (C)",
+      "type": "number"
     },
     "measurementSystem": {
       "default": "metric",
@@ -1431,9 +1499,41 @@
       "title": "Measurement units",
       "type": "string"
     },
+    "minInternetMbps": {
+      "description": "Nomad List filter: keep cities whose internet speed is at least this many Mbps.",
+      "editor": "number",
+      "maximum": 10000,
+      "minimum": 0,
+      "title": "Minimum internet speed (Mbps)",
+      "type": "number"
+    },
+    "minRank": {
+      "description": "WalletHub and ranking sources: keep entries with rank at least this number (1 is best).",
+      "editor": "number",
+      "maximum": 500,
+      "minimum": 1,
+      "title": "Minimum rank",
+      "type": "integer"
+    },
+    "minSafetyScore": {
+      "description": "Nomad List filter: keep cities whose safety score is at least this value (0 is lowest, 5 is highest).",
+      "editor": "number",
+      "maximum": 5,
+      "minimum": 0,
+      "title": "Minimum safety score (0-5)",
+      "type": "number"
+    },
+    "minTemperatureC": {
+      "description": "Nomad List filter: keep cities whose current temperature is at least this many degrees Celsius.",
+      "editor": "number",
+      "maximum": 50,
+      "minimum": -50,
+      "title": "Minimum temperature (C)",
+      "type": "number"
+    },
     "mode": {
       "default": "costOfLiving",
-      "description": "What to scrape. City modes accept one city or a batch; country modes accept one country or a batch.",
+      "description": "What to scrape. Numbeo page modes accept a city/country or batch; Nomad List modes read city rankings and details; WalletHub modes read ranking studies; LivingCost modes read city/country costs and best-places tables; WorldData and World Population Review provide country and US state cost rankings.",
       "editor": "select",
       "enum": [
         "costOfLiving",
@@ -1450,7 +1550,17 @@
         "restaurantPrices",
         "gasPrices",
         "groceryPrices",
-        "byUrl"
+        "byUrl",
+        "cities",
+        "city",
+        "trending",
+        "ranking",
+        "latestStudies",
+        "livingCostCity",
+        "livingCostCountry",
+        "livingCostRanking",
+        "worldDataRanking",
+        "usStateCostRanking"
       ],
       "enumTitles": [
         "City cost of living (itemized prices)",
@@ -1467,7 +1577,17 @@
         "Restaurant menu prices (city or country)",
         "Gasoline and car prices (city or country)",
         "Grocery prices (country)",
-        "Any Numbeo URL"
+        "Any Numbeo URL",
+        "Nomad List: top cities",
+        "Nomad List: one city",
+        "Nomad List: trending / top cities",
+        "WalletHub: ranking study",
+        "WalletHub: latest studies",
+        "LivingCost: city cost breakdown",
+        "LivingCost: country cost profile",
+        "LivingCost: best-places ranking",
+        "WorldData: country cost ranking",
+        "World Population Review: US state cost ranking"
       ],
       "prefill": "costOfLiving",
       "title": "Mode",
@@ -1635,6 +1755,128 @@
       ],
       "prefill": "world",
       "title": "Region",
+      "type": "string"
+    },
+    "source": {
+      "default": "",
+      "description": "Which site to read. Empty auto-detects from the mode or pasted URLs and defaults to Numbeo, so existing saved Numbeo tasks keep working. Every record carries this value in its `source` field.",
+      "editor": "select",
+      "enum": [
+        "",
+        "numbeo",
+        "nomadlist",
+        "wallethub",
+        "livingcost",
+        "worlddata",
+        "worldpopulationreview"
+      ],
+      "enumTitles": [
+        "(auto-detect from mode/URL; Numbeo default)",
+        "Numbeo",
+        "Nomad List / Nomads.com",
+        "WalletHub",
+        "LivingCost",
+        "WorldData.info",
+        "World Population Review"
+      ],
+      "prefill": "",
+      "title": "Data source",
+      "type": "string"
+    },
+    "topic": {
+      "default": "",
+      "description": "Curated WalletHub ranking study for `mode=ranking` with `source=wallethub`. Leave empty to use `urls` or the default healthcare study.",
+      "editor": "select",
+      "enum": [
+        "",
+        "https://wallethub.com/edu/states-with-best-healthcare/23457",
+        "https://wallethub.com/edu/e/states-with-the-best-schools/5335",
+        "https://wallethub.com/edu/best-and-worst-cities-for-first-time-home-buyers/5564",
+        "https://wallethub.com/edu/best-worst-cities-for-recreation/5144",
+        "https://wallethub.com/edu/best-cities-for-renters/23010",
+        "https://wallethub.com/edu/most-least-stressed-cities/22759",
+        "https://wallethub.com/edu/e/most-and-least-educated-cities/6656",
+        "https://wallethub.com/edu/most-independent-states/36426",
+        "https://wallethub.com/edu/best-worst-states-for-summer-road-trips/4648",
+        "https://wallethub.com/edu/best-run-cities/22869",
+        "https://wallethub.com/edu/most-patriotic-states/13680",
+        "https://wallethub.com/edu/best-and-worst-states-for-working-dads/13458",
+        "https://wallethub.com/edu/best-cities-for-staycations/4341",
+        "https://wallethub.com/edu/states-with-the-best-economies/21697",
+        "https://wallethub.com/edu/best-cities-for-families/4435",
+        "https://wallethub.com/edu/best-places-for-summer-jobs/21137",
+        "https://wallethub.com/edu/most-affordable-cities-for-home-buyers/121950",
+        "https://wallethub.com/edu/best-states-for-military-retirees/3915",
+        "https://wallethub.com/edu/cities-with-the-most-least-student-debt/91069",
+        "https://wallethub.com/edu/best-worst-cities-to-start-a-career/3626",
+        "https://wallethub.com/edu/best-states-to-be-a-cop/34669",
+        "https://wallethub.com/edu/drug-use-by-state/35150",
+        "https://wallethub.com/edu/best-states-for-nurses/4041",
+        "https://wallethub.com/edu/best-states-for-working-moms/3565",
+        "https://wallethub.com/edu/states-most-addicted-to-gambling/20846",
+        "https://wallethub.com/edu/best-cities-to-start-a-business/2281",
+        "https://wallethub.com/edu/best-small-cities-to-start-a-business/20180",
+        "https://wallethub.com/edu/greenest-states/11987",
+        "https://wallethub.com/edu/best-states-for-child-health/34455",
+        "https://wallethub.com/edu/best-states-for-working-from-home/72801",
+        "https://wallethub.com/edu/most-and-least-financially-literate-states/3337",
+        "https://wallethub.com/edu/states-with-highest-lowest-tax-burden/20494",
+        "https://wallethub.com/edu/healthiest-cities/31072",
+        "https://wallethub.com/edu/state-taxpayer-roi-report/3283",
+        "https://wallethub.com/edu/most-stressful-states/32218",
+        "https://wallethub.com/edu/most-innovative-states/31890",
+        "https://wallethub.com/edu/best-and-worst-states-for-doctors/11376",
+        "https://wallethub.com/edu/best-and-worst-states-for-women/10728",
+        "https://wallethub.com/edu/best-and-worst-states-to-retire/18592",
+        "https://wallethub.com/edu/best-state-capitals/19030",
+        "https://wallethub.com/edu/best-states-for-jobs/35641"
+      ],
+      "enumTitles": [
+        "Custom URL(s) below",
+        "Best & Worst States for Healthcare",
+        "States with the Best & Worst School Systems",
+        "Best & Worst Cities for First-Time Home Buyers",
+        "Best & Worst Cities for Recreation",
+        "Best & Worst Places to Rent in America",
+        "Most & Least Stressed Cities",
+        "Most & Least Educated Cities",
+        "Most & Least Independent States",
+        "Best & Worst States for Summer Road Trips",
+        "Best- & Worst-Run Cities",
+        "Most Patriotic States",
+        "Best & Worst States for Working Dads",
+        "Best & Worst Cities for Staycations",
+        "Best & Worst State Economies",
+        "Best & Worst Places to Raise a Family",
+        "Best Places for Summer Jobs",
+        "Most Affordable Cities to Buy a Home",
+        "Best & Worst States for Military Retirees",
+        "Cities with the Most & Least Student Debt",
+        "Best & Worst Places to Start a Career",
+        "Best & Worst States to Be a Police Officer",
+        "Drug Use by State",
+        "Best & Worst States for Nurses",
+        "Best & Worst States for Working Moms",
+        "Most Gambling-Addicted States",
+        "Best Large Cities to Start a Business",
+        "Best & Worst Small Cities to Start a Business",
+        "Greenest States",
+        "Best & Worst States for Children's Health Care",
+        "Best States for Working from Home",
+        "Most & Least Financially Literate States",
+        "Tax Burden by State",
+        "Healthiest & Unhealthiest Cities",
+        "States with the Best & Worst Taxpayer ROI",
+        "Most & Least Stressed States",
+        "Most & Least Innovative States",
+        "Best & Worst States for Doctors",
+        "Best & Worst States for Women",
+        "Best & Worst States to Retire",
+        "Best State Capitals",
+        "Best States for Jobs"
+      ],
+      "prefill": "",
+      "title": "WalletHub study topic",
       "type": "string"
     },
     "urls": {
