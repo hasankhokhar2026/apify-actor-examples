@@ -24,6 +24,22 @@
       "title": "Bikes",
       "type": "integer"
     },
+    "carrier": {
+      "description": "Only emit Eurostar trains from this carrier code.",
+      "editor": "select",
+      "enum": [
+        "ES",
+        "THI",
+        "SNCF"
+      ],
+      "enumTitles": [
+        "Eurostar (ES)",
+        "Thalys (THI)",
+        "SNCF"
+      ],
+      "title": "Train carrier (Eurostar)",
+      "type": "string"
+    },
     "children0to5": {
       "default": 0,
       "description": "Number of children aged 0–5 (0–9).",
@@ -189,12 +205,25 @@
       "title": "Depart after (search, priceCalendar)",
       "type": "string"
     },
+    "destinationCityId": {
+      "description": "Numeric Megabus destination city ID from stationLookup (for example `198`). Overrides destinationQuery when set.",
+      "maximum": 99999,
+      "minimum": 1,
+      "title": "Megabus destination city ID",
+      "type": "integer"
+    },
     "destinationQuery": {
       "default": "Hamburg",
-      "description": "Arrival city name, `City, CC` (for example `Hamburg, DE`), or city UUID. Used in search and priceCalendar.",
+      "description": "Arrival city or station name, `City, CC`, or source identifier (used in search and priceCalendar; for Trainline a station name; for Amtrak a station name or 3-letter code).",
       "editor": "textfield",
       "prefill": "Hamburg",
       "title": "Destination city (search, priceCalendar)",
+      "type": "string"
+    },
+    "destinationUic": {
+      "description": "Optional 7-digit UIC code for the Eurostar destination station (for example `8727100`). Overrides destinationQuery when both are set.",
+      "editor": "textfield",
+      "title": "Destination station UIC (Eurostar)",
       "type": "string"
     },
     "includeCities": {
@@ -315,9 +344,16 @@
       "title": "Max transfers (search, priceCalendar)",
       "type": "integer"
     },
+    "minDeparturesPerDay": {
+      "description": "Only emit OurBus route summaries with at least this many daily departures.",
+      "maximum": 100,
+      "minimum": 1,
+      "title": "Minimum daily departures (OurBus)",
+      "type": "integer"
+    },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch. Availability depends on the selected source; FlixBus supports every mode, Amtrak adds routesList and byTrainNumber, and other sources support search, stationLookup, popularRoutes and route pages where available.",
       "editor": "select",
       "enum": [
         "search",
@@ -326,27 +362,50 @@
         "cityCatalog",
         "explore",
         "priceCalendar",
-        "routeInfo"
+        "routeInfo",
+        "routesList",
+        "byTrainNumber"
       ],
       "enumTitles": [
-        "Search bus & train journeys",
+        "Search journeys",
         "Look up stations and cities",
-        "Fetch popular routes for a country",
-        "Browse the global city catalog",
-        "Explore reachable destinations from a city",
-        "Price calendar for a route",
-        "Read FlixBus route page details"
+        "Fetch popular routes",
+        "Browse the global city catalog (FlixBus)",
+        "Explore reachable destinations (FlixBus)",
+        "Price calendar for a route (FlixBus)",
+        "Read route page details",
+        "List Amtrak routes",
+        "Look up an Amtrak train by number"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
+    "operator": {
+      "description": "Only emit journeys whose operator name contains this text (case-insensitive). Applies to search modes across sources.",
+      "editor": "textfield",
+      "title": "Operator filter",
+      "type": "string"
+    },
+    "originCityId": {
+      "description": "Numeric Megabus origin city ID from stationLookup (for example `117`). Overrides originQuery when set.",
+      "maximum": 99999,
+      "minimum": 1,
+      "title": "Megabus origin city ID",
+      "type": "integer"
+    },
     "originQuery": {
       "default": "Berlin",
-      "description": "Departure city name, `City, CC` (for example `Berlin, DE`), or city UUID. Used as the starting city in search and priceCalendar and as the origin in explore.",
+      "description": "Departure city or station name, `City, CC`, or source identifier (used in search, explore and priceCalendar; for Trainline a station name; for Amtrak a station name or 3-letter code).",
       "editor": "textfield",
       "prefill": "Berlin",
       "title": "Origin city (search, explore, priceCalendar)",
+      "type": "string"
+    },
+    "originUic": {
+      "description": "Optional 7-digit UIC code for the Eurostar origin station (for example `7015400`). Overrides originQuery when both are set.",
+      "editor": "textfield",
+      "title": "Origin station UIC (Eurostar)",
       "type": "string"
     },
     "passengers": {
@@ -367,7 +426,7 @@
     },
     "routes": {
       "default": [],
-      "description": "Route items for search: `Origin -> Destination`, `Origin, CC -> Destination`, optional `@ YYYY-MM-DD`, FlixBus shop search links, or localized FlixBus route page links. For routeInfo, supply localized FlixBus route page URLs. Overrides origin/destination inputs when non-empty.",
+      "description": "Route items: `Origin -> Destination`, `Origin, CC -> Destination`, optional `@ YYYY-MM-DD`, or pasted route/search URLs (FlixBus, Greyhound, Megabus, OurBus, CheckMyBus, Virail, Trainline, Eurostar, Rome2Rio). Overrides origin/destination inputs when non-empty.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -377,15 +436,17 @@
       "type": "array"
     },
     "serviceType": {
-      "description": "Only emit journeys operated with this transport mode. In explore with a date window, selects train or bus pricing.",
+      "description": "Only emit journeys operated with this transport mode; `both` searches bus and train together (used by multi-modal sources such as Virail).",
       "editor": "select",
       "enum": [
         "bus",
-        "train"
+        "train",
+        "both"
       ],
       "enumTitles": [
         "Bus",
-        "Train"
+        "Train",
+        "Bus and train"
       ],
       "title": "Service type (search, priceCalendar, explore)",
       "type": "string"
@@ -408,10 +469,66 @@
       "title": "Sort results by (search)",
       "type": "string"
     },
+    "source": {
+      "default": "flixbus",
+      "description": "Which travel provider or comparison site to query. FlixBus keeps all original modes; other sources expose search, station lookup, popular routes and route pages where supported. Auto-detect reads the site from pasted URLs.",
+      "editor": "select",
+      "enum": [
+        "flixbus",
+        "greyhound",
+        "megabus",
+        "ourbus",
+        "checkmybus",
+        "virail",
+        "trainline",
+        "eurostar",
+        "amtrak",
+        "rome2rio",
+        "auto"
+      ],
+      "enumTitles": [
+        "FlixBus & FlixTrain",
+        "Greyhound",
+        "Megabus",
+        "OurBus",
+        "CheckMyBus",
+        "Virail",
+        "Trainline",
+        "Eurostar",
+        "Amtrak",
+        "Rome2Rio",
+        "Auto-detect from pasted URLs"
+      ],
+      "prefill": "flixbus",
+      "title": "Travel source",
+      "type": "string"
+    },
     "stationQuery": {
       "description": "Station name, partial name, city name, or UUID, for example `Berlin central` or `Port Authority`.",
       "editor": "textfield",
       "title": "Station or city query (stationLookup)",
+      "type": "string"
+    },
+    "ticketType": {
+      "description": "Fare class for Trainline search. Trainline live journey cards are anti-bot protected; this filter returns a clear message when requested.",
+      "editor": "select",
+      "enum": [
+        "Standard",
+        "First",
+        "Season"
+      ],
+      "enumTitles": [
+        "Standard",
+        "First class",
+        "Season"
+      ],
+      "title": "Ticket type (Trainline)",
+      "type": "string"
+    },
+    "trainNumber": {
+      "description": "Amtrak train number for mode `byTrainNumber` (for example `2150`, `92`, `448`).",
+      "editor": "textfield",
+      "title": "Amtrak train number",
       "type": "string"
     },
     "trainOnly": {
@@ -422,7 +539,7 @@
       "type": "boolean"
     },
     "travelDate": {
-      "description": "Departure date in `YYYY-MM-DD` (for example `2026-08-20`). Defaults to tomorrow when empty. In explore it starts the optional date window for cheapest prices. Invalid dates are rejected with a clear message.",
+      "description": "Departure date in `YYYY-MM-DD` (for example `2026-08-20`). Defaults to tomorrow when empty. Invalid dates are rejected with a clear message.",
       "editor": "textfield",
       "prefill": "",
       "title": "Travel date (search, priceCalendar, explore)",

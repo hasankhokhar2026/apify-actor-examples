@@ -1,16 +1,16 @@
 {
-  "description": "Search SoundCloud, read the global or genre New & Hot charts, export an artist catalog, resolve track/playlist/profile URLs, collect comments, or list followers.",
+  "description": "Collect music charts, search results, artist catalogs, playlists, comments and follower lists from SoundCloud, Last.fm, Audius, Deezer, Apple Music/iTunes and MusicBrainz.",
   "properties": {
     "artistUrls": {
       "default": [],
-      "description": "Artist profile URLs, usernames, or numeric user IDs. Used by artistTracks and followers modes.",
+      "description": "Artist profile URLs, names, handles or IDs. Used by artistTracks, artistInfo and followers modes across the supported sources.",
       "editor": "stringList",
       "items": {
         "type": "string"
       },
       "prefill": [],
       "sectionCaption": "Artist catalog",
-      "sectionDescription": "Controls what is exported for each artist profile. The profile row is always included in artistTracks.",
+      "sectionDescription": "Controls what is exported for each artist. The profile row is added when Include artist profile is on.",
       "title": "Artists",
       "type": "array"
     },
@@ -65,12 +65,32 @@
         "Afrobeat"
       ],
       "prefill": "all",
-      "title": "Chart genre",
+      "title": "SoundCloud chart genre",
+      "type": "string"
+    },
+    "chartType": {
+      "default": "tracks",
+      "description": "What to rank in mode=charts: tracks, artists, albums/releases or playlists. Supported combinations depend on the source.",
+      "editor": "select",
+      "enum": [
+        "tracks",
+        "artists",
+        "albums",
+        "playlists"
+      ],
+      "enumTitles": [
+        "Tracks",
+        "Artists",
+        "Albums / releases",
+        "Playlists"
+      ],
+      "prefill": "tracks",
+      "title": "Chart type",
       "type": "string"
     },
     "commentsSort": {
       "default": "newest",
-      "description": "How SoundCloud should order comments.",
+      "description": "How the source should order comments (SoundCloud and Audius).",
       "editor": "select",
       "enum": [
         "newest",
@@ -86,16 +106,68 @@
       "title": "Comment order",
       "type": "string"
     },
+    "country": {
+      "default": "us",
+      "description": "Country storefront for Apple Music / iTunes search and charts. Other sources do not use a storefront.",
+      "editor": "select",
+      "enum": [
+        "us",
+        "gb",
+        "ca",
+        "au",
+        "de",
+        "fr",
+        "es",
+        "it",
+        "nl",
+        "se",
+        "br",
+        "mx",
+        "in",
+        "jp",
+        "ch",
+        "sg",
+        "za",
+        "ng",
+        "pl",
+        "tr"
+      ],
+      "enumTitles": [
+        "United States",
+        "United Kingdom",
+        "Canada",
+        "Australia",
+        "Germany",
+        "France",
+        "Spain",
+        "Italy",
+        "Netherlands",
+        "Sweden",
+        "Brazil",
+        "Mexico",
+        "India",
+        "Japan",
+        "Switzerland",
+        "Singapore",
+        "South Africa",
+        "Nigeria",
+        "Poland",
+        "Turkey"
+      ],
+      "prefill": "us",
+      "title": "Apple Music storefront",
+      "type": "string"
+    },
     "includeAlbums": {
       "default": false,
-      "description": "Include the artist's albums/EPs as playlist rows.",
+      "description": "Include the artist's albums, EPs or release groups as album/playlist rows.",
       "prefill": false,
       "title": "Include albums",
       "type": "boolean"
     },
     "includePlaylistTracks": {
       "default": true,
-      "description": "For playlist URLs, hydrate and emit every track (not just the first five).",
+      "description": "For playlist or album URLs, hydrate and emit every track (not just the first few).",
       "prefill": true,
       "title": "Expand playlist tracks",
       "type": "boolean"
@@ -109,35 +181,35 @@
     },
     "includeTopTracks": {
       "default": false,
-      "description": "Include SoundCloud's small top-tracks list for each artist.",
+      "description": "Add the source's top-tracks list for each artist where the source exposes one.",
       "prefill": false,
       "title": "Include top tracks",
       "type": "boolean"
     },
     "includeTracks": {
       "default": true,
-      "description": "Include the artist's uploaded tracks.",
+      "description": "Include the artist's tracks, recordings or top tracks.",
       "prefill": true,
       "title": "Include tracks",
       "type": "boolean"
     },
     "includeUserProfile": {
       "default": true,
-      "description": "For artist URLs in mode=byUrl, emit the profile row before the tracks.",
+      "description": "Emit the artist profile row before tracks in artistTracks and for artist URLs in mode=byUrl.",
       "prefill": true,
       "title": "Include artist profile row",
       "type": "boolean"
     },
     "includeWebProfiles": {
       "default": false,
-      "description": "Add the artist's public social/web profile links to the profile row.",
+      "description": "Add the artist's public social/web profile links to the profile row (SoundCloud).",
       "prefill": false,
       "title": "Include web profiles",
       "type": "boolean"
     },
     "maxItems": {
       "default": 100,
-      "description": "Hard cap on dataset rows. SoundCloud search still returns at most 300 rows per query; charts and per-artist sections have their own source limits.",
+      "description": "Hard cap on dataset rows. Source ceilings (SoundCloud search 300/query, Last.fm charts 4/section, iTunes RSS 100) still apply.",
       "maximum": 5000,
       "minimum": 1,
       "prefill": 2,
@@ -146,7 +218,7 @@
     },
     "minLikeCount": {
       "default": 0,
-      "description": "Drop track/playlist rows below this like count after fetching. 0 means no filter.",
+      "description": "Drop track/playlist rows below this like or favorite count after fetching. 0 means no filter.",
       "maximum": 1000000000,
       "minimum": 0,
       "prefill": 0,
@@ -155,7 +227,7 @@
     },
     "minPlayCount": {
       "default": 0,
-      "description": "Drop track/playlist rows below this play count after fetching. 0 means no filter.",
+      "description": "Drop track/playlist rows below this play or listener count after fetching. 0 means no filter.",
       "maximum": 1000000000,
       "minimum": 0,
       "prefill": 0,
@@ -164,26 +236,106 @@
     },
     "mode": {
       "default": "search",
-      "description": "Choose the intent. Keyword search, New & Hot charts, an artist catalog, specific URLs, track comments, or an artist's followers.",
+      "description": "Choose the intent: keyword search, charts, an artist catalog or profile, genre/tag discovery, pasted URLs, comments or followers.",
       "editor": "select",
       "enum": [
         "search",
         "charts",
         "artistTracks",
+        "artistInfo",
+        "tagArtists",
         "byUrl",
         "comments",
-        "followers"
+        "followers",
+        "topArtists",
+        "topTracks",
+        "trending",
+        "trendingPlaylists",
+        "byUser",
+        "playlists"
       ],
       "enumTitles": [
-        "Search by keyword - tracks, users, playlists or albums",
-        "Charts - global New & Hot or a genre trending list",
+        "Search by keyword",
+        "Charts and trending lists",
         "Artist catalog - profile, tracks, albums, playlists",
-        "Track, playlist or artist URLs",
+        "Artist profile / info only",
+        "Artists by genre or tag",
+        "URLs - track, playlist/album, artist or search",
         "Track comments",
-        "Artist followers or followings"
+        "Artist followers / followings",
+        "Legacy: Last.fm weekly top artists",
+        "Legacy: Last.fm weekly top tracks",
+        "Legacy: Audius trending tracks",
+        "Legacy: Audius trending playlists",
+        "Legacy: Audius artist catalog",
+        "Legacy: Audius playlist search"
       ],
       "prefill": "search",
       "title": "What to collect",
+      "type": "string"
+    },
+    "mood": {
+      "default": "",
+      "description": "Optional mood for Audius search or trending tracks. Leave as any mood to skip it. Values follow Audius's current public mood vocabulary.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Tender",
+        "Yearning",
+        "Stirring",
+        "Upbeat",
+        "Peaceful",
+        "Romantic",
+        "Sentimental",
+        "Easygoing",
+        "Brooding",
+        "Fiery",
+        "Defiant",
+        "Aggressive",
+        "Rowdy",
+        "Energizing",
+        "Dreamy",
+        "Gritty",
+        "Sophisticated",
+        "Sensual",
+        "Cool",
+        "Melancholy",
+        "Melancholic",
+        "Empowering",
+        "Excited",
+        "Serious",
+        "Other"
+      ],
+      "enumTitles": [
+        "(any mood)",
+        "Tender",
+        "Yearning",
+        "Stirring",
+        "Upbeat",
+        "Peaceful",
+        "Romantic",
+        "Sentimental",
+        "Easygoing",
+        "Brooding",
+        "Fiery",
+        "Defiant",
+        "Aggressive",
+        "Rowdy",
+        "Energizing",
+        "Dreamy",
+        "Gritty",
+        "Sophisticated",
+        "Sensual",
+        "Cool",
+        "Melancholy",
+        "Melancholic",
+        "Empowering",
+        "Excited",
+        "Serious",
+        "Other"
+      ],
+      "prefill": "",
+      "title": "Mood filter",
       "type": "string"
     },
     "relationship": {
@@ -204,7 +356,7 @@
     },
     "resolveStreamUrls": {
       "default": true,
-      "description": "Add a playable signed stream URL plus protocol, preview and expiry fields. Signed URLs expire after about two hours. Turn off for large runs if you only need the stable API endpoint.",
+      "description": "Resolve SoundCloud signed stream URLs and include direct preview/stream URLs on sources that expose them. Signed URLs are short-lived; streamUrlExpiresAt records the exact expiry. Turn off for large runs if you only need metadata.",
       "prefill": true,
       "sectionCaption": "Advanced",
       "sectionDescription": "Stream resolution and the overall record cap.",
@@ -213,7 +365,7 @@
     },
     "searchGenre": {
       "default": "",
-      "description": "Optional SoundCloud genre filter for track and playlist searches. Leave as any genre to search everything. This is a real SoundCloud filter, not a client-side guess.",
+      "description": "Optional genre/tag filter. Applied server-side on SoundCloud and Audius; used as the tag for Last.fm/Deezer/MusicBrainz tag discovery where available. Leave as any genre to skip it.",
       "editor": "select",
       "enum": [
         "",
@@ -248,7 +400,29 @@
         "Trip Hop",
         "World",
         "Lo-fi",
-        "Lofi"
+        "Lofi",
+        "Alternative",
+        "Experimental",
+        "Punk",
+        "Acoustic",
+        "Funk",
+        "Hyperpop",
+        "Electro",
+        "Moombahton",
+        "Blues",
+        "Devotional",
+        "Podcasts",
+        "Spoken Word",
+        "Comedy",
+        "Kids",
+        "Audiobooks",
+        "Jungle",
+        "Progressive House",
+        "Soul",
+        "Indie Rock",
+        "Hip-Hop",
+        "R&B",
+        "Rap"
       ],
       "enumTitles": [
         "(any genre)",
@@ -283,12 +457,34 @@
         "Trip Hop",
         "World",
         "Lo-fi",
-        "Lofi"
+        "Lofi",
+        "Alternative",
+        "Experimental",
+        "Punk",
+        "Acoustic",
+        "Funk",
+        "Hyperpop",
+        "Electro",
+        "Moombahton",
+        "Blues",
+        "Devotional",
+        "Podcasts",
+        "Spoken Word",
+        "Comedy",
+        "Kids",
+        "Audiobooks",
+        "Jungle",
+        "Progressive House",
+        "Soul",
+        "Indie Rock",
+        "Hip-Hop",
+        "R&B",
+        "Rap"
       ],
       "prefill": "",
-      "sectionCaption": "Search filters",
-      "sectionDescription": "Optional refinements for mode=search. Genre is applied by SoundCloud; sort and minimum counts are applied to the fetched rows.",
-      "title": "Genre filter",
+      "sectionCaption": "Search and chart filters",
+      "sectionDescription": "Optional refinements for search, charts and tag discovery. Some source/filter combinations are not available and are reported in the status message.",
+      "title": "Genre or tag filter",
       "type": "string"
     },
     "searchQueries": {
@@ -306,21 +502,27 @@
     },
     "searchType": {
       "default": "tracks",
-      "description": "What kind of results to return (mode=search).",
+      "description": "What kind of results to return (mode=search). Some sources support a subset and say so in the run status.",
       "editor": "select",
       "enum": [
         "tracks",
         "users",
         "playlists",
         "albums",
-        "all"
+        "all",
+        "artist",
+        "track",
+        "album"
       ],
       "enumTitles": [
         "Tracks",
         "Users / artists",
         "Playlists",
         "Albums",
-        "All result types"
+        "All result types",
+        "Legacy: artists",
+        "Legacy: tracks",
+        "Legacy: albums"
       ],
       "prefill": "tracks",
       "title": "Search result type",
@@ -328,7 +530,7 @@
     },
     "sortBy": {
       "default": "relevance",
-      "description": "How to order the rows already fetched. SoundCloud search itself is relevance-ordered, so this is a client-side sort of that result set.",
+      "description": "How to order the rows already fetched. Relevance keeps source order; the other values sort client-side.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -346,14 +548,40 @@
       "title": "Sort fetched rows",
       "type": "string"
     },
+    "source": {
+      "default": "soundcloud",
+      "description": "Which music platform to read. Auto-detect reads the host from the URLs you paste in startUrls, artistUrls or trackUrls.",
+      "editor": "select",
+      "enum": [
+        "soundcloud",
+        "lastfm",
+        "audius",
+        "deezer",
+        "apple",
+        "musicbrainz",
+        "auto"
+      ],
+      "enumTitles": [
+        "SoundCloud",
+        "Last.fm",
+        "Audius",
+        "Deezer",
+        "Apple Music / iTunes",
+        "MusicBrainz",
+        "Auto-detect from URLs"
+      ],
+      "prefill": "soundcloud",
+      "title": "Music source",
+      "type": "string"
+    },
     "startUrls": {
       "default": [],
-      "description": "Track, playlist/album, or artist URLs. Numeric track IDs are also accepted. Used by mode=byUrl.",
+      "description": "Track, playlist/album, artist, tag or release URLs. Used by mode=byUrl; combined with source=auto to route each URL by host.",
       "editor": "requestListSources",
       "items": {
         "properties": {
           "url": {
-            "description": "SoundCloud track, playlist, album, user, or search URL.",
+            "description": "A music track, playlist/album, artist, tag or release URL.",
             "title": "URL",
             "type": "string"
           }
@@ -362,18 +590,36 @@
       },
       "prefill": [],
       "sectionCaption": "URLs and playlists",
-      "sectionDescription": "Playlist URLs export the playlist row and, when enabled, every track in it. Artist URLs export the profile and uploaded tracks.",
-      "title": "SoundCloud URLs or IDs",
+      "sectionDescription": "Playlist and album URLs export the playlist row and, when enabled, every track in it. Artist URLs export the profile and tracks.",
+      "title": "Music URLs",
       "type": "array"
+    },
+    "timeRange": {
+      "default": "week",
+      "description": "Time window for trending charts where the source supports one (Audius). Other sources use their own period.",
+      "editor": "select",
+      "enum": [
+        "week",
+        "month",
+        "allTime"
+      ],
+      "enumTitles": [
+        "This week",
+        "This month",
+        "All time"
+      ],
+      "prefill": "week",
+      "title": "Trending period",
+      "type": "string"
     },
     "trackUrls": {
       "default": [],
-      "description": "Tracks whose public comments should be collected. Used by mode=comments.",
+      "description": "Tracks whose public comments should be collected. Used by mode=comments (SoundCloud, Audius).",
       "editor": "requestListSources",
       "items": {
         "properties": {
           "url": {
-            "description": "SoundCloud track URL used for comments mode.",
+            "description": "Track URL used for comments mode.",
             "title": "URL",
             "type": "string"
           }
@@ -383,7 +629,7 @@
       "prefill": [],
       "sectionCaption": "Comments and audience",
       "sectionDescription": "Comment collection and follower/following collection. These modes keep the track or artist context on every row.",
-      "title": "Track URLs or IDs",
+      "title": "Track URLs",
       "type": "array"
     }
   },
@@ -391,6 +637,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "SoundCloud Scraper Input",
+  "title": "Music Charts & Artist Catalog Scraper Input",
   "type": "object"
 }

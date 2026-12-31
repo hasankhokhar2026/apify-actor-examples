@@ -1,6 +1,6 @@
 {
   "actorOutputSchemaVersion": 1,
-  "description": "One row per place in search/details modes and one row per review in reviews mode. Empty fields are omitted at every depth. Every record carries recordType, sourceUrl and scrapedAt. Legacy place names are kept for backward compatibility; rating, numberOfReviews, latitude and longitude are strings, while ratingValue, reviewCount, lat and lng are numeric.",
+  "description": "One row per place or review. Empty fields are omitted at every depth. Every record carries source, recordType, sourceUrl and scrapedAt. Tripadvisor legacy place aliases are preserved; new sources use the shared place fields plus their native fields.",
   "properties": {
     "address": {
       "description": "Full address",
@@ -8,10 +8,34 @@
       "title": "Address",
       "type": "string"
     },
+    "addressCountry": {
+      "description": "DogTrekker country code",
+      "template": "{{addressCountry}}",
+      "title": "Address country",
+      "type": "string"
+    },
+    "addressLocality": {
+      "description": "DogTrekker locality",
+      "template": "{{addressLocality}}",
+      "title": "Address locality",
+      "type": "string"
+    },
+    "addressRegion": {
+      "description": "DogTrekker region",
+      "template": "{{addressRegion}}",
+      "title": "Address region",
+      "type": "string"
+    },
     "amenities": {
       "description": "Hotel amenities",
       "template": "{{amenities}}",
       "title": "Amenities",
+      "type": "string"
+    },
+    "areaName": {
+      "description": "MICHELIN area name",
+      "template": "{{areaName}}",
+      "title": "Area name",
       "type": "string"
     },
     "author": {
@@ -26,6 +50,72 @@
       "title": "Author location",
       "type": "string"
     },
+    "beenHereCount": {
+      "description": "Atlas Obscura community been-here count",
+      "template": "{{beenHereCount}}",
+      "title": "Been here count",
+      "type": "string"
+    },
+    "bookable": {
+      "description": "MICHELIN bookable flag",
+      "template": "{{bookable}}",
+      "title": "Bookable",
+      "type": "string"
+    },
+    "bookingId": {
+      "description": "MICHELIN booking identifier",
+      "template": "{{bookingId}}",
+      "title": "Booking ID",
+      "type": "string"
+    },
+    "bookingProvider": {
+      "description": "MICHELIN booking provider",
+      "template": "{{bookingProvider}}",
+      "title": "Booking provider",
+      "type": "string"
+    },
+    "bookingUrl": {
+      "description": "MICHELIN booking link",
+      "template": "{{bookingUrl}}",
+      "title": "Booking URL",
+      "type": "string"
+    },
+    "brand": {
+      "description": "OpenStreetMap brand tag",
+      "template": "{{brand}}",
+      "title": "Brand",
+      "type": "string"
+    },
+    "categories": {
+      "description": "Atlas Obscura or DogTrekker category tags",
+      "template": "{{categories}}",
+      "title": "Categories",
+      "type": "string"
+    },
+    "category": {
+      "description": "OpenStreetMap category tag",
+      "template": "{{category}}",
+      "title": "Category",
+      "type": "string"
+    },
+    "changeType": {
+      "description": "MICHELIN monitor change type",
+      "template": "{{changeType}}",
+      "title": "Change type",
+      "type": "string"
+    },
+    "changedFields": {
+      "description": "MICHELIN monitor changed fields",
+      "template": "{{changedFields}}",
+      "title": "Changed fields",
+      "type": "string"
+    },
+    "chefName": {
+      "description": "MICHELIN chef name",
+      "template": "{{chefName}}",
+      "title": "Chef name",
+      "type": "string"
+    },
     "city": {
       "description": "City name",
       "template": "{{city}}",
@@ -38,10 +128,52 @@
       "title": "Country",
       "type": "string"
     },
+    "countryCode": {
+      "description": "MICHELIN country code",
+      "template": "{{countryCode}}",
+      "title": "Country code",
+      "type": "string"
+    },
+    "countrySlug": {
+      "description": "MICHELIN country slug",
+      "template": "{{countrySlug}}",
+      "title": "Country slug",
+      "type": "string"
+    },
+    "county": {
+      "description": "DogTrekker county",
+      "template": "{{county}}",
+      "title": "County",
+      "type": "string"
+    },
     "cuisine": {
       "description": "Restaurant cuisines",
       "template": "{{cuisine}}",
       "title": "Cuisine",
+      "type": "string"
+    },
+    "cuisineSlugs": {
+      "description": "MICHELIN cuisine slugs",
+      "template": "{{cuisineSlugs}}",
+      "title": "Cuisine slugs",
+      "type": "string"
+    },
+    "cuisines": {
+      "description": "MICHELIN cuisine labels",
+      "template": "{{cuisines}}",
+      "title": "Cuisines",
+      "type": "string"
+    },
+    "currency": {
+      "description": "MICHELIN currency code",
+      "template": "{{currency}}",
+      "title": "Currency",
+      "type": "string"
+    },
+    "currencySymbol": {
+      "description": "MICHELIN currency symbol",
+      "template": "{{currencySymbol}}",
+      "title": "Currency symbol",
       "type": "string"
     },
     "date": {
@@ -50,10 +182,46 @@
       "title": "Review date",
       "type": "string"
     },
+    "datePublished": {
+      "description": "Atlas Obscura publish date",
+      "template": "{{datePublished}}",
+      "title": "Date published",
+      "type": "string"
+    },
+    "daysOpen": {
+      "description": "MICHELIN days open",
+      "template": "{{daysOpen}}",
+      "title": "Days open",
+      "type": "string"
+    },
+    "delivery": {
+      "description": "MICHELIN delivery flag",
+      "template": "{{delivery}}",
+      "title": "Delivery",
+      "type": "string"
+    },
+    "deliveryProvider": {
+      "description": "MICHELIN delivery provider",
+      "template": "{{deliveryProvider}}",
+      "title": "Delivery provider",
+      "type": "string"
+    },
+    "deliveryUrl": {
+      "description": "MICHELIN delivery link",
+      "template": "{{deliveryUrl}}",
+      "title": "Delivery URL",
+      "type": "string"
+    },
     "description": {
       "description": "Place description when published",
       "template": "{{description}}",
       "title": "Description",
+      "type": "string"
+    },
+    "descriptionHtml": {
+      "description": "MICHELIN inspector description HTML",
+      "template": "{{descriptionHtml}}",
+      "title": "Description HTML",
       "type": "string"
     },
     "detailSource": {
@@ -68,10 +236,94 @@
       "title": "Detail status",
       "type": "string"
     },
+    "distinction": {
+      "description": "MICHELIN distinction label",
+      "template": "{{distinction}}",
+      "title": "Distinction",
+      "type": "string"
+    },
+    "distinctionScore": {
+      "description": "MICHELIN distinction score",
+      "template": "{{distinctionScore}}",
+      "title": "Distinction score",
+      "type": "string"
+    },
+    "distinctionSlug": {
+      "description": "MICHELIN distinction slug",
+      "template": "{{distinctionSlug}}",
+      "title": "Distinction slug",
+      "type": "string"
+    },
+    "distinctionUpgrade": {
+      "description": "MICHELIN distinction upgrade flag",
+      "template": "{{distinctionUpgrade}}",
+      "title": "Distinction upgrade",
+      "type": "string"
+    },
+    "district": {
+      "description": "MICHELIN area/district",
+      "template": "{{district}}",
+      "title": "District",
+      "type": "string"
+    },
+    "dog": {
+      "description": "OpenStreetMap dog tag",
+      "template": "{{dog}}",
+      "title": "Dog",
+      "type": "string"
+    },
     "email": {
       "description": "Published email",
       "template": "{{email}}",
       "title": "Email",
+      "type": "string"
+    },
+    "facilities": {
+      "description": "MICHELIN facility labels",
+      "template": "{{facilities}}",
+      "title": "Facilities",
+      "type": "string"
+    },
+    "facilitySlugs": {
+      "description": "MICHELIN facility slugs",
+      "template": "{{facilitySlugs}}",
+      "title": "Facility slugs",
+      "type": "string"
+    },
+    "firstSeenAt": {
+      "description": "MICHELIN monitor first-seen timestamp",
+      "template": "{{firstSeenAt}}",
+      "title": "First seen at",
+      "type": "string"
+    },
+    "goodMenu": {
+      "description": "MICHELIN good-menu flag",
+      "template": "{{goodMenu}}",
+      "title": "Good menu",
+      "type": "string"
+    },
+    "greenStar": {
+      "description": "MICHELIN Green Star flag",
+      "template": "{{greenStar}}",
+      "title": "Green Star",
+      "type": "string"
+    },
+    "greenStarYear": {
+      "description": "MICHELIN Green Star edition year",
+      "template": "{{greenStarYear}}",
+      "title": "Green Star year",
+      "type": "string"
+    },
+    "guideYear": {
+      "description": "MICHELIN guide edition year",
+      "template": "{{guideYear}}",
+      "title": "Guide year",
+      "type": "string"
+    },
+    "hasOnlineBooking": {
+      "description": "MICHELIN online booking flag",
+      "template": "{{hasOnlineBooking}}",
+      "title": "Has online booking",
       "type": "string"
     },
     "helpfulVotes": {
@@ -86,10 +338,28 @@
       "title": "Hotel class",
       "type": "string"
     },
+    "hotelPropertyId": {
+      "description": "MICHELIN hotel property ID",
+      "template": "{{hotelPropertyId}}",
+      "title": "Hotel property ID",
+      "type": "string"
+    },
     "hours": {
       "description": "Opening hours text when published",
       "template": "{{hours}}",
       "title": "Hours",
+      "type": "string"
+    },
+    "hoursOfOperation": {
+      "description": "MICHELIN structured hours",
+      "template": "{{hoursOfOperation}}",
+      "title": "Hours of operation",
+      "type": "string"
+    },
+    "housenumber": {
+      "description": "OpenStreetMap addr:housenumber",
+      "template": "{{housenumber}}",
+      "title": "House number",
       "type": "string"
     },
     "id": {
@@ -98,16 +368,58 @@
       "title": "ID",
       "type": "string"
     },
+    "imageCount": {
+      "description": "MICHELIN image count",
+      "template": "{{imageCount}}",
+      "title": "Image count",
+      "type": "string"
+    },
+    "imageUrl": {
+      "description": "Main image URL",
+      "template": "{{imageUrl}}",
+      "title": "Image URL",
+      "type": "string"
+    },
+    "images": {
+      "description": "MICHELIN image gallery",
+      "template": "{{images}}",
+      "title": "Images",
+      "type": "string"
+    },
+    "internetAccess": {
+      "description": "OpenStreetMap internet_access tag",
+      "template": "{{internetAccess}}",
+      "title": "Internet access",
+      "type": "string"
+    },
     "isClosed": {
       "description": "Whether the place is permanently closed, as text",
       "template": "{{isClosed}}",
       "title": "Is closed",
       "type": "string"
     },
+    "isMainDescTranslated": {
+      "description": "MICHELIN translation flag",
+      "template": "{{isMainDescTranslated}}",
+      "title": "Main description translated",
+      "type": "string"
+    },
     "language": {
       "description": "Review language tag",
       "template": "{{language}}",
       "title": "Review language",
+      "type": "string"
+    },
+    "lastSeenAt": {
+      "description": "MICHELIN monitor last-seen timestamp",
+      "template": "{{lastSeenAt}}",
+      "title": "Last seen at",
+      "type": "string"
+    },
+    "lastUpdated": {
+      "description": "MICHELIN last update timestamp",
+      "template": "{{lastUpdated}}",
+      "title": "Last updated",
       "type": "string"
     },
     "lat": {
@@ -128,16 +440,58 @@
       "title": "Numeric longitude",
       "type": "string"
     },
+    "location": {
+      "description": "Atlas Obscura raw location string",
+      "template": "{{location}}",
+      "title": "Location",
+      "type": "string"
+    },
     "locationId": {
       "description": "Legacy alias of id for place rows",
       "template": "{{locationId}}",
       "title": "Legacy location ID",
       "type": "string"
     },
+    "lon": {
+      "description": "Native OpenStreetMap longitude",
+      "template": "{{lon}}",
+      "title": "OSM longitude",
+      "type": "string"
+    },
     "longitude": {
       "description": "Legacy longitude as text",
       "template": "{{longitude}}",
       "title": "Legacy longitude",
+      "type": "string"
+    },
+    "mealTimes": {
+      "description": "MICHELIN meal times",
+      "template": "{{mealTimes}}",
+      "title": "Meal times",
+      "type": "string"
+    },
+    "michelinAward": {
+      "description": "Raw MICHELIN award code",
+      "template": "{{michelinAward}}",
+      "title": "MICHELIN award",
+      "type": "string"
+    },
+    "michelinGuideHotel": {
+      "description": "MICHELIN hotel association",
+      "template": "{{michelinGuideHotel}}",
+      "title": "MICHELIN Guide hotel",
+      "type": "string"
+    },
+    "michelinStar": {
+      "description": "Raw MICHELIN star code",
+      "template": "{{michelinStar}}",
+      "title": "MICHELIN star",
+      "type": "string"
+    },
+    "mindfulVoiceEnabled": {
+      "description": "MICHELIN voice flag",
+      "template": "{{mindfulVoiceEnabled}}",
+      "title": "Mindful voice enabled",
       "type": "string"
     },
     "name": {
@@ -152,10 +506,70 @@
       "title": "Neighborhoods",
       "type": "string"
     },
+    "newTable": {
+      "description": "MICHELIN new-table flag",
+      "template": "{{newTable}}",
+      "title": "New table",
+      "type": "string"
+    },
     "numberOfReviews": {
       "description": "Legacy review count as text",
       "template": "{{numberOfReviews}}",
       "title": "Legacy number of reviews",
+      "type": "string"
+    },
+    "objectID": {
+      "description": "MICHELIN index object ID",
+      "template": "{{objectID}}",
+      "title": "Object ID",
+      "type": "string"
+    },
+    "offersCount": {
+      "description": "MICHELIN offer count",
+      "template": "{{offersCount}}",
+      "title": "Offers count",
+      "type": "string"
+    },
+    "openingHours": {
+      "description": "Opening hours text (OpenStreetMap or MICHELIN)",
+      "template": "{{openingHours}}",
+      "title": "Opening hours",
+      "type": "string"
+    },
+    "operator": {
+      "description": "OpenStreetMap operator tag",
+      "template": "{{operator}}",
+      "title": "Operator",
+      "type": "string"
+    },
+    "originalBookingUrl": {
+      "description": "MICHELIN original booking link",
+      "template": "{{originalBookingUrl}}",
+      "title": "Original booking URL",
+      "type": "string"
+    },
+    "otherUrls": {
+      "description": "MICHELIN alternate links",
+      "template": "{{otherUrls}}",
+      "title": "Other URLs",
+      "type": "string"
+    },
+    "outdoorSeating": {
+      "description": "OpenStreetMap outdoor_seating tag",
+      "template": "{{outdoorSeating}}",
+      "title": "Outdoor seating",
+      "type": "string"
+    },
+    "petPolicy": {
+      "description": "DogTrekker pet-policy sentences from the listing",
+      "template": "{{petPolicy}}",
+      "title": "Pet policy",
+      "type": "string"
+    },
+    "petsAllowed": {
+      "description": "DogTrekker pet permission flag",
+      "template": "{{petsAllowed}}",
+      "title": "Pets allowed",
       "type": "string"
     },
     "phone": {
@@ -182,10 +596,40 @@
       "title": "Place ID",
       "type": "string"
     },
+    "placeType": {
+      "description": "DogTrekker schema.org business type",
+      "template": "{{placeType}}",
+      "title": "Schema place type",
+      "type": "string"
+    },
+    "placeUrl": {
+      "description": "Native place URL for Atlas Obscura",
+      "template": "{{placeUrl}}",
+      "title": "Place URL",
+      "type": "string"
+    },
     "postalCode": {
       "description": "Postal or ZIP code",
       "template": "{{postalCode}}",
       "title": "Postal code",
+      "type": "string"
+    },
+    "priceCategory": {
+      "description": "MICHELIN price category object",
+      "template": "{{priceCategory}}",
+      "title": "Price category",
+      "type": "string"
+    },
+    "priceCategorySlug": {
+      "description": "MICHELIN price category slug",
+      "template": "{{priceCategorySlug}}",
+      "title": "Price category slug",
+      "type": "string"
+    },
+    "priceLabel": {
+      "description": "MICHELIN price wording",
+      "template": "{{priceLabel}}",
+      "title": "Price label",
       "type": "string"
     },
     "priceLevel": {
@@ -198,6 +642,18 @@
       "description": "Price range text published by Tripadvisor",
       "template": "{{priceRange}}",
       "title": "Price range",
+      "type": "string"
+    },
+    "publishedAt": {
+      "description": "DogTrekker listing publish date",
+      "template": "{{publishedAt}}",
+      "title": "Published at",
+      "type": "string"
+    },
+    "publishedDate": {
+      "description": "MICHELIN publish date",
+      "template": "{{publishedDate}}",
+      "title": "Published date",
       "type": "string"
     },
     "ranking": {
@@ -230,16 +686,46 @@
       "title": "Numeric rating",
       "type": "string"
     },
+    "rawRecord": {
+      "description": "Opt-in verbatim MICHELIN source hit",
+      "template": "{{rawRecord}}",
+      "title": "Raw record",
+      "type": "string"
+    },
     "recordType": {
       "description": "place or review",
       "template": "{{recordType}}",
       "title": "Record type",
       "type": "string"
     },
+    "regionCode": {
+      "description": "MICHELIN region code",
+      "template": "{{regionCode}}",
+      "title": "Region code",
+      "type": "string"
+    },
+    "regions": {
+      "description": "DogTrekker travel regions",
+      "template": "{{regions}}",
+      "title": "Regions",
+      "type": "string"
+    },
+    "reservation": {
+      "description": "OpenStreetMap reservation tag",
+      "template": "{{reservation}}",
+      "title": "Reservation",
+      "type": "string"
+    },
     "reviewCount": {
       "description": "Numeric total number of reviews for the place",
       "template": "{{reviewCount}}",
       "title": "Review count",
+      "type": "string"
+    },
+    "rooms": {
+      "description": "OpenStreetMap rooms tag",
+      "template": "{{rooms}}",
+      "title": "Rooms",
       "type": "string"
     },
     "scrapeTimestamp": {
@@ -260,10 +746,70 @@
       "title": "Search query",
       "type": "string"
     },
+    "shortLink": {
+      "description": "MICHELIN short link",
+      "template": "{{shortLink}}",
+      "title": "Short link",
+      "type": "string"
+    },
+    "shortUrl": {
+      "description": "MICHELIN short link",
+      "template": "{{shortUrl}}",
+      "title": "Short URL",
+      "type": "string"
+    },
+    "siteName": {
+      "description": "MICHELIN site name",
+      "template": "{{siteName}}",
+      "title": "Site name",
+      "type": "string"
+    },
+    "siteSlug": {
+      "description": "MICHELIN site slug",
+      "template": "{{siteSlug}}",
+      "title": "Site slug",
+      "type": "string"
+    },
+    "sites": {
+      "description": "MICHELIN sites",
+      "template": "{{sites}}",
+      "title": "Sites",
+      "type": "string"
+    },
+    "slug": {
+      "description": "Source slug",
+      "template": "{{slug}}",
+      "title": "Slug",
+      "type": "string"
+    },
+    "source": {
+      "description": "tripadvisor, atlasobscura, dogtrekker, openstreetmap or michelin",
+      "template": "{{source}}",
+      "title": "Source",
+      "type": "string"
+    },
     "sourceUrl": {
       "description": "Tripadvisor page the record came from",
       "template": "{{sourceUrl}}",
       "title": "Source URL",
+      "type": "string"
+    },
+    "specialDietSlugs": {
+      "description": "MICHELIN diet slugs",
+      "template": "{{specialDietSlugs}}",
+      "title": "Special diet slugs",
+      "type": "string"
+    },
+    "specialDiets": {
+      "description": "MICHELIN diet labels",
+      "template": "{{specialDiets}}",
+      "title": "Special diets",
+      "type": "string"
+    },
+    "stars": {
+      "description": "MICHELIN star count (or OpenStreetMap stars tag)",
+      "template": "{{stars}}",
+      "title": "Stars",
       "type": "string"
     },
     "state": {
@@ -278,10 +824,52 @@
       "title": "Street",
       "type": "string"
     },
+    "streetAddress": {
+      "description": "DogTrekker street address",
+      "template": "{{streetAddress}}",
+      "title": "Street address",
+      "type": "string"
+    },
     "subcategory": {
       "description": "Legacy specific subcategory label; falls back to the place type",
       "template": "{{subcategory}}",
       "title": "Subcategory",
+      "type": "string"
+    },
+    "subtitle": {
+      "description": "Atlas Obscura one-line teaser",
+      "template": "{{subtitle}}",
+      "title": "Subtitle",
+      "type": "string"
+    },
+    "tagSlugs": {
+      "description": "MICHELIN theme slugs",
+      "template": "{{tagSlugs}}",
+      "title": "Tag slugs",
+      "type": "string"
+    },
+    "tags": {
+      "description": "MICHELIN theme labels",
+      "template": "{{tags}}",
+      "title": "Tags",
+      "type": "string"
+    },
+    "takeAway": {
+      "description": "MICHELIN takeaway flag",
+      "template": "{{takeAway}}",
+      "title": "Take away",
+      "type": "string"
+    },
+    "takeAwayUrl": {
+      "description": "MICHELIN takeaway link",
+      "template": "{{takeAwayUrl}}",
+      "title": "Take away URL",
+      "type": "string"
+    },
+    "takeaway": {
+      "description": "OpenStreetMap takeaway tag",
+      "template": "{{takeaway}}",
+      "title": "Takeaway",
       "type": "string"
     },
     "text": {
@@ -314,6 +902,12 @@
       "title": "Place URL",
       "type": "string"
     },
+    "wantToGoCount": {
+      "description": "Atlas Obscura community want-to-go count",
+      "template": "{{wantToGoCount}}",
+      "title": "Want to go count",
+      "type": "string"
+    },
     "webUrl": {
       "description": "Legacy alias of url",
       "template": "{{webUrl}}",
@@ -325,6 +919,18 @@
       "template": "{{website}}",
       "title": "Website",
       "type": "string"
+    },
+    "wheelchair": {
+      "description": "OpenStreetMap wheelchair tag",
+      "template": "{{wheelchair}}",
+      "title": "Wheelchair",
+      "type": "string"
+    },
+    "withMichelinGuideHotel": {
+      "description": "MICHELIN hotel link flag",
+      "template": "{{withMichelinGuideHotel}}",
+      "title": "With MICHELIN Guide hotel",
+      "type": "string"
     }
   },
   "required": [
@@ -333,6 +939,6 @@
     "scrapedAt",
     "id"
   ],
-  "title": "Tripadvisor Place and Review Scraper output",
+  "title": "Tripadvisor, Atlas Obscura, DogTrekker, OpenStreetMap & MICHELIN place and review output",
   "type": "object"
 }

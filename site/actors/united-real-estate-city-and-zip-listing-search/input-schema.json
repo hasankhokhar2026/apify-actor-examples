@@ -1,5 +1,5 @@
 {
-  "description": "Search United Real Estate homes for sale by city and state, ZIP code, keyword or map radius, look up listings by URL or MLS number, and optionally add full property details such as photos, description, year built, lot size, coordinates and listing-agent contact.",
+  "description": "Search US homes for sale, for rent or sold across United Real Estate, Opendoor, HomeFinder, Realtor.com, Redfin, Zumper, Estately, LandCentury, HUD Home Store and Stessa by city, state, ZIP, market, keyword, coordinates or URL. Optional detail enrichment adds photos, descriptions, MLS data, price history, tax, features and agent contacts.",
   "properties": {
     "city": {
       "description": "City to search, e.g. `Austin`. For mode=search; combine with `state`.",
@@ -22,6 +22,13 @@
       "editor": "textfield",
       "title": "Keyword",
       "type": "string"
+    },
+    "landLeaseEligible": {
+      "default": false,
+      "description": "Only include land-lease eligible listings (where the source publishes the flag).",
+      "prefill": false,
+      "title": "Land-lease eligible only",
+      "type": "boolean"
     },
     "latitude": {
       "description": "Center latitude for mode=nearby, e.g. `30.2672`.",
@@ -80,6 +87,177 @@
       "title": "Longitude",
       "type": "number"
     },
+    "market": {
+      "default": "phoenix",
+      "description": "Opendoor market identifier used when `source=opendoor` (city/state input overrides it when the city matches a known market).",
+      "editor": "select",
+      "enum": [
+        "phoenix",
+        "austin",
+        "atlanta",
+        "dallas-fort-worth",
+        "houston",
+        "denver",
+        "las-vegas",
+        "los-angeles",
+        "san-diego",
+        "sacramento",
+        "riverside",
+        "san-francisco-bay-area",
+        "orlando",
+        "tampa",
+        "jacksonville",
+        "miami",
+        "nashville",
+        "raleigh-durham",
+        "charlotte",
+        "portland",
+        "seattle",
+        "kansas-city",
+        "st-louis",
+        "minneapolis-saint-paul",
+        "salt-lake-city",
+        "tucson",
+        "san-antonio",
+        "el-paso",
+        "baltimore",
+        "philadelphia_pa",
+        "pittsburgh_pa",
+        "boston_ma",
+        "chicago_il",
+        "detroit",
+        "indianapolis",
+        "columbus",
+        "cincinnati",
+        "cleveland",
+        "memphis_tn",
+        "chattanooga",
+        "knoxville",
+        "greenville",
+        "columbia",
+        "charleston",
+        "myrtle_beach_sc",
+        "boise",
+        "oklahoma-city",
+        "tulsa",
+        "little_rock_ar",
+        "fayetteville_ar",
+        "birmingham",
+        "huntsville_al",
+        "new-orleans_la",
+        "richmond",
+        "virginia_beach_va",
+        "washington-dc",
+        "albany_ny",
+        "new-york-new-jersey",
+        "hartford_ct",
+        "new_haven_ct",
+        "bridgeport_ct",
+        "providence_ri",
+        "bakersfield_ca",
+        "fresno_ca",
+        "stockton_ca",
+        "reno",
+        "albuquerque",
+        "colorado-springs",
+        "northern-colorado",
+        "omaha_ne",
+        "des_moines_ia",
+        "wichita_ks",
+        "milwaukee_waukesha_wi",
+        "louisville_in_ky",
+        "florida_panhandle",
+        "southwest-florida",
+        "west_texas",
+        "south_texas",
+        "east_texas",
+        "central_california_ca"
+      ],
+      "enumTitles": [
+        "Phoenix",
+        "Austin",
+        "Atlanta",
+        "Dallas-Fort Worth",
+        "Houston",
+        "Denver",
+        "Las Vegas",
+        "Los Angeles",
+        "San Diego",
+        "Sacramento",
+        "Riverside",
+        "San Francisco Bay Area",
+        "Orlando",
+        "Tampa",
+        "Jacksonville",
+        "Miami",
+        "Nashville",
+        "Raleigh-Durham",
+        "Charlotte",
+        "Portland",
+        "Seattle",
+        "Kansas City",
+        "St. Louis",
+        "Minneapolis-St. Paul",
+        "Salt Lake City",
+        "Tucson",
+        "San Antonio",
+        "El Paso",
+        "Baltimore",
+        "Philadelphia",
+        "Pittsburgh",
+        "Boston",
+        "Chicago",
+        "Detroit",
+        "Indianapolis",
+        "Columbus",
+        "Cincinnati",
+        "Cleveland",
+        "Memphis",
+        "Chattanooga",
+        "Knoxville",
+        "Greenville",
+        "Columbia, SC",
+        "Charleston",
+        "Myrtle Beach",
+        "Boise",
+        "Oklahoma City",
+        "Tulsa",
+        "Little Rock",
+        "Fayetteville, AR",
+        "Birmingham",
+        "Huntsville",
+        "New Orleans",
+        "Richmond",
+        "Virginia Beach",
+        "Washington, DC",
+        "Albany, NY",
+        "New York / New Jersey",
+        "Hartford",
+        "New Haven",
+        "Bridgeport",
+        "Providence",
+        "Bakersfield",
+        "Fresno",
+        "Stockton",
+        "Reno",
+        "Albuquerque",
+        "Colorado Springs",
+        "Northern Colorado",
+        "Omaha",
+        "Des Moines",
+        "Wichita",
+        "Milwaukee Waukesha",
+        "Louisville, IN/KY",
+        "Florida Panhandle",
+        "Southwest Florida",
+        "West Texas",
+        "South Texas",
+        "East Texas",
+        "Central California"
+      ],
+      "title": "Opendoor market",
+      "type": "string"
+    },
     "maxBathrooms": {
       "description": "Maximum number of bathrooms.",
       "maximum": 20,
@@ -94,6 +272,13 @@
       "title": "Max bedrooms",
       "type": "integer"
     },
+    "maxDaysListed": {
+      "description": "Maximum days on market.",
+      "maximum": 3650,
+      "minimum": 0,
+      "title": "Max days listed",
+      "type": "integer"
+    },
     "maxItems": {
       "default": 50,
       "description": "Hard cap on emitted listings. Search results are fetched 250 at a time.",
@@ -103,6 +288,13 @@
       "sectionCaption": "Output",
       "sectionDescription": "Controls how many records are saved and how the dataset is displayed.",
       "title": "Max items",
+      "type": "integer"
+    },
+    "maxLotSqft": {
+      "description": "Maximum lot size in square feet.",
+      "maximum": 5000000,
+      "minimum": 0,
+      "title": "Max lot size (sq ft)",
       "type": "integer"
     },
     "maxPrice": {
@@ -119,6 +311,20 @@
       "title": "Max square feet",
       "type": "integer"
     },
+    "maxWalkScore": {
+      "description": "Maximum Walk Score (0-100).",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Max Walk Score",
+      "type": "integer"
+    },
+    "maxYearBuilt": {
+      "description": "Maximum build year.",
+      "maximum": 2200,
+      "minimum": 1700,
+      "title": "Max year built",
+      "type": "integer"
+    },
     "minBathrooms": {
       "description": "Minimum number of bathrooms.",
       "maximum": 20,
@@ -131,6 +337,41 @@
       "maximum": 20,
       "minimum": 0,
       "title": "Min bedrooms",
+      "type": "integer"
+    },
+    "minCapRate": {
+      "description": "Minimum cap rate percentage, for Stessa investment homes.",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Min cap rate (%)",
+      "type": "number"
+    },
+    "minCashOnCash": {
+      "description": "Minimum cash-on-cash return percentage.",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Min cash-on-cash (%)",
+      "type": "number"
+    },
+    "minDaysListed": {
+      "description": "Minimum days on market.",
+      "maximum": 3650,
+      "minimum": 0,
+      "title": "Min days listed",
+      "type": "integer"
+    },
+    "minGrossYield": {
+      "description": "Minimum gross rental yield percentage.",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Min gross yield (%)",
+      "type": "number"
+    },
+    "minLotSqft": {
+      "description": "Minimum lot size in square feet.",
+      "maximum": 5000000,
+      "minimum": 0,
+      "title": "Min lot size (sq ft)",
       "type": "integer"
     },
     "minPrice": {
@@ -147,6 +388,20 @@
       "title": "Min square feet",
       "type": "integer"
     },
+    "minWalkScore": {
+      "description": "Minimum Walk Score (0-100).",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Min Walk Score",
+      "type": "integer"
+    },
+    "minYearBuilt": {
+      "description": "Minimum build year.",
+      "maximum": 2200,
+      "minimum": 1700,
+      "title": "Min year built",
+      "type": "integer"
+    },
     "mlsNumbers": {
       "default": [],
       "description": "MLS listing numbers to look up, e.g. `1191266`. Each is searched nationwide and a record is emitted only when the listing detail page shows the exact MLS number. For mode=byMlsNumbers.",
@@ -160,16 +415,20 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch. `search` finds listings by location, ZIP, keyword or map radius. `byUrls` scrapes specific listing pages. `byMlsNumbers` looks listings up by MLS number. `nearby` searches around a latitude/longitude point.",
+      "description": "How to locate listings. `search` finds listings by city, state, ZIP, keyword or location; `byZip` searches a 5-digit ZIP (HomeFinder style); `browse` browses a market (Opendoor and portals); `byUrls` scrapes pasted listing URLs and auto-detects the source from the hostname; `byMlsNumbers` looks up United Real Estate MLS numbers; `nearby` searches around a United Real Estate coordinate point.",
       "editor": "select",
       "enum": [
         "search",
+        "byZip",
+        "browse",
         "byUrls",
         "byMlsNumbers",
         "nearby"
       ],
       "enumTitles": [
         "Search listings",
+        "Search by ZIP code",
+        "Browse by market",
         "Scrape listing URLs",
         "Look up MLS numbers",
         "Search near coordinates"
@@ -178,9 +437,16 @@
       "title": "Mode",
       "type": "string"
     },
+    "openHouseOnly": {
+      "default": false,
+      "description": "Only include listings with an upcoming open house (where the source publishes them).",
+      "prefill": false,
+      "title": "Open houses only",
+      "type": "boolean"
+    },
     "propertyTypes": {
       "default": [],
-      "description": "Restrict to one or more property types. Empty = all types. With includeDetails, results are post-filtered by the detail property type when the source label is recognized. For mode=search.",
+      "description": "Restrict to one or more property types. Empty = all types. United Real Estate uses the numeric IDs 1-12; the other sources use the plain labels (house, condo, townhouse, multiFamily, land, apartment, coop, mobile, villa), mapped automatically per site.",
       "editor": "select",
       "items": {
         "enum": [
@@ -194,7 +460,16 @@
           "8",
           "10",
           "11",
-          "12"
+          "12",
+          "house",
+          "condo",
+          "townhouse",
+          "multiFamily",
+          "land",
+          "apartment",
+          "coop",
+          "mobile",
+          "villa"
         ],
         "enumTitles": [
           "Single Family / Detached",
@@ -207,7 +482,16 @@
           "Waterfront",
           "Other",
           "Industrial",
-          "Recreational"
+          "Recreational",
+          "House / single-family",
+          "Condo",
+          "Townhouse",
+          "Multi-family (label)",
+          "Land / lot",
+          "Apartment",
+          "Co-op",
+          "Mobile / manufactured",
+          "Villa"
         ],
         "type": "string"
       },
@@ -227,9 +511,21 @@
       "title": "Radius (miles)",
       "type": "number"
     },
+    "searchUrls": {
+      "default": [],
+      "description": "Search-result page URLs from supported sites to replay directly (Estately, Realtor.com, Redfin, Zumper, LandCentury, HUD Home Store, Stessa). Combined with the current filters.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Search URLs",
+      "type": "array",
+      "uniqueItems": true
+    },
     "sortBy": {
       "default": "recommended",
-      "description": "Result ordering.",
+      "description": "Result ordering. Existing United Real Estate values are kept; the semantic values (newest, price_asc, price_desc, feet_desc, lot_desc, bed_desc, bath_desc) apply across the other sources.",
       "editor": "select",
       "enum": [
         "recommended",
@@ -238,7 +534,14 @@
         "YearBuilt desc",
         "YearBuilt",
         "ListPrice desc",
-        "ListPrice"
+        "ListPrice",
+        "newest",
+        "price_asc",
+        "price_desc",
+        "feet_desc",
+        "lot_desc",
+        "bed_desc",
+        "bath_desc"
       ],
       "enumTitles": [
         "Recommended",
@@ -247,10 +550,51 @@
         "Year Built - Newest",
         "Year Built - Oldest",
         "Highest Price",
-        "Lowest Price"
+        "Lowest Price",
+        "Newest listings",
+        "Price: low to high",
+        "Price: high to low",
+        "Square feet: high to low",
+        "Lot size: high to low",
+        "Bedrooms: high to low",
+        "Bathrooms: high to low"
       ],
       "prefill": "recommended",
       "title": "Sort by",
+      "type": "string"
+    },
+    "source": {
+      "default": "unitedRealEstate",
+      "description": "Site or portal to scrape. `unitedRealEstate` is the default and keeps all existing tasks working. Each source works without credentials and is tested separately; `source` is stamped on every output record.",
+      "editor": "select",
+      "enum": [
+        "unitedRealEstate",
+        "homefinder",
+        "opendoor",
+        "estately",
+        "realtor",
+        "redfin",
+        "zumper",
+        "landCentury",
+        "hudHomes",
+        "stessa"
+      ],
+      "enumTitles": [
+        "United Real Estate",
+        "HomeFinder (sale & rent)",
+        "Opendoor (sale by market)",
+        "Estately",
+        "Realtor.com",
+        "Redfin",
+        "Zumper (rentals)",
+        "LandCentury (land & rural homes)",
+        "HUD Home Store (foreclosures)",
+        "Stessa / Roofstock (investment homes)"
+      ],
+      "prefill": "unitedRealEstate",
+      "sectionCaption": "Data source",
+      "sectionDescription": "Pick a portal, then choose how to locate listings. All sources work without login, API key or proxy setup.",
+      "title": "Data source",
       "type": "string"
     },
     "state": {
@@ -368,6 +712,24 @@
       "title": "State",
       "type": "string"
     },
+    "transactionType": {
+      "default": "for_sale",
+      "description": "For sale, for rent or sold listings. Supported per source: HomeFinder has sale and rent; Redfin and Realtor also support sold; the others list active for-sale inventory.",
+      "editor": "select",
+      "enum": [
+        "for_sale",
+        "for_rent",
+        "sold"
+      ],
+      "enumTitles": [
+        "For sale",
+        "For rent",
+        "Sold (price history / comps)"
+      ],
+      "prefill": "for_sale",
+      "title": "Transaction type",
+      "type": "string"
+    },
     "zipCode": {
       "description": "Search a US ZIP code instead of city/state. Five digits, e.g. `78701`. For mode=search.",
       "editor": "textfield",
@@ -377,6 +739,6 @@
   },
   "required": [],
   "schemaVersion": 1,
-  "title": "United Real Estate Scraper Input",
+  "title": "United Real Estate & Multi-Source US Home Search Input",
   "type": "object"
 }

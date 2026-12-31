@@ -1,8 +1,8 @@
 {
-  "description": "Scrape Letterboxd films, reviews, lists, browse pages, people filmographies, and public member activity. No login, cookies, API key, or proxy setup is required.",
+  "description": "Scrape Letterboxd films, reviews, lists, ratings, cast, crew and member activity, plus Criterion Collection titles, Wikidata/Wikipedia film metadata and JustWatch ratings and streaming offers. No login, cookies, API key or proxy setup is required.",
   "properties": {
     "browseUrl": {
-      "description": "Browse mode. Paste any Letterboxd /films/ page, for example /films/genre/horror/, /films/decade/1990s/, /films/year/2024/, /films/language/japanese/, /films/country/japan/, /films/theme/..., /films/on/netflix/, or /films/by/rating/.",
+      "description": "Browse mode with source=letterboxd. Paste any Letterboxd /films/ page, for example /films/genre/horror/, /films/decade/1990s/, /films/year/2024/, /films/language/japanese/, /films/country/japan/, /films/theme/..., /films/on/netflix/, or /films/by/rating/. A criterion.com shop browse URL is also accepted with source=criterion.",
       "editor": "textfield",
       "prefill": "https://letterboxd.com/films/popular/this/week/",
       "title": "Browse page URL",
@@ -79,6 +79,28 @@
       "title": "Filmography role",
       "type": "string"
     },
+    "criterionCategory": {
+      "default": "films",
+      "description": "Browse mode with source=criterion. Shop category to walk page by page (films, box sets, Blu-ray, DVD, 4K Ultra HD).",
+      "editor": "select",
+      "enum": [
+        "films",
+        "boxsets",
+        "blu-ray",
+        "dvd",
+        "4k-ultra-hd"
+      ],
+      "enumTitles": [
+        "Films",
+        "Box sets",
+        "Blu-ray",
+        "DVD",
+        "4K Ultra HD"
+      ],
+      "prefill": "films",
+      "title": "Criterion shop category",
+      "type": "string"
+    },
     "diaryYear": {
       "description": "Diary mode only. Leave empty for the current year.",
       "maximum": 2100,
@@ -105,7 +127,7 @@
       "default": [
         "parasite-2019"
       ],
-      "description": "Used by Films mode. Paste slugs (parasite-2019) or full Letterboxd film URLs. One record per film.",
+      "description": "Used by Films mode for every source. Letterboxd slugs/URLs, Criterion refs/URLs (165-seven-samurai), Wikidata QIDs/titles/URLs, Wikipedia page titles/URLs, or JustWatch URLs/slugs/titles. One record per item.",
       "editor": "stringList",
       "prefill": [
         "parasite-2019"
@@ -243,7 +265,7 @@
     },
     "mode": {
       "default": "film",
-      "description": "Pick the kind of Letterboxd page you want. Every mode returns real public data and drops empty fields.",
+      "description": "Pick what to scrape. Letterboxd modes work with source=letterboxd (auto with Letterboxd inputs). Criterion uses film/search/browse (legacy byId and browseByCategory are accepted aliases); Wikidata and Wikipedia use search/film; JustWatch uses search/film/popular.",
       "editor": "select",
       "enum": [
         "film",
@@ -258,7 +280,9 @@
         "popular",
         "browse",
         "filmReviews",
-        "byCrew"
+        "byCrew",
+        "byId",
+        "browseByCategory"
       ],
       "enumTitles": [
         "Films by slug or URL",
@@ -273,10 +297,11 @@
         "Popular films (week / month / year / all-time)",
         "Any Letterboxd /films/ browse page",
         "Reviews for one film (sort and rating filters)",
-        "Films by a person, studio, or country"
+        "Films by a person, studio, or country",
+        "Films by ID, ref or URL (legacy alias; also Criterion byId)",
+        "Shop category browse (legacy Criterion browseByCategory)"
       ],
       "prefill": "film",
-      "sectionCaption": "Choose a mode and provide its target below.",
       "title": "What to scrape",
       "type": "string"
     },
@@ -306,6 +331,30 @@
       "sectionCaption": "Optional proxy. Leave empty for the default direct connection.",
       "title": "Apify Proxy (optional)",
       "type": "object"
+    },
+    "region": {
+      "default": "US",
+      "description": "Used by JustWatch offers and popularity lists. Pick the country whose streaming offers and catalog you want.",
+      "editor": "select",
+      "enum": [
+        "US",
+        "GB",
+        "CA",
+        "AU",
+        "IN",
+        "NL"
+      ],
+      "enumTitles": [
+        "United States",
+        "United Kingdom",
+        "Canada",
+        "Australia",
+        "India",
+        "Netherlands"
+      ],
+      "prefill": "US",
+      "title": "JustWatch market",
+      "type": "string"
     },
     "reviewFullText": {
       "default": false,
@@ -374,10 +423,35 @@
       "type": "string"
     },
     "searchQuery": {
-      "description": "Used by Search mode. Letterboxd's autocomplete returns at most 100 matching films per query; use Films mode with explicit slugs for a deeper list.",
+      "description": "Used by Search mode for every source: Letterboxd autocomplete (at most 100 matches per query), Criterion catalog search, Wikidata/Wikipedia film search, or JustWatch movie search.",
       "editor": "textfield",
       "prefill": "Dune",
       "title": "Search query",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which catalog to read. Auto detects the site from pasted URLs and otherwise uses Letterboxd, so existing inputs/prefills keep working. Criterion, Wikidata, Wikipedia and JustWatch add extra film-catalog coverage.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "letterboxd",
+        "criterion",
+        "wikidata",
+        "wikipedia",
+        "justwatch"
+      ],
+      "enumTitles": [
+        "Auto-detect (Letterboxd by default)",
+        "Letterboxd films, reviews, lists & member activity",
+        "Criterion Collection film catalog & shop",
+        "Wikidata film metadata (budget, box office, cast, crew)",
+        "Wikipedia film pages & release metadata",
+        "JustWatch ratings, metadata & streaming offers"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "Choose a source, then a mode and its target below.",
+      "title": "Data source",
       "type": "string"
     },
     "userFilmRating": {
@@ -426,6 +500,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Letterboxd Scraper Input",
+  "title": "Letterboxd & Film Catalog Scraper Input",
   "type": "object"
 }

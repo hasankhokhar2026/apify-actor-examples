@@ -1,5 +1,5 @@
 {
-  "description": "Search Property24 listings across South Africa, Namibia, Botswana, Zambia, Zimbabwe, Mozambique and Kenya, paste search or listing URLs, or read area sold-price trends. No login, cookies or API key needed.",
+  "description": "Search African property listings on Property24, Nigeria Property Centre and Private Property (South Africa), paste search or listing URLs, or read area sold-price trends. No login, cookies or API key needed.",
   "properties": {
     "auctionsOnly": {
       "default": false,
@@ -22,6 +22,13 @@
       "title": "Minimum bathrooms",
       "type": "integer"
     },
+    "bedrooms": {
+      "description": "Exact bedroom count for Nigeria Property Centre (use 6 to mean 6 or more). Ignored when source is `property24` or `privateproperty`.",
+      "maximum": 6,
+      "minimum": 1,
+      "title": "Bedrooms (Nigeria Property Centre)",
+      "type": "integer"
+    },
     "bedroomsMin": {
       "description": "Only include listings with at least this many bedrooms. Studios count as 0.",
       "maximum": 50,
@@ -31,7 +38,7 @@
     },
     "country": {
       "default": "za",
-      "description": "Which Property24 edition to search. South Africa has the largest inventory; the other editions use their own currencies and city indexes.",
+      "description": "Which Property24 edition to search (source=property24). South Africa has the largest inventory; the other editions use their own currencies and city indexes.",
       "editor": "select",
       "enum": [
         "za",
@@ -83,16 +90,58 @@
       "title": "Minimum floor size (m²)",
       "type": "integer"
     },
+    "furnishing": {
+      "default": "any",
+      "description": "Filter by furnishing status when source is `nigeriapropertycentre` and the property category is `any`.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "furnished",
+        "unfurnished"
+      ],
+      "enumTitles": [
+        "Any",
+        "Furnished only",
+        "Unfurnished only"
+      ],
+      "title": "Furnishing (Nigeria Property Centre)",
+      "type": "string"
+    },
     "includeFullDetails": {
       "default": false,
-      "description": "Open each result's detail page for the full description, levies, rates and taxes, erf/floor size, price per m², features, agents and photo gallery. Adds one request per listing and makes runs slower. Always on for mode=byUrls.",
+      "description": "Open each result's detail page for the full description, levies, rates and taxes, erf/floor size, features and photo gallery. Adds one request per listing and makes runs slower. Always on for mode=byUrls; Nigeria Property Centre search always reads detail pages for contact and feature data.",
       "prefill": false,
       "title": "Fetch full listing details",
       "type": "boolean"
     },
+    "keywords": {
+      "description": "Free-text keyword filter on titles and descriptions (for Nigeria Property Centre it is also sent to the site search), for example `pool`, `bq` or `gym`.",
+      "editor": "textfield",
+      "title": "Keywords",
+      "type": "string"
+    },
+    "listingType": {
+      "default": "for-sale",
+      "description": "For sale, for rent, short let or joint venture. Used when source is `nigeriapropertycentre` and mode is `search`.",
+      "editor": "select",
+      "enum": [
+        "for-sale",
+        "for-rent",
+        "short-let",
+        "joint-venture"
+      ],
+      "enumTitles": [
+        "For Sale",
+        "For Rent",
+        "Short Let",
+        "Joint Venture"
+      ],
+      "title": "Listing type (Nigeria Property Centre)",
+      "type": "string"
+    },
     "listingUrls": {
       "default": [],
-      "description": "Specific Property24 listing pages to fetch, for example `https://www.property24.com/for-sale/blyde-riverwalk-estate/pretoria/gauteng/33014/116170024`.",
+      "description": "Specific listing pages to fetch from the selected `source` (Property24, Nigeria Property Centre or Private Property), for example a Property24 or Nigeria Property Centre listing URL. Legacy `urls` is accepted.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -102,7 +151,7 @@
       "type": "array"
     },
     "location": {
-      "description": "A city, suburb or area name, for example `Sandton`, `Sea Point, Cape Town` or `Windhoek`. Leave empty to search the selected province (South Africa) or the whole country edition. Ignored when mode is `searchUrls`.",
+      "description": "A city, suburb or area name, for example `Sandton`, `Sea Point, Cape Town`, `Windhoek` or `Lekki`. For Nigeria Property Centre this is the city/area inside the selected state. Leave empty to search the selected province (South Africa) or the whole country edition. Ignored when mode is `searchUrls`.",
       "editor": "textfield",
       "title": "Area name (optional)",
       "type": "string"
@@ -128,19 +177,21 @@
     },
     "mode": {
       "default": "search",
-      "description": "Choose how to start: search with the filters below, paste Property24 search URLs, look up specific listing URLs, or read public area sold-price trends.",
+      "description": "Choose how to start: search with the filters below, paste search result URLs, look up specific listing URLs, or read public Property24 area sold-price trends. Legacy `byUrl` is accepted as an alias for `byUrls`.",
       "editor": "select",
       "enum": [
         "search",
         "searchUrls",
         "byUrls",
-        "soldPrices"
+        "soldPrices",
+        "byUrl"
       ],
       "enumTitles": [
         "Search listings with filters",
         "Paste search result URLs",
         "Look up specific listing URLs",
-        "Area sold-price trends"
+        "Area sold-price trends (Property24)",
+        "Look up specific listing URLs (legacy alias for byUrls)"
       ],
       "prefill": "search",
       "sectionCaption": "What to scrape",
@@ -162,22 +213,91 @@
       "type": "integer"
     },
     "priceMax": {
-      "description": "Highest price in the edition's own currency. Leave empty for no maximum.",
-      "maximum": 2000000000,
+      "description": "Highest price in the source's own currency (ZAR for South Africa, NGN for Nigeria Property Centre). Leave empty for no maximum.",
+      "maximum": 10000000000,
       "minimum": 0,
       "title": "Maximum price",
       "type": "integer"
     },
     "priceMin": {
-      "description": "Lowest price in the edition's own currency (ZAR for South Africa). Leave empty for no minimum.",
-      "maximum": 2000000000,
+      "description": "Lowest price in the source's own currency (ZAR for South Africa, NGN for Nigeria Property Centre). Leave empty for no minimum.",
+      "maximum": 10000000000,
       "minimum": 0,
       "title": "Minimum price",
       "type": "integer"
     },
+    "propertyCategory": {
+      "default": "any",
+      "description": "Top-level or specific Nigerian property type. Used when source is `nigeriapropertycentre` and mode is `search`. `any` covers all types.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "houses",
+        "flats-apartments",
+        "land",
+        "commercial",
+        "detached-duplexes",
+        "semi-detached-duplexes",
+        "detached-bungalows",
+        "semi-detached-bungalows",
+        "terraced-duplexes",
+        "terraced-bungalows",
+        "block-of-flats",
+        "residential-land",
+        "commercial-land",
+        "farm-land",
+        "industrial-land",
+        "mixed-use-land",
+        "offices",
+        "shops",
+        "warehouses",
+        "factories",
+        "hotels-guest-houses",
+        "restaurants-bars",
+        "schools",
+        "churches",
+        "filling-stations",
+        "plaza-complex-mall",
+        "tank-farms",
+        "hostel"
+      ],
+      "enumTitles": [
+        "Any",
+        "Houses",
+        "Flats & Apartments",
+        "Land",
+        "Commercial Property",
+        "Detached Duplexes",
+        "Semi-detached Duplexes",
+        "Detached Bungalows",
+        "Semi-detached Bungalows",
+        "Terraced Duplexes",
+        "Terraced Bungalows",
+        "Block of Flats",
+        "Residential Land",
+        "Commercial Land",
+        "Farm Land",
+        "Industrial Land",
+        "Mixed-Use Land",
+        "Offices",
+        "Shops",
+        "Warehouses",
+        "Factories",
+        "Hotels & Guest Houses",
+        "Restaurants & Bars",
+        "Schools",
+        "Churches",
+        "Filling Stations",
+        "Plaza / Complex / Mall",
+        "Tank Farms",
+        "Hostel"
+      ],
+      "title": "Property category (Nigeria Property Centre)",
+      "type": "string"
+    },
     "propertyType": {
       "default": "any",
-      "description": "Filter by property category (mode=search).",
+      "description": "Filter by property category for Property24 and Private Property, or a legacy Nigeria Property Centre value (`houses`, `flats-apartments`, `land`). Nigeria Property Centre also uses `propertyCategory`.",
       "editor": "select",
       "enum": [
         "any",
@@ -187,7 +307,10 @@
         "vacantLand",
         "farm",
         "commercial",
-        "industrial"
+        "industrial",
+        "houses",
+        "flats-apartments",
+        "land"
       ],
       "enumTitles": [
         "Any property type",
@@ -197,7 +320,10 @@
         "Vacant Land / Plot",
         "Farm",
         "Commercial Property",
-        "Industrial Property"
+        "Industrial Property",
+        "Houses (legacy Nigeria Property Centre)",
+        "Flats & Apartments (legacy Nigeria Property Centre)",
+        "Land (legacy Nigeria Property Centre)"
       ],
       "prefill": "any",
       "title": "Property type",
@@ -205,7 +331,7 @@
     },
     "province": {
       "default": "gauteng",
-      "description": "Province to search when country is South Africa and no area name is given (mode=search).",
+      "description": "South African province for Property24 (when country is South Africa and no area name is given) or Private Property (mode=search).",
       "editor": "select",
       "enum": [
         "gauteng",
@@ -242,7 +368,7 @@
     },
     "searchUrls": {
       "default": [],
-      "description": "Property24 search pages to scrape, for example `https://www.property24.com/for-sale/cape-town/western-cape/432`. Filters and sort already in each URL are kept. Any edition can be mixed.",
+      "description": "Search result pages to scrape from Property24, Nigeria Property Centre or Private Property (matching the selected `source`), for example a Property24 or Private Property search URL. Filters and sort already in each URL are kept.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -253,7 +379,7 @@
     },
     "sortBy": {
       "default": "default",
-      "description": "Order of emitted results (mode=search).",
+      "description": "Order of emitted results for all sources (mode=search); for Property24 price sorts are also applied by the site.",
       "editor": "select",
       "enum": [
         "default",
@@ -277,6 +403,111 @@
       "title": "Sort by",
       "type": "string"
     },
+    "source": {
+      "default": "property24",
+      "description": "Which property portal to scrape. Property24 covers South Africa, Namibia, Botswana, Zambia, Zimbabwe, Mozambique and Kenya; Nigeria Property Centre covers all Nigerian states; Private Property covers South Africa. Legacy inputs without `source` are auto-detected.",
+      "editor": "select",
+      "enum": [
+        "property24",
+        "nigeriapropertycentre",
+        "privateproperty"
+      ],
+      "enumTitles": [
+        "Property24 (7 African editions)",
+        "Nigeria Property Centre (Nigeria)",
+        "Private Property (South Africa)"
+      ],
+      "prefill": "property24",
+      "title": "Property portal",
+      "type": "string"
+    },
+    "state": {
+      "default": "lagos",
+      "description": "Nigerian state to search when source is `nigeriapropertycentre` and mode is `search`. `any` searches nationwide.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "abuja",
+        "lagos",
+        "abia",
+        "adamawa",
+        "akwa-ibom",
+        "anambra",
+        "bauchi",
+        "bayelsa",
+        "benue",
+        "borno",
+        "cross-river",
+        "delta",
+        "ebonyi",
+        "edo",
+        "ekiti",
+        "enugu",
+        "gombe",
+        "imo",
+        "jigawa",
+        "kaduna",
+        "kano",
+        "katsina",
+        "kebbi",
+        "kogi",
+        "kwara",
+        "nasarawa",
+        "niger",
+        "ogun",
+        "ondo",
+        "osun",
+        "oyo",
+        "plateau",
+        "rivers",
+        "sokoto",
+        "taraba",
+        "yobe",
+        "zamfara"
+      ],
+      "enumTitles": [
+        "Any (nationwide)",
+        "Abuja (FCT)",
+        "Lagos",
+        "Abia",
+        "Adamawa",
+        "Akwa Ibom",
+        "Anambra",
+        "Bauchi",
+        "Bayelsa",
+        "Benue",
+        "Borno",
+        "Cross River",
+        "Delta",
+        "Ebonyi",
+        "Edo",
+        "Ekiti",
+        "Enugu",
+        "Gombe",
+        "Imo",
+        "Jigawa",
+        "Kaduna",
+        "Kano",
+        "Katsina",
+        "Kebbi",
+        "Kogi",
+        "Kwara",
+        "Nasarawa",
+        "Niger",
+        "Ogun",
+        "Ondo",
+        "Osun",
+        "Oyo",
+        "Plateau",
+        "Rivers",
+        "Sokoto",
+        "Taraba",
+        "Yobe",
+        "Zamfara"
+      ],
+      "title": "Nigerian state",
+      "type": "string"
+    },
     "transactionType": {
       "default": "forSale",
       "description": "Buy or rent listings (mode=search).",
@@ -298,6 +529,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Property24 Scraper Input",
+  "title": "African Property Listings Scraper Input",
   "type": "object"
 }

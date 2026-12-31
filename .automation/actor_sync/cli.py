@@ -140,8 +140,8 @@ def main(argv=None):
                         files = render(org["brand"], actors, previous)
                         enabled = org.get("site", {}).get("enabled", False)
                         if enabled:
-                            from .site import Site
-                            files.update({"site/" + path: text for path, text in Site(org, actors).build(previous).items()})
+                            from .site import build_site
+                            files.update({"site/" + path: text for path, text in build_site(org, actors, previous, destination / "site").files.items()})
                         changed = apply_files(destination, files, repair=enabled, prune=enabled)
                         result = {"organization": org["apify_username"], "status": "exported", "public_actors": len(actors), "changed_files": len(changed)}
                     else:

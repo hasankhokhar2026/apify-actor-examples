@@ -2,12 +2,28 @@
   "actorSpecification": 1,
   "fields": {
     "properties": {
+      "absconder": {
+        "description": "Whether the registry flags the offender as an absconder.",
+        "type": "boolean"
+      },
+      "actualReleaseDate": {
+        "description": "Actual release date.",
+        "type": "string"
+      },
+      "addressCount": {
+        "description": "Address count reported by AnyWho.",
+        "type": "integer"
+      },
       "addresses": {
         "description": "Current and known previous locations. Each item contains whichever of street, city, state and zip the source exposes.",
         "items": {
           "type": "object"
         },
         "type": "array"
+      },
+      "admissionDate": {
+        "description": "Admission date reported by a state inmate locator.",
+        "type": "string"
       },
       "age": {
         "description": "Exact age when a source discloses it (the current source discloses only a range).",
@@ -32,9 +48,37 @@
         "description": "Birth year when a profile discloses one.",
         "type": "integer"
       },
+      "carrier": {
+        "description": "Telephone carrier reported by the reverse-phone preview.",
+        "type": "string"
+      },
       "cellPhoneCount": {
         "description": "Number of cell phones the source reports.",
         "type": "integer"
+      },
+      "certificationDate": {
+        "description": "NPPES certification date.",
+        "type": "string"
+      },
+      "city": {
+        "description": "City parsed from the record location.",
+        "type": "string"
+      },
+      "county": {
+        "description": "County when the source discloses it.",
+        "type": "string"
+      },
+      "credential": {
+        "description": "Provider credential such as MD or NP.",
+        "type": "string"
+      },
+      "currentAddress": {
+        "description": "Current address object (street, city, state, zip) when exposed.",
+        "type": "object"
+      },
+      "custodyStatus": {
+        "description": "Custody status reported by a state inmate locator.",
+        "type": "string"
       },
       "education": {
         "description": "Schools or universities when a profile lists them.",
@@ -43,12 +87,47 @@
         },
         "type": "array"
       },
+      "emailCount": {
+        "description": "Email address count reported by AnyWho.",
+        "type": "integer"
+      },
       "emails": {
         "description": "Email addresses when a profile exposes them.",
         "items": {
           "type": "string"
         },
         "type": "array"
+      },
+      "endpoints": {
+        "description": "HIE endpoints registered for a provider.",
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "enumerationDate": {
+        "description": "NPPES enumeration date.",
+        "type": "string"
+      },
+      "enumerationType": {
+        "description": "NPPES enumeration type (NPI-1 individual or NPI-2 organization).",
+        "type": "string"
+      },
+      "facilityCode": {
+        "description": "BOP facility code.",
+        "type": "string"
+      },
+      "facilityName": {
+        "description": "Institution or facility name.",
+        "type": "string"
+      },
+      "facilityType": {
+        "description": "Facility type when disclosed.",
+        "type": "string"
+      },
+      "facilityUrl": {
+        "description": "Public facility page URL.",
+        "type": "string"
       },
       "firstName": {
         "description": "First name parsed from the profile.",
@@ -58,12 +137,28 @@
         "description": "Full name of the matched person.",
         "type": "string"
       },
+      "housing": {
+        "description": "Housing assignment reported by a state inmate locator.",
+        "type": "string"
+      },
       "id": {
         "description": "Stable identifier of the person profile on the source.",
         "type": "string"
       },
+      "imageUrl": {
+        "description": "Public image URL when the source exposes one.",
+        "type": "string"
+      },
+      "inputQuery": {
+        "description": "The original query string echoed by AnyWho rows.",
+        "type": "string"
+      },
       "jobTitle": {
         "description": "Job title when a profile discloses one.",
+        "type": "string"
+      },
+      "jurisdiction": {
+        "description": "State or territory jurisdiction for a registry record.",
         "type": "string"
       },
       "landlineCount": {
@@ -74,6 +169,10 @@
         "description": "Last name parsed from the profile.",
         "type": "string"
       },
+      "lastUpdated": {
+        "description": "NPPES last-updated date.",
+        "type": "string"
+      },
       "latitude": {
         "description": "Latitude when a source provides coordinates.",
         "type": "number"
@@ -82,12 +181,39 @@
         "description": "Current city and state as shown on the search result.",
         "type": "string"
       },
+      "locations": {
+        "description": "Location strings listed on an AnyWho phone page.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
       "longitude": {
         "description": "Longitude when a source provides coordinates.",
         "type": "number"
       },
       "message": {
         "description": "Human-readable status message for a status row.",
+        "type": "string"
+      },
+      "middleName": {
+        "description": "Middle name or initial when the source discloses it.",
+        "type": "string"
+      },
+      "name": {
+        "description": "Full name echoed by AnyWho records.",
+        "type": "string"
+      },
+      "nameFirst": {
+        "description": "First name as returned by the inmate locator.",
+        "type": "string"
+      },
+      "nameLast": {
+        "description": "Last name as returned by the inmate locator.",
+        "type": "string"
+      },
+      "nameMiddle": {
+        "description": "Middle name as returned by the inmate locator.",
         "type": "string"
       },
       "nameSuffix": {
@@ -101,8 +227,56 @@
         },
         "type": "array"
       },
+      "npi": {
+        "description": "10-digit National Provider Identifier.",
+        "type": "string"
+      },
+      "numberType": {
+        "description": "Inmate number type (IRN, DCDC, FBI, INS, ODRC or DOC).",
+        "type": "string"
+      },
       "occupation": {
         "description": "Occupation when a profile discloses one.",
+        "type": "string"
+      },
+      "offenseDetails": {
+        "description": "Structured offense details reported by a state inmate locator.",
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "offenses": {
+        "description": "Offense names reported by a state inmate locator.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "otherIdentifiers": {
+        "description": "Other identifiers registered for a provider.",
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "otherNames": {
+        "description": "Other names registered for a provider.",
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "paroleHearing": {
+        "description": "Next parole hearing or review when disclosed.",
+        "type": "string"
+      },
+      "phoneCount": {
+        "description": "Phone count reported by AnyWho.",
+        "type": "integer"
+      },
+      "phoneNumber": {
+        "description": "Formatted phone number for a reverse-phone preview.",
         "type": "string"
       },
       "phoneNumberCount": {
@@ -116,9 +290,73 @@
         },
         "type": "array"
       },
+      "phoneType": {
+        "description": "Line type reported by the reverse-phone preview (for example Landline).",
+        "type": "string"
+      },
+      "phones": {
+        "description": "AnyWho phone list as objects with a number key.",
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "potentialOwners": {
+        "description": "Potential owner names listed on an AnyWho phone page.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "practiceLocations": {
+        "description": "Additional practice locations registered for a provider.",
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "previousAddresses": {
+        "description": "Previous address objects reported by AnyWho.",
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "profileUrls": {
+        "description": "Mapping of source name to profile URL.",
+        "type": "object"
+      },
+      "projectedReleaseDate": {
+        "description": "Projected release or parole eligibility date.",
+        "type": "string"
+      },
+      "providerStatus": {
+        "description": "NPPES provider status label.",
+        "type": "string"
+      },
+      "providerType": {
+        "description": "Friendly provider type (Individual or Organization).",
+        "type": "string"
+      },
+      "race": {
+        "description": "Race when the source discloses it.",
+        "type": "string"
+      },
       "reason": {
         "description": "Status-row reason: invalid_input, upstream_error or empty_result.",
         "type": "string"
+      },
+      "recordType": {
+        "description": "Normalized record kind: person, phone, provider, offender, inmate or status.",
+        "type": "string"
+      },
+      "registerNumber": {
+        "description": "Inmate register or DOC number.",
+        "type": "string"
+      },
+      "relativeCount": {
+        "description": "Relative count reported by AnyWho.",
+        "type": "integer"
       },
       "relatives": {
         "description": "Relatives and known associates, with a name and when available city and state.",
@@ -126,6 +364,18 @@
           "type": "object"
         },
         "type": "array"
+      },
+      "releaseCode": {
+        "description": "BOP release code.",
+        "type": "string"
+      },
+      "releaseDate": {
+        "description": "Actual or projected release date.",
+        "type": "string"
+      },
+      "releaseStatus": {
+        "description": "BOP release status label.",
+        "type": "string"
       },
       "scrapedAt": {
         "description": "ISO-8601 UTC timestamp when this record was produced.",
@@ -139,12 +389,66 @@
         "description": "The name supplied in the input, echoed for joining rows back to a list.",
         "type": "string"
       },
+      "searchPhone": {
+        "description": "The phone number supplied in the input.",
+        "type": "string"
+      },
+      "sentence": {
+        "description": "Aggregate sentence when disclosed.",
+        "type": "string"
+      },
+      "sex": {
+        "description": "Sex when the source discloses it.",
+        "type": "string"
+      },
+      "socialProfileCount": {
+        "description": "Social profile count reported by AnyWho.",
+        "type": "integer"
+      },
+      "soleProprietor": {
+        "description": "Whether a provider is a sole proprietor.",
+        "type": "boolean"
+      },
       "source": {
-        "description": "Cookieless data source that produced the record (peoplesearch.com).",
+        "description": "Cookieless source domain that produced the record (for example peoplesearch.com, usphonebook.com, bop.gov, doc.wa.gov).",
+        "type": "string"
+      },
+      "sourceUrl": {
+        "description": "Canonical public URL for this record on the source site.",
+        "type": "string"
+      },
+      "sources": {
+        "description": "Which site(s) returned the match; AnyWho records use ['anywho'].",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "spamStatus": {
+        "description": "Spam-check summary shown on an AnyWho phone page.",
+        "type": "string"
+      },
+      "state": {
+        "description": "Two-letter state code parsed from the record location.",
+        "type": "string"
+      },
+      "suffix": {
+        "description": "Name suffix as returned by the inmate locator.",
+        "type": "string"
+      },
+      "taxonomies": {
+        "description": "Provider taxonomy codes, descriptions, licenses and states.",
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "timeZone": {
+        "description": "Time zone reported by the reverse-phone preview.",
         "type": "string"
       },
       "type": {
-        "description": "Record type. 'skip_trace_person' for a person profile, 'skip_trace_blocked' for a status row.",
+        "description": "Record type: skip_trace_person, skip_trace_phone, skip_trace_provider, skip_trace_offender, skip_trace_inmate or skip_trace_blocked.",
         "type": "string"
       },
       "url": {
@@ -158,62 +462,73 @@
     },
     "type": "object"
   },
-  "title": "Skip Trace People Lookup",
+  "title": "Skip Trace People, Phone and Inmate Lookup",
   "views": {
+    "inmates": {
+      "display": {
+        "component": "table",
+        "properties": {}
+      },
+      "title": "Inmates",
+      "transformation": {
+        "fields": [
+          "source",
+          "recordType",
+          "registerNumber",
+          "fullName",
+          "age",
+          "sex",
+          "race",
+          "facilityName",
+          "custodyStatus",
+          "releaseDate",
+          "sourceUrl"
+        ]
+      }
+    },
     "overview": {
       "display": {
         "component": "table",
-        "properties": {
-          "addresses": {
-            "format": "array",
-            "label": "Addresses"
-          },
-          "ageRange": {
-            "format": "text",
-            "label": "Age Range"
-          },
-          "fullName": {
-            "format": "text",
-            "label": "Full Name"
-          },
-          "location": {
-            "format": "text",
-            "label": "Location"
-          },
-          "phoneNumbers": {
-            "format": "array",
-            "label": "Phones"
-          },
-          "relatives": {
-            "format": "array",
-            "label": "Relatives"
-          },
-          "scrapedAt": {
-            "format": "text",
-            "label": "Scraped At"
-          },
-          "type": {
-            "format": "text",
-            "label": "Type"
-          },
-          "url": {
-            "format": "text",
-            "label": "Profile URL"
-          }
-        }
+        "properties": {}
       },
-      "title": "People",
+      "title": "All records",
       "transformation": {
         "fields": [
+          "source",
+          "recordType",
           "type",
           "fullName",
+          "age",
           "ageRange",
           "location",
           "phoneNumbers",
           "addresses",
           "relatives",
-          "url",
+          "registerNumber",
+          "facilityName",
+          "releaseDate",
+          "sourceUrl",
           "scrapedAt"
+        ]
+      }
+    },
+    "providers": {
+      "display": {
+        "component": "table",
+        "properties": {}
+      },
+      "title": "Providers and offenders",
+      "transformation": {
+        "fields": [
+          "source",
+          "recordType",
+          "fullName",
+          "npi",
+          "taxonomies",
+          "jurisdiction",
+          "birthDate",
+          "addresses",
+          "sourceUrl"
         ]
       }
     }

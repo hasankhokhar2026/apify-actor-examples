@@ -1,13 +1,13 @@
 {
   "actorOutputSchemaVersion": 1,
-  "description": "Public Care.com records across caregivers, family job postings, provider centers, and local market summaries: identity, location, rates, experience, ratings and review breakdowns, background checks, schedules, provider contacts, offerings, opening hours, and provenance fields with empty values omitted.",
+  "description": "Multi-source caregiver, childcare, pet-care and camp records from Care.com, Sittercity, Rover, Wag, ChildcareCenter.us, ACA Find a Camp, Ofsted (England), NannyLane and Care Inspectorate Scotland. Every record carries `source`, `recordType`, `sourceUrl` and `scrapedAt`; rates, experience, ratings, reviews, licences, capacity, schedules, grades and provenance fields are omitted when empty.",
   "properties": {
     "caregivers": {
-      "description": "Dataset containing all scraped records, distinguished by `recordType`: `caregiver` (search listings and profiles), `job` (family job postings), `center` (child care, senior living, and agency providers), and `marketStats` (optional local market summary). Empty values are omitted.",
+      "description": "Dataset containing all scraped records. Use `source` to tell sites apart and `recordType` for caregiver/sitter/provider/center/job/camp/program/daycare/market summary rows. Empty values are omitted.",
       "template": "{{links.apiDefaultDatasetUrl}}/items",
       "title": "Care.com caregiver, job, center, and market records",
       "type": "string"
     }
   },
-  "title": "Care.com Caregiver, Job & Center Listings Scraper Output"
+  "title": "Caregiver, Pet Sitter, Daycare & Camp Finder Output"
 }

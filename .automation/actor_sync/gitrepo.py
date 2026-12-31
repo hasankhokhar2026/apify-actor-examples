@@ -3,6 +3,7 @@
 import base64
 from datetime import datetime, timezone
 import json
+import logging
 import os
 from pathlib import Path
 import shutil
@@ -157,15 +158,18 @@ def publish(org, actors, state_dir, templates, push=False, bootstrap=False):
         files["EXAMPLE_STATUS.md"] = example_status(checkout, actors)
         enabled = org.get("site", {}).get("enabled", False)
         if enabled:
-            from .site import Site
+            from .site import build_site, gate_report
             from .automation import runtime_files
             # README-first (2026-12-22): the front page, the per-topic MCP files and new alternative page titles
             # change at most once a day, together (readme.py).
             from .readme import ALT_FILE, alt_titles, front_files, front_page_due
             today = datetime.now(timezone.utc).date().isoformat()
             titles, titles_file = alt_titles(org, checkout, front_page_due(checkout, today), os.environ.get("ACTOR_SYNC_ALT_TITLES"))
-            site = Site(org, actors, verification_files(checkout, state_dir, org), titles)
-            files.update({"site/" + path: text for path, text in site.build(previous).items()})
+            site = build_site(org, actors, previous, checkout / "site", verification_files(checkout, state_dir, org), titles)
+            copies = gate_report(site)
+            for entry in copies:
+                logging.warning("%s: README-copy gate %.2f > %.2f: %s (%s)", org["apify_username"], entry["share"], entry["limit"], entry["page"], entry["action"])
+            files.update({"site/" + path: text for path, text in site.files.items()})
             files.update(runtime_files(org))
             front, front_status = front_files(site, checkout, today, extra={ALT_FILE: titles_file} if titles_file else None)
             files.update(front)
@@ -184,6 +188,8 @@ def publish(org, actors, state_dir, templates, push=False, bootstrap=False):
         if enabled:
             result.update({"front_page": front_status, "alt_titles": len(site.alt), "indexable_pages": site.validation["indexable"],
                            "noindex_pages": site.validation["noindex"]})
+            if copies:
+                result["gated_pages"] = copies
         if not status:
             return {**result, "status": "unchanged"}
         if not push:

@@ -504,6 +504,30 @@
       "title": "Default phone country",
       "type": "string"
     },
+    "domainAllowlist": {
+      "default": [],
+      "description": "Only crawl pages whose host contains one of these text fragments (case-insensitive), such as example.com. Leave empty to allow every domain except the blocklist.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Domain Allowlist",
+      "type": "array"
+    },
+    "domainBlocklist": {
+      "default": [],
+      "description": "Skip pages whose host contains one of these text fragments (case-insensitive), such as facebook.com or a staging subdomain. The blocklist overrides the allowlist.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Domain Blocklist",
+      "type": "array"
+    },
+    "excludeRolePrefixes": {
+      "default": [],
+      "description": "Drop email addresses whose local part equals one of these prefixes or starts with the prefix followed by a dot, such as info, support or noreply (case-insensitive).",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Exclude Role Email Prefixes",
+      "type": "array"
+    },
     "includeNamedEmails": {
       "default": true,
       "description": "Include personal addresses such as jane.smith@company.com. When off, only role addresses such as info@, sales@ and support@ are kept.",
@@ -519,6 +543,16 @@
       "minimum": 1,
       "prefill": 5,
       "title": "Page Concurrency Per Site",
+      "type": "integer"
+    },
+    "maxDepth": {
+      "default": 3,
+      "description": "How many link levels to follow from each website's start page. 0 scans only the start page; 1 follows the links on it; higher values explore deeper contact, about and team pages.",
+      "editor": "number",
+      "maximum": 5,
+      "minimum": 0,
+      "prefill": 2,
+      "title": "Max Link Depth",
       "type": "integer"
     },
     "maxPagesPerSite": {
@@ -548,6 +582,24 @@
       "title": "Only Output Sites With Contacts",
       "type": "boolean"
     },
+    "outputDedupBy": {
+      "default": "domain",
+      "description": "Combine results as one aggregated record per domain, explode into one record per unique email address, or emit one record per input website without merging.",
+      "editor": "select",
+      "enum": [
+        "domain",
+        "email",
+        "none"
+      ],
+      "enumTitles": [
+        "One record per domain",
+        "One record per email",
+        "No deduplication"
+      ],
+      "prefill": "domain",
+      "title": "Output Deduplication",
+      "type": "string"
+    },
     "renderFallback": {
       "default": true,
       "description": "If plain HTML contains no email or phone, render up to two pages in a headless browser to capture contacts loaded by JavaScript.",
@@ -564,6 +616,13 @@
       "prefill": 15,
       "title": "Request Timeout (seconds)",
       "type": "integer"
+    },
+    "requireFirstAndLastName": {
+      "default": false,
+      "description": "Keep only addresses whose local part looks like first.last or first_last with at least two letters on each side, such as jane.smith@company.com.",
+      "prefill": false,
+      "title": "Require First.Last Email Format",
+      "type": "boolean"
     },
     "respectRobotsTxt": {
       "default": true,
@@ -600,6 +659,27 @@
       "description": "Read sitemap.xml and robots.txt sitemap entries to find contact and about pages that are not linked from the homepage.",
       "prefill": true,
       "title": "Discover Pages From Sitemap",
+      "type": "boolean"
+    },
+    "useWaybackFallback": {
+      "default": false,
+      "description": "When a site blocks every live request, extract contacts from its latest Internet Archive Wayback Machine snapshot.",
+      "prefill": false,
+      "title": "Recover Blocked Sites From Wayback",
+      "type": "boolean"
+    },
+    "useWellKnownFiles": {
+      "default": false,
+      "description": "Also read /.well-known/security.txt, /security.txt and /humans.txt for public contact addresses and social links.",
+      "prefill": false,
+      "title": "Check Well-Known Contact Files",
+      "type": "boolean"
+    },
+    "verifyEmailDomains": {
+      "default": false,
+      "description": "Check each email domain's MX records through keyless DNS-over-HTTPS and add mxValid and mxRecords to every emailDetails item.",
+      "prefill": false,
+      "title": "Verify Email Domains (MX)",
       "type": "boolean"
     }
   },

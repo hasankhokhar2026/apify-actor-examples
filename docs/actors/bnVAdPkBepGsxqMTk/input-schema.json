@@ -1,14 +1,62 @@
 {
-  "description": "Choose a Jumia storefront and a way to collect products: keyword search, category, flash deals, product URLs, seller storefronts, or brand pages.",
+  "description": "Choose a storefront (Jumia, Konga, Kilimall or Kikuu) and collect products by keyword, category, flash sale, seller, brand or product URL, with local currency prices, discounts, ratings, stock and seller details.",
   "properties": {
     "brand": {
-      "description": "Brand name, slug or brand URL. Used by the brand mode and to narrow search/category results. Examples: samsung, apple, tecno, or https://www.jumia.com.ng/brands/apple/.",
+      "description": "Brand name, slug or URL. Used by brand mode and to narrow search/category results across sources (Jumia brand pages, Konga brand filter, Kilimall/Kikuu search keywords).",
       "editor": "textfield",
       "title": "Brand",
       "type": "string"
     },
+    "category": {
+      "description": "Konga top-level category for source=konga (required for categoryBrowse, optional narrowing for search). A Jumia/Kilimall/Kikuu category belongs in categorySlug.",
+      "editor": "select",
+      "enum": [
+        "Home and Kitchen",
+        "Beauty, Health & Personal Care",
+        "Electronics",
+        "Phones and Tablets",
+        "Power, Automobile & Industrial",
+        "Computers and Accessories",
+        "Konga Fashion",
+        "Books & Media Library",
+        "Baby, Kids and Toys",
+        "Drinks & Groceries",
+        "Sports and Fitness",
+        "Other Categories",
+        "Office & School Supplies",
+        "Yakata",
+        "Deals",
+        "Bulk Products",
+        "Intel Produce Gaming",
+        "Naija Brand",
+        "Samsung Specials"
+      ],
+      "enumTitles": [
+        "Home and Kitchen",
+        "Beauty, Health & Personal Care",
+        "Electronics",
+        "Phones and Tablets",
+        "Power, Automobile & Industrial",
+        "Computers and Accessories",
+        "Konga Fashion",
+        "Books & Media Library",
+        "Baby, Kids and Toys",
+        "Drinks & Groceries",
+        "Sports and Fitness",
+        "Other Categories",
+        "Office & School Supplies",
+        "Yakata",
+        "Deals",
+        "Bulk Products",
+        "Intel Produce Gaming",
+        "Naija Brand",
+        "Samsung Specials"
+      ],
+      "title": "Konga category",
+      "type": "string"
+    },
     "categorySlug": {
-      "description": "A category path or a friendly key. Examples: phones-tablets, electronics, fashion, home-office. The actor translates the key to the selected market's own URL (for example telephone-tablette on jumia.ma). A full Jumia category URL also works.",
+      "description": "Category path, name, id or URL. Used by Jumia category keys, Kilimall category URLs/slugs and Kikuu category names/ids; a full category URL also works.",
       "editor": "textfield",
       "title": "Category",
       "type": "string"
@@ -35,7 +83,7 @@
     },
     "country": {
       "default": "nigeria",
-      "description": "The active Jumia country storefront to use. Prices are returned in that market's local currency.",
+      "description": "The storefront or market to use. Jumia, Konga, Kilimall and Kikuu each serve different markets; prices are returned in that market's local currency. Legacy Jumia closed values are accepted and return a clear message.",
       "editor": "select",
       "enum": [
         "nigeria",
@@ -48,20 +96,36 @@
         "cote_divoire",
         "south_africa",
         "cameroon",
-        "tanzania"
+        "tanzania",
+        "zambia",
+        "drc",
+        "gabon",
+        "mali",
+        "rwanda",
+        "benin",
+        "malawi",
+        "botswana"
       ],
       "enumTitles": [
-        "Nigeria - jumia.com.ng (NGN)",
-        "Kenya - jumia.co.ke (KES)",
-        "Ghana - jumia.com.gh (GHS)",
-        "Egypt - jumia.com.eg (EGP)",
-        "Morocco - jumia.ma (MAD)",
-        "Senegal - jumia.sn (XOF)",
-        "Uganda - jumia.ug (UGX)",
-        "Cote d'Ivoire - jumia.ci (XOF)",
-        "South Africa - closed, no retail storefront",
-        "Cameroon - closed, no retail storefront",
-        "Tanzania - closed, no retail storefront"
+        "Nigeria - Jumia & Konga (NGN)",
+        "Kenya - Jumia & Kilimall (KES)",
+        "Ghana - Jumia & Kikuu (GHS)",
+        "Egypt - Jumia (EGP)",
+        "Morocco - Jumia (MAD)",
+        "Senegal - Jumia & Kikuu (XOF)",
+        "Uganda - Jumia, Kilimall & Kikuu (UGX)",
+        "Cote d'Ivoire - Jumia (XOF)",
+        "South Africa - Jumia closed, no retail storefront",
+        "Cameroon - Jumia closed; Kikuu active (XAF)",
+        "Tanzania - Jumia closed; Kikuu active (TZS)",
+        "Zambia - Kikuu (ZMW)",
+        "DR Congo - Kikuu (CDF)",
+        "Gabon - Kikuu (XAF)",
+        "Mali - Kikuu (XOF)",
+        "Rwanda - Kikuu (RWF)",
+        "Benin - Kikuu (XOF)",
+        "Malawi - Kikuu (MWK)",
+        "Botswana - Kikuu (BWP)"
       ],
       "prefill": "nigeria",
       "title": "Jumia storefront",
@@ -69,28 +133,28 @@
     },
     "enrichDetails": {
       "default": false,
-      "description": "Open each product page found in a listing to add description, specifications, seller score, warranty, return policy and the image gallery. Slower and more request-heavy.",
+      "description": "Open each listing product to add description, specifications, seller and product-page extras. Works for Jumia, Konga, Kilimall and Kikuu; slower and more request-heavy.",
       "prefill": false,
       "title": "Add full product details",
       "type": "boolean"
     },
     "expressOnly": {
       "default": false,
-      "description": "Keep products fulfilled through Jumia Express.",
+      "description": "Keep products fulfilled through express shipping (Jumia Express and Konga express delivery).",
       "prefill": false,
       "title": "Jumia Express only",
       "type": "boolean"
     },
     "includeReviews": {
       "default": false,
-      "description": "For product detail and enriched listings, read the product's review pages and add them to the record.",
+      "description": "Read full reviews for product-detail and enriched records (Jumia review pages and Konga product reviews). Other sources ship any review count shown on the listing.",
       "prefill": false,
       "title": "Include full reviews",
       "type": "boolean"
     },
     "keyword": {
       "default": "",
-      "description": "Product words to search for. Also narrows brand listings when set.",
+      "description": "Product words to search for. Also narrows brand listings when set. Legacy Konga input key searchQuery is mapped here.",
       "editor": "textfield",
       "prefill": "smartphone",
       "title": "Keyword",
@@ -98,7 +162,7 @@
     },
     "maxItems": {
       "default": 40,
-      "description": "Stop after this many product records. Jumia caps one listing at 2,000 products (50 pages); enable price partitioning to combine bands.",
+      "description": "Stop after this many product records. Jumia caps one listing at 2,000 products (50 pages); Konga, Kilimall and Kikuu follow their own pagination and maxPages caps.",
       "maximum": 10000,
       "minimum": 1,
       "prefill": 40,
@@ -107,7 +171,7 @@
     },
     "maxPages": {
       "default": 5,
-      "description": "How many listing pages to read, about 40 products per page. Jumia shows at most 50 pages for one listing.",
+      "description": "How many listing pages to read. Jumia caps at 50 pages of about 40 cards; Konga reads 60/page, Kilimall about 36/page and Kikuu 40/page.",
       "maximum": 50,
       "minimum": 1,
       "prefill": 5,
@@ -115,7 +179,7 @@
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Highest price to keep, in the selected market's local currency.",
+      "description": "Highest price to keep, in the selected market's local currency (NGN for Konga, KES/UGX for Kilimall, local Kikuu currency for Kikuu).",
       "minimum": 0,
       "title": "Maximum price",
       "type": "number"
@@ -131,7 +195,7 @@
     },
     "minDiscount": {
       "default": "0",
-      "description": "Keep products discounted by at least this percentage.",
+      "description": "Keep products discounted by at least this percentage (applies to all sources where a discount is published).",
       "editor": "select",
       "enum": [
         "0",
@@ -154,7 +218,7 @@
       "type": "string"
     },
     "minPrice": {
-      "description": "Lowest price to keep, in the selected market's local currency.",
+      "description": "Lowest price to keep, in the selected market's local currency (NGN for Konga, KES/UGX for Kilimall, local Kikuu currency for Kikuu).",
       "minimum": 0,
       "title": "Minimum price",
       "type": "number"
@@ -168,7 +232,7 @@
     },
     "minSellerScore": {
       "default": "0",
-      "description": "Keep products from sellers above a Jumia seller-score band.",
+      "description": "Keep products from sellers above a Jumia seller-score band (Jumia only; other sources omit the field when not published).",
       "editor": "select",
       "enum": [
         "0",
@@ -190,7 +254,7 @@
     },
     "mode": {
       "default": "search",
-      "description": "How to find products. Search uses a keyword, category browses a catalog section, flashSales reads today's deals, productDetails opens specific URLs, sellerProducts reads a seller storefront, and brandProducts reads a brand page.",
+      "description": "How to find products. Search uses a keyword, category browses a catalog section, flashSales reads today's deals, productDetails opens specific URLs, sellerProducts reads a seller storefront, and brandProducts reads a brand page. Legacy Konga names browseCategory and productDetail are accepted.",
       "editor": "select",
       "enum": [
         "search",
@@ -198,7 +262,9 @@
         "flashSales",
         "productDetails",
         "sellerProducts",
-        "brandProducts"
+        "brandProducts",
+        "browseCategory",
+        "productDetail"
       ],
       "enumTitles": [
         "Search by keyword",
@@ -206,7 +272,9 @@
         "Today's flash deals",
         "Specific product URLs",
         "Seller storefront",
-        "Brand page"
+        "Brand page",
+        "Browse a category (legacy Konga name)",
+        "Specific product URL (legacy Konga name)"
       ],
       "prefill": "search",
       "title": "Collection mode",
@@ -214,21 +282,21 @@
     },
     "officialStoreOnly": {
       "default": false,
-      "description": "Keep products sold by brand-authorised official stores.",
+      "description": "Keep products sold by brand-authorised official stores (Jumia and Konga).",
       "prefill": false,
       "title": "Official stores only",
       "type": "boolean"
     },
     "partitionByPrice": {
       "default": false,
-      "description": "Split a large request into price bands and merge them by product SKU. Use this to go past one listing's 2,000-product / 50-page slice.",
+      "description": "Split a Jumia request into price bands and merge them by product SKU. Runs above 1,000 items, or whose requested rows exceed maxPages x 40, enable this automatically. Applies to Jumia; use maxPages or narrower queries for other sources.",
       "prefill": false,
       "title": "Partition large runs by price",
       "type": "boolean"
     },
     "productUrls": {
       "default": [],
-      "description": "Jumia product page URLs for the specific product mode. The market is detected from each URL.",
+      "description": "Product page URLs for the specific product mode (Jumia, Konga, Kilimall or Kikuu). The source and market are detected from each URL; legacy Konga key productUrl is mapped here.",
       "editor": "stringList",
       "prefill": [],
       "title": "Product URLs",
@@ -236,7 +304,7 @@
     },
     "sellerUrls": {
       "default": [],
-      "description": "Seller storefront URLs (or slugs like 'jckm-cod') for the seller mode. A full seller profile URL is accepted too.",
+      "description": "Seller storefront URLs or slugs for Jumia, or Konga merchant URLs/ids for sellerProducts. Legacy Konga merchant URLs are accepted.",
       "editor": "stringList",
       "prefill": [],
       "title": "Seller URLs or slugs",
@@ -263,12 +331,34 @@
       "prefill": "popularity",
       "title": "Sort order",
       "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which storefront collection to read. Auto keeps Jumia for existing inputs, routes Konga legacy inputs to Konga, and detects the source from pasted product URLs.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "jumia",
+        "konga",
+        "kilimall",
+        "kikuu"
+      ],
+      "enumTitles": [
+        "Auto-detect (recommended)",
+        "Jumia (8 African storefronts)",
+        "Konga (Nigeria)",
+        "Kilimall (Kenya & Uganda)",
+        "Kikuu (13 African markets)"
+      ],
+      "prefill": "auto",
+      "title": "Data source",
+      "type": "string"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Jumia marketplace input",
+  "title": "Multi-source African e-commerce input",
   "type": "object"
 }

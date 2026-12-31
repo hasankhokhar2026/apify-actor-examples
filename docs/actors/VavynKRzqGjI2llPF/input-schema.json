@@ -1,15 +1,55 @@
 {
   "additionalProperties": true,
-  "description": "Scrape Traveloka accommodation listings by city, paginated listing pages, and Traveloka Xperience travel-guide articles.",
+  "description": "Scrape Indonesian and Southeast Asian hotel listings from Traveloka, RedDoorz, tiket.com and OYO Indonesia — prices, ratings, facilities, coordinates and reviews — plus Traveloka Xperience travel articles.",
   "properties": {
     "city": {
-      "description": "Deprecated alias for `citySlug`.",
+      "description": "Deprecated Traveloka slug alias for `citySlug` (e.g. `guest-house-bali`).",
       "editor": "hidden",
-      "title": "Legacy city",
+      "title": "Legacy city slug",
+      "type": "string"
+    },
+    "cityName": {
+      "default": "jakarta",
+      "description": "City to browse for RedDoorz, tiket.com or OYO Indonesia (mode=browseByCity). Traveloka uses `citySlug` instead.",
+      "editor": "select",
+      "enum": [
+        "jakarta",
+        "bogor",
+        "bandung",
+        "yogyakarta",
+        "surabaya",
+        "semarang",
+        "medan",
+        "makassar",
+        "palembang",
+        "bali",
+        "malang",
+        "manila",
+        "cebu",
+        "davao"
+      ],
+      "enumTitles": [
+        "Jakarta",
+        "Bogor",
+        "Bandung",
+        "Yogyakarta",
+        "Surabaya",
+        "Semarang",
+        "Medan",
+        "Makassar",
+        "Palembang",
+        "Bali",
+        "Malang",
+        "Manila",
+        "Cebu",
+        "Davao"
+      ],
+      "prefill": "jakarta",
+      "title": "City (source=reddoorz / tiket / oyo)",
       "type": "string"
     },
     "citySlug": {
-      "description": "Traveloka accommodation listing page to scrape (mode=browseByCity). All pages are paginated automatically up to `maxPages`.",
+      "description": "Traveloka accommodation listing page to scrape (source=traveloka, mode=browseByCity). All pages are paginated automatically up to `maxPages`.",
       "editor": "select",
       "enum": [
         "guest-house-yogyakarta",
@@ -66,9 +106,33 @@
       "title": "Contains keyword",
       "type": "string"
     },
+    "currency": {
+      "default": "IDR",
+      "description": "Currency for RedDoorz and tiket.com price data (both support all six listed currencies). Traveloka prices follow `locale`; OYO Indonesia always quotes IDR.",
+      "editor": "select",
+      "enum": [
+        "IDR",
+        "SGD",
+        "MYR",
+        "THB",
+        "PHP",
+        "USD"
+      ],
+      "enumTitles": [
+        "IDR - Indonesian Rupiah",
+        "SGD - Singapore Dollar",
+        "MYR - Malaysian Ringgit",
+        "THB - Thai Baht",
+        "PHP - Philippine Peso",
+        "USD - US Dollar"
+      ],
+      "prefill": "IDR",
+      "title": "Currency (source=reddoorz / tiket)",
+      "type": "string"
+    },
     "exploreCategory": {
       "default": "activities",
-      "description": "Traveloka Explore category to page through (mode=browseExplore).",
+      "description": "Traveloka Explore category to page through (source=traveloka, mode=browseExplore).",
       "editor": "select",
       "enum": [
         "activities",
@@ -84,7 +148,7 @@
     },
     "exploreSubcategory": {
       "default": "",
-      "description": "Optional Activities sub-category filter (mode=browseExplore with `exploreCategory=activities`).",
+      "description": "Optional Traveloka Activities sub-category filter (source=traveloka, mode=browseExplore with `exploreCategory=activities`).",
       "editor": "select",
       "enum": [
         "",
@@ -120,21 +184,21 @@
     },
     "includeArticleDetails": {
       "default": false,
-      "description": "Also open each article page to add the full body text, section headings and images, plus description, table of contents and related articles. Adds one request per article.",
+      "description": "(source=traveloka) Also open each article page to add the full body text, section headings and images, plus description, table of contents and related articles. Adds one request per article.",
       "prefill": false,
       "title": "Fetch article details",
       "type": "boolean"
     },
     "includeArticles": {
       "default": false,
-      "description": "In search mode, also emit every article from the fetched Explore pages, not only keyword matches.",
+      "description": "(source=traveloka) In search mode, also emit every article from the fetched Explore pages, not only keyword matches.",
       "prefill": false,
       "title": "Include all explored articles",
       "type": "boolean"
     },
     "includeHotelDetails": {
       "default": false,
-      "description": "Also fetch each hotel's cookieless detail data to add address, coordinates, facilities, check-in/out, policies and up to 20 reviews. Adds one request per hotel.",
+      "description": "Also fetch each hotel's detail data: for Traveloka address, coordinates, facilities, check-in/out, policies and up to 20 reviews; for RedDoorz detail API fields; for tiket.com hotel PDP fields; for OYO the hotel detail JSON-LD. Adds one request per hotel.",
       "prefill": false,
       "title": "Fetch hotel details",
       "type": "boolean"
@@ -153,7 +217,7 @@
     },
     "locale": {
       "default": "en-id",
-      "description": "Traveloka store locale. The locale also sets the price currency shown on listing pages (e.g. `en-sg` → SGD).",
+      "description": "Traveloka storefront locale; also maps to a tiket.com locale. Traveloka prices use the locale currency; RedDoorz uses `currency`.",
       "editor": "select",
       "enum": [
         "en-id",
@@ -200,7 +264,7 @@
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Only hotels whose listed starting price is at most this amount, in the locale's currency (see `locale`).",
+      "description": "Only hotels whose listed price is at most this amount, in the source currency (Traveloka: locale currency; RedDoorz/tiket.com: `currency`; OYO: IDR).",
       "maximum": 1000000000,
       "minimum": 0,
       "title": "Max price",
@@ -213,14 +277,14 @@
       "type": "integer"
     },
     "minPrice": {
-      "description": "Only hotels whose listed starting price is at least this amount, in the locale's currency (see `locale`).",
+      "description": "Only hotels whose listed price is at least this amount, in the source currency (Traveloka: locale currency; RedDoorz/tiket.com: `currency`; OYO: IDR).",
       "maximum": 1000000000,
       "minimum": 0,
       "title": "Min price",
       "type": "integer"
     },
     "minRating": {
-      "description": "Only hotels with a guest score of at least this (Traveloka uses a 0–10 scale).",
+      "description": "Only hotels with a guest score of at least this. Traveloka uses a 0–10 scale; RedDoorz, tiket.com and OYO use a 0–5 scale.",
       "maximum": 10,
       "minimum": 1,
       "title": "Min user rating",
@@ -242,7 +306,7 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch. `browseExplore` is Traveloka Xperience articles only; RedDoorz, tiket.com and OYO Indonesia support search, browseByCity and byUrl.",
       "editor": "select",
       "enum": [
         "search",
@@ -251,17 +315,17 @@
         "byUrl"
       ],
       "enumTitles": [
-        "Search hotels and articles",
+        "Search hotels (and Traveloka articles)",
         "Browse hotels in a city",
-        "Browse travel articles",
-        "Fetch pages from URLs"
+        "Browse Traveloka travel articles",
+        "Fetch pages from URLs (auto-detects the source)"
       ],
       "prefill": "browseExplore",
       "title": "Mode",
       "type": "string"
     },
     "proxyConfiguration": {
-      "description": "Optional Apify proxy. Only used after a direct request is blocked (403/429). Leave empty for the zero-cost default.",
+      "description": "Optional Apify proxy for Traveloka requests; other sources use their own automatic fallback. Leave empty for the zero-cost default.",
       "editor": "proxy",
       "prefill": {
         "useApifyProxy": false
@@ -281,6 +345,51 @@
       "title": "Legacy query",
       "type": "string"
     },
+    "reddoorzType": {
+      "default": "all",
+      "description": "Restrict RedDoorz results to a brand family (matched against the property brand name).",
+      "editor": "select",
+      "enum": [
+        "all",
+        "reddoorz",
+        "reddoorz_plus",
+        "reddoorz_verified",
+        "reddoorz_hostel",
+        "reddoorz_premium",
+        "urbanview",
+        "sans",
+        "koolkost",
+        "redliving",
+        "the_lavana",
+        "redpartner"
+      ],
+      "enumTitles": [
+        "All RedDoorz brands",
+        "RedDoorz",
+        "RedDoorz Plus",
+        "RedDoorz Verified",
+        "RedDoorz Hostel",
+        "RedDoorz Premium",
+        "Urbanview",
+        "Sans",
+        "KoolKost",
+        "RedLiving",
+        "The Lavana",
+        "RedPartner"
+      ],
+      "prefill": "all",
+      "title": "RedDoorz brand (source=reddoorz)",
+      "type": "string"
+    },
+    "rooms": {
+      "default": 1,
+      "description": "Number of rooms requested from RedDoorz; RedDoorz returns the room total for this count.",
+      "maximum": 10,
+      "minimum": 1,
+      "prefill": 1,
+      "title": "Rooms (source=reddoorz)",
+      "type": "integer"
+    },
     "searchQuery": {
       "default": "yogyakarta",
       "description": "City, area, or travel keyword (mode=search), e.g. `yogyakarta`, `bali`, `hotel bali`, `train`. City/area queries return accommodation listings; other keywords match Traveloka Xperience article titles and summaries.",
@@ -297,7 +406,7 @@
     },
     "sortBy": {
       "default": "relevance",
-      "description": "Applied to the fetched hotel records before the output cap. `relevance` keeps Traveloka's own popularity order.",
+      "description": "Applied to the fetched hotel records before the output cap. `relevance` keeps the source’s own popularity order.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -319,9 +428,32 @@
       "title": "Sort results",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Where to scrape from. `auto` detects the source from pasted URLs and otherwise uses Traveloka; choose a source explicitly to search/browse it.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "traveloka",
+        "tiket",
+        "reddoorz",
+        "oyo"
+      ],
+      "enumTitles": [
+        "Auto-detect (URLs, else Traveloka)",
+        "Traveloka",
+        "tiket.com",
+        "RedDoorz",
+        "OYO Indonesia"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "Source & mode",
+      "title": "Source",
+      "type": "string"
+    },
     "startUrls": {
       "default": [],
-      "description": "Traveloka URLs to scrape (mode=byUrl): accommodation listing pages, explore category pages, or explore article pages. Listing pages are paginated automatically.",
+      "description": "Traveloka, RedDoorz (reddoorz.com), tiket.com or OYO Indonesia (oyorooms.com/id/) page URLs to scrape (mode=byUrl). The source is auto-detected from each URL host. Traveloka listing pages are paginated automatically.",
       "editor": "requestListSources",
       "items": {
         "properties": {
@@ -348,6 +480,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Traveloka Hotel & Explore Scraper Input",
+  "title": "Traveloka, RedDoorz, tiket.com & OYO Hotel Listings and Travel Guides Input",
   "type": "object"
 }

@@ -21,7 +21,7 @@ from markdown_it.token import Token
 
 from . import content as facts
 from .http import SyncError
-from .isolation import check_brand, check_snapshot
+from .isolation import check_brand, check_snapshot, strip_foreign_actor_links
 from .render import digest, json_text
 
 ASSETS = Path(__file__).with_name("site_assets")
@@ -1201,7 +1201,46 @@ class Site:
                             "s": self.platform[a["id"]] or "", "c": category_name(self.primary_category(a))} for a in self.actors],
                           ensure_ascii=False, separators=(",", ":")) + "\n"
 
-    def build(self, previous=None):
+    def hold_published(self, over, published):
+        """Pages over MIRROR_LIMIT never block the rest of the site: each keeps the version it already has in
+        `published` (the published site directory). A page without a usable published version raises LeftOut, and
+        build_site leaves its Actor out. The published version must still fit this build: indexable (never a moved
+        or unavailable notice) and passing every site check, links included."""
+        saved, pages = {}, {name: (share, actor) for share, name, actor in over}
+        for name in pages:
+            path = Path(published) / name if published else None
+            text = path.read_text(encoding="utf-8") if path and path.is_file() else ""
+            if INDEX_ROBOTS in text:
+                saved[name] = text
+        sitemap = Path(published) / "sitemap.xml" if published else None
+        sitemap = sitemap.read_text(encoding="utf-8") if sitemap and sitemap.is_file() else ""
+
+        def attempt(names):
+            files = dict(self.files)
+            for name in names:
+                files[name] = saved[name]
+                # the page did not change, so its sitemap date does not move either
+                loc = "<loc>" + xml_escape(self.base + name[:-len("index.html")]) + "</loc>"
+                entry = re.compile(re.escape(loc) + r"(?:<lastmod>[^<]*</lastmod>)?")
+                before = entry.search(sitemap)
+                files["sitemap.xml"] = entry.sub(before.group() if before else loc, files["sitemap.xml"], count=1)
+            validation = validate_site(files, self.org, self.prefix)
+            self.files, self.validation = files, validation
+
+        try:
+            attempt(saved)
+        except SyncError:   # at least one of them no longer fits: find out which
+            for name in list(saved):
+                try:
+                    attempt([name])
+                except SyncError:
+                    del saved[name]
+        self.held = [(name, pages[name][0]) for name in saved]
+        missing = [(name, share, actor["id"]) for name, (share, actor) in pages.items() if name not in saved]
+        if missing:
+            raise LeftOut(missing)
+
+    def build(self, previous=None, published=None):
         accent = self.org.get("site", {}).get("accent", "#155dfb")
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", accent):
             raise SyncError("Invalid brand accent color")
@@ -1281,8 +1320,49 @@ class Site:
                 raise SyncError("Invalid IndexNow key")
             self.files[key + ".txt"] = key
         self.validation = validate_site(self.files, self.org, self.prefix)
-        self.mirror = mirror_check(self.files, self.actors, self.doc_path)
+        over, self.mirror = mirrored_pages(self.files, self.actors, self.doc_path)
+        self.held, self.left_out = [], []
+        if over:
+            self.hold_published(over, published)
         return self.files
+
+
+class LeftOut(SyncError):
+    """Pages over MIRROR_LIMIT that have no usable published version: [(page, share, Actor ID)]."""
+
+    def __init__(self, pages):
+        super().__init__("Page reproduces its README and has no usable published version: " + ", ".join(p[0] for p in pages))
+        self.pages = pages
+
+
+def build_site(org, actors, previous=None, published=None, verification_files=(), alt_titles=None):
+    """The site of one brand, built so that a page failing the README-copy gate costs that page only: it keeps its
+    published version (site.held) or, when it has none, its Actor is left out of the site (site.left_out)."""
+    left_out, gone = [], set()
+    while True:
+        remaining = [a for a in actors if a["id"] not in gone]
+        if actors and not remaining:
+            raise SyncError("Every Actor page reproduces its README; nothing left to publish")
+        if gone:   # a link to a left-out Actor by ID cannot be checked against this site's own list
+            own_ids = {a["id"] for a in remaining}
+            remaining = [strip_foreign_actor_links(a, org["apify_username"], own_ids)[0] for a in remaining]
+        site = Site(org, remaining, verification_files, alt_titles)
+        try:
+            # a left-out Actor is still listed on Apify, so no "unavailable" notice is written for it
+            site.build([p for p in previous or [] if p.get("id") not in gone], published)
+        except LeftOut as exc:
+            left_out += [(name, share) for name, share, _ in exc.pages]
+            gone |= {actor_id for _, _, actor_id in exc.pages}
+            continue
+        site.left_out = left_out
+        return site
+
+
+def gate_report(site):
+    """What the README-copy gate did, for the run output: one entry per page."""
+    return [{"page": name, "share": round(share, 2), "limit": MIRROR_LIMIT, "action": action}
+            for pages, action in ((site.held, "last published version kept"), (site.left_out, "left out, no usable published version"))
+            for name, share in pages]
 
 
 class LinkAudit(HTMLParser):
@@ -1502,10 +1582,10 @@ def readme_share(page, readme):
     return len(grams & have) / len(grams)
 
 
-def mirror_check(files, actors, doc_path):
-    """Fail the brand when an indexable reference page or tutorial reproduces its README (MIRROR_LIMIT). Returns
-    the highest share seen per kind for the run report."""
-    worst = {}
+def mirrored_pages(files, actors, doc_path):
+    """The README-copy gate: every indexable reference page or tutorial that reproduces its README (over
+    MIRROR_LIMIT) as [(share, page, Actor)], and the highest share seen per kind."""
+    over, worst = [], {}
     for actor in actors:
         for kind in ("actors", "guides"):
             name = doc_path(actor, kind) + "index.html"
@@ -1516,8 +1596,8 @@ def mirror_check(files, actors, doc_path):
             if share > worst.get(kind, (0,))[0]:
                 worst[kind] = (share, name)
             if share > MIRROR_LIMIT:
-                raise SyncError(f"Page reproduces its README ({share:.2f} of its 8-word shingles > {MIRROR_LIMIT}): {name}")
-    return {kind: round(v[0], 3) for kind, v in worst.items()}
+                over.append((share, name, actor))
+    return over, {kind: round(v[0], 3) for kind, v in worst.items()}
 
 
 def own_actor_ids(files):

@@ -1,40 +1,262 @@
 {
   "properties": {
+    "ageMax": {
+      "description": "Drop inmate records older than this age.",
+      "editor": "number",
+      "maximum": 120,
+      "minimum": 0,
+      "title": "Maximum age",
+      "type": "integer"
+    },
+    "ageMin": {
+      "description": "Drop inmate records younger than this age.",
+      "editor": "number",
+      "maximum": 120,
+      "minimum": 0,
+      "title": "Minimum age",
+      "type": "integer"
+    },
     "city": {
-      "description": "Optional city to narrow the search (for example, \"Dallas\"). Pair it with a state for the most precise results.",
+      "description": "Optional city to narrow a PeopleSearch, AnyWho, NPPES or NSOPW search (for example, \"Dallas\"). Pair it with a state for the most precise results.",
       "editor": "textfield",
       "title": "City",
       "type": "string"
     },
+    "containsKeyword": {
+      "description": "Only emit inmate records whose name, facility, housing or offense contains this keyword (case-insensitive).",
+      "editor": "textfield",
+      "title": "Keyword",
+      "type": "string"
+    },
+    "delayBetweenSearchesMs": {
+      "default": 3000,
+      "description": "Milliseconds to wait between batch queries for source=anywho.",
+      "editor": "number",
+      "maximum": 60000,
+      "minimum": 0,
+      "title": "Delay between AnyWho searches (ms)",
+      "type": "integer"
+    },
+    "enumerationType": {
+      "default": "NPI-1",
+      "description": "Search individual providers (NPI-1, the default for people lookup) or organizations (NPI-2).",
+      "editor": "select",
+      "enum": [
+        "NPI-1",
+        "NPI-2"
+      ],
+      "enumTitles": [
+        "Individual providers",
+        "Organizations"
+      ],
+      "prefill": "NPI-1",
+      "title": "Provider type (source=nppes)",
+      "type": "string"
+    },
     "fullName": {
-      "description": "First and last name of the person to look up (for example, \"John Smith\"). Every lookup needs this; city and state only narrow it.",
+      "description": "First and last name to look up (for example, \"John Smith\"). Used by PeopleSearch, AnyWho, USPhonebook, NPPES, NSOPW, and as a fallback for the inmate sources. For source=nppes with enumerationType=NPI-2 this is the organization name. Leave empty for a phone-only PeopleByName or AnyWho reverse-phone lookup.",
       "editor": "textfield",
       "example": "John Smith",
       "prefill": "John Smith",
-      "title": "Full Name",
+      "title": "Full Name or Organization Name",
       "type": "string"
     },
     "includeDetails": {
       "default": true,
-      "description": "When on, the actor also opens each matching profile to add the current ZIP code and any visible landline numbers. Turn it off for a faster, cheaper run that still returns names, ages, addresses, aliases and relatives.",
+      "description": "When on, PeopleSearch also opens each matching profile to add the current ZIP code and any visible landline numbers. Turn it off for a faster, cheaper run that still returns names, ages, addresses, aliases and relatives. Other sources return their available fields without this switch.",
       "editor": "checkbox",
       "prefill": true,
-      "title": "Open each profile for more detail",
+      "title": "Open each PeopleSearch profile for more detail",
       "type": "boolean"
     },
     "maxItems": {
       "default": 3,
-      "description": "Maximum number of matching people to return. Defaults to 3.",
+      "description": "Maximum number of records to return (1–10000). Defaults to 3.",
       "editor": "number",
-      "maximum": 500,
+      "maximum": 10000,
       "minimum": 1,
       "prefill": 3,
       "title": "Max Items",
       "type": "integer"
     },
+    "maxResultsPerSearch": {
+      "default": 5,
+      "description": "Maximum AnyWho records to return for each batch query (1-20).",
+      "editor": "number",
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Max results per AnyWho search",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "auto",
+      "description": "How to search the selected source. Auto chooses from the source and the fields you fill in. Reverse phone applies to PeopleByName; search by number applies to NPPES (NPI), BOP/Ohio/Washington (inmate number); browse all is the BOP common-name sweep.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "searchByName",
+        "searchByNumber",
+        "reversePhone",
+        "browseAll"
+      ],
+      "enumTitles": [
+        "Auto",
+        "Search by name",
+        "Search by number or ID",
+        "Reverse phone lookup",
+        "Browse all (BOP name sweep)"
+      ],
+      "prefill": "auto",
+      "title": "Search mode",
+      "type": "string"
+    },
+    "nameFirst": {
+      "description": "First name for source=bop/ohio_doc/washington_doc. For BOP searchByName both first and last name are required; fullName is split automatically when these are empty.",
+      "editor": "textfield",
+      "sectionCaption": "Inmate lookup",
+      "title": "First name (inmate sources)",
+      "type": "string"
+    },
+    "nameLast": {
+      "description": "Last name for source=bop/ohio_doc/washington_doc. For BOP searchByName both first and last name are required; fullName is split automatically when these are empty.",
+      "editor": "textfield",
+      "title": "Last name (inmate sources)",
+      "type": "string"
+    },
+    "nameMiddle": {
+      "description": "Optional middle name or initial for source=bop searchByName.",
+      "editor": "textfield",
+      "title": "Middle name or initial (source=bop)",
+      "type": "string"
+    },
+    "npi": {
+      "description": "10-digit National Provider Identifier for mode=searchByNumber with source=nppes. A pasted NPPES provider-view URL is accepted.",
+      "editor": "textfield",
+      "sectionCaption": "Provider registry",
+      "title": "NPI number (source=nppes)",
+      "type": "string"
+    },
+    "numberType": {
+      "default": "IRN",
+      "description": "Type of number to look up on the federal BOP locator.",
+      "editor": "select",
+      "enum": [
+        "IRN",
+        "DCDC",
+        "FBI",
+        "INS"
+      ],
+      "enumTitles": [
+        "BOP Register Number",
+        "DCDC Number",
+        "FBI Number",
+        "INS Number"
+      ],
+      "prefill": "IRN",
+      "title": "Number type (source=bop, mode=searchByNumber)",
+      "type": "string"
+    },
+    "phone": {
+      "description": "A 10-digit US phone number for a reverse-phone lookup with source=anywho or source=peoplebyname. For source=peoplesearch, a 10-digit phone still filters name results by the visible digits (legacy saved tasks keep working).",
+      "editor": "textfield",
+      "example": "9419232367",
+      "title": "Phone Number",
+      "type": "string"
+    },
+    "postalCode": {
+      "description": "Optional 5-digit US ZIP code. Used by NPPES provider search and NSOPW ZIP search.",
+      "editor": "textfield",
+      "example": "75216",
+      "title": "ZIP Code",
+      "type": "string"
+    },
+    "race": {
+      "default": "",
+      "description": "Restrict inmate records by race where the source publishes it (BOP and Ohio DRC).",
+      "editor": "select",
+      "enum": [
+        "",
+        "I",
+        "A",
+        "B",
+        "W"
+      ],
+      "enumTitles": [
+        "Any",
+        "American Indian",
+        "Asian",
+        "Black",
+        "White"
+      ],
+      "prefill": "",
+      "title": "Race",
+      "type": "string"
+    },
+    "registerNumber": {
+      "description": "Inmate number for mode=searchByNumber with source=bop (register number such as 00123-871), ohio_doc (offender number such as A408018) or washington_doc (DOC number). Pasted locator URLs are accepted.",
+      "editor": "textfield",
+      "title": "Inmate register or DOC number",
+      "type": "string"
+    },
+    "searches": {
+      "description": "Optional batch for source=anywho. Each entry needs a type plus its fields: name (requires name; city/state optional), phone (requires a 10-digit phone), or address (accepted but AnyWho exposes no address search, so it returns a no-result row). When empty, AnyWho uses fullName, phone, city and state.",
+      "editor": "json",
+      "sectionCaption": "AnyWho batch lookup",
+      "title": "AnyWho batch searches",
+      "type": "array"
+    },
+    "sex": {
+      "default": "",
+      "description": "Restrict inmate records by sex where the source publishes it (BOP and Ohio DRC).",
+      "editor": "select",
+      "enum": [
+        "",
+        "M",
+        "F"
+      ],
+      "enumTitles": [
+        "Any",
+        "Male",
+        "Female"
+      ],
+      "prefill": "",
+      "title": "Sex",
+      "type": "string"
+    },
+    "source": {
+      "default": "peoplesearch",
+      "description": "Which public-records source to query. PeopleSearch is the default so existing tasks keep working. AnyWho adds name search and reverse-phone records, USPhonebook adds name cards, PeopleByName adds phone previews, NPPES covers healthcare providers, NSOPW covers the national sex-offender registry, and BOP/Ohio DRC/Washington DOC cover inmate lookups.",
+      "editor": "select",
+      "enum": [
+        "peoplesearch",
+        "anywho",
+        "usphonebook",
+        "peoplebyname",
+        "nppes",
+        "nsopw",
+        "bop",
+        "ohio_doc",
+        "washington_doc"
+      ],
+      "enumTitles": [
+        "PeopleSearch (US people search)",
+        "AnyWho (US people and reverse phone)",
+        "USPhonebook (US people search cards)",
+        "PeopleByName (reverse phone preview)",
+        "NPPES (US healthcare provider registry)",
+        "NSOPW (national sex-offender registry)",
+        "BOP (federal inmate locator)",
+        "Ohio DRC (state inmate search)",
+        "Washington DOC (state inmate search)"
+      ],
+      "prefill": "peoplesearch",
+      "sectionCaption": "Source and lookup",
+      "title": "Data source",
+      "type": "string"
+    },
     "state": {
       "default": "ANY",
-      "description": "Optional US state to narrow the search. Choose \"Any state\" to search nationwide.",
+      "description": "Optional US state to narrow the search. Choose \"Any state\" to search nationwide. Applies to PeopleSearch, AnyWho, USPhonebook, NPPES and NSOPW.",
       "editor": "select",
       "enum": [
         "ANY",
@@ -147,9 +369,16 @@
       "prefill": "CA",
       "title": "State",
       "type": "string"
+    },
+    "taxonomyDescription": {
+      "description": "Optional provider specialty text, for example \"Cardiology\" or \"Family Medicine\". A trailing * wildcard is supported by the registry.",
+      "editor": "textfield",
+      "title": "Specialty or taxonomy (source=nppes)",
+      "type": "string"
     }
   },
+  "required": [],
   "schemaVersion": 1,
-  "title": "Skip Trace People Lookup Input",
+  "title": "Skip Trace People and Inmate Lookup Input",
   "type": "object"
 }

@@ -1,5 +1,5 @@
 {
-  "description": "Search Google News by keyword or browse topics, convert Google News URLs, read RSS feeds, or extract full text from article URLs.",
+  "description": "Search Google News or Bing News by keyword, browse topics, run trading-card presets, convert URLs, read RSS feeds, query Cardlines, or extract full text from article URLs.",
   "properties": {
     "articleUrls": {
       "default": [],
@@ -445,7 +445,7 @@
     },
     "maxResultsPerQuery": {
       "default": 20,
-      "description": "Maximum records taken from each Google News feed request (1-100, Google's own cap is about 100). When a date range spans several days, the actor walks day windows and can collect more than 100 for one query, up to maxItems.",
+      "description": "Maximum records taken from each feed or API request (1-100). Google News returns about 100 items, Bing News about 10-14, and Cardlines up to 100. When a date range spans several days, Google keyword search walks day windows and can collect more than 100 for one query, up to maxItems.",
       "maximum": 100,
       "minimum": 1,
       "prefill": 3,
@@ -454,24 +454,48 @@
     },
     "mode": {
       "default": "keyword",
-      "description": "What to scrape. Each mode reads its own list field below.",
+      "description": "What to scrape. Each mode reads its own list field below; preset uses preset/sport/searchQuery. Legacy latest/search values map to the trading-card preset.",
       "editor": "select",
       "enum": [
         "keyword",
         "topic",
+        "preset",
         "newsUrl",
         "rss",
-        "articleUrls"
+        "articleUrls",
+        "latest",
+        "search"
       ],
       "enumTitles": [
         "Keyword search",
         "Browse a topic",
+        "Topic preset (trading cards)",
         "Google News URL",
         "RSS / Atom feed",
-        "Direct article URLs (full text)"
+        "Direct article URLs (full text)",
+        "Latest card news (legacy alias)",
+        "Card search (legacy alias)"
       ],
       "prefill": "keyword",
       "title": "Mode",
+      "type": "string"
+    },
+    "newsSource": {
+      "default": "googleNews",
+      "description": "Which news search source powers keyword and preset modes: Google News RSS, Bing News RSS, or Cardlines (WordPress REST API). Other modes keep their own source.",
+      "editor": "select",
+      "enum": [
+        "googleNews",
+        "bingNews",
+        "cardlines"
+      ],
+      "enumTitles": [
+        "Google News",
+        "Bing News",
+        "Cardlines (trading cards)"
+      ],
+      "prefill": "googleNews",
+      "title": "News source (keyword / preset modes)",
       "type": "string"
     },
     "newsUrls": {
@@ -484,6 +508,26 @@
       "prefill": [],
       "title": "Google News URLs (mode=newsUrl)",
       "type": "array"
+    },
+    "preset": {
+      "default": "tradingCards",
+      "description": "Curated trading-card news preset. Searches sports card releases, checklists, grading and market coverage; combine with sport or searchQuery.",
+      "editor": "select",
+      "enum": [
+        "tradingCards",
+        "tradingCardsReleases",
+        "tradingCardsMarket",
+        "tradingCardsGrading"
+      ],
+      "enumTitles": [
+        "Trading cards (all news)",
+        "Trading card releases & checklists",
+        "Trading card market",
+        "Trading card grading"
+      ],
+      "prefill": "tradingCards",
+      "title": "Topic preset (mode=preset)",
+      "type": "string"
     },
     "proxyConfiguration": {
       "default": {
@@ -499,7 +543,7 @@
     },
     "queries": {
       "default": [],
-      "description": "One or more keyword queries. Google operators such as site:, intitle: and OR are supported. Results are deduplicated across queries.",
+      "description": "One or more keyword queries for keyword mode. Google operators such as site:, intitle: and OR work with Google News; Bing News accepts normal keywords. Results are deduplicated across queries.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -520,6 +564,36 @@
       "prefill": [],
       "title": "RSS / Atom feeds (mode=rss)",
       "type": "array"
+    },
+    "searchQuery": {
+      "description": "Optional keyword for a player, card set or brand in preset mode. The actor scopes it to sports cards unless the query already mentions cards.",
+      "editor": "textfield",
+      "title": "Player, set or brand search (mode=preset)",
+      "type": "string"
+    },
+    "sport": {
+      "description": "Leave empty for all trading-card news, or narrow the preset query to one sport.",
+      "editor": "select",
+      "enum": [
+        "baseball",
+        "basketball",
+        "football",
+        "hockey",
+        "soccer",
+        "non-sport",
+        "wrestling"
+      ],
+      "enumTitles": [
+        "Baseball",
+        "Basketball",
+        "Football",
+        "Hockey",
+        "Soccer",
+        "Non-sport cards",
+        "Wrestling"
+      ],
+      "title": "Sport filter (mode=preset)",
+      "type": "string"
     },
     "startDate": {
       "description": "Custom range start (YYYY-MM-DD, inclusive). Also used when dateRange=custom.",

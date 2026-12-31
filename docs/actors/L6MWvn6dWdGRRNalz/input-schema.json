@@ -1,9 +1,9 @@
 {
-  "description": "Scrape Coupang best sellers by category, Coupang keyword suggestions, or the Coupang category tree. Product records include current and original price, unit price, coupon, rating, Rocket delivery, and a category breadcrumb. Set includeSubcategories to walk child best100 pages until Maximum products is reached. No proxy, cookies, or login required for these modes.",
+  "description": "Collect Korean marketplace products from Coupang, 11Street, Gmarket, Danawa, Enuri and Naver Shopping: best-seller rankings, keyword search, category browse, flash sales, product details, price comparisons, keyword suggestions and the Coupang category tree.",
   "properties": {
     "category": {
       "default": "electronics",
-      "description": "Coupang best-seller category. Each category page returns up to 30 products; enable Include subcategories to continue into child pages until Maximum products is reached.",
+      "description": "Coupang best100 category. Each page returns up to 30 products; enable Include subcategories to continue into child pages until Maximum products is reached.",
       "editor": "select",
       "enum": [
         "electronics",
@@ -43,21 +43,36 @@
       ],
       "prefill": "electronics",
       "sectionCaption": "Best sellers",
-      "sectionDescription": "Pick a category. Coupang's best100 page exposes 30 products per category.",
-      "title": "Category",
+      "sectionDescription": "Coupang best100 category controls. One category page exposes 30 products.",
+      "title": "Coupang category",
+      "type": "string"
+    },
+    "categoryCode": {
+      "description": "Danawa or Enuri category code/URL for categoryBrowse, or a Gmarket category code filter on best sellers.",
+      "editor": "textfield",
+      "sectionCaption": "Other lookups",
+      "sectionDescription": "Product IDs, category codes and search options for Danawa, Enuri, Gmarket and Naver Shopping.",
+      "title": "Category code or URL",
       "type": "string"
     },
     "categoryId": {
-      "description": "Optional numeric Coupang best100 category ID or /np/categories/ URL. Overrides the category dropdown.",
+      "description": "Coupang best100 numeric category ID or /np/categories/ URL, or an 11Street category code/URL for category-filtered search or categoryProducts mode. Overrides the Coupang category dropdown.",
       "editor": "textfield",
       "title": "Advanced category ID",
       "type": "string"
     },
+    "includeAds": {
+      "default": true,
+      "description": "Keep sponsored Naver Shopping cards in search results. Every Naver record carries isAd.",
+      "prefill": false,
+      "title": "Include Naver ads",
+      "type": "boolean"
+    },
     "includeSubcategories": {
       "default": false,
-      "description": "When true, after the selected category page is fetched, also fetch its child category best-seller pages until Maximum products is reached. Default false; small maxItems values usually need no child pages.",
+      "description": "When true, Coupang best sellers continue into child best100 categories until Maximum products is reached. Default false; small maxItems values usually need no child pages.",
       "prefill": false,
-      "title": "Include subcategories",
+      "title": "Include Coupang subcategories",
       "type": "boolean"
     },
     "maxCategories": {
@@ -67,13 +82,13 @@
       "minimum": 1,
       "prefill": 50,
       "sectionCaption": "Category tree",
-      "sectionDescription": "The Coupang category tree with IDs and URLs. No proxy required.",
+      "sectionDescription": "The Coupang category tree with IDs, paths and URLs. No user credentials required.",
       "title": "Maximum categories",
       "type": "integer"
     },
     "maxItems": {
       "default": 20,
-      "description": "Maximum number of best-seller products to return. A single best100 page has at most 30; set includeSubcategories=true to continue into child pages, or use category=all.",
+      "description": "Maximum number of products to return across the selected source and keywords. Coupang best100 returns at most 30 products per category page; other sources paginate or expose their own caps.",
       "maximum": 5000,
       "minimum": 1,
       "prefill": 3,
@@ -91,7 +106,7 @@
     },
     "maxSuggestions": {
       "default": 10,
-      "description": "Maximum suggestions to return per keyword.",
+      "description": "Maximum Coupang keyword suggestions to return per keyword.",
       "maximum": 10,
       "minimum": 1,
       "prefill": 10,
@@ -103,7 +118,7 @@
       "maximum": 100000000,
       "minimum": 0,
       "sectionCaption": "Filters",
-      "sectionDescription": "Optional filters applied to the best-seller products.",
+      "sectionDescription": "Optional product filters applied to the returned records.",
       "title": "Minimum price (KRW)",
       "type": "integer"
     },
@@ -116,7 +131,7 @@
     },
     "mode": {
       "default": "bestSellers",
-      "description": "What to collect. Best sellers returns products with price, unit price, coupon, rating, Rocket delivery, and category breadcrumb; keyword suggestions and the category tree return discovery data. Search, product details, and reviews need a Korean residential proxy and are unavailable unless that connection is enabled.",
+      "description": "What to collect. Best sellers, keyword suggestions and categories are Coupang/11Street-style discovery; search, product details, category products, flash sales, price comparison and category browse work per source.",
       "editor": "select",
       "enum": [
         "bestSellers",
@@ -125,43 +140,107 @@
         "search",
         "productDetails",
         "reviews",
-        "categoryProducts"
+        "categoryProducts",
+        "flashSales",
+        "priceComparison",
+        "categoryBrowse"
       ],
       "enumTitles": [
-        "Best sellers by category",
-        "Keyword suggestions",
-        "Category tree",
-        "Search by keyword (unavailable without a proxy)",
-        "Product details (unavailable without a proxy)",
-        "Product reviews (unavailable without a proxy)",
-        "Category products (legacy alias for best sellers)"
+        "Best sellers / rankings",
+        "Keyword suggestions (Coupang)",
+        "Category tree (Coupang)",
+        "Search by keyword",
+        "Product details by ID or URL",
+        "Product reviews (legacy, unavailable on Coupang)",
+        "Category products",
+        "Flash sales / deals (11Street)",
+        "Price comparison by product ID or URL",
+        "Category browse"
       ],
       "prefill": "bestSellers",
       "title": "Mode",
       "type": "string"
     },
+    "productIds": {
+      "default": [],
+      "description": "11Street product numbers/URLs, Danawa product codes/URLs or Enuri catalog SKUs/URLs for productDetails and priceComparison modes.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product IDs or URLs",
+      "type": "array"
+    },
     "rocketOnly": {
       "default": false,
-      "description": "Keep only products with Coupang's Rocket delivery badge.",
+      "description": "Keep only products with Coupang's Rocket delivery badge. Other sources do not publish this flag.",
       "prefill": false,
       "title": "Rocket delivery only",
       "type": "boolean"
     },
     "searchQueries": {
       "default": [],
-      "description": "Keywords for keyword suggestions (mode=keywordSuggestions). Korean or English.",
+      "description": "Keywords for search, flash sales, keyword suggestions and 11Street/Coupang category-filtered search. Korean or English.",
       "editor": "stringList",
       "prefill": [],
       "sectionCaption": "Keyword suggestions",
-      "sectionDescription": "Coupang's own search-box suggestions. No proxy required.",
+      "sectionDescription": "Coupang search-box suggestions or keyword search terms. Multiple keywords are processed in order.",
       "title": "Keywords",
       "type": "array"
+    },
+    "sort": {
+      "default": "relevance",
+      "description": "Order fetched products. 11Street applies the order server-side; other sources sort the fetched set locally. Coupang best-seller ranking keeps Coupang's fixed order.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "priceLow",
+        "priceHigh",
+        "reviews",
+        "newest"
+      ],
+      "enumTitles": [
+        "Relevance / source order",
+        "Price: low to high",
+        "Price: high to low",
+        "Most reviewed",
+        "Newest"
+      ],
+      "prefill": "relevance",
+      "title": "Sort products",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which Korean site to read. Auto-detect uses pasted URLs and the mode, and keeps existing Coupang best-seller tasks unchanged.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "coupang",
+        "11st",
+        "gmarket",
+        "danawa",
+        "enuri",
+        "naver"
+      ],
+      "enumTitles": [
+        "Auto-detect",
+        "Coupang",
+        "11Street",
+        "Gmarket",
+        "Danawa",
+        "Enuri",
+        "Naver Shopping"
+      ],
+      "prefill": "coupang",
+      "sectionCaption": "Source and mode",
+      "sectionDescription": "Choose the marketplace or product-comparison site. Each source keeps its own fields on the records it returns.",
+      "title": "Source",
+      "type": "string"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Coupang Best Sellers Scraper Input",
+  "title": "Korean Ecommerce Price & Bestseller Finder Input",
   "type": "object"
 }

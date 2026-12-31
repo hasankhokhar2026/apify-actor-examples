@@ -1,5 +1,5 @@
 {
-  "description": "Choose a discovery mode, optionally narrow the search with filters, and pick which repository details to enrich.",
+  "description": "Choose a forge, a discovery mode and optional filters, then pick the repository metadata, README, issue or release fields to collect.",
   "properties": {
     "contributorsLimit": {
       "default": 30,
@@ -18,7 +18,7 @@
       "type": "string"
     },
     "githubToken": {
-      "description": "Optional personal access token. It only raises the request limit from 60 to 5,000 requests per hour and is never required. A classic token with no scopes is enough for public data.",
+      "description": "Optional GitHub personal access token. It affects only the GitHub source and only raises the request limit from 60 to 5,000 requests per hour; it is never required. A classic token with no scopes is enough for public data.",
       "editor": "textfield",
       "isSecret": true,
       "sectionCaption": "Advanced",
@@ -28,7 +28,7 @@
     },
     "includeActivity": {
       "default": false,
-      "description": "Fetch 52 weeks of commit activity and the latest commit (up to two requests per repository; GitHub may need a moment to compute the statistics).",
+      "description": "Fetch 52 weeks of commit activity and the latest commit (GitHub only; up to two requests per repository).",
       "prefill": false,
       "title": "Include commit activity",
       "type": "boolean"
@@ -42,7 +42,7 @@
     },
     "includeContributors": {
       "default": false,
-      "description": "Fetch the ranked contributor list with contribution counts (one request per repository; GitHub caps this endpoint at 500 contributors).",
+      "description": "Fetch the ranked contributor list with contribution counts (GitHub only; one request per repository; GitHub caps this endpoint at 500 contributors).",
       "prefill": false,
       "title": "Include contributors",
       "type": "boolean"
@@ -56,28 +56,28 @@
     },
     "includeLanguages": {
       "default": true,
-      "description": "Include the byte count per programming language (one API request per repository).",
+      "description": "Include language breakdown: byte counts on GitHub, Codeberg and Gitea, or usage percentages (`languagePercentages`) on GitLab.",
       "prefill": true,
       "title": "Include language breakdown",
       "type": "boolean"
     },
     "includeReadme": {
       "default": true,
-      "description": "Fetch and include the decoded README text (capped at 500 KB).",
+      "description": "Fetch and include the decoded README text (capped at 500 KB) from the repository default branch.",
       "prefill": true,
       "title": "Include README",
       "type": "boolean"
     },
     "includeReleases": {
       "default": false,
-      "description": "Fetch the newest releases, including tag, dates, prerelease flag, and asset count (one request per repository).",
+      "description": "Fetch the newest releases, including tag, dates, prerelease flag, asset count and assets (one request per repository). Also powers the releases list for every forge that exposes releases.",
       "prefill": false,
       "title": "Include releases",
       "type": "boolean"
     },
     "includeRepoDetails": {
       "default": false,
-      "description": "Fetch the repository detail endpoint in search, owner, and topic modes to add the real watcher count, network count, and organisation/parent fields (one extra API request per repository). Direct mode always fetches these.",
+      "description": "Fetch a per-repository detail request in search, owner and topic modes where the forge exposes extra fields (for example real watcher counts on GitHub or license/open-issue fields on GitLab). Direct mode always fetches details.",
       "prefill": false,
       "title": "Include full repository details",
       "type": "boolean"
@@ -88,6 +88,24 @@
       "prefill": true,
       "title": "Include topics",
       "type": "boolean"
+    },
+    "issueState": {
+      "default": "open",
+      "description": "Which issues to return in mode=issues: open, closed, or all states.",
+      "editor": "select",
+      "enum": [
+        "open",
+        "closed",
+        "all"
+      ],
+      "enumTitles": [
+        "Open",
+        "Closed",
+        "All"
+      ],
+      "prefill": "open",
+      "title": "Issue state",
+      "type": "string"
     },
     "language": {
       "default": "",
@@ -206,7 +224,7 @@
     },
     "languageCustom": {
       "default": "",
-      "description": "Any GitHub language name not listed above (e.g. 'Hare', 'Gleam'). Overrides the Language dropdown when non-empty.",
+      "description": "Any other language name not listed above (e.g. 'Hare', 'Gleam'). Overrides the Language dropdown when non-empty.",
       "editor": "textfield",
       "title": "Custom language",
       "type": "string"
@@ -272,7 +290,7 @@
     },
     "maxResults": {
       "default": 30,
-      "description": "Hard cap on repositories returned. GitHub's search API itself is capped at 1,000 results.",
+      "description": "Hard cap on records returned (repositories, issues or releases depending on mode). GitHub search itself is capped at 1,000 results.",
       "maximum": 1000,
       "minimum": 1,
       "prefill": 30,
@@ -299,19 +317,33 @@
     },
     "mode": {
       "default": "search",
-      "description": "How to find repositories. 'search' runs a GitHub search query, 'direct' fetches an explicit list, 'owner' lists a user or organisation's repositories, and 'topic' lists repositories tagged with a topic.",
+      "description": "How to find data. 'search' searches repositories, 'direct' fetches an explicit list of URLs or owner/repo slugs, 'owner' lists a user/organisation/group/workspace, 'topic' browses a topic, 'issues' lists repository issues, and 'releases' lists repository releases with assets. Legacy Codeberg names (searchRepos, repoDetail, listUserRepos, listIssues, listReleases) are accepted as aliases.",
       "editor": "select",
       "enum": [
         "search",
         "direct",
         "owner",
-        "topic"
+        "topic",
+        "issues",
+        "releases",
+        "searchRepos",
+        "repoDetail",
+        "listUserRepos",
+        "listIssues",
+        "listReleases"
       ],
       "enumTitles": [
         "Search repositories",
         "Direct URLs or owner/repo",
         "All repositories of an owner",
-        "Repositories by topic"
+        "Repositories by topic",
+        "List repository issues",
+        "List repository releases",
+        "Search repositories (legacy alias)",
+        "Repository details (legacy alias of Direct)",
+        "Owner repositories (legacy alias)",
+        "List issues (legacy alias of Issues)",
+        "List releases (legacy alias of Releases)"
       ],
       "prefill": "search",
       "sectionCaption": "What to fetch",
@@ -321,7 +353,7 @@
     },
     "owner": {
       "default": "",
-      "description": "GitHub user or organisation whose repositories should be listed (mode=owner). Accepts 'apify' or 'https://github.com/apify'.",
+      "description": "Owner to list (mode=owner): a GitHub user or organisation, a GitLab group path or username, a Codeberg/Gitea username, or a Bitbucket workspace. Accepts a plain name or a profile/group URL.",
       "editor": "textfield",
       "title": "Owner",
       "type": "string"
@@ -344,7 +376,7 @@
     },
     "repositoryUrls": {
       "default": [],
-      "description": "Repositories to fetch (mode=direct). Accepts https://github.com/owner/repo, a trailing slash, .git, the git@github.com:owner/repo.git SSH form, or a plain owner/repo slug. Duplicates are removed.",
+      "description": "Repositories to fetch (mode=direct, issues, releases). Accepts https://github.com/owner/repo, GitLab project URLs (including nested groups), Codeberg/Gitea/Bitbucket URLs, SSH references, trailing slashes, .git, or plain owner/repo slugs. Duplicates are removed; mode=issues and mode=releases accept one or more repositories.",
       "editor": "stringList",
       "prefill": [
         "https://github.com/apify/crawlee"
@@ -377,7 +409,7 @@
     },
     "searchQuery": {
       "default": "",
-      "description": "GitHub search expression (mode=search). Supports qualifiers such as 'stars:>10000', 'language:python', 'topic:llm', 'user:apify', 'pushed:>2025-01-01', and 'in:name,description'. In owner/topic mode it is an optional keyword filter added to the owner or topic.",
+      "description": "Search text (mode=search). On GitHub this accepts the full repository search grammar, including qualifiers such as 'stars:>10000', 'language:python', 'topic:llm', 'user:apify' and 'pushed:>2025-01-01'; qualifiers from the form are appended. On GitLab, Codeberg, Gitea and Bitbucket it is the keyword or project search term.",
       "editor": "textfield",
       "example": "language:rust stars:>5000 pushed:>2025-01-01",
       "prefill": "stars:>10000 language:python",
@@ -386,7 +418,7 @@
     },
     "sortBy": {
       "default": "stars",
-      "description": "Sort key for search, owner, and topic results.",
+      "description": "Sort key for search, owner and topic results. GitHub supports all four keys; GitLab and Codeberg/Gitea map stars, forks and updated; Bitbucket owner lists sort by updated time.",
       "editor": "select",
       "enum": [
         "stars",
@@ -420,9 +452,33 @@
       "title": "Sort direction",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Which git forge to scrape. 'auto' detects the host from pasted repository URLs and uses GitHub for search, owner, topic, issue and release modes.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "github",
+        "codeberg",
+        "gitlab",
+        "bitbucket",
+        "gitea"
+      ],
+      "enumTitles": [
+        "Auto-detect from URLs (GitHub by default)",
+        "GitHub",
+        "Codeberg",
+        "GitLab",
+        "Bitbucket",
+        "Gitea (gitea.com)"
+      ],
+      "prefill": "auto",
+      "title": "Source",
+      "type": "string"
+    },
     "topic": {
       "default": "",
-      "description": "Topic tag to browse (mode=topic), e.g. 'llm', 'machine-learning', or 'web-scraping'. A leading 'topic:' is accepted and stripped.",
+      "description": "Topic tag to browse (mode=topic), e.g. 'llm', 'machine-learning' or 'web-scraping'. On GitHub this becomes a topic: qualifier; on GitLab/Codeberg/Gitea the topic is matched against project topics. A leading 'topic:' is accepted.",
       "editor": "textfield",
       "title": "Topic",
       "type": "string"
@@ -430,6 +486,6 @@
   },
   "required": [],
   "schemaVersion": 1,
-  "title": "GitHub Repository Metadata & README Extractor input",
+  "title": "GitHub, GitLab, Codeberg, Gitea & Bitbucket Repository Metadata Extractor input",
   "type": "object"
 }

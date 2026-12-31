@@ -1,5 +1,5 @@
 {
-  "description": "Search, browse, or look up Cleveland Museum of Art open-access artworks, creators, and exhibitions using filters, exact IDs, or random sampling.",
+  "description": "Search open-access artworks from the Cleveland Museum of Art, The Met, Art Institute of Chicago, Rijksmuseum, Smithsonian, Getty, V&A, Europeana, WikiArt, Wikimedia Commons and Minneapolis Institute of Art.",
   "properties": {
     "africanAmericanArtists": {
       "default": false,
@@ -8,8 +8,82 @@
       "title": "African American artists only",
       "type": "boolean"
     },
+    "articArtworkType": {
+      "description": "Art Institute of Chicago artwork type ID for mode=byArtworkType (optional filter in search).",
+      "editor": "select",
+      "enum": [
+        "1",
+        "14",
+        "18",
+        "23",
+        "11",
+        "35",
+        "36",
+        "37",
+        "42",
+        "12",
+        "31",
+        "33",
+        "16"
+      ],
+      "enumTitles": [
+        "Painting",
+        "Drawing and Watercolor",
+        "Print",
+        "Vessel",
+        "Book",
+        "Metalwork",
+        "Ceramics",
+        "Glass",
+        "Furnishings",
+        "Costume and Accessories",
+        "Design",
+        "Film, Video, New Media",
+        "Installation"
+      ],
+      "title": "Art Institute artwork type",
+      "type": "string"
+    },
+    "articDepartment": {
+      "description": "Art Institute of Chicago department for mode=byDepartment (optional filter in search/browse).",
+      "editor": "select",
+      "enum": [
+        "PC-1",
+        "PC-3",
+        "PC-4",
+        "PC-5",
+        "PC-7",
+        "PC-8",
+        "PC-9",
+        "PC-10",
+        "PC-11",
+        "PC-12",
+        "PC-13",
+        "PC-14",
+        "PC-838"
+      ],
+      "enumTitles": [
+        "Arts of Africa",
+        "Arts of the Americas",
+        "Arts of Greece, Rome, and Byzantium",
+        "Architecture and Design",
+        "Arts of Asia",
+        "Contemporary Art",
+        "Applied Arts of Europe",
+        "Painting and Sculpture of Europe",
+        "Modern Art",
+        "Photography and Media",
+        "Prints and Drawings",
+        "Textiles",
+        "Modern and Contemporary Art"
+      ],
+      "sectionCaption": "Source-specific filters",
+      "sectionDescription": "Extra filters for Art Institute of Chicago, Getty, The Met, Rijksmuseum, Smithsonian, Europeana, V&A, WikiArt and the expanded collections.",
+      "title": "Art Institute department",
+      "type": "string"
+    },
     "artist": {
-      "description": "Full-text match on artist names, origins, and alternate names (mode=search, browse, random; also applied in byIds).",
+      "description": "Artist, maker or creator keyword filter across all sources (Cleveland uses its full-text artists parameter; other sources filter the returned records).",
       "editor": "textfield",
       "title": "Artist keyword",
       "type": "string"
@@ -25,7 +99,7 @@
       "type": "array"
     },
     "artworkType": {
-      "description": "Required in mode=byType and optional in mode=search, browse, and random. Uses exact museum classification values.",
+      "description": "Shared artwork type filter. Cleveland uses its exact museum type values; other sources match the value against their object type or classification field. For Art Institute numeric type IDs use articArtworkType.",
       "editor": "select",
       "enum": [
         "Print",
@@ -251,7 +325,7 @@
       "type": "string"
     },
     "createdAfter": {
-      "description": "Inclusive earliest creation year; use negative values for BCE (artwork list modes and byIds).",
+      "description": "Inclusive earliest creation year; negative values represent BCE years. Applied to source date fields where available.",
       "editor": "number",
       "maximum": 3000,
       "minimum": -10000,
@@ -259,7 +333,7 @@
       "type": "integer"
     },
     "createdBefore": {
-      "description": "Inclusive latest creation year; use negative values for BCE (artwork list modes and byIds).",
+      "description": "Inclusive latest creation year; negative values represent BCE years. Applied to source date fields where available.",
       "editor": "number",
       "maximum": 3000,
       "minimum": -10000,
@@ -305,7 +379,7 @@
       "type": "integer"
     },
     "creatorId": {
-      "description": "Numeric creator ID for a single-creator lookup (mode=creators).",
+      "description": "Numeric Cleveland creator ID for a single-creator lookup in mode=creators (source=cleveland).",
       "editor": "textfield",
       "sectionCaption": "Creator filters and lookup",
       "sectionDescription": "Search the creators endpoint or fetch one creator by numeric ID.",
@@ -325,7 +399,7 @@
       "type": "string"
     },
     "culture": {
-      "description": "Free-text culture or place filter such as Japanese or French (artwork list modes).",
+      "description": "Culture, country or place keyword filter across all sources.",
       "editor": "textfield",
       "title": "Culture keyword",
       "type": "string"
@@ -345,7 +419,7 @@
       "type": "boolean"
     },
     "department": {
-      "description": "Required in mode=byDepartment and optional in mode=search, browse, and random. Uses exact museum department values.",
+      "description": "Shared department filter. Cleveland uses its exact curatorial department values; other sources match the department or collection text. Use the source-specific department fields for exact source values.",
       "editor": "select",
       "enum": [
         "African Art",
@@ -394,8 +468,130 @@
       "title": "Department",
       "type": "string"
     },
+    "europeanaCountry": {
+      "description": "Europeana providing-country filter for mode=byCountry or any search.",
+      "editor": "select",
+      "enum": [
+        "Sweden",
+        "Netherlands",
+        "France",
+        "Germany",
+        "Italy",
+        "Spain",
+        "Poland",
+        "Austria",
+        "Belgium",
+        "Czech Republic",
+        "Denmark",
+        "Finland",
+        "Greece",
+        "Hungary",
+        "Ireland",
+        "Norway",
+        "Portugal",
+        "Romania",
+        "Slovakia",
+        "Slovenia",
+        "United Kingdom",
+        "Switzerland",
+        "Croatia",
+        "Estonia",
+        "Latvia",
+        "Lithuania",
+        "Luxembourg",
+        "Malta",
+        "Bulgaria",
+        "Cyprus"
+      ],
+      "enumTitles": [
+        "Sweden",
+        "Netherlands",
+        "France",
+        "Germany",
+        "Italy",
+        "Spain",
+        "Poland",
+        "Austria",
+        "Belgium",
+        "Czech Republic",
+        "Denmark",
+        "Finland",
+        "Greece",
+        "Hungary",
+        "Ireland",
+        "Norway",
+        "Portugal",
+        "Romania",
+        "Slovakia",
+        "Slovenia",
+        "United Kingdom",
+        "Switzerland",
+        "Croatia",
+        "Estonia",
+        "Latvia",
+        "Lithuania",
+        "Luxembourg",
+        "Malta",
+        "Bulgaria",
+        "Cyprus"
+      ],
+      "title": "Europeana providing country",
+      "type": "string"
+    },
+    "europeanaLanguage": {
+      "description": "Europeana language code filter such as en, fr or de.",
+      "editor": "textfield",
+      "title": "Europeana language",
+      "type": "string"
+    },
+    "europeanaMediaType": {
+      "description": "Europeana media keyword for mode=byMediaType such as painting, photograph or manuscript.",
+      "editor": "select",
+      "enum": [
+        "painting",
+        "photograph",
+        "drawing",
+        "manuscript",
+        "sculpture",
+        "map",
+        "print"
+      ],
+      "enumTitles": [
+        "Painting",
+        "Photograph",
+        "Drawing",
+        "Manuscript",
+        "Sculpture",
+        "Map",
+        "Print"
+      ],
+      "title": "Europeana media type",
+      "type": "string"
+    },
+    "europeanaRecordType": {
+      "default": "IMAGE",
+      "description": "Europeana record format filter (IMAGE is the default).",
+      "editor": "select",
+      "enum": [
+        "IMAGE",
+        "SOUND",
+        "VIDEO",
+        "TEXT",
+        "3D"
+      ],
+      "enumTitles": [
+        "Image",
+        "Sound",
+        "Video",
+        "Text",
+        "3d"
+      ],
+      "prefill": "IMAGE",
+      "title": "Europeana record type",
+      "type": "string"
+    },
     "exhibitionId": {
-      "description": "Numeric exhibition ID for a single-exhibition lookup (mode=exhibitions).",
+      "description": "Numeric Cleveland exhibition ID for a single-exhibition lookup in mode=exhibitions (source=cleveland).",
       "editor": "textfield",
       "sectionCaption": "Exhibition filters and lookup",
       "sectionDescription": "Search exhibitions or fetch one exhibition by numeric ID.",
@@ -427,15 +623,90 @@
       "title": "Female artists only",
       "type": "boolean"
     },
+    "fetchFullDetails": {
+      "default": false,
+      "description": "Fetch each Rijksmuseum object detail page for description, materials, technique, credit line, acquisition and provenance.",
+      "prefill": false,
+      "title": "Fetch Rijksmuseum curatorial detail",
+      "type": "boolean"
+    },
     "gallery": {
       "description": "Gallery keyword such as 204 Colonial American (artwork list modes).",
       "editor": "textfield",
       "title": "Gallery keyword",
       "type": "string"
     },
+    "gettyClassification": {
+      "description": "Getty Museum classification or object type for mode=byClassification.",
+      "editor": "select",
+      "enum": [
+        "photographs",
+        "vessels",
+        "coins",
+        "manuscripts",
+        "sculpture",
+        "jewelry",
+        "implements",
+        "books",
+        "architecture",
+        "drawings",
+        "paintings",
+        "decorativeArts",
+        "miscellaneous",
+        "texts",
+        "armor",
+        "prints",
+        "timeBasedMedia",
+        "siteInstallations"
+      ],
+      "enumTitles": [
+        "Photographs",
+        "Vessels",
+        "Coins",
+        "Manuscripts",
+        "Sculpture",
+        "Jewelry",
+        "Implements",
+        "Books",
+        "Architecture",
+        "Drawings",
+        "Paintings",
+        "Decorative Arts",
+        "Miscellaneous",
+        "Texts",
+        "Armor",
+        "Prints",
+        "Time Based Media",
+        "Site Installations"
+      ],
+      "title": "Getty classification",
+      "type": "string"
+    },
+    "gettyDepartment": {
+      "description": "Getty Museum curatorial department for mode=byDepartment.",
+      "editor": "select",
+      "enum": [
+        "antiquities",
+        "drawings",
+        "manuscripts",
+        "paintings",
+        "photographs",
+        "sculptureAndDecorativeArts"
+      ],
+      "enumTitles": [
+        "Antiquities",
+        "Drawings",
+        "Manuscripts",
+        "Paintings",
+        "Photographs",
+        "Sculpture and Decorative Arts"
+      ],
+      "title": "Getty department",
+      "type": "string"
+    },
     "hasImage": {
       "default": true,
-      "description": "Restrict artwork modes to records with an available web image; in byIds this is checked against each artwork.",
+      "description": "Restrict results to records with an accessible image. For Cleveland this is the original hasImage filter; for other sources it checks the delivered image URL.",
       "prefill": true,
       "title": "Images only",
       "type": "boolean"
@@ -477,7 +748,7 @@
     },
     "license": {
       "default": "any",
-      "description": "Filter by share license status: any, cc0, or copyrighted (artwork list modes and byIds).",
+      "description": "Filter by rights status: any, cc0 (public domain / CC0) or copyrighted (known non-CC0 records; sources that publish no rights metadata are excluded when this filter is on).",
       "editor": "select",
       "enum": [
         "any",
@@ -506,34 +777,110 @@
       "type": "integer"
     },
     "medium": {
-      "description": "Free-text technique filter such as oil on canvas (artwork list modes).",
+      "description": "Medium, material or technique keyword filter across all sources.",
       "editor": "textfield",
       "title": "Medium or technique keyword",
       "type": "string"
     },
+    "metDepartment": {
+      "description": "The Metropolitan Museum of Art department ID for browse/byDepartment and optional search filter.",
+      "editor": "select",
+      "enum": [
+        "1",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "21"
+      ],
+      "enumTitles": [
+        "American Decorative Arts",
+        "Ancient West Asian Art",
+        "Arms and Armor",
+        "Arts of Africa, Oceania, and the Americas",
+        "Asian Art",
+        "The Cloisters",
+        "The Costume Institute",
+        "Drawings and Prints",
+        "Egyptian Art",
+        "European Paintings",
+        "European Sculpture and Decorative Arts",
+        "Greek and Roman Art",
+        "Islamic Art",
+        "The Robert Lehman Collection",
+        "The Libraries",
+        "Medieval Art",
+        "Musical Instruments",
+        "Photographs",
+        "Modern Art"
+      ],
+      "title": "The Met department",
+      "type": "string"
+    },
     "mode": {
       "default": "search",
-      "description": "What to fetch. search requires searchQueries, byType requires artworkType, byDepartment requires department, and byIds requires artworkIds.",
+      "description": "What to fetch. Each source supports its own modes; unsupported combinations fall back to search with a status note.",
       "editor": "select",
       "enum": [
         "search",
         "byType",
         "byDepartment",
+        "byArtworkType",
+        "byArtist",
         "browse",
         "byIds",
+        "byId",
         "creators",
         "exhibitions",
-        "random"
+        "random",
+        "byMediaType",
+        "byCountry",
+        "byClassification",
+        "byObjectType",
+        "byCentury",
+        "byObjectNumber",
+        "byUnit",
+        "byCategory",
+        "byObject",
+        "byStyle",
+        "trending"
       ],
       "enumTitles": [
-        "Search artworks by one or more keywords",
-        "Browse artworks by type",
-        "Browse artworks by museum department",
+        "Search by keyword",
+        "Browse Cleveland artworks by type",
+        "Browse by curatorial department",
+        "Browse Art Institute of Chicago works by artwork type",
+        "Find works by artist",
         "Browse the collection without a keyword",
-        "Look up artworks by ID, accession number, or URL",
-        "Search or look up creators",
-        "Search or look up exhibitions",
-        "Sample random artworks matching filters"
+        "Look up exact records by ID, accession number or URL",
+        "Look up one exact record by ID or URL",
+        "Search or look up Cleveland creators",
+        "Search or look up Cleveland exhibitions",
+        "Sample random Cleveland artworks matching filters",
+        "Europeana: browse a media type",
+        "Europeana: browse a providing country",
+        "Getty: browse a classification",
+        "Rijksmuseum / Smithsonian: browse an object type",
+        "Rijksmuseum: browse a century",
+        "Rijksmuseum: look up object numbers",
+        "Smithsonian: browse a museum unit",
+        "V&A: browse a design category",
+        "V&A: look up an object by system number",
+        "WikiArt: browse an art style",
+        "Art Institute of Chicago: recently updated browse"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -558,12 +905,170 @@
       "title": "Opened before",
       "type": "string"
     },
+    "placeOfOrigin": {
+      "description": "Art Institute of Chicago place-of-origin filter such as France or Japan.",
+      "editor": "textfield",
+      "title": "Place of origin",
+      "type": "string"
+    },
     "recentlyAcquired": {
       "default": false,
       "description": "Only recently acquired artworks (artwork list modes).",
       "prefill": false,
       "title": "Recently acquired",
       "type": "boolean"
+    },
+    "rijksCentury": {
+      "description": "Rijksmuseum creation century for mode=byCentury or an optional search facet.",
+      "editor": "select",
+      "enum": [
+        "13",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21"
+      ],
+      "enumTitles": [
+        "13th century",
+        "15th century",
+        "16th century",
+        "17th century",
+        "18th century",
+        "19th century",
+        "20th century",
+        "21st century"
+      ],
+      "title": "Rijksmuseum century",
+      "type": "string"
+    },
+    "rijksLanguage": {
+      "default": "en",
+      "description": "Language for Rijksmuseum text fields.",
+      "editor": "select",
+      "enum": [
+        "en",
+        "nl"
+      ],
+      "enumTitles": [
+        "English",
+        "Dutch"
+      ],
+      "prefill": "en",
+      "title": "Rijksmuseum language",
+      "type": "string"
+    },
+    "rijksMaterial": {
+      "description": "Rijksmuseum material facet for search and browse modes.",
+      "editor": "select",
+      "enum": [
+        "paper",
+        "photographicSupport",
+        "pasteboard",
+        "cardboard",
+        "ink",
+        "pencil",
+        "oilPaint",
+        "canvas"
+      ],
+      "enumTitles": [
+        "Paper",
+        "Photographic support",
+        "Pasteboard",
+        "Cardboard",
+        "Ink",
+        "Pencil",
+        "Oil paint",
+        "Canvas"
+      ],
+      "title": "Rijksmuseum material",
+      "type": "string"
+    },
+    "rijksObjectType": {
+      "description": "Rijksmuseum object type for mode=byObjectType or an optional search facet.",
+      "editor": "select",
+      "enum": [
+        "print",
+        "photograph",
+        "drawing",
+        "painting",
+        "albumLeaf",
+        "bookIllustration",
+        "page",
+        "letter",
+        "furniture",
+        "chair",
+        "vase",
+        "costume",
+        "jewellery",
+        "map",
+        "figure",
+        "plate"
+      ],
+      "enumTitles": [
+        "Print",
+        "Photograph",
+        "Drawing",
+        "Painting",
+        "Album leaf",
+        "Book illustration",
+        "Page",
+        "Letter",
+        "Furniture",
+        "Chair",
+        "Vase",
+        "Costume",
+        "Jewellery",
+        "Map",
+        "Figure / sculpture",
+        "Plate (dishes)"
+      ],
+      "title": "Rijksmuseum object type",
+      "type": "string"
+    },
+    "rijksSort": {
+      "default": "Popularity",
+      "description": "Rijksmuseum result ordering: Popularity or Relevance.",
+      "editor": "select",
+      "enum": [
+        "Popularity",
+        "Relevance"
+      ],
+      "enumTitles": [
+        "Most popular first",
+        "Most relevant first"
+      ],
+      "prefill": "Popularity",
+      "title": "Rijksmuseum sort order",
+      "type": "string"
+    },
+    "rijksTechnique": {
+      "description": "Rijksmuseum technique facet for search and browse modes.",
+      "editor": "select",
+      "enum": [
+        "etching",
+        "engraving",
+        "albumenPrint",
+        "gelatinSilverPrint",
+        "pen",
+        "lithography",
+        "letterpressPrinting",
+        "brush"
+      ],
+      "enumTitles": [
+        "Etching",
+        "Engraving",
+        "Albumen print",
+        "Gelatin silver print",
+        "Pen",
+        "Lithography",
+        "Letterpress printing",
+        "Brush"
+      ],
+      "title": "Rijksmuseum technique",
+      "type": "string"
     },
     "searchQueries": {
       "default": [],
@@ -578,9 +1083,97 @@
       "title": "Search queries",
       "type": "array"
     },
+    "smithsonianObjectType": {
+      "description": "Smithsonian object type filter such as Portrait, Painting or Photograph.",
+      "editor": "textfield",
+      "title": "Smithsonian object type",
+      "type": "string"
+    },
+    "smithsonianUnit": {
+      "description": "Smithsonian museum or archive unit code for mode=byUnit and optional search narrowing.",
+      "editor": "select",
+      "enum": [
+        "aaa",
+        "acah",
+        "acm",
+        "cfchfolklife",
+        "chndm",
+        "eepa",
+        "fbr",
+        "fsa",
+        "fsg",
+        "hac",
+        "hmsg",
+        "hsfa",
+        "naa",
+        "nasm",
+        "nmaahc",
+        "nmafa",
+        "nmah",
+        "nmai",
+        "nmnhanthro",
+        "nmnhbirds",
+        "nmnhbotany",
+        "nmnheducation",
+        "nmnhento",
+        "nmnhfishes",
+        "nmnhherps",
+        "nmnhinv",
+        "nmnhmammals",
+        "nmnhminsci",
+        "nmnhpaleo",
+        "npg",
+        "npm",
+        "nzp",
+        "saam",
+        "si",
+        "sia",
+        "sil"
+      ],
+      "enumTitles": [
+        "Archives of American Art",
+        "Anacostia Community Museum Archives",
+        "Anacostia Community Museum",
+        "Ralph Rinzler Folklife Archives and Collections",
+        "Cooper Hewitt, Smithsonian Design Museum",
+        "Eliot Elisofon Photographic Archives",
+        "Smithsonian Field Book Project",
+        "Freer and Sackler Archives",
+        "National Museum of Asian Art (Freer|Sackler Gallery)",
+        "Smithsonian Gardens",
+        "Hirshhorn Museum and Sculpture Garden",
+        "Human Studies Film Archives",
+        "National Anthropological Archives",
+        "National Air and Space Museum",
+        "National Museum of African American History and Culture",
+        "National Museum of African Art",
+        "National Museum of American History",
+        "National Museum of the American Indian",
+        "Natural History Museum - Anthropology Dept.",
+        "Natural History Museum - Vertebrate Zoology (Birds)",
+        "Natural History Museum - Botany Dept.",
+        "Natural History Museum - Education & Outreach",
+        "Natural History Museum - Entomology Dept.",
+        "Natural History Museum - Vertebrate Zoology (Fishes)",
+        "Natural History Museum - Vertebrate Zoology (Herpetology)",
+        "Natural History Museum - Invertebrate Zoology Dept.",
+        "Natural History Museum - Vertebrate Zoology (Mammals)",
+        "Natural History Museum - Mineral Sciences Dept.",
+        "Natural History Museum - Paleobiology Dept.",
+        "National Portrait Gallery",
+        "National Postal Museum",
+        "National Zoo & Conservation Biology Institute",
+        "Smithsonian American Art Museum",
+        "Smithsonian Institution (general)",
+        "Smithsonian Institution Archives",
+        "Smithsonian Libraries"
+      ],
+      "title": "Smithsonian unit",
+      "type": "string"
+    },
     "sortBy": {
       "default": "default",
-      "description": "Sorting is applied by the museum API for keyword searches; unqueried browse results are shuffled upstream regardless of sort order.",
+      "description": "Sort order: default, accession number ascending/descending or creation date ascending/descending. Cleveland sorts upstream; other sources sort the fetched records.",
       "editor": "select",
       "enum": [
         "default",
@@ -599,12 +1192,172 @@
       "prefill": "default",
       "title": "Sort order",
       "type": "string"
+    },
+    "source": {
+      "default": "cleveland",
+      "description": "Which open-access collection to query. Cleveland is the default and keeps the original Cleveland modes; URL inputs can auto-route to the matching source.",
+      "editor": "select",
+      "enum": [
+        "cleveland",
+        "artic",
+        "europeana",
+        "getty",
+        "met",
+        "rijksmuseum",
+        "smithsonian",
+        "vam",
+        "wikiart",
+        "wikimedia",
+        "mia"
+      ],
+      "enumTitles": [
+        "Cleveland Museum of Art",
+        "Art Institute of Chicago",
+        "Europeana",
+        "J. Paul Getty Museum",
+        "The Metropolitan Museum of Art",
+        "Rijksmuseum",
+        "Smithsonian Open Access",
+        "Victoria and Albert Museum",
+        "WikiArt",
+        "Wikimedia Commons",
+        "Minneapolis Institute of Art"
+      ],
+      "prefill": "cleveland",
+      "sectionCaption": "Catalogue and mode",
+      "sectionDescription": "Pick a collection and what to fetch. Mode-specific inputs live in the sections below.",
+      "title": "Source catalogue",
+      "type": "string"
+    },
+    "style": {
+      "description": "Art Institute of Chicago style filter such as Impressionism or Baroque.",
+      "editor": "textfield",
+      "title": "Style or movement",
+      "type": "string"
+    },
+    "vamCategory": {
+      "description": "Victoria and Albert Museum design category for mode=byCategory.",
+      "editor": "select",
+      "enum": [
+        "ceramics",
+        "textiles",
+        "jewellery",
+        "fashion",
+        "paintings",
+        "prints",
+        "photographs",
+        "sculpture",
+        "metalwork",
+        "drawings",
+        "designs",
+        "porcelain",
+        "embroidery",
+        "posters",
+        "theatre"
+      ],
+      "enumTitles": [
+        "Ceramics",
+        "Textiles",
+        "Jewellery",
+        "Fashion",
+        "Paintings",
+        "Prints",
+        "Photographs",
+        "Sculpture",
+        "Metalwork",
+        "Drawings",
+        "Designs",
+        "Porcelain",
+        "Embroidery",
+        "Posters",
+        "Theatre"
+      ],
+      "title": "V&A category",
+      "type": "string"
+    },
+    "wikiartArtistUrl": {
+      "description": "WikiArt artist page URL or slug for mode=byArtist, e.g. claude-monet.",
+      "editor": "textfield",
+      "title": "WikiArt artist URL or slug",
+      "type": "string"
+    },
+    "wikiartStyle": {
+      "default": "Impressionism",
+      "description": "WikiArt art style or movement for mode=byStyle, and an optional style filter in other WikiArt modes.",
+      "editor": "select",
+      "enum": [
+        "Impressionism",
+        "Post-Impressionism",
+        "Romanticism",
+        "Realism",
+        "Expressionism",
+        "Surrealism",
+        "Cubism",
+        "Baroque",
+        "Abstract Expressionism",
+        "Symbolism",
+        "Art Nouveau (Modern)",
+        "Neoclassicism",
+        "Fauvism",
+        "Naive Art (Primitivism)",
+        "Northern Renaissance",
+        "High Renaissance",
+        "Mannerism (Late Renaissance)",
+        "Early Renaissance",
+        "Rococo",
+        "Pop Art",
+        "Minimalism",
+        "Op Art",
+        "Abstract Art",
+        "Constructivism",
+        "Futurism",
+        "Dadaism",
+        "Precisionism",
+        "Color Field Painting",
+        "Hard Edge Painting",
+        "Luminism"
+      ],
+      "enumTitles": [
+        "Impressionism",
+        "Post-Impressionism",
+        "Romanticism",
+        "Realism",
+        "Expressionism",
+        "Surrealism",
+        "Cubism",
+        "Baroque",
+        "Abstract Expressionism",
+        "Symbolism",
+        "Art Nouveau (Modern)",
+        "Neoclassicism",
+        "Fauvism",
+        "Naive Art (Primitivism)",
+        "Northern Renaissance",
+        "High Renaissance",
+        "Mannerism (Late Renaissance)",
+        "Early Renaissance",
+        "Rococo",
+        "Pop Art",
+        "Minimalism",
+        "Op Art",
+        "Abstract Art",
+        "Constructivism",
+        "Futurism",
+        "Dadaism",
+        "Precisionism",
+        "Color Field Painting",
+        "Hard Edge Painting",
+        "Luminism"
+      ],
+      "prefill": "Impressionism",
+      "title": "WikiArt style",
+      "type": "string"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Cleveland Museum of Art Open Access Collection Scraper Input",
+  "title": "Museum & Open Access Art Collections Input",
   "type": "object"
 }

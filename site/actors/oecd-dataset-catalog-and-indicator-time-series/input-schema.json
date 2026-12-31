@@ -1,5 +1,5 @@
 {
-  "description": "Read the OECD's public SDMX data: search 1,525 datasets, pull indicator observations for any country and period, or inspect a dataset's dimensions and codes. No key, login or proxy needed.",
+  "description": "Pull economic and social indicator time series and dataset catalogs from OECD, World Bank, Eurostat, ECB, WHO, ILOSTAT, EIA, UN Comtrade and UN SDG by country, indicator and period. No key, login or cookie needed; proxy is handled automatically.",
   "properties": {
     "agency": {
       "default": "all",
@@ -115,9 +115,67 @@
       "title": "OECD agency",
       "type": "string"
     },
+    "category": {
+      "default": "naturalGas",
+      "description": "(EIA) Which EIA energy dataset to query.",
+      "editor": "select",
+      "enum": [
+        "naturalGas",
+        "petroleum",
+        "coal",
+        "electricity",
+        "totalEnergy",
+        "nuclearOutages",
+        "shortTermOutlook",
+        "stateEnergyData",
+        "internationalEnergy",
+        "petroleumImports",
+        "annualEnergyOutlook",
+        "electricityGridOperations"
+      ],
+      "enumTitles": [
+        "Natural Gas",
+        "Petroleum",
+        "Coal",
+        "Electricity",
+        "Total Energy",
+        "Nuclear Outages",
+        "Short-Term Energy Outlook",
+        "State Energy Data System",
+        "International Energy",
+        "Petroleum Imports",
+        "Annual Energy Outlook",
+        "Electricity Grid Operations"
+      ],
+      "prefill": "naturalGas",
+      "title": "EIA energy category",
+      "type": "string"
+    },
+    "clCode": {
+      "default": "HS",
+      "description": "(UN Comtrade) Commodity classification. The public preview endpoint supports HS.",
+      "editor": "select",
+      "enum": [
+        "HS"
+      ],
+      "enumTitles": [
+        "Harmonized System (HS)"
+      ],
+      "prefill": "HS",
+      "title": "Comtrade classification",
+      "type": "string"
+    },
+    "cmdCode": {
+      "default": "TOTAL",
+      "description": "(UN Comtrade) HS commodity code such as 8471 or TOTAL for all commodities.",
+      "editor": "textfield",
+      "prefill": "TOTAL",
+      "title": "Comtrade commodity code",
+      "type": "string"
+    },
     "countries": {
       "default": [],
-      "description": "(mode=getIndicator) Optional ISO-3 codes or OECD area codes (for example USA, DEU, OECD, EU). Combine with Country; duplicates are removed. Leave empty for every area.",
+      "description": "(multi-country modes) Optional list of area or country codes. Works with OECD, World Bank, Eurostat, WHO, ILO and UN SDG; duplicates are removed.",
       "editor": "stringList",
       "prefill": [],
       "title": "Countries or areas (multiple)",
@@ -125,7 +183,7 @@
     },
     "country": {
       "default": "",
-      "description": "(mode=getIndicator) One OECD reference area. Choose from every code in OECD's area codelist, including aggregates such as OECD, EU, G7 and EA.",
+      "description": "(getIndicator / single-country modes) One reference area. Use OECD area codes, ISO-3 codes for WHO/ILO/World Bank, or leave empty for every area. For multiple codes use Country codes below or Countries.",
       "editor": "select",
       "enum": [
         "",
@@ -1077,9 +1135,19 @@
       "title": "Country or area",
       "type": "string"
     },
+    "countryCodes": {
+      "default": "",
+      "description": "(World Bank, Eurostat, WHO, ILO, UN Comtrade, UN SDG) Comma-separated country or area codes, for example US,CN,IN or DE,FR,IT or 840,124. Duplicates are removed.",
+      "editor": "textfield",
+      "prefill": "",
+      "sectionCaption": "Other statistical sources",
+      "sectionDescription": "Optional fields used by the non-OECD sources. Leave blank when reading OECD data.",
+      "title": "Country codes (comma-separated)",
+      "type": "string"
+    },
     "datasetCode": {
       "default": "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL,1.0",
-      "description": "(mode=getIndicator or getDatasetInfo) A dataset id from searchDatasets (DSD_PRICES@DF_PRICES_ALL), the full reference OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL,1.0, or an OECD Data Explorer / SDMX URL.",
+      "description": "(OECD getIndicator/getDatasetInfo, Eurostat getDataset, ECB) Dataset id or code. OECD accepts short ids, full agency,flow,version references, Data Explorer links and SDMX URLs; Eurostat accepts codes like nama_10_gdp; ECB accepts ids like EXR. Leave empty to use the source default.",
       "editor": "textfield",
       "prefill": "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL,1.0",
       "sectionCaption": "Dataset to read",
@@ -1095,17 +1163,163 @@
       "title": "Datasets (one or more)",
       "type": "array"
     },
+    "eiaFrequency": {
+      "default": "any",
+      "description": "(EIA) Frequency restriction for energy series. 'any' keeps every frequency.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "annual",
+        "quarterly",
+        "monthly",
+        "weekly",
+        "daily",
+        "hourly",
+        "hourlyLocal",
+        "fourWeekAvg"
+      ],
+      "enumTitles": [
+        "Any frequency",
+        "Annual",
+        "Quarterly",
+        "Monthly",
+        "Weekly",
+        "Daily",
+        "Hourly (UTC)",
+        "Hourly (local time)",
+        "4-week average"
+      ],
+      "prefill": "any",
+      "title": "EIA frequency",
+      "type": "string"
+    },
     "endPeriod": {
       "default": "",
-      "description": "(mode=getIndicator) Last period to include, in the same forms as Start period. Leave empty for the latest available.",
+      "description": "(period range) Last period or year to include, in the same forms as Start period. Leave empty for the latest available.",
       "editor": "textfield",
       "prefill": "",
       "title": "End period",
       "type": "string"
     },
+    "energyRegion": {
+      "default": "US",
+      "description": "(EIA) Restrict to one US state series. 'US' applies no state filter.",
+      "editor": "select",
+      "enum": [
+        "US",
+        "AL",
+        "AK",
+        "AZ",
+        "AR",
+        "CA",
+        "CO",
+        "CT",
+        "DE",
+        "DC",
+        "FL",
+        "GA",
+        "HI",
+        "ID",
+        "IL",
+        "IN",
+        "IA",
+        "KS",
+        "KY",
+        "LA",
+        "ME",
+        "MD",
+        "MA",
+        "MI",
+        "MN",
+        "MS",
+        "MO",
+        "MT",
+        "NE",
+        "NV",
+        "NH",
+        "NJ",
+        "NM",
+        "NY",
+        "NC",
+        "ND",
+        "OH",
+        "OK",
+        "OR",
+        "PA",
+        "RI",
+        "SC",
+        "SD",
+        "TN",
+        "TX",
+        "UT",
+        "VT",
+        "VA",
+        "WA",
+        "WV",
+        "WI",
+        "WY"
+      ],
+      "enumTitles": [
+        "All US states",
+        "AL",
+        "AK",
+        "AZ",
+        "AR",
+        "CA",
+        "CO",
+        "CT",
+        "DE",
+        "DC",
+        "FL",
+        "GA",
+        "HI",
+        "ID",
+        "IL",
+        "IN",
+        "IA",
+        "KS",
+        "KY",
+        "LA",
+        "ME",
+        "MD",
+        "MA",
+        "MI",
+        "MN",
+        "MS",
+        "MO",
+        "MT",
+        "NE",
+        "NV",
+        "NH",
+        "NJ",
+        "NM",
+        "NY",
+        "NC",
+        "ND",
+        "OH",
+        "OK",
+        "OR",
+        "PA",
+        "RI",
+        "SC",
+        "SD",
+        "TN",
+        "TX",
+        "UT",
+        "VT",
+        "VA",
+        "WA",
+        "WV",
+        "WI",
+        "WY"
+      ],
+      "prefill": "US",
+      "title": "EIA state / region",
+      "type": "string"
+    },
     "filterKey": {
       "default": "",
-      "description": "(mode=getIndicator) Optional dot-separated key in the dataset's own dimension order, with '+' for several values and an empty position for all. Overrides country, frequency and indicator filters. Example for CPI: USA.M.N.CPI.PA._T.N.GY",
+      "description": "(OECD getIndicator, ECB fetchSeries) OECD advanced dot-separated SDMX key (overrides country, frequency and indicator filters), or an ECB dot-separated series key such as M.USD.EUR.SP00.A.",
       "editor": "textfield",
       "prefill": "",
       "title": "Advanced SDMX filter key",
@@ -1113,7 +1327,7 @@
     },
     "frequency": {
       "default": "",
-      "description": "(mode=getIndicator) Keep one frequency when the dataset publishes several. Leave empty for every frequency.",
+      "description": "(OECD getIndicator, UN Comtrade) Frequency code. OECD uses SDMX codes such as A, Q, M, W, D; Comtrade accepts A or M. EIA frequencies use the EIA frequency field below.",
       "editor": "select",
       "enum": [
         "",
@@ -1150,7 +1364,16 @@
         "OM",
         "_O",
         "_U",
-        "_Z"
+        "_Z",
+        "any",
+        "annual",
+        "quarterly",
+        "monthly",
+        "weekly",
+        "daily",
+        "hourly",
+        "hourlyLocal",
+        "fourWeekAvg"
       ],
       "enumTitles": [
         "All frequencies",
@@ -1187,7 +1410,16 @@
         "Occasional monthly",
         "Other",
         "Unspecified",
-        "Not applicable"
+        "Not applicable",
+        "Any EIA frequency",
+        "Annual (EIA)",
+        "Quarterly (EIA)",
+        "Monthly (EIA)",
+        "Weekly (EIA)",
+        "Daily (EIA)",
+        "Hourly (EIA)",
+        "Hourly local time (EIA)",
+        "4-week average (EIA)"
       ],
       "prefill": "M",
       "title": "Frequency",
@@ -1216,9 +1448,33 @@
       "title": "Include external datasets",
       "type": "boolean"
     },
+    "incomeLevel": {
+      "default": "",
+      "description": "(World Bank countries) Limit the country list to one income group.",
+      "editor": "select",
+      "enum": [
+        "",
+        "HIC",
+        "UMC",
+        "LMC",
+        "LIC",
+        "MIC"
+      ],
+      "enumTitles": [
+        "All income levels",
+        "High income",
+        "Upper middle income",
+        "Lower middle income",
+        "Low income",
+        "Middle income"
+      ],
+      "prefill": "",
+      "title": "World Bank income level",
+      "type": "string"
+    },
     "indicatorCodes": {
       "default": [],
-      "description": "(mode=getIndicator) Optional codes for the dataset's measure or transaction dimension (for example CPI, GDP, UNE_LF). Run getDatasetInfo to list a dataset's codes. Leave empty for every indicator.",
+      "description": "(all indicator sources) One or more indicator, measure, transaction, dataset field or SDG codes. OECD uses measure codes such as CPI; World Bank uses codes like NY.GDP.MKTP.CD; WHO uses GHO codes; ILO uses codes like SL.UEM.TOTL.ZS; UN SDG uses codes like 1.1.1. Leave empty for the source default.",
       "editor": "stringList",
       "prefill": [
         "CPI"
@@ -1226,9 +1482,17 @@
       "title": "Indicator / measure codes",
       "type": "array"
     },
+    "keyword": {
+      "default": "",
+      "description": "(EIA) Free-text match against series name, description or series ID.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "EIA keyword",
+      "type": "string"
+    },
     "lastNObservations": {
       "default": 0,
-      "description": "(mode=getIndicator) Keep only the latest N periods of every series. 0 keeps every period in the selected range.",
+      "description": "(OECD getIndicator, ECB fetchSeries) Keep only the latest N periods of every series. 0 keeps every period in the selected range.",
       "maximum": 10000,
       "minimum": 0,
       "prefill": 1,
@@ -1246,24 +1510,104 @@
     },
     "mode": {
       "default": "getIndicator",
-      "description": "What to do: read observations, search the dataset catalog, or list a dataset's dimensions and codes.",
+      "description": "What to do. Pick the mode that fits the chosen data source: observations, dataset catalog, structure, or a country list across the statistical sources.",
       "editor": "select",
       "enum": [
         "getIndicator",
         "searchDatasets",
-        "getDatasetInfo"
+        "getDatasetInfo",
+        "getDataset",
+        "listCountries",
+        "fetchSeries",
+        "listDatasets",
+        "browseSeries",
+        "getIndicatorData",
+        "searchIndicators",
+        "countries",
+        "indicators",
+        "byCountryIndicator",
+        "byIndicatorAllCountries",
+        "topics",
+        "compareCountries",
+        "getCommodityTrade",
+        "listReporters",
+        "getEnergyData",
+        "getSdgData",
+        "searchSdgIndicators",
+        "listSdgAreas"
       ],
       "enumTitles": [
-        "Get indicator time series",
-        "Search / browse datasets",
-        "Get dataset structure"
+        "Get indicator time series (OECD)",
+        "Search / browse datasets (OECD or Eurostat)",
+        "Get dataset structure (OECD)",
+        "Get dataset observations (Eurostat)",
+        "List countries or areas",
+        "Fetch series observations (ECB)",
+        "List datasets (ECB)",
+        "Browse series keys (ECB)",
+        "Get indicator time series (World Bank, WHO, ILO)",
+        "Search indicators (World Bank, WHO, ILO)",
+        "List countries (World Bank)",
+        "Search indicators (World Bank)",
+        "Country indicator time series (World Bank)",
+        "One indicator across all countries (World Bank)",
+        "List World Bank topics",
+        "Compare countries on one indicator (World Bank)",
+        "Get commodity trade flows (UN Comtrade)",
+        "List trade reporter countries (UN Comtrade)",
+        "Get energy series data (EIA)",
+        "Get SDG indicator data (UN SDG)",
+        "Search SDG indicators (UN SDG)",
+        "List SDG areas (UN SDG)"
       ],
       "prefill": "getIndicator",
       "title": "Mode",
       "type": "string"
     },
+    "partnerCode": {
+      "default": "0",
+      "description": "(UN Comtrade) Numeric partner country code, 0 for World, or ALL for every partner.",
+      "editor": "textfield",
+      "prefill": "0",
+      "title": "Comtrade partner code",
+      "type": "string"
+    },
+    "regionCode": {
+      "default": "",
+      "description": "(WHO listCountries and data filters) Limit to one WHO region.",
+      "editor": "select",
+      "enum": [
+        "",
+        "AFR",
+        "AMR",
+        "SEAR",
+        "EUR",
+        "EMR",
+        "WPR"
+      ],
+      "enumTitles": [
+        "All WHO regions",
+        "Africa",
+        "Americas",
+        "South-East Asia",
+        "Europe",
+        "Eastern Mediterranean",
+        "Western Pacific"
+      ],
+      "prefill": "",
+      "title": "WHO region",
+      "type": "string"
+    },
+    "reporterCode": {
+      "default": "842",
+      "description": "(UN Comtrade) Numeric reporter country code, for example 842 for the United States.",
+      "editor": "textfield",
+      "prefill": "842",
+      "title": "Comtrade reporter code",
+      "type": "string"
+    },
     "searchQuery": {
-      "description": "(mode=searchDatasets) Keywords for mode=searchDatasets. Every word must appear in the dataset id, name, description or agency. Leave empty to browse by agency and popularity.",
+      "description": "(search modes) Keywords for searchDatasets, searchIndicators, indicators or SDG indicator search. Every OECD word must match; other sources use keyword matching. Leave empty to browse.",
       "editor": "textfield",
       "sectionCaption": "Find datasets",
       "sectionDescription": "Search mode returns one record per OECD dataset in the catalog.",
@@ -1290,6 +1634,40 @@
       "title": "Dataset sort order",
       "type": "string"
     },
+    "seriesId": {
+      "default": "",
+      "description": "(EIA) Exact series identifier such as PET.RWTC.D. The category is detected from its prefix.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Exact EIA series ID",
+      "type": "string"
+    },
+    "sex": {
+      "default": "",
+      "description": "(WHO, ILO) Restrict results to one sex dimension. Use WHO codes for WHO or ILO codes for ILOSTAT; leave empty for all.",
+      "editor": "select",
+      "enum": [
+        "",
+        "SEX_T",
+        "SEX_M",
+        "SEX_F",
+        "SEX_BTSX",
+        "SEX_FMLE",
+        "SEX_MLE"
+      ],
+      "enumTitles": [
+        "All sexes",
+        "Total (ILO)",
+        "Male (ILO)",
+        "Female (ILO)",
+        "Both sexes (WHO)",
+        "Female (WHO)",
+        "Male (WHO)"
+      ],
+      "prefill": "",
+      "title": "Sex filter",
+      "type": "string"
+    },
     "sortBy": {
       "default": "periodDesc",
       "description": "(mode=getIndicator) Default keeps OECD's newest-first order within each series.",
@@ -1310,14 +1688,104 @@
       "title": "Record sort order",
       "type": "string"
     },
+    "source": {
+      "default": "oecd",
+      "description": "Which official statistics provider to read. OECD is the default and keeps every existing OECD input working unchanged.",
+      "editor": "select",
+      "enum": [
+        "oecd",
+        "worldbank",
+        "eurostat",
+        "ecb",
+        "who",
+        "ilostat",
+        "eia",
+        "comtrade",
+        "unsdg"
+      ],
+      "enumTitles": [
+        "OECD (SDMX datasets and indicators)",
+        "World Bank Open Data",
+        "Eurostat",
+        "European Central Bank (ECB)",
+        "WHO Global Health Observatory",
+        "ILOSTAT (ILO labour statistics)",
+        "U.S. Energy Information Administration (EIA)",
+        "UN Comtrade",
+        "USDA NASS QuickStats"
+      ],
+      "prefill": "oecd",
+      "sectionCaption": "Data source and mode",
+      "sectionDescription": "Choose the provider and what you want to read. All sources are public and cookieless.",
+      "title": "Data source",
+      "type": "string"
+    },
+    "sourceId": {
+      "description": "(World Bank indicators) Restrict indicator search to one World Bank data source (1-100). Leave blank for all sources.",
+      "maximum": 100,
+      "minimum": 1,
+      "title": "World Bank data source ID",
+      "type": "integer"
+    },
     "startPeriod": {
       "default": "",
-      "description": "(mode=getIndicator) First period to include: 2020, 2020-Q1, 2020-06 or 2020-06-01. Leave empty for the full history.",
+      "description": "(period range) First period or year to include: 2020, 2020-Q1, 2020-06 or 2020-06-01. Works across every statistical source. Leave empty for the full history.",
       "editor": "textfield",
       "prefill": "",
       "sectionCaption": "Period and output limits",
       "sectionDescription": "Limit the time range and the number of records returned.",
       "title": "Start period",
+      "type": "string"
+    },
+    "topicId": {
+      "description": "(World Bank indicators) Restrict indicator search to one World Bank topic (1-21). Leave blank for all topics.",
+      "maximum": 21,
+      "minimum": 1,
+      "title": "World Bank topic ID",
+      "type": "integer"
+    },
+    "typeCode": {
+      "default": "C",
+      "description": "(UN Comtrade) C for goods/commodity trade or S for services.",
+      "editor": "select",
+      "enum": [
+        "C",
+        "S"
+      ],
+      "enumTitles": [
+        "Goods (commodity trade)",
+        "Services"
+      ],
+      "prefill": "C",
+      "title": "Comtrade trade type",
+      "type": "string"
+    },
+    "worldBankRegion": {
+      "default": "",
+      "description": "(World Bank countries) Limit the country list to one World Bank region.",
+      "editor": "select",
+      "enum": [
+        "",
+        "EAS",
+        "ECS",
+        "LCN",
+        "MEA",
+        "NAC",
+        "SAS",
+        "SSF"
+      ],
+      "enumTitles": [
+        "All World Bank regions",
+        "East Asia & Pacific",
+        "Europe & Central Asia",
+        "Latin America & Caribbean",
+        "Middle East & North Africa",
+        "North America",
+        "South Asia",
+        "Sub-Saharan Africa"
+      ],
+      "prefill": "",
+      "title": "World Bank region",
       "type": "string"
     }
   },
@@ -1325,6 +1793,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "OECD Dataset Catalog & Indicator Time Series Tool Input",
+  "title": "OECD, World Bank & Eurostat Indicator Time Series Input",
   "type": "object"
 }

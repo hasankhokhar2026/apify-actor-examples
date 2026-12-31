@@ -1,8 +1,14 @@
 {
-  "description": "Search worldmarket.com by keyword, browse a department or collection, or paste product URLs. Prices, sale savings, images, SKUs, variants and optional store pickup. No login or cookies required.",
+  "description": "Choose a source (or let URLs decide) and scrape World Market, Panduro, Clas Ohlson, Rusta, IKEA or Sostrene Grene products by keyword, category or product URL. No login or cookies required.",
   "properties": {
+    "brand": {
+      "description": "Keep products whose brand name contains this text (case-insensitive).",
+      "editor": "textfield",
+      "title": "Brand contains",
+      "type": "string"
+    },
     "category": {
-      "description": "A World Market department or curated collection. Use `categoryUrl` instead if you want a sub-category that is not listed here.",
+      "description": "A World Market department or curated collection. Use `categoryUrl` or `categoryUrls` instead for a sub-category that is not listed here.",
       "editor": "select",
       "enum": [
         "bestSellers",
@@ -42,32 +48,108 @@
         "Sale / Clearance",
         "Wall Decor & Mirrors"
       ],
-      "title": "Department or collection (mode=byCategory)",
+      "title": "World Market department or collection (mode=byCategory, source=worldMarket)",
+      "type": "string"
+    },
+    "categoryContains": {
+      "description": "Keep products with any category breadcrumb level containing this text, e.g. `Garn` or `Furniture`.",
+      "editor": "textfield",
+      "title": "Category path contains",
       "type": "string"
     },
     "categoryUrl": {
-      "description": "A worldmarket.com category or collection URL, e.g. `https://www.worldmarket.com/c/furniture/shop-all-furniture/`. Takes priority over `category`.",
+      "description": "A category or collection URL for the chosen source, e.g. `https://www.worldmarket.com/c/furniture/shop-all-furniture/` or `https://www.panduro.com/sv-se/sortiment/sy-sticka/garn`. Takes priority over `category`.",
       "editor": "textfield",
-      "title": "Custom category or collection URL (mode=byCategory)",
+      "title": "Category or collection URL",
       "type": "string"
+    },
+    "categoryUrls": {
+      "default": [],
+      "description": "One or more category listing URLs for Panduro, Clas Ohlson, Rusta or Sostrene Grene. Sostrene Grene URLs look like `https://sostrenegrene.com/en-gb/products/creativity-c-8304`; Clas Ohlson and Rusta URLs end in `/c/<id>` or a category slug.",
+      "editor": "stringList",
+      "title": "Category URLs (mode=byCategory, extra sources)",
+      "type": "array"
+    },
+    "inStockOnly": {
+      "default": false,
+      "description": "Keep only products currently in stock at the source.",
+      "prefill": false,
+      "title": "In stock only",
+      "type": "boolean"
     },
     "includePickup": {
       "default": false,
-      "description": "Add per-store pickup status, quantity and message. Requires `storeId` or `postalCode`.",
+      "description": "Add per-store pickup status, quantity and message for source=worldMarket. Requires `storeId` or a US `postalCode`.",
       "prefill": false,
-      "title": "Include store pickup availability",
+      "title": "Include World Market store pickup availability",
       "type": "boolean"
     },
     "includeVariants": {
       "default": true,
-      "description": "Include the selectable color, size or fragrance options for products that have them (up to 20).",
+      "description": "Include selectable colour, size or fragrance options for products that have them.",
       "prefill": true,
       "title": "Include variant options",
       "type": "boolean"
     },
+    "market": {
+      "default": "auto",
+      "description": "Storefront locale. `auto` uses the source default: World Market and IKEA US, Panduro Sweden (sv-se), Clas Ohlson Sweden (se), Rusta Sweden (sv-se), Sostrene Grene United Kingdom (en-gb). Panduro accepts sv-se, da-dk, fi-fi and nb-no; Clas Ohlson accepts se, no and fi; Rusta accepts sv-se, nb-no, fi-fi and de-de; IKEA uses the country/language mapped from these codes; Sostrene Grene accepts the European culture codes listed.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "us",
+        "sv-se",
+        "da-dk",
+        "fi-fi",
+        "nb-no",
+        "se",
+        "no",
+        "fi",
+        "de-de",
+        "en-gb",
+        "en-ie",
+        "fr-be",
+        "fr-ch",
+        "nl-nl",
+        "fr-fr",
+        "nl-be",
+        "de-at",
+        "de-ch",
+        "pl-pl",
+        "it-it",
+        "es-es"
+      ],
+      "enumTitles": [
+        "Auto (source default)",
+        "United States (us)",
+        "Sweden (sv-se)",
+        "Denmark (da-dk)",
+        "Finland (fi-fi)",
+        "Norway (nb-no)",
+        "Sweden (se)",
+        "Norway (no)",
+        "Finland (fi)",
+        "Germany (de-de)",
+        "United Kingdom (en-gb)",
+        "Ireland (en-ie)",
+        "Belgium French (fr-be)",
+        "Switzerland French (fr-ch)",
+        "Netherlands (nl-nl)",
+        "France (fr-fr)",
+        "Belgium Dutch (nl-be)",
+        "Austria (de-at)",
+        "Switzerland German (de-ch)",
+        "Poland (pl-pl)",
+        "Italy (it-it)",
+        "Spain (es-es)"
+      ],
+      "prefill": "auto",
+      "title": "Market / storefront",
+      "type": "string"
+    },
     "maxItems": {
       "default": 20,
-      "description": "Hard cap on emitted products (1–500). Search and department pages are read 120 tiles at a time.",
+      "description": "Hard cap on emitted products (1-500).",
       "maximum": 500,
       "minimum": 1,
       "prefill": 1,
@@ -75,22 +157,29 @@
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Drop products whose current price is above this amount.",
-      "maximum": 100000,
+      "description": "Drop products whose current price is above this amount in the selected market's local currency.",
+      "maximum": 1000000,
       "minimum": 0,
-      "title": "Maximum price (USD)",
+      "title": "Maximum price",
       "type": "integer"
     },
     "minPrice": {
-      "description": "Drop products whose current price is below this amount.",
-      "maximum": 100000,
+      "description": "Drop products whose current price is below this amount in the selected market's local currency.",
+      "maximum": 1000000,
       "minimum": 0,
-      "title": "Minimum price (USD)",
+      "title": "Minimum price",
       "type": "integer"
+    },
+    "minRating": {
+      "description": "Keep products with an average customer rating at or above this value (0-5). Sources without rating data drop products when a positive value is set.",
+      "maximum": 5,
+      "minimum": 0,
+      "title": "Minimum rating",
+      "type": "number"
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch. `search` uses a keyword, `byCategory` browses a department or collection, and `byProductUrls` reads the URLs you paste.",
+      "description": "What to fetch. `search` uses a keyword, `byCategory` browses a department or collection, and `byProductUrls` reads the URLs you paste. Supported for every source; see the README for source-specific category URL formats.",
       "editor": "select",
       "enum": [
         "search",
@@ -106,21 +195,28 @@
       "title": "Mode",
       "type": "string"
     },
+    "onSaleOnly": {
+      "default": false,
+      "description": "Keep only products currently discounted below their regular or list price.",
+      "prefill": false,
+      "title": "On sale only",
+      "type": "boolean"
+    },
     "postalCode": {
-      "description": "US ZIP code used to resolve the nearest store when `storeId` is not set and `includePickup` is enabled.",
+      "description": "US ZIP code used to resolve the nearest World Market store when `storeId` is not set and `includePickup` is enabled.",
       "editor": "textfield",
-      "title": "ZIP / postal code (optional, pickup only)",
+      "title": "World Market ZIP / postal code (optional, pickup only)",
       "type": "string"
     },
     "productUrls": {
       "default": [],
-      "description": "Direct worldmarket.com product-page URLs, e.g. `https://www.worldmarket.com/p/<slug>-<id>.html`. Up to 500 unique URLs per run.",
+      "description": "Direct product-page URLs from any supported source. Up to 500 unique URLs per run; the source is detected from each URL's host when `source=auto`.",
       "editor": "stringList",
       "title": "Product URLs (mode=byProductUrls)",
       "type": "array"
     },
     "proxyConfiguration": {
-      "description": "Optional. The actor connects directly first and only uses a proxy fallback if World Market blocks a request. Choose your own proxy to use it as that fallback, or leave it unset.",
+      "description": "Optional. The actor connects directly first and only uses a proxy fallback if a store blocks a request. Choose your own proxy to use it as that fallback, or leave it unset.",
       "editor": "proxy",
       "sectionCaption": "Advanced",
       "sectionDescription": "Proxy settings.",
@@ -129,7 +225,7 @@
     },
     "searchQuery": {
       "default": "candle",
-      "description": "Keyword to search for (mode=search), e.g. `candle`, `dining chair`, `chocolate`.",
+      "description": "Keyword to search for in mode=search, e.g. `candle`, `dining chair`, `paint`, `yarn`.",
       "editor": "textfield",
       "prefill": "candle",
       "title": "Search query",
@@ -137,29 +233,67 @@
     },
     "sortBy": {
       "default": "bestselling",
-      "description": "Sort order for search and department results. `bestselling` and `newArrivals` keep World Market's own listing order.",
+      "description": "Result order. World Market supports bestselling, newArrivals, ratingHighToLow, priceLowToHigh and priceHighToLow; Panduro also exposes popular, newest, priceAsc, priceDesc, bestReviews and mostReviews. Other sources sort by price or rating when one of those values is selected.",
       "editor": "select",
       "enum": [
         "bestselling",
         "newArrivals",
         "ratingHighToLow",
         "priceLowToHigh",
-        "priceHighToLow"
+        "priceHighToLow",
+        "popular",
+        "newest",
+        "priceAsc",
+        "priceDesc",
+        "bestReviews",
+        "mostReviews"
       ],
       "enumTitles": [
         "Bestselling",
         "New Arrivals",
         "Rating: High to Low",
         "Price: Low to High",
-        "Price: High to Low"
+        "Price: High to Low",
+        "Popular",
+        "Newest",
+        "Price: Low to High (Panduro)",
+        "Price: High to Low (Panduro)",
+        "Best reviews",
+        "Most reviews"
       ],
       "title": "Sort order",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Which store to scrape. `auto` detects the source from pasted product/category URLs or from `market`, and uses World Market otherwise. Leave on `auto` for the existing World Market tasks.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "worldMarket",
+        "panduro",
+        "clasOhlson",
+        "rusta",
+        "ikea",
+        "sostrenegrene"
+      ],
+      "enumTitles": [
+        "Auto-detect from URLs or market",
+        "World Market (worldmarket.com, US)",
+        "Panduro (panduro.com, Nordic craft & hobby)",
+        "Clas Ohlson (clasohlson.com, Nordic home & hardware)",
+        "Rusta (rusta.com, Nordic home decor)",
+        "IKEA (ikea.com, global home furnishing)",
+        "Sostrene Grene (sostrenegrene.com, European home & craft)"
+      ],
+      "prefill": "auto",
+      "title": "Source",
+      "type": "string"
+    },
     "storeId": {
-      "description": "A World Market store ID such as `store398`. Used only when `includePickup` is enabled. If omitted, the nearest store is resolved from `postalCode`.",
+      "description": "A World Market store ID such as `store398`. Used only for source=worldMarket when `includePickup` is enabled. If omitted, the nearest store is resolved from `postalCode`.",
       "editor": "textfield",
-      "title": "Store ID (optional, pickup only)",
+      "title": "World Market store ID (optional, pickup only)",
       "type": "string"
     }
   },
@@ -167,6 +301,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "World Market Product Scraper Input",
+  "title": "World Market & Nordic Home Craft Product Scraper Input",
   "type": "object"
 }

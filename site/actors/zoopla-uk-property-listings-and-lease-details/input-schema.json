@@ -1,9 +1,9 @@
 {
-  "description": "Search Zoopla by area or URL, or fetch specific listings and sold house prices. Filters and sorting apply to location searches.",
+  "description": "Search UK homes for sale or to rent on Zoopla, Purplebricks or OnTheMarket by area, price and bedrooms, scrape pasted property links, fetch listing IDs, look up Purplebricks locations, or pull Zoopla sold house prices.",
   "properties": {
     "addedWithin": {
       "default": "any",
-      "description": "(mode=search) Only include listings Zoopla added within this window.",
+      "description": "(mode=search, Zoopla) Only include listings Zoopla added within this window.",
       "editor": "select",
       "enum": [
         "any",
@@ -93,54 +93,54 @@
     },
     "hasBalcony": {
       "default": false,
-      "description": "(mode=search) Only listings with a balcony or terrace.",
+      "description": "(mode=search, Zoopla) Only listings with a balcony or terrace.",
       "prefill": false,
       "title": "Must have balcony/terrace",
       "type": "boolean"
     },
     "hasGarden": {
       "default": false,
-      "description": "(mode=search) Only listings with a garden.",
+      "description": "(mode=search, Zoopla) Only listings with a garden.",
       "prefill": false,
       "title": "Must have garden",
       "type": "boolean"
     },
     "hasParking": {
       "default": false,
-      "description": "(mode=search) Only listings with parking or a garage.",
+      "description": "(mode=search, Zoopla) Only listings with parking or a garage.",
       "prefill": false,
       "title": "Must have parking/garage",
       "type": "boolean"
     },
     "includeDetails": {
       "default": true,
-      "description": "Fetch each listing's detail page for full description, EPC, council tax, leasehold charges, floor plans and agent details. Turn off for faster search-card records.",
+      "description": "Fetch each listing's detail page for full description, EPC, council tax, tenure, leasehold charges, floor plans, agent details and images. Turn off for faster search-card records (search mode).",
       "prefill": false,
       "title": "Fetch full listing details",
       "type": "boolean"
     },
     "includeSoldOrLetAgreed": {
       "default": false,
-      "description": "(mode=search) For-sale searches include Under Offer / Sold STC; to-rent searches include Let Agreed.",
+      "description": "(mode=search) For-sale searches include Under Offer / Sold STC; to-rent searches include Let Agreed. On Purplebricks this maps from the legacy includeSold input.",
       "prefill": false,
       "title": "Include sold STC / let agreed",
       "type": "boolean"
     },
     "keywords": {
-      "description": "(mode=search) Free-text phrase to match in the listing (e.g. garden, \"double garage\", south-facing). Prefix a term with - to exclude it.",
+      "description": "(mode=search, Zoopla) Free-text phrase to match in the listing (e.g. garden, \"double garage\", south-facing). Prefix a term with - to exclude it.",
       "editor": "textfield",
       "title": "Keywords",
       "type": "string"
     },
     "listingIds": {
-      "description": "(mode=byListingIds) Zoopla listing IDs or detail URLs to fetch individually.",
+      "description": "(mode=byListingIds) Listing IDs or detail URLs from Zoopla (numeric ID), Purplebricks (property ID) or OnTheMarket (numeric detail ID) to fetch individually.",
       "editor": "stringList",
       "title": "Listing IDs",
       "type": "array"
     },
     "listingType": {
       "default": "for-sale",
-      "description": "(mode=search) Market to search for each location: for-sale, to-rent or new-homes.",
+      "description": "(mode=search) Market to search each location for: for-sale, to-rent or new-homes. Zoopla and OnTheMarket support all three; Purplebricks covers for-sale listings.",
       "editor": "select",
       "enum": [
         "for-sale",
@@ -160,7 +160,7 @@
       "default": [
         "London"
       ],
-      "description": "(mode=search or soldPrices) Town, city, county, UK postcode/outcode (e.g. SW11, SW11 8AY) or Zoopla area path (e.g. west-yorkshire/leeds, london/nine-elms). One search per location.",
+      "description": "(mode=search, soldPrices or suggestLocations) Town, city, county, UK postcode/outcode (e.g. SW11, SW11 8AY) or site area path (e.g. west-yorkshire/leeds, greater-london/london, manchester). One search per location.",
       "editor": "stringList",
       "prefill": [
         "London"
@@ -180,19 +180,23 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to collect: search by location/filters, scrape pasted Zoopla URLs, fetch listing IDs, or pull sold house-price transactions for locations.",
+      "description": "What to collect: search by location/filters, scrape pasted URLs, fetch listing IDs (byListingIds, or legacy byIds), look up location suggestions (Purplebricks), or pull sold house-price transactions (Zoopla).",
       "editor": "select",
       "enum": [
         "search",
         "urls",
         "byListingIds",
-        "soldPrices"
+        "byIds",
+        "soldPrices",
+        "suggestLocations"
       ],
       "enumTitles": [
         "Search by area with filters",
-        "Scrape Zoopla URLs",
+        "Scrape pasted URLs",
         "Fetch listing IDs",
-        "Sold house prices"
+        "Fetch listing IDs (legacy byIds)",
+        "Sold house prices",
+        "Location suggestions"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -257,15 +261,24 @@
     },
     "propertyType": {
       "default": "any",
-      "description": "(mode=search) Restrict results to one property group or type.",
+      "description": "(mode=search) Restrict results to a property group or exact style. Exact styles such as apartment, flat, maisonette, ground_floor_flat, town_house, studio, duplex and end_terrace refine Purplebricks and OnTheMarket results; Zoopla maps them to its closest group.",
       "editor": "select",
       "enum": [
         "any",
         "houses",
         "flats",
-        "detached",
-        "semi_detached",
+        "flat",
+        "apartment",
+        "maisonette",
+        "ground_floor_flat",
+        "ground_floor_maisonette",
+        "studio",
+        "duplex",
+        "town_house",
         "terraced",
+        "end_terrace",
+        "semi_detached",
+        "detached",
         "bungalow",
         "park_home",
         "farms_land"
@@ -273,10 +286,19 @@
       "enumTitles": [
         "Any property type",
         "Houses",
-        "Flats",
-        "Detached houses",
-        "Semi-detached houses",
+        "Flats and apartments",
+        "Flat",
+        "Apartment",
+        "Maisonette",
+        "Ground-floor flat",
+        "Ground-floor maisonette",
+        "Studio",
+        "Duplex",
+        "Town house",
         "Terraced houses",
+        "End-of-terrace house",
+        "Semi-detached houses",
+        "Detached houses",
         "Bungalows",
         "Park homes",
         "Farms and land"
@@ -287,7 +309,7 @@
     },
     "radius": {
       "default": "0",
-      "description": "(mode=search) Also include listings this far around each location. 0 searches the location only.",
+      "description": "(mode=search) Also include listings this far around each location. 0 searches the location only. Supported by Zoopla and OnTheMarket.",
       "editor": "select",
       "enum": [
         "0",
@@ -321,7 +343,7 @@
     },
     "reducedPriceOnly": {
       "default": false,
-      "description": "(mode=search) Only listings with a reduced asking price.",
+      "description": "(mode=search, Zoopla) Only listings with a reduced asking price.",
       "prefill": false,
       "title": "Reduced price only",
       "type": "boolean"
@@ -342,24 +364,50 @@
     },
     "sortBy": {
       "default": "recommended",
-      "description": "(mode=search) Order of results. Promoted listings may still be placed first by Zoopla.",
+      "description": "(mode=search) Order of results. Promoted listings may still be placed first by the site. Zoopla, OnTheMarket and Purplebricks apply the sort where their site supports it; most_reduced maps to OnTheMarket's recently-reduced filter and falls back to Purplebricks' default order with a note. Legacy Purplebricks values (relevance, newest, highestPrice, lowestPrice) are accepted too.",
       "editor": "select",
       "enum": [
         "recommended",
         "newest_listings",
         "highest_price",
         "lowest_price",
-        "most_reduced"
+        "most_reduced",
+        "relevance",
+        "newest",
+        "highestPrice",
+        "lowestPrice"
       ],
       "enumTitles": [
         "Recommended",
         "Newest listings",
         "Highest price",
         "Lowest price",
-        "Most reduced"
+        "Most reduced",
+        "Relevance (Purplebricks legacy)",
+        "Newest (Purplebricks legacy)",
+        "Highest price (Purplebricks legacy)",
+        "Lowest price (Purplebricks legacy)"
       ],
       "prefill": "recommended",
       "title": "Sort by",
+      "type": "string"
+    },
+    "source": {
+      "default": "zoopla",
+      "description": "Which property site to scrape. Pasted URLs from another supported site override this per link. Legacy Purplebricks inputs such as location, ids, searchText or propertyStyle select Purplebricks automatically.",
+      "editor": "select",
+      "enum": [
+        "zoopla",
+        "purplebricks",
+        "onthemarket"
+      ],
+      "enumTitles": [
+        "Zoopla",
+        "Purplebricks",
+        "OnTheMarket"
+      ],
+      "prefill": "zoopla",
+      "title": "Property site",
       "type": "string"
     },
     "tenure": {
@@ -383,7 +431,7 @@
       "type": "string"
     },
     "urls": {
-      "description": "(mode=urls; also used in mode=search) Zoopla search result URLs (e.g. https://www.zoopla.co.uk/for-sale/property/manchester/?price_max=500000) and/or direct listing URLs (e.g. https://www.zoopla.co.uk/for-sale/details/12345678/). Pasted URLs keep their own filters and paginate automatically up to Max items.",
+      "description": "(mode=urls; also used in mode=search) Search result URLs and/or direct listing URLs from Zoopla, Purplebricks or OnTheMarket. The site is detected from each link; pasted search URLs keep their own filters and paginate automatically up to Max items.",
       "editor": "stringList",
       "title": "Zoopla URLs",
       "type": "array"
@@ -391,6 +439,6 @@
   },
   "required": [],
   "schemaVersion": 1,
-  "title": "Zoopla UK Property Listings Input",
+  "title": "Zoopla, Purplebricks & OnTheMarket UK Property Listings Input",
   "type": "object"
 }

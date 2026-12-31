@@ -1,8 +1,26 @@
 {
-  "description": "Search products, browse categories, get product details with all seller offers, or scrape reviews from Yandex Market.",
+  "description": "Search products, browse categories, compare seller offers, pull full product details, or collect reviews from Yandex Market, Ozon, Wildberries and Regard.",
   "properties": {
+    "brand": {
+      "description": "Only keep products whose brand/vendor contains this text (case-insensitive), e.g. `Apple`, `Samsung`. Listings that do not expose brand information are kept rather than dropped.",
+      "editor": "textfield",
+      "title": "Brand filter",
+      "type": "string"
+    },
+    "categoryId": {
+      "description": "Optional Yandex Market category `hid` to narrow categoryName results, e.g. `54726` from a `/catalog--slug/54726` URL.",
+      "editor": "textfield",
+      "title": "Category ID / hid (Yandex Market)",
+      "type": "string"
+    },
+    "categoryName": {
+      "description": "Category or product-type name for mode=browseCategory on Yandex Market, e.g. `ноутбуки` or `наушники`. Used when `categoryUrls` is empty.",
+      "editor": "textfield",
+      "title": "Category name (Yandex Market)",
+      "type": "string"
+    },
     "categoryUrls": {
-      "description": "Yandex Market category page URLs (mode=browseCategory). Use the /list form, e.g. https://market.yandex.ru/catalog--smartfony/54726/list.",
+      "description": "Category references for mode=browseCategory: Yandex Market category URLs (use the /list form, e.g. https://market.yandex.ru/catalog--smartfony/54726/list), Wildberries category names, Ozon category URLs, or Regard category URLs/IDs.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -10,12 +28,19 @@
       "prefill": [
         "https://market.yandex.ru/catalog--smartfony/54726/list"
       ],
-      "title": "Category URLs",
+      "title": "Category URLs / references",
       "type": "array"
+    },
+    "inStockOnly": {
+      "default": false,
+      "description": "Only keep listings that are currently available/orderable.",
+      "prefill": false,
+      "title": "In-stock only",
+      "type": "boolean"
     },
     "maxItems": {
       "default": 50,
-      "description": "Maximum number of records to return per query/URL. Also caps offers per product and reviews per URL.",
+      "description": "Maximum number of records to return per query/URL (1–1000). Also caps offers per product and reviews per URL.",
       "maximum": 1000,
       "minimum": 1,
       "prefill": 5,
@@ -23,17 +48,24 @@
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Maximum price filter in Russian rubles. Only applies in searchProducts and browseCategory modes.",
+      "description": "Maximum price in the marketplace's local currency (RUB for Yandex Market, Wildberries and Regard). Only applies in searchProducts and browseCategory modes.",
       "maximum": 1000000000,
       "minimum": 0,
-      "title": "Max Price (RUB)",
+      "title": "Max Price",
+      "type": "integer"
+    },
+    "minDiscount": {
+      "description": "Only keep listings discounted by at least this percentage off the original price. Listings without discount information are excluded when this filter is set.",
+      "maximum": 99,
+      "minimum": 0,
+      "title": "Minimum discount %",
       "type": "integer"
     },
     "minPrice": {
-      "description": "Minimum price filter in Russian rubles. Only applies in searchProducts and browseCategory modes.",
+      "description": "Minimum price in the marketplace's local currency (RUB for Yandex Market, Wildberries and Regard). Only applies in searchProducts and browseCategory modes.",
       "maximum": 1000000000,
       "minimum": 0,
-      "title": "Min Price (RUB)",
+      "title": "Min Price",
       "type": "integer"
     },
     "minRating": {
@@ -54,39 +86,44 @@
         "4+ stars",
         "4.5+ stars"
       ],
+      "prefill": "any",
       "title": "Min Rating (search & category only)",
       "type": "string"
     },
     "mode": {
       "default": "searchProducts",
-      "description": "What to scrape. searchProducts: find products by keyword. browseCategory: scrape a product category. getProductDetails: full details + all seller offers for specific product URLs. getReviews: scrape product or seller reviews.",
+      "description": "What to collect. searchProducts finds products by keyword; browseCategory browses a category; getProductDetails fetches full details and all seller offers for product URLs/IDs; getReviews collects product or seller reviews; getSeller pulls an Ozon seller profile; getCategories exports Regard's category tree.",
       "editor": "select",
       "enum": [
         "searchProducts",
         "browseCategory",
         "getProductDetails",
-        "getReviews"
+        "getReviews",
+        "getSeller",
+        "getCategories"
       ],
       "enumTitles": [
         "Search products by keyword",
         "Browse a product category",
         "Get product details + all seller offers",
-        "Get product or seller reviews"
+        "Get product or seller reviews",
+        "Get seller profile (Ozon)",
+        "Get category tree (Regard)"
       ],
       "prefill": "searchProducts",
       "title": "Mode",
       "type": "string"
     },
     "productUrls": {
-      "description": "Yandex Market product page URLs (mode=getProductDetails or getReviews). Format: https://market.yandex.ru/product--{slug}/{id}",
+      "description": "Product page URLs or IDs for mode=getProductDetails or getReviews. Yandex Market accepts URLs or bare numeric IDs; Wildberries accepts URLs or article numbers; Ozon accepts URLs or SKUs; Regard accepts URLs or product IDs.",
       "editor": "stringList",
       "items": {
         "type": "string"
       },
       "prefill": [
-        "https://market.yandex.ru/product--smartfon-apple-iphone-15-6-gb128-gb-chernyy-nano-simesim/6307259609"
+        "https://market.yandex.ru/card/smartfon-apple-iphone-15-128gb-nano-simesim-black-global/5667495309"
       ],
-      "title": "Product URLs",
+      "title": "Product URLs / IDs",
       "type": "array"
     },
     "proxyConfiguration": {
@@ -111,11 +148,12 @@
         "Lowest rated first",
         "Most helpful first"
       ],
+      "prefill": "newest",
       "title": "Reviews Sort Order (getReviews only)",
       "type": "string"
     },
     "searchQueries": {
-      "description": "One or more search queries (mode=searchProducts). Examples: 'iPhone 15', 'Samsung Galaxy S24', or Russian keywords.",
+      "description": "One or more search queries (mode=searchProducts). Examples: 'iPhone 15', 'Samsung Galaxy S24', or Russian keywords. A legacy single `searchQuery` string is also accepted.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -127,18 +165,18 @@
       "type": "array"
     },
     "sellerUrls": {
-      "description": "Yandex Market seller page URLs (mode=getReviews only). Format: https://market.yandex.ru/shop--{slug}/{id}",
+      "description": "Ozon seller URLs/slugs/IDs for mode=getSeller, or Yandex Market seller storefront URLs for seller reviews in mode=getReviews.",
       "editor": "stringList",
       "items": {
         "type": "string"
       },
       "prefill": [],
-      "title": "Seller URLs (getReviews only)",
+      "title": "Seller URLs / IDs",
       "type": "array"
     },
     "sortOrder": {
       "default": "relevance",
-      "description": "How to sort search results. Only applies in searchProducts and browseCategory modes.",
+      "description": "How to sort search/category results. Only applies in searchProducts and browseCategory modes.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -154,7 +192,48 @@
         "Highest rated",
         "Most popular"
       ],
+      "prefill": "relevance",
       "title": "Sort Order (search & category only)",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which marketplace to read. `auto` detects the site from pasted URLs and defaults to Yandex Market for keyword searches.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "yandex_market",
+        "wildberries",
+        "ozon",
+        "regard"
+      ],
+      "enumTitles": [
+        "Auto-detect from URLs (Yandex Market for keyword searches)",
+        "Yandex Market (market.yandex.ru)",
+        "Wildberries (wildberries.ru)",
+        "Ozon (ozon.ru / ozon.by / ozon.kz)",
+        "Regard (regard.ru)"
+      ],
+      "prefill": "auto",
+      "title": "Source marketplace",
+      "type": "string"
+    },
+    "storefront": {
+      "default": "ru",
+      "description": "Ozon market and currency: ru (RUB), by (BYN) or kz (KZT). Applies to source=ozon only.",
+      "editor": "select",
+      "enum": [
+        "ru",
+        "by",
+        "kz"
+      ],
+      "enumTitles": [
+        "Russia (RUB)",
+        "Belarus (BYN)",
+        "Kazakhstan (KZT)"
+      ],
+      "prefill": "ru",
+      "title": "Ozon storefront",
       "type": "string"
     }
   },
@@ -162,6 +241,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Yandex Market Scraper Input",
+  "title": "Yandex Market, Ozon, Wildberries & Regard Input",
   "type": "object"
 }
