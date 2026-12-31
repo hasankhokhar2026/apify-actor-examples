@@ -1,13 +1,25 @@
 {
   "actorOutputSchemaVersion": 1,
-  "description": "mvideo.ru product records with price, stock, rating, specifications, images, seller and store availability, plus standalone review records from reviews mode.",
+  "description": "Product records from M.Video, DNS-Shop, Regard.ru and XCOM-SHOP with RUB prices, stock, ratings, specifications, images, sellers and variants, plus standalone review records and Regard category-tree rows.",
   "properties": {
-    "products": {
-      "description": "Dataset containing scraped M.Video products (recordType=product), customer reviews (recordType=review), and invalid-input error rows (recordType=error).",
+    "categories": {
+      "description": "Dataset view containing category-tree rows from Regard's categories mode.",
       "template": "{{links.apiDefaultDatasetUrl}}/items",
-      "title": "M.Video products and reviews",
+      "title": "Categories",
+      "type": "string"
+    },
+    "products": {
+      "description": "Dataset view containing scraped products, product detail rows, customer reviews and invalid-input error rows.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items",
+      "title": "Products and reviews",
+      "type": "string"
+    },
+    "reviews": {
+      "description": "Dataset view containing standalone customer review rows from reviews mode.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items",
+      "title": "Reviews",
       "type": "string"
     }
   },
-  "title": "M.Video Russia Electronics Product & Review Scraper Output"
+  "title": "Russian Electronics Prices Output"
 }

@@ -1,6 +1,76 @@
 {
-  "description": "Search OWID articles and charts, download chart datasets by slug, or build country profiles with their available indicators. No login, cookie or API key.",
+  "description": "Search OWID articles and charts, download chart datasets, query CDC WONDER mortality/natality statistics and Carbon Monitor daily CO2 emissions, and pull World Bank, Eurostat, WHO GHO and IMF indicator series. No login, cookie or API key.",
   "properties": {
+    "ageGroupFilter": {
+      "default": "all",
+      "description": "Ten-year age band filter for CDC WONDER mortality modes.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "1",
+        "1-4",
+        "5-14",
+        "15-24",
+        "25-34",
+        "35-44",
+        "45-54",
+        "55-64",
+        "65-74",
+        "75-84",
+        "85+",
+        "NS"
+      ],
+      "enumTitles": [
+        "All ages",
+        "< 1 year",
+        "1-4 years",
+        "5-14 years",
+        "15-24 years",
+        "25-34 years",
+        "35-44 years",
+        "45-54 years",
+        "55-64 years",
+        "65-74 years",
+        "75-84 years",
+        "85+ years",
+        "Not Stated"
+      ],
+      "prefill": "all",
+      "title": "Age group filter (CDC mortality)",
+      "type": "string"
+    },
+    "ageOfMotherFilter": {
+      "default": "all",
+      "description": "Mother's age-band filter for CDC WONDER natality mode.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "15",
+        "15-19",
+        "20-24",
+        "25-29",
+        "30-34",
+        "35-39",
+        "40-44",
+        "45-49",
+        "50+"
+      ],
+      "enumTitles": [
+        "All ages",
+        "Under 15 years",
+        "15-19 years",
+        "20-24 years",
+        "25-29 years",
+        "30-34 years",
+        "35-39 years",
+        "40-44 years",
+        "45-49 years",
+        "50 years and over"
+      ],
+      "prefill": "all",
+      "title": "Age of mother filter (CDC natality)",
+      "type": "string"
+    },
     "articleType": {
       "default": "editorial",
       "description": "Which page types articles mode may return. 'Editorial' covers articles, data insights, announcements and topic pages; 'All' also includes profiles and featured visualizations.",
@@ -170,13 +240,69 @@
     },
     "countries": {
       "default": [],
-      "description": "Countries mode: names, slugs or ISO codes. Empty means all listed countries, or the searchQuery country match.",
+      "description": "Country names, slugs or ISO codes for countries mode; also filters World Bank, Eurostat, WHO GHO and IMF records. Eurostat defaults to DE when empty; World Bank/WHO/IMF treat empty as all countries.",
       "editor": "stringList",
       "prefill": [],
       "sectionCaption": "Country profiles",
       "sectionDescription": "Country records combine OWID profile pages with every chart available for that country.",
       "title": "Countries",
       "type": "array"
+    },
+    "country": {
+      "default": "",
+      "description": "Country/region code for Carbon Monitor byCountry and bySector modes. Leave empty for the source default (USA in byCountry, World in globalEmissions and bySector).",
+      "editor": "select",
+      "enum": [
+        "",
+        "World",
+        "CHN",
+        "USA",
+        "EU27+UK",
+        "IND",
+        "RUS",
+        "JPN",
+        "GBR",
+        "DEU",
+        "FRA",
+        "AUS",
+        "KOR",
+        "CAN",
+        "BRA",
+        "ZAF",
+        "MEX",
+        "IDN",
+        "SAU",
+        "TUR",
+        "ARG"
+      ],
+      "enumTitles": [
+        "Default (USA for byCountry, World for globalEmissions)",
+        "World",
+        "China",
+        "USA",
+        "EU27+UK",
+        "India",
+        "Russia",
+        "Japan",
+        "UK",
+        "Germany",
+        "France",
+        "Australia",
+        "South Korea",
+        "Canada",
+        "Brazil",
+        "South Africa",
+        "Mexico",
+        "Indonesia",
+        "Saudi Arabia",
+        "Turkey",
+        "Argentina"
+      ],
+      "prefill": "",
+      "sectionCaption": "Carbon Monitor, CDC WONDER and expanded statistics sources",
+      "sectionDescription": "Use these fields with the matching source or mode. Fields for other sources are ignored.",
+      "title": "Carbon Monitor country",
+      "type": "string"
     },
     "dataFormat": {
       "default": "wide",
@@ -194,6 +320,14 @@
       "title": "Chart data shape",
       "type": "string"
     },
+    "datasetCode": {
+      "default": "demo_pjan",
+      "description": "Eurostat dataset code for eurostat mode, e.g. demo_pjan (population on 1 January).",
+      "editor": "textfield",
+      "prefill": "demo_pjan",
+      "title": "Eurostat dataset code",
+      "type": "string"
+    },
     "dateFrom": {
       "description": "Only articles published on or after this date (YYYY-MM-DD).",
       "editor": "textfield",
@@ -206,6 +340,12 @@
       "title": "Published to",
       "type": "string"
     },
+    "endDate": {
+      "description": "Last date (YYYY-MM-DD) for Carbon Monitor daily emissions.",
+      "editor": "textfield",
+      "title": "End date",
+      "type": "string"
+    },
     "entities": {
       "default": [],
       "description": "Keep chart data rows for these entities only. Names ('Germany'), OWID/ISO codes ('DEU'), two-letter codes ('DE') and slugs all work. Empty means all entities.",
@@ -213,6 +353,175 @@
       "prefill": [],
       "title": "Countries or regions",
       "type": "array"
+    },
+    "groupBy1": {
+      "default": "year",
+      "description": "Primary grouping axis for CDC WONDER mortality or natality queries.",
+      "editor": "select",
+      "enum": [
+        "year",
+        "sex",
+        "race",
+        "hispanicOrigin",
+        "ageGroup",
+        "causeOfDeath",
+        "ageOfMother",
+        "maritalStatus",
+        "birthWeight",
+        "gestationalAge"
+      ],
+      "enumTitles": [
+        "Year",
+        "Sex",
+        "Race",
+        "Hispanic origin",
+        "Age group (mortality)",
+        "Cause of death / ICD-10 chapter (mortality)",
+        "Age of mother (natality)",
+        "Marital status (natality)",
+        "Birth weight (natality)",
+        "Gestational age (natality)"
+      ],
+      "prefill": "year",
+      "title": "CDC WONDER group by (primary)",
+      "type": "string"
+    },
+    "groupBy2": {
+      "default": "none",
+      "description": "Optional second CDC WONDER grouping axis. Leave 'none' for a single-axis breakdown.",
+      "editor": "select",
+      "enum": [
+        "none",
+        "year",
+        "sex",
+        "race",
+        "hispanicOrigin",
+        "ageGroup",
+        "causeOfDeath",
+        "ageOfMother",
+        "maritalStatus",
+        "birthWeight",
+        "gestationalAge"
+      ],
+      "enumTitles": [
+        "(none — single axis only)",
+        "Year",
+        "Sex",
+        "Race",
+        "Hispanic origin",
+        "Age group (mortality)",
+        "Cause of death / ICD-10 chapter (mortality)",
+        "Age of mother (natality)",
+        "Marital status (natality)",
+        "Birth weight (natality)",
+        "Gestational age (natality)"
+      ],
+      "prefill": "none",
+      "title": "CDC WONDER group by (secondary)",
+      "type": "string"
+    },
+    "hispanicOriginFilter": {
+      "default": "all",
+      "description": "Hispanic-origin filter for CDC WONDER mortality modes.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "2135-2",
+        "2186-2",
+        "NS"
+      ],
+      "enumTitles": [
+        "All",
+        "Hispanic or Latino",
+        "Not Hispanic or Latino",
+        "Not Stated"
+      ],
+      "prefill": "all",
+      "title": "Hispanic origin filter (CDC mortality)",
+      "type": "string"
+    },
+    "hispanicOriginFilterNatality": {
+      "default": "all",
+      "description": "Mother's Hispanic-origin filter for CDC WONDER natality mode.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "2135-2",
+        "2186-5",
+        "9"
+      ],
+      "enumTitles": [
+        "All",
+        "Hispanic or Latino",
+        "Not Hispanic or Latino",
+        "Unknown or Not Stated"
+      ],
+      "prefill": "all",
+      "title": "Hispanic origin filter (CDC natality)",
+      "type": "string"
+    },
+    "icd10Category": {
+      "default": "all",
+      "description": "Restrict CDC WONDER mortality queries to one top-level ICD-10 chapter.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "A00-B99",
+        "C00-D48",
+        "D50-D89",
+        "E00-E88",
+        "F01-F99",
+        "G00-G98",
+        "H00-H57",
+        "H60-H93",
+        "I00-I99",
+        "J00-J98",
+        "K00-K92",
+        "L00-L98",
+        "M00-M99",
+        "N00-N98",
+        "O00-O99",
+        "P00-P96",
+        "Q00-Q99",
+        "R00-R99",
+        "S00-T98",
+        "V01-Y89",
+        "Z00-Z99"
+      ],
+      "enumTitles": [
+        "All causes of death",
+        "Certain infectious and parasitic diseases (A00-B99)",
+        "Neoplasms / cancer (C00-D48)",
+        "Diseases of the blood and immune mechanism (D50-D89)",
+        "Endocrine, nutritional and metabolic diseases (E00-E88)",
+        "Mental and behavioural disorders (F01-F99)",
+        "Diseases of the nervous system (G00-G98)",
+        "Diseases of the eye and adnexa (H00-H57)",
+        "Diseases of the ear and mastoid process (H60-H93)",
+        "Diseases of the circulatory system (I00-I99)",
+        "Diseases of the respiratory system (J00-J98)",
+        "Diseases of the digestive system (K00-K92)",
+        "Diseases of the skin and subcutaneous tissue (L00-L98)",
+        "Diseases of the musculoskeletal system and connective tissue (M00-M99)",
+        "Diseases of the genitourinary system (N00-N98)",
+        "Pregnancy, childbirth and the puerperium (O00-O99)",
+        "Conditions originating in the perinatal period (P00-P96)",
+        "Congenital malformations and chromosomal abnormalities (Q00-Q99)",
+        "Symptoms, signs and abnormal clinical findings NEC (R00-R99)",
+        "Injury, poisoning and external causes (S00-T98)",
+        "External causes of morbidity and mortality (V01-Y89)",
+        "Factors influencing health status (Z00-Z99)"
+      ],
+      "prefill": "all",
+      "title": "Cause-of-death filter (CDC mortality)",
+      "type": "string"
+    },
+    "includeAgeAdjustedRate": {
+      "default": false,
+      "description": "Add the age-adjusted death rate with confidence interval for CDC WONDER mortalityHistorical (1999-2020).",
+      "prefill": false,
+      "title": "Include age-adjusted death rate",
+      "type": "boolean"
     },
     "includeArticleDetails": {
       "default": false,
@@ -235,6 +544,42 @@
       "title": "Include full article text",
       "type": "boolean"
     },
+    "indicator": {
+      "description": "Indicator code for World Bank, WHO GHO or IMF modes, e.g. SP.POP.TOTL (World Bank default), WHOSIS_000001 (WHO default) or NGDPD (IMF default).",
+      "editor": "textfield",
+      "title": "Indicator code",
+      "type": "string"
+    },
+    "indicators": {
+      "default": [],
+      "description": "Several indicator codes for World Bank, WHO GHO or IMF modes in one run.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Indicator codes (batch)",
+      "type": "array"
+    },
+    "maritalStatusFilter": {
+      "default": "all",
+      "description": "Mother's marital-status filter for CDC WONDER natality mode.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "1",
+        "2",
+        "9",
+        "NR"
+      ],
+      "enumTitles": [
+        "All",
+        "Married",
+        "Unmarried",
+        "Unknown or Not Stated",
+        "Not Reported"
+      ],
+      "prefill": "all",
+      "title": "Marital status filter (CDC natality)",
+      "type": "string"
+    },
     "maxIndicatorsPerCountry": {
       "default": 100,
       "description": "How many chart indicators to list inside each country record, up to 5,000.",
@@ -246,7 +591,7 @@
     },
     "maxItems": {
       "default": 100,
-      "description": "Hard cap on emitted records, up to 25,000.",
+      "description": "Hard cap on emitted records, up to 25,000 (CDC WONDER caps each query at 5,000).",
       "maximum": 25000,
       "minimum": 1,
       "prefill": 100,
@@ -256,26 +601,98 @@
     },
     "mode": {
       "default": "articles",
-      "description": "Choose what to collect.",
+      "description": "Choose what to collect. The OWID modes are articles, chartCatalog, chartData, chartDataBulk and countries. The other modes select Carbon Monitor, CDC WONDER, World Bank, Eurostat, WHO GHO or IMF data.",
       "editor": "select",
       "enum": [
         "articles",
         "chartCatalog",
         "chartData",
         "chartDataBulk",
-        "countries"
+        "countries",
+        "globalEmissions",
+        "byCountry",
+        "bySector",
+        "mortalityHistorical",
+        "mortalityCurrent",
+        "natality",
+        "worldBank",
+        "eurostat",
+        "whoGho",
+        "imf"
       ],
       "enumTitles": [
         "Articles — search and browse OWID articles",
         "Chart catalog — find chart slugs by keyword, topic or country",
         "Chart data — one chart's metadata and dataset by slug or URL",
         "Chart data bulk — several charts in one run",
-        "Country profiles — a country's profile pages and available indicators"
+        "Country profiles — a country's profile pages and available indicators",
+        "Carbon Monitor — global daily CO2 emissions",
+        "Carbon Monitor — daily CO2 emissions by country",
+        "Carbon Monitor — daily CO2 emissions by sector",
+        "CDC WONDER — mortality 1999-2020 (bridged race)",
+        "CDC WONDER — mortality 2018-2023 (single race)",
+        "CDC WONDER — natality 2007-2023 (births)",
+        "World Bank — indicator time series",
+        "Eurostat — dataset observations",
+        "WHO GHO — global health indicator",
+        "IMF DataMapper — macroeconomic indicator"
       ],
       "prefill": "articles",
       "sectionCaption": "What to collect",
       "sectionDescription": "Pick a mode; the filters below apply to the matching mode.",
       "title": "Mode",
+      "type": "string"
+    },
+    "raceFilter": {
+      "default": "all",
+      "description": "Bridged-race filter for CDC WONDER mortalityHistorical and natality modes.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "1002-5",
+        "A-PI",
+        "2054-5",
+        "2106-3",
+        "100"
+      ],
+      "enumTitles": [
+        "All",
+        "American Indian or Alaska Native",
+        "Asian or Pacific Islander",
+        "Black or African American",
+        "White",
+        "Not Reported (natality only)"
+      ],
+      "prefill": "all",
+      "title": "Race filter (CDC historical mortality / natality)",
+      "type": "string"
+    },
+    "raceFilterCurrent": {
+      "default": "all",
+      "description": "Single-race filter for CDC WONDER mortalityCurrent mode.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "1002-5",
+        "A",
+        "2054-5",
+        "NHOPI",
+        "2106-3",
+        "M",
+        "999"
+      ],
+      "enumTitles": [
+        "All",
+        "American Indian or Alaska Native",
+        "Asian",
+        "Black or African American",
+        "Native Hawaiian or Other Pacific Islander",
+        "White",
+        "More than one race",
+        "Not Available"
+      ],
+      "prefill": "all",
+      "title": "Race filter (CDC current mortality)",
       "type": "string"
     },
     "searchQuery": {
@@ -285,6 +702,50 @@
       "sectionCaption": "Search and article filters",
       "sectionDescription": "Articles mode searches all OWID articles, data insights, announcements and topic pages.",
       "title": "Search query",
+      "type": "string"
+    },
+    "sector": {
+      "default": "",
+      "description": "Emission sector filter for Carbon Monitor modes; leave blank for all sectors.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Power",
+        "Industry",
+        "Ground Transport",
+        "Residential",
+        "Domestic Aviation",
+        "International Aviation"
+      ],
+      "enumTitles": [
+        "All sectors",
+        "Power",
+        "Industry",
+        "Ground Transport",
+        "Residential",
+        "Domestic Aviation",
+        "International Aviation"
+      ],
+      "prefill": "",
+      "title": "Carbon Monitor sector",
+      "type": "string"
+    },
+    "sexFilter": {
+      "default": "all",
+      "description": "Restrict CDC WONDER mortality/natality or WHO GHO results to one sex.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "F",
+        "M"
+      ],
+      "enumTitles": [
+        "All",
+        "Female",
+        "Male"
+      ],
+      "prefill": "all",
+      "title": "Sex filter",
       "type": "string"
     },
     "sortBy": {
@@ -303,6 +764,40 @@
       ],
       "prefill": "newest",
       "title": "Sort articles by",
+      "type": "string"
+    },
+    "source": {
+      "default": "owid",
+      "description": "Which public source to query. 'owid' keeps the original Our World in Data modes. Other values select Carbon Monitor, CDC WONDER, World Bank, Eurostat, WHO GHO or IMF DataMapper. Legacy inputs without 'source' are routed from their mode automatically.",
+      "editor": "select",
+      "enum": [
+        "owid",
+        "auto",
+        "carbonMonitor",
+        "cdcWonder",
+        "worldBank",
+        "eurostat",
+        "whoGho",
+        "imf"
+      ],
+      "enumTitles": [
+        "Our World in Data (default)",
+        "Auto-detect from mode",
+        "Carbon Monitor — daily CO2 emissions",
+        "CDC WONDER — US mortality and natality",
+        "World Bank — development indicators",
+        "Eurostat — European statistics",
+        "WHO GHO — global health indicators",
+        "IMF DataMapper — macroeconomic indicators"
+      ],
+      "prefill": "owid",
+      "title": "Data source",
+      "type": "string"
+    },
+    "startDate": {
+      "description": "First date (YYYY-MM-DD) for Carbon Monitor daily emissions.",
+      "editor": "textfield",
+      "title": "Start date",
       "type": "string"
     },
     "topic": {
@@ -640,14 +1135,14 @@
       "type": "string"
     },
     "yearFrom": {
-      "description": "Earliest year to keep in chart data rows.",
+      "description": "Earliest year to keep for OWID chart data rows, CDC WONDER queries, and World Bank, Eurostat, WHO GHO or IMF time series.",
       "maximum": 2100,
       "minimum": 1700,
       "title": "Year from",
       "type": "integer"
     },
     "yearTo": {
-      "description": "Latest year to keep in chart data rows.",
+      "description": "Latest year to keep for OWID chart data rows, CDC WONDER queries, and World Bank, Eurostat, WHO GHO or IMF time series.",
       "maximum": 2100,
       "minimum": 1700,
       "title": "Year to",
@@ -658,6 +1153,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Our World in Data Scraper Input",
+  "title": "Our World in Data, CDC WONDER & CO2 Data Scraper Input",
   "type": "object"
 }

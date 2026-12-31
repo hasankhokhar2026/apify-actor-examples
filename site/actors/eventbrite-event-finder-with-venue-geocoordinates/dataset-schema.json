@@ -1,14 +1,45 @@
 {
   "actorSpecification": 1,
-  "description": "Event records are omit-empty: fields without a source value are absent, never null, blank, or 0,0 coordinates. Some fields are conditional on includeDetails or organizerMode.",
+  "description": "Event records from Eventbrite, Peatix, Universe, DICE, and Lu.ma are omit-empty: fields without a source value are absent, never null, blank, or 0,0 coordinates. Some fields are conditional on includeDetails, organizerMode, or source.",
   "fields": {
     "properties": {
-      "ageRestriction": {
-        "description": "Age restriction; requires includeDetails",
+      "address": {
+        "description": "Source-native venue address",
         "type": "string"
+      },
+      "ageRestriction": {
+        "description": "Age restriction from the source",
+        "type": "string"
+      },
+      "allowWaitlist": {
+        "description": "Universe waitlist allowed flag",
+        "type": "boolean"
+      },
+      "announcedAt": {
+        "description": "DICE announcement timestamp",
+        "type": "string"
+      },
+      "calendar": {
+        "description": "Lu.ma calendar profile",
+        "type": "object"
+      },
+      "calendarName": {
+        "description": "Lu.ma calendar display name",
+        "type": "string"
+      },
+      "categories": {
+        "description": "Lu.ma category names",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
       },
       "category": {
         "description": "Eventbrite category display name",
+        "type": "string"
+      },
+      "categoryCode": {
+        "description": "Universe category enum code",
         "type": "string"
       },
       "categoryId": {
@@ -19,8 +50,52 @@
         "description": "Last changed timestamp (ISO 8601 UTC); requires includeDetails",
         "type": "string"
       },
+      "city": {
+        "description": "Source-native venue city",
+        "type": "string"
+      },
+      "cityName": {
+        "description": "Universe detail venue city",
+        "type": "string"
+      },
+      "country": {
+        "description": "Source-native venue country name or code",
+        "type": "string"
+      },
+      "countryCode": {
+        "description": "Universe venue country code",
+        "type": "string"
+      },
+      "countryName": {
+        "description": "DICE venue country display name",
+        "type": "string"
+      },
+      "coverImage": {
+        "description": "DICE cover image URL",
+        "type": "string"
+      },
+      "coverUrl": {
+        "description": "Source-native cover image URL",
+        "type": "string"
+      },
       "createdAt": {
         "description": "Creation timestamp (ISO 8601 UTC); requires includeDetails",
+        "type": "string"
+      },
+      "currency": {
+        "description": "Source-native ISO currency code",
+        "type": "string"
+      },
+      "dateDisplayOption": {
+        "description": "Universe date display option",
+        "type": "string"
+      },
+      "days": {
+        "description": "Number of days the Peatix event runs",
+        "type": "integer"
+      },
+      "description": {
+        "description": "Plain-text or source-native event description",
         "type": "string"
       },
       "descriptionHtml": {
@@ -28,19 +103,27 @@
         "type": "string"
       },
       "doorTime": {
-        "description": "Door time; requires includeDetails",
+        "description": "Door time; source-native",
         "type": "string"
       },
       "durationInMinutes": {
-        "description": "Duration in minutes; requires includeDetails",
+        "description": "Duration in minutes when start and end are known",
         "type": "integer"
       },
       "eid": {
         "description": "Short Eventbrite eID when supplied",
         "type": "string"
       },
+      "endAt": {
+        "description": "Source-native end timestamp or local date-time string",
+        "type": "string"
+      },
       "endDate": {
         "description": "End date (YYYY-MM-DD, local)",
+        "type": "string"
+      },
+      "endDatetime": {
+        "description": "Peatix UTC event end timestamp",
         "type": "string"
       },
       "endTime": {
@@ -51,24 +134,43 @@
         "description": "End timestamp in ISO 8601 UTC with Z",
         "type": "string"
       },
+      "eventId": {
+        "description": "DICE event identifier",
+        "type": "string"
+      },
+      "eventStatus": {
+        "description": "DICE event status",
+        "type": "string"
+      },
+      "eventType": {
+        "description": "Source-native event type",
+        "type": "string"
+      },
+      "eventUrl": {
+        "description": "Canonical event page URL on the source platform",
+        "type": "string"
+      },
       "facebookEventId": {
         "description": "Conditional Facebook event ID from the event API; omitted when null (about 2% fill)",
         "type": "string"
       },
       "faqs": {
-        "description": "Event FAQs; requires includeDetails",
+        "description": "Event FAQs",
         "items": {
-          "properties": {
-            "answer": {
-              "type": "string"
-            },
-            "question": {
-              "type": "string"
-            }
-          },
           "type": "object"
         },
         "type": "array"
+      },
+      "featuredGuests": {
+        "description": "Lu.ma featured guests",
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "feeAmount": {
+        "description": "Lu.ma or Meetup-style minimum fee amount",
+        "type": "number"
       },
       "format": {
         "description": "Event format display name",
@@ -78,12 +180,35 @@
         "description": "Eventbrite format ID",
         "type": "string"
       },
+      "fullAddress": {
+        "description": "Lu.ma full venue address",
+        "type": "string"
+      },
       "gallery": {
         "description": "Event image URLs in descending quality: master, large, medium, small, display",
         "items": {
           "type": "string"
         },
         "type": "array"
+      },
+      "galleryImages": {
+        "description": "DICE gallery image URLs",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "groupId": {
+        "description": "Peatix group ID",
+        "type": "integer"
+      },
+      "groupName": {
+        "description": "Peatix group name",
+        "type": "string"
+      },
+      "guestCount": {
+        "description": "Lu.ma or DICE guest count",
+        "type": "integer"
       },
       "hasAvailableTickets": {
         "description": "Whether tickets are available",
@@ -93,8 +218,39 @@
         "description": "Whether BOGO tickets are offered",
         "type": "boolean"
       },
+      "hiddenDate": {
+        "description": "Universe hidden-date flag or DICE hidden date",
+        "type": "boolean"
+      },
+      "hiddenPrice": {
+        "description": "Universe hidden-price flag",
+        "type": "boolean"
+      },
+      "hideRsvp": {
+        "description": "Lu.ma hide-RSVP flag",
+        "type": "boolean"
+      },
+      "hostId": {
+        "description": "Universe host profile ID",
+        "type": "string"
+      },
+      "hostName": {
+        "description": "Universe host or DICE promoter name",
+        "type": "string"
+      },
+      "hostUrl": {
+        "description": "Universe host or DICE promoter profile URL",
+        "type": "string"
+      },
+      "hosts": {
+        "description": "Lu.ma host profiles",
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
       "id": {
-        "description": "Eventbrite event ID",
+        "description": "Source-native event identifier",
         "type": "string"
       },
       "imageSizesLarge": {
@@ -119,6 +275,14 @@
       },
       "isListed": {
         "description": "Whether the event is listed",
+        "type": "boolean"
+      },
+      "isMultiDay": {
+        "description": "DICE multi-day event flag",
+        "type": "boolean"
+      },
+      "isNearCapacity": {
+        "description": "Lu.ma near-capacity flag",
         "type": "boolean"
       },
       "isOnline": {
@@ -153,6 +317,10 @@
         "description": "Venue latitude; omitted unless valid and not part of 0,0",
         "type": "number"
       },
+      "location": {
+        "description": "Universe venue location label",
+        "type": "string"
+      },
       "locationHierarchy": {
         "description": "Eventbrite place hierarchy (continent, country, region, county, locality, neighbourhood)",
         "items": {
@@ -169,11 +337,35 @@
         "type": "array"
       },
       "locationType": {
-        "description": "in_person, online, or another source value; requires includeDetails",
+        "description": "online, in_person, hybrid, physical, or another source value",
         "type": "string"
       },
       "longitude": {
         "description": "Venue longitude; omitted unless valid and not part of 0,0",
+        "type": "number"
+      },
+      "lumaLocationType": {
+        "description": "Lu.ma raw location type: offline, online, or hybrid",
+        "type": "string"
+      },
+      "maxFeeAmount": {
+        "description": "Lu.ma maximum fee amount",
+        "type": "number"
+      },
+      "maxPrice": {
+        "description": "Source-native maximum event price",
+        "type": "number"
+      },
+      "maxTicketPrice": {
+        "description": "DICE maximum ticket price",
+        "type": "number"
+      },
+      "minPrice": {
+        "description": "Source-native minimum event price",
+        "type": "number"
+      },
+      "minTicketPrice": {
+        "description": "DICE minimum ticket price",
         "type": "number"
       },
       "name": {
@@ -200,12 +392,20 @@
         "description": "Organizer hosting tenure as displayed; organizerMode only",
         "type": "string"
       },
+      "organizerId": {
+        "description": "Source-native organizer ID (integer or string)",
+        "type": "string"
+      },
       "organizerImageUrl": {
         "description": "Organizer profile image URL",
         "type": "string"
       },
       "organizerInstagram": {
         "description": "Organizer Instagram profile or ID",
+        "type": "string"
+      },
+      "organizerLocation": {
+        "description": "Universe organizer profile location",
         "type": "string"
       },
       "organizerName": {
@@ -248,8 +448,35 @@
         "description": "Organizer X profile URL",
         "type": "string"
       },
+      "performers": {
+        "description": "DICE performers/lineup names",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "platform": {
+        "description": "Source platform key for DICE and Lu.ma records",
+        "type": "string"
+      },
+      "podId": {
+        "description": "Peatix pod ID",
+        "type": "integer"
+      },
+      "podName": {
+        "description": "Peatix pod name",
+        "type": "string"
+      },
+      "postalCode": {
+        "description": "DICE or source-native venue postal code",
+        "type": "string"
+      },
+      "price": {
+        "description": "Source-native event price",
+        "type": "number"
+      },
       "priceCurrency": {
-        "description": "ISO 4217 currency code",
+        "description": "Canonical ISO 4217 currency code",
         "type": "string"
       },
       "priceDisplay": {
@@ -257,15 +484,19 @@
         "type": "string"
       },
       "priceMax": {
-        "description": "Maximum ticket price in major units",
+        "description": "Canonical maximum price in major units",
         "type": "number"
       },
       "priceMin": {
-        "description": "Minimum ticket price in major units; omitted when the source has no fixed price",
+        "description": "Canonical minimum price in major units",
         "type": "number"
       },
       "primaryOrganizerId": {
         "description": "Organizer ID",
+        "type": "string"
+      },
+      "privacy": {
+        "description": "Universe event privacy setting",
         "type": "string"
       },
       "privacySetting": {
@@ -281,29 +512,39 @@
         "type": "string"
       },
       "refundPolicy": {
-        "description": "Refund policy; requires includeDetails",
-        "properties": {
-          "isRefundAllowed": {
-            "type": "boolean"
-          },
-          "policyType": {
-            "type": "string"
-          },
-          "refundRequestOrganizer": {
-            "type": "boolean"
-          },
-          "validDays": {
-            "type": "integer"
-          }
-        },
+        "description": "Refund policy (Eventbrite detail or Lu.ma raw policy)",
         "type": "object"
+      },
+      "region": {
+        "description": "Universe venue region",
+        "type": "string"
+      },
+      "registrationAvailability": {
+        "description": "Lu.ma registration availability",
+        "type": "string"
+      },
+      "requireApproval": {
+        "description": "Lu.ma registration approval requirement",
+        "type": "boolean"
+      },
+      "salesEndAt": {
+        "description": "DICE sales end timestamp",
+        "type": "string"
       },
       "salesEndUtc": {
         "description": "Sales end timestamp (ISO 8601 UTC)",
         "type": "string"
       },
+      "salesEnded": {
+        "description": "Universe sales-ended flag",
+        "type": "boolean"
+      },
       "salesMessage": {
         "description": "Sales message when Eventbrite supplies one",
+        "type": "string"
+      },
+      "salesStartAt": {
+        "description": "DICE sales start timestamp",
         "type": "string"
       },
       "salesStartUtc": {
@@ -314,6 +555,10 @@
         "description": "Sales status, e.g. on_sale, sales_ended, sold_out",
         "type": "string"
       },
+      "schedulingType": {
+        "description": "Peatix scheduling type, e.g. single",
+        "type": "string"
+      },
       "scrapedAt": {
         "description": "ISO 8601 UTC timestamp of when the run started; the same on every record",
         "type": "string"
@@ -322,12 +567,56 @@
         "description": "Series ID for series children and parents",
         "type": "string"
       },
+      "slug": {
+        "description": "Universe or Lu.ma event slug",
+        "type": "string"
+      },
+      "slugParam": {
+        "description": "Universe event page slug parameter",
+        "type": "string"
+      },
+      "soldOut": {
+        "description": "Source-native sold-out flag",
+        "type": "boolean"
+      },
+      "source": {
+        "description": "Source platform key: eventbrite, peatix, universe, dice, or luma",
+        "type": "string"
+      },
+      "sourceCategory": {
+        "description": "Normalized source category filter value",
+        "type": "string"
+      },
+      "sourceId": {
+        "description": "Source-native event identifier",
+        "type": "string"
+      },
+      "sourceName": {
+        "description": "Universe attribution source name",
+        "type": "string"
+      },
       "sourceUrl": {
         "description": "Canonical event page URL used as provenance",
         "type": "string"
       },
+      "spotsRemaining": {
+        "description": "Lu.ma remaining spots",
+        "type": "integer"
+      },
+      "startAt": {
+        "description": "Source-native start timestamp or local date-time string",
+        "type": "string"
+      },
       "startDate": {
         "description": "Start date (YYYY-MM-DD, local to the event)",
+        "type": "string"
+      },
+      "startDatetime": {
+        "description": "Peatix UTC event start timestamp",
+        "type": "string"
+      },
+      "startDatetimeLocal": {
+        "description": "Peatix event start as displayed locally",
         "type": "string"
       },
       "startTime": {
@@ -336,6 +625,10 @@
       },
       "startUtc": {
         "description": "Start timestamp in ISO 8601 UTC with Z",
+        "type": "string"
+      },
+      "state": {
+        "description": "Source-native venue state or region",
         "type": "string"
       },
       "status": {
@@ -350,6 +643,10 @@
         "description": "Eventbrite subcategory ID",
         "type": "string"
       },
+      "subtitle": {
+        "description": "Peatix event subtitle",
+        "type": "string"
+      },
       "summary": {
         "description": "Short summary, truncated to 1,000 characters",
         "type": "string"
@@ -360,6 +657,14 @@
           "type": "string"
         },
         "type": "array"
+      },
+      "thumbVenue": {
+        "description": "Peatix venue thumbnail caption",
+        "type": "string"
+      },
+      "ticketAvailability": {
+        "description": "DICE offer availability",
+        "type": "string"
       },
       "ticketClasses": {
         "description": "Ticket classes; requires includeDetails",
@@ -424,6 +729,25 @@
         },
         "type": "array"
       },
+      "ticketCount": {
+        "description": "Lu.ma ticket count",
+        "type": "integer"
+      },
+      "ticketTiers": {
+        "description": "Lu.ma ticket tiers",
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "ticketType": {
+        "description": "Peatix ticket type",
+        "type": "string"
+      },
+      "ticketUrl": {
+        "description": "DICE ticket or event URL",
+        "type": "string"
+      },
       "ticketsBy": {
         "description": "Ticket provider name",
         "type": "string"
@@ -432,8 +756,27 @@
         "description": "Eventbrite checkout URL; stored only and never fetched",
         "type": "string"
       },
+      "timeSlotCount": {
+        "description": "Universe time slot count",
+        "type": "integer"
+      },
+      "timeSlotIds": {
+        "description": "Universe time slot IDs",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
       "timezone": {
         "description": "IANA timezone (e.g. America/New_York)",
+        "type": "string"
+      },
+      "title": {
+        "description": "Source-native event title (Universe and DICE)",
+        "type": "string"
+      },
+      "updatedAt": {
+        "description": "Universe or DICE last-updated timestamp",
         "type": "string"
       },
       "urgencySignals": {
@@ -467,6 +810,14 @@
         "description": "Venue country code",
         "type": "string"
       },
+      "venueCountryCode": {
+        "description": "Peatix venue country code",
+        "type": "string"
+      },
+      "venueId": {
+        "description": "Source-native venue identifier",
+        "type": "string"
+      },
       "venueName": {
         "description": "Primary venue name",
         "type": "string"
@@ -479,6 +830,18 @@
         "description": "Venue state/region",
         "type": "string"
       },
+      "venueUrl": {
+        "description": "Venue detail URL",
+        "type": "string"
+      },
+      "virtual": {
+        "description": "Universe virtual-event flag",
+        "type": "boolean"
+      },
+      "waitlistActive": {
+        "description": "Lu.ma waitlist enabled flag",
+        "type": "boolean"
+      },
       "waitlistAvailable": {
         "description": "Whether a waitlist is available; requires includeDetails",
         "type": "boolean"
@@ -486,7 +849,7 @@
     },
     "type": "object"
   },
-  "title": "Eventbrite Events",
+  "title": "Merged Event Records",
   "views": {
     "detailed": {
       "display": {
@@ -572,6 +935,10 @@
             "format": "text",
             "label": "Scraped At"
           },
+          "source": {
+            "format": "text",
+            "label": "Source"
+          },
           "startDate": {
             "format": "text",
             "label": "Start Date"
@@ -629,6 +996,7 @@
       "title": "Detailed Results",
       "transformation": {
         "fields": [
+          "source",
           "id",
           "name",
           "summary",
@@ -743,6 +1111,10 @@
             "format": "text",
             "label": "Name"
           },
+          "source": {
+            "format": "text",
+            "label": "Source"
+          },
           "startDate": {
             "format": "text",
             "label": "Date"
@@ -772,6 +1144,7 @@
       "title": "Overview",
       "transformation": {
         "fields": [
+          "source",
           "name",
           "startDate",
           "startTime",

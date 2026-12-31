@@ -1,8 +1,8 @@
 {
-  "description": "Extract public reviews for one or more Google Workspace Marketplace apps by App ID or app URL. No login, API key or proxy needed.",
+  "description": "Extract public app reviews from Google Workspace Marketplace, Atlassian Marketplace, monday.com, Wix App Market, Chrome Web Store, Xero App Store, Zoho Marketplace, Sage Business Cloud Marketplace, Shopify App Store and WordPress.org. No login, API key or proxy needed.",
   "properties": {
     "appIds": {
-      "description": "One or more Google Workspace Marketplace apps. Paste numeric App IDs (e.g. 539341275670) or full app URLs. Duplicate IDs are removed automatically.",
+      "description": "One or more apps on the selected source. Accepts IDs or full URLs: Workspace numeric ID/app URL, Atlassian addon key/app URL, monday listing ID/URL, Wix UUID/app URL, Chrome 32-character extension ID/URL, Xero app slug/URL, Zoho app URL/namespace, Sage app URL/ID, Shopify handle/URL, WordPress plugin or theme URL/slug (prefix themes with theme: or use a /themes/ URL). Duplicate entries are removed. Legacy single-value keys from the original sources (appId, addonKey, listingIds) are still honoured in code.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -11,9 +11,25 @@
         "539341275670"
       ],
       "sectionCaption": "Apps",
-      "sectionDescription": "Each app is scraped separately and its reviews are combined in one dataset.",
-      "title": "App IDs or app URLs",
+      "sectionDescription": "Each app is processed separately and its reviews are combined in one dataset. Invalid entries are skipped without stopping the valid ones.",
+      "title": "App IDs, keys, slugs or URLs",
       "type": "array"
+    },
+    "hosting": {
+      "description": "Atlassian Marketplace only. Keep reviews from this hosting type; leave unset for all hostings. Other sources ignore this field.",
+      "editor": "select",
+      "enum": [
+        "cloud",
+        "server",
+        "datacenter"
+      ],
+      "enumTitles": [
+        "Cloud",
+        "Server (on-premise)",
+        "Data Center"
+      ],
+      "title": "Hosting type (Atlassian)",
+      "type": "string"
     },
     "maxItems": {
       "default": 100,
@@ -27,7 +43,7 @@
       "type": "integer"
     },
     "maxRating": {
-      "description": "Only include reviews with this rating or lower (1-5). Use 2 to collect complaints only. Leave empty for all ratings.",
+      "description": "Only include reviews with this rating or lower (1-5) across every source. Use 2 to collect complaints only. Leave empty for all ratings.",
       "maximum": 5,
       "minimum": 1,
       "title": "Maximum star rating",
@@ -43,25 +59,25 @@
       "type": "integer"
     },
     "minRating": {
-      "description": "Only include reviews with this rating or higher (1-5). Leave empty for all ratings.",
+      "description": "Only include reviews with this rating or higher (1-5) across every source. Leave empty for all ratings.",
       "maximum": 5,
       "minimum": 1,
       "title": "Minimum star rating",
       "type": "integer"
     },
     "reviewKeyword": {
-      "description": "Case-insensitive text that must appear in the review. Useful for complaints, feature names or product terms. Leave empty for all reviews.",
+      "description": "Case-insensitive text that must appear in the review text or title. Useful for complaints, feature names or product terms. Leave empty for all reviews.",
       "editor": "textfield",
       "title": "Review text contains",
       "type": "string"
     },
     "reviewLanguage": {
       "default": "en",
-      "description": "The Marketplace serves reviews one language at a time. Pick a language for a complete slice, or All languages for the mixed stream the site shows under 'All languages'.",
+      "description": "Language slice for Google Workspace Marketplace (28 slices) and Chrome Web Store (mapped to its language controls), or All languages for the mixed stream. Other sources do not split reviews by language and ignore this field.",
       "editor": "select",
       "enum": [
-        "en",
         "all",
+        "en",
         "de",
         "es",
         "fr",
@@ -91,8 +107,8 @@
         "fil"
       ],
       "enumTitles": [
-        "English",
         "All languages (mixed stream)",
+        "English",
         "German",
         "Spanish",
         "French",
@@ -133,7 +149,7 @@
     },
     "sortBy": {
       "default": "MostRelevant",
-      "description": "Most relevant and Most helpful use Google's helpful ranking. Newest uses the date ranking. Highest rated and Lowest rated sort the fetched reviews in the actor; increase Max reviews per app to widen the window.",
+      "description": "Most relevant uses the source's default ranking (helpful where available). Most helpful uses helpful votes where the source exposes them and falls back to the source order otherwise. Newest returns newest reviews first. Highest rated and Lowest rated sort the fetched reviews by stars; increase Max reviews per app to widen the window on sources without a native rating sort.",
       "editor": "select",
       "enum": [
         "MostRelevant",
@@ -143,7 +159,7 @@
         "LowestRated"
       ],
       "enumTitles": [
-        "Most relevant (Google default)",
+        "Most relevant (source default)",
         "Most helpful first",
         "Newest first",
         "Highest rated first",
@@ -151,8 +167,42 @@
       ],
       "prefill": "MostRelevant",
       "sectionCaption": "Review filters",
-      "sectionDescription": "All filters are applied to the reviews that the Marketplace serves for the selected language.",
+      "sectionDescription": "Filters are applied to every fetched review across all supported sources. Sources that publish review language or hosting metadata honour those filters directly; others ignore them.",
       "title": "Sort reviews by",
+      "type": "string"
+    },
+    "source": {
+      "default": "workspace",
+      "description": "Which app marketplace to read reviews from. Google Workspace Marketplace is the default so saved tasks from the original actor keep working.",
+      "editor": "select",
+      "enum": [
+        "workspace",
+        "atlassian",
+        "monday",
+        "wix",
+        "chrome",
+        "xero",
+        "zoho",
+        "sage",
+        "shopify",
+        "wordpress"
+      ],
+      "enumTitles": [
+        "Google Workspace Marketplace",
+        "Atlassian Marketplace",
+        "monday.com Marketplace",
+        "Wix App Market",
+        "Chrome Web Store",
+        "Xero App Store",
+        "Zoho Marketplace",
+        "Sage Business Cloud Marketplace",
+        "Shopify App Store",
+        "WordPress.org Plugins & Themes"
+      ],
+      "prefill": "workspace",
+      "sectionCaption": "Source",
+      "sectionDescription": "Pick one marketplace per run. All sources are public and cookieless.",
+      "title": "Marketplace source",
       "type": "string"
     },
     "untilDate": {
@@ -164,6 +214,6 @@
   },
   "required": [],
   "schemaVersion": 1,
-  "title": "Google Workspace Marketplace App Review Extractor Input",
+  "title": "App Marketplace Review Extractor Input",
   "type": "object"
 }

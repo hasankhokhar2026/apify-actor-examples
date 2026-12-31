@@ -1,6 +1,6 @@
 {
   "actorSpecification": 1,
-  "description": "One record per car listing from 8 HTML AutoScout24 markets and the Swiss API, with optional detail and seller enrichment.",
+  "description": "One record per car listing from AutoScout24 (9 markets), ParuVendu (France), OLX Motors (Otomoto/Autovit/Standvirtual) and Marktplaats (Netherlands), with optional detail and seller enrichment.",
   "fields": {
     "properties": {
       "accidentFree": {
@@ -14,6 +14,13 @@
         "description": "AutoScout24 ad tier (sort/ad disambiguation)",
         "type": [
           "string",
+          "null"
+        ]
+      },
+      "attributes": {
+        "description": "Source attributes map (Marktplaats and others)",
+        "type": [
+          "object",
           "null"
         ]
       },
@@ -59,6 +66,21 @@
           "null"
         ]
       },
+      "category": {
+        "description": "Source category id",
+        "type": [
+          "integer",
+          "string",
+          "null"
+        ]
+      },
+      "categoryName": {
+        "description": "Source category name",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "certificationNumber": {
         "description": "CH certification number",
         "type": [
@@ -94,8 +116,22 @@
           "null"
         ]
       },
+      "co2EmissionsGKm": {
+        "description": "Numeric CO2 emissions g/km (legacy ParuVendu field)",
+        "type": [
+          "number",
+          "null"
+        ]
+      },
       "co2EmissionsGkm": {
         "description": "CO2 emissions with unit",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "color": {
+        "description": "Exterior colour as published by the source",
         "type": [
           "string",
           "null"
@@ -115,6 +151,13 @@
           "null"
         ]
       },
+      "conditionRaw": {
+        "description": "Raw source condition value",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "consumptionCombined": {
         "description": "Combined consumption value",
         "type": [
@@ -126,6 +169,13 @@
         "description": "Latitude/longitude object",
         "type": [
           "object",
+          "null"
+        ]
+      },
+      "country": {
+        "description": "Country name as published",
+        "type": [
+          "string",
           "null"
         ]
       },
@@ -164,6 +214,13 @@
           "null"
         ]
       },
+      "datePlaced": {
+        "description": "Display date as published by Marktplaats",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "dealerPrice": {
         "description": "Dealer-network price when published separately",
         "type": [
@@ -173,6 +230,20 @@
       },
       "dedupeKey": {
         "description": "idType:id dedupe key",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "delivery": {
+        "description": "Delivery label as published",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "deliveryType": {
+        "description": "Delivery type (pickup, shipping or pickupOrShipping)",
         "type": [
           "string",
           "null"
@@ -227,6 +298,13 @@
           "null"
         ]
       },
+      "driveType": {
+        "description": "Drivetrain label as published by ParuVendu/Marktplaats",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "electricMotorHp": {
         "description": "CH electric motor power in HP",
         "type": [
@@ -252,6 +330,20 @@
         "description": "CH energy label",
         "type": [
           "string",
+          "null"
+        ]
+      },
+      "engineCapacityCc": {
+        "description": "Engine displacement in cc (OLX legacy field)",
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "enginePowerHp": {
+        "description": "Engine power in HP (legacy ParuVendu/OLX/Marktplaats field)",
+        "type": [
+          "integer",
           "null"
         ]
       },
@@ -335,6 +427,13 @@
           "null"
         ]
       },
+      "gearbox": {
+        "description": "Gearbox label as published by OLX",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "gears": {
         "description": "Number of gears",
         "type": [
@@ -384,6 +483,23 @@
           "null"
         ]
       },
+      "imageUrl": {
+        "description": "First listing image URL (legacy Marktplaats field)",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "images": {
+        "description": "Listing image URLs (legacy Marktplaats field)",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
       "inspectionPassed": {
         "description": "CH inspection flag",
         "type": [
@@ -409,6 +525,27 @@
         "description": "Source new/used flag",
         "type": [
           "boolean",
+          "null"
+        ]
+      },
+      "isPremiumTopAd": {
+        "description": "Whether the OLX listing is a premium top ad",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "isPromoted": {
+        "description": "Whether the listing is promoted on the source",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "l1CategoryId": {
+        "description": "Top-level source category id",
+        "type": [
+          "integer",
           "null"
         ]
       },
@@ -447,10 +584,24 @@
           "null"
         ]
       },
+      "licensePlate": {
+        "description": "License plate when published by Marktplaats",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "listPrice": {
         "description": "CH list price when the search price is a leasing rate",
         "type": [
           "number",
+          "null"
+        ]
+      },
+      "listingId": {
+        "description": "Listing id (same value as id; legacy source field)",
+        "type": [
+          "string",
           "null"
         ]
       },
@@ -583,6 +734,20 @@
           "null"
         ]
       },
+      "postalCode": {
+        "description": "Postal code (ParuVendu legacy field)",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "postedAt": {
+        "description": "ISO posting timestamp when published",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "powerConsumptionKwh100km": {
         "description": "CH electric consumption in kWh/100 km",
         "type": [
@@ -611,10 +776,24 @@
           "null"
         ]
       },
-      "priceAmount": {
-        "description": "Price in priceCurrency (CHF for the Swiss market)",
+      "price": {
+        "description": "Listing price as published (legacy ParuVendu/OLX/Marktplaats field)",
         "type": [
           "number",
+          "null"
+        ]
+      },
+      "priceAmount": {
+        "description": "Price in priceCurrency for non-EUR markets (CHF, PLN)",
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "priceCents": {
+        "description": "Price in cents from Marktplaats",
+        "type": [
+          "integer",
           "null"
         ]
       },
@@ -646,6 +825,13 @@
           "null"
         ]
       },
+      "priceEvaluationLabel": {
+        "description": "Price evaluation label when published",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "priceEvaluationRanges": {
         "description": "Price-evaluation ranges",
         "items": {
@@ -663,6 +849,13 @@
           "null"
         ]
       },
+      "priceIndicator": {
+        "description": "OLX price evaluation indicator",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "priceMedian": {
         "description": "AutoScout24 price-evaluation median",
         "type": [
@@ -674,6 +867,13 @@
         "description": "Numeric source price",
         "type": [
           "integer",
+          "null"
+        ]
+      },
+      "priceType": {
+        "description": "Price type from Marktplaats (for example FAST_BID or Te koop)",
+        "type": [
+          "string",
           "null"
         ]
       },
@@ -705,8 +905,22 @@
           "null"
         ]
       },
+      "seatingCapacity": {
+        "description": "Seat count (ParuVendu legacy field)",
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
       "seats": {
         "description": "Number of seats",
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "sellerActiveYears": {
+        "description": "Years the seller has been active on the source",
         "type": [
           "integer",
           "null"
@@ -800,6 +1014,13 @@
           "null"
         ]
       },
+      "sellerProfileUrl": {
+        "description": "Seller profile URL on the source site",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "sellerRatingCount": {
         "description": "Number of ratings",
         "type": [
@@ -852,6 +1073,13 @@
           "null"
         ]
       },
+      "sellerVerified": {
+        "description": "Whether the source marks the seller verified",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
       "sellerWebsite": {
         "description": "Seller website when published",
         "type": [
@@ -859,8 +1087,22 @@
           "null"
         ]
       },
+      "shortDescription": {
+        "description": "Short listing summary from the source card",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "site": {
+        "description": "OLX site name (otomoto, autovit or standvirtual)",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "source": {
-        "description": "html or chApi",
+        "description": "Marketplace source identifier (html/chApi for AutoScout24, paruvendu, olx, marktplaats)",
         "type": [
           "string",
           "null"
@@ -891,6 +1133,13 @@
         "description": "Whether VAT is deductible",
         "type": [
           "boolean",
+          "null"
+        ]
+      },
+      "thumbnailUrl": {
+        "description": "Listing thumbnail URL (legacy OLX/Marktplaats field)",
+        "type": [
+          "string",
           "null"
         ]
       },
@@ -952,6 +1201,13 @@
       },
       "vehicleType": {
         "description": "Source vehicle type/category",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "version": {
+        "description": "OLX trim/version slug",
         "type": [
           "string",
           "null"
@@ -1041,7 +1297,7 @@
     },
     "type": "object"
   },
-  "title": "AutoScout24 car listings",
+  "title": "European used car listings",
   "views": {
     "overview": {
       "display": {
@@ -1103,6 +1359,10 @@
             "format": "text",
             "label": "Seller type"
           },
+          "source": {
+            "format": "text",
+            "label": "Source"
+          },
           "title": {
             "format": "text",
             "label": "Title"
@@ -1136,7 +1396,8 @@
           "city",
           "countryCode",
           "listingUrl",
-          "createdAt"
+          "createdAt",
+          "source"
         ]
       }
     }

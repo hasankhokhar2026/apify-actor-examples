@@ -1,50 +1,232 @@
 {
-  "description": "Search IMDb titles, fetch titles by ID, browse charts, run advanced searches, export user reviews, or list every episode of a TV series.",
+  "description": "Search IMDb titles, charts, reviews and episodes, and add Rotten Tomatoes Tomatometer and audience scores, Metacritic Metascores and user scores, TMDB metadata and trending lists, TVMaze TV data and JustWatch streaming offers. Cookieless; no credentials required.",
   "properties": {
+    "appendToResponse": {
+      "default": [],
+      "description": "TMDB extras appended when a free tmdbApiKey is supplied (with source=tmdb): credits, videos, images, reviews, similar, recommendations, keywords, release_dates, external_ids, alternative_titles, translations.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "TMDB API Extras",
+      "type": "array"
+    },
+    "containsKeyword": {
+      "description": "Case-insensitive substring filter on the title or name across all sources.",
+      "editor": "textfield",
+      "title": "Title Contains",
+      "type": "string"
+    },
     "countries": {
       "default": [],
-      "description": "Filter by country-of-origin codes, e.g. US, GB, IN, JP. Multiple countries are combined with OR. Used in search and advanced modes.",
+      "description": "ISO country codes to filter IMDb search/advanced results, e.g. US, GB, IN, JP. Multiple countries are combined with OR.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Countries of Origin",
+      "title": "Countries of Origin (IMDb)",
       "type": "array"
     },
     "excludeSpoilers": {
       "default": false,
-      "description": "Skip reviews flagged as containing spoilers.",
+      "description": "Skip IMDb reviews flagged as containing spoilers.",
       "prefill": false,
       "title": "Exclude Spoiler Reviews",
       "type": "boolean"
     },
+    "fetchDetail": {
+      "default": true,
+      "description": "Follow each listing/search item to its detail page to populate cast, synopsis, full ratings and offers. Used by Rotten Tomatoes, Metacritic, TMDB and JustWatch. Disable for faster list-only output.",
+      "prefill": true,
+      "title": "Fetch Detail Pages",
+      "type": "boolean"
+    },
+    "genre": {
+      "default": "",
+      "description": "Genre for byGenre/discover modes, browse filtering and client-side genre filtering. The list covers TMDB, Metacritic, Rotten Tomatoes and TVMaze genre names.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Action",
+        "Adventure",
+        "Animation",
+        "Anime",
+        "Biography",
+        "Comedy",
+        "Crime",
+        "Documentary",
+        "Drama",
+        "Family",
+        "Fantasy",
+        "History",
+        "Horror",
+        "Kids",
+        "Music",
+        "Musical",
+        "Mystery",
+        "News",
+        "Reality",
+        "Romance",
+        "Science Fiction",
+        "Soap",
+        "Sport",
+        "Talk",
+        "Thriller",
+        "TV Movie",
+        "War",
+        "War & Politics",
+        "Western"
+      ],
+      "enumTitles": [
+        "All Genres",
+        "Action",
+        "Adventure",
+        "Animation",
+        "Anime",
+        "Biography",
+        "Comedy",
+        "Crime",
+        "Documentary",
+        "Drama",
+        "Family",
+        "Fantasy",
+        "History",
+        "Horror",
+        "Kids",
+        "Music",
+        "Musical",
+        "Mystery",
+        "News",
+        "Reality",
+        "Romance",
+        "Science Fiction",
+        "Soap",
+        "Sport",
+        "Talk",
+        "Thriller",
+        "TV Movie",
+        "War",
+        "War & Politics",
+        "Western"
+      ],
+      "prefill": "",
+      "title": "Genre",
+      "type": "string"
+    },
     "genres": {
       "default": [],
-      "description": "Filter by genres, e.g. Drama, Thriller, Sci-Fi. Multiple genres are combined with AND. Used in search and advanced modes.",
+      "description": "IMDb genres to filter by, e.g. Drama, Thriller, Sci-Fi. Multiple genres are combined with AND. Used in IMDb search and advanced modes; genre (singular) is used by the other sources.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Genres",
+      "title": "Genres (IMDb)",
       "type": "array"
     },
     "imdbIds": {
       "default": [],
-      "description": "IMDb title IDs (e.g. tt0111161) or title URLs. Used by byId, reviews and episodes modes. In episodes mode, pass TV series IDs.",
+      "description": "Title identifiers for byId/byTitle lookups and reviews/episodes modes. Accepts IMDb IDs (tt0111161) and URLs, RT slugs, Metacritic slugs/titles, TMDB numeric IDs/URLs, TVMaze IDs/IMDb IDs/URLs, and JustWatch URLs/slugs. Used by IMDb reviews and episodes modes as well.",
       "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
       "prefill": [],
-      "sectionCaption": "IMDb IDs",
-      "sectionDescription": "Used by byId, reviews and episodes modes. Accepts bare IDs (tt0111161), numbers (111161), or full IMDb title URLs.",
-      "title": "IMDb Title IDs",
+      "title": "Title IDs, Slugs, or Titles",
       "type": "array"
+    },
+    "includeAdult": {
+      "default": false,
+      "description": "When true, TMDB may include adult titles. Default false.",
+      "prefill": false,
+      "title": "Include Adult Content (TMDB)",
+      "type": "boolean"
+    },
+    "language": {
+      "default": "en-US",
+      "description": "Language/locale for TMDB API responses (e.g. en-US, fr-FR) and TMDB website request locale.",
+      "editor": "select",
+      "enum": [
+        "en-US",
+        "en-GB",
+        "es-ES",
+        "es-MX",
+        "fr-FR",
+        "de-DE",
+        "it-IT",
+        "pt-BR",
+        "pt-PT",
+        "ja-JP",
+        "ko-KR",
+        "zh-CN",
+        "zh-TW",
+        "ru-RU",
+        "ar-SA",
+        "hi-IN",
+        "tr-TR",
+        "nl-NL",
+        "pl-PL",
+        "sv-SE",
+        "da-DK",
+        "fi-FI",
+        "no-NO",
+        "el-GR",
+        "he-IL",
+        "th-TH",
+        "id-ID",
+        "vi-VN",
+        "uk-UA",
+        "cs-CZ",
+        "hu-HU",
+        "ro-RO",
+        "bg-BG"
+      ],
+      "enumTitles": [
+        "English (US)",
+        "English (UK)",
+        "Spanish (Spain)",
+        "Spanish (Mexico)",
+        "French (France)",
+        "German",
+        "Italian",
+        "Portuguese (Brazil)",
+        "Portuguese (Portugal)",
+        "Japanese",
+        "Korean",
+        "Chinese (Simplified)",
+        "Chinese (Traditional)",
+        "Russian",
+        "Arabic",
+        "Hindi",
+        "Turkish",
+        "Dutch",
+        "Polish",
+        "Swedish",
+        "Danish",
+        "Finnish",
+        "Norwegian",
+        "Greek",
+        "Hebrew",
+        "Thai",
+        "Indonesian",
+        "Vietnamese",
+        "Ukrainian",
+        "Czech",
+        "Hungarian",
+        "Romanian",
+        "Bulgarian"
+      ],
+      "prefill": "en-US",
+      "title": "Language",
+      "type": "string"
     },
     "languages": {
       "default": [],
-      "description": "Filter by spoken-language codes, e.g. en, fr, hi, ta. Multiple languages are combined with OR. Used in search and advanced modes.",
+      "description": "ISO language codes to filter IMDb search/advanced results, e.g. en, fr, hi, ta. Multiple languages are combined with OR.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Spoken Languages",
+      "title": "Spoken Languages (IMDb)",
       "type": "array"
     },
     "maxItems": {
       "default": 50,
-      "description": "Maximum number of records to return across all requested IDs (1-1000). Each review or episode is one record. Results are paginated, so the upstream 50-reviews-per-request limit does not cap this.",
+      "description": "Maximum number of records to return across all requested lookups (1-1000). Each review, episode, person or title is one record.",
       "maximum": 1000,
       "minimum": 1,
       "prefill": 3,
@@ -53,15 +235,70 @@
       "title": "Max Items",
       "type": "integer"
     },
+    "maxRating": {
+      "description": "Drop records above this rating (same source-native scale as minRating).",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Maximum Rating",
+      "type": "number"
+    },
+    "mcBrowseSort": {
+      "default": "metascore_desc",
+      "description": "How to sort Metacritic browse listings (popular, byGenre, byYear).",
+      "editor": "select",
+      "enum": [
+        "metascore_desc",
+        "metascore_asc",
+        "userscore_desc",
+        "userscore_asc",
+        "releasedate_desc",
+        "releasedate_asc",
+        "alpha_asc"
+      ],
+      "enumTitles": [
+        "Metascore (highest)",
+        "Metascore (lowest)",
+        "User score (highest)",
+        "User score (lowest)",
+        "Release date (newest)",
+        "Release date (oldest)",
+        "Alphabetical (A-Z)"
+      ],
+      "prefill": "metascore_desc",
+      "title": "Metacritic Browse Sort",
+      "type": "string"
+    },
+    "mediaType": {
+      "default": "movie",
+      "description": "Movie, TV show, person, or all. Used by Rotten Tomatoes, Metacritic, TMDB, TVMaze and JustWatch. IMDb uses titleType instead.",
+      "editor": "select",
+      "enum": [
+        "movie",
+        "tv",
+        "person",
+        "multi"
+      ],
+      "enumTitles": [
+        "Movie",
+        "TV Show",
+        "Person",
+        "All / Multi"
+      ],
+      "prefill": "movie",
+      "title": "Media Type",
+      "type": "string"
+    },
     "minRating": {
-      "description": "Only include titles with at least this IMDb rating (1-10).",
-      "maximum": 10,
-      "minimum": 1,
-      "title": "Minimum IMDb Rating",
+      "description": "Drop records below this rating. Scale is source-native: IMDb/TMDB/TVMaze 0-10; Rotten Tomatoes/Metacritic/JustWatch 0-100.",
+      "maximum": 100,
+      "minimum": 0,
+      "sectionCaption": "Filters",
+      "sectionDescription": "Rating, year, vote, keyword and enrichment controls. Ratings use each source's native scale.",
+      "title": "Minimum Rating",
       "type": "number"
     },
     "minVotes": {
-      "description": "Only include titles with at least this many IMDb votes.",
+      "description": "Drop records with fewer votes/ratings, when the source provides a count. IMDb uses IMDb votes; TMDB uses vote count; JustWatch uses JustWatch rating count; RT/MC use critic review counts.",
       "maximum": 10000000,
       "minimum": 0,
       "title": "Minimum Vote Count",
@@ -69,33 +306,111 @@
     },
     "mode": {
       "default": "topRated",
-      "description": "What to fetch from IMDb: title search, direct IDs, a chart, the popularity meter, a filtered search, user reviews, or TV episodes.",
+      "description": "How to find records. Not every source supports every mode; the description of each input below says which sources use it. Legacy mode names from the source actors (byTitle) are mapped in code.",
       "editor": "select",
       "enum": [
         "topRated",
         "search",
         "byId",
+        "byUrl",
         "popular",
         "advanced",
         "reviews",
-        "episodes"
+        "episodes",
+        "byGenre",
+        "byYear",
+        "byPerson",
+        "discover",
+        "trending",
+        "upcoming",
+        "nowPlaying",
+        "schedule",
+        "byTitle"
       ],
       "enumTitles": [
-        "Top 250 & Other Charts",
-        "Search Titles",
-        "Fetch by IMDb ID",
-        "Popular Now (IMDb Meter)",
-        "Advanced Search",
-        "User Reviews",
-        "TV Series Episodes"
+        "Top Rated / Charts",
+        "Search",
+        "Fetch by ID / slug",
+        "Fetch by URL",
+        "Popular",
+        "Advanced Search (IMDb)",
+        "User Reviews (IMDb)",
+        "TV Episodes",
+        "Browse by Genre",
+        "Browse by Year",
+        "Person Filmography",
+        "Discover with Filters (TMDB)",
+        "Trending",
+        "Upcoming",
+        "Now Playing / On Air",
+        "TV Schedule (TVMaze)",
+        "Lookup by ID / slug (legacy alias)"
       ],
       "prefill": "topRated",
       "title": "Mode",
       "type": "string"
     },
+    "personId": {
+      "description": "Person identifier for byPerson mode: a TMDB person ID/URL (e.g. 525) or TVMaze person ID/URL. If omitted, searchQuery is used to find the first matching person.",
+      "editor": "textfield",
+      "title": "Person ID",
+      "type": "string"
+    },
+    "region": {
+      "default": "US",
+      "description": "ISO country code for TMDB API region and JustWatch storefront locale (JustWatch supports US, GB/UK, CA, AU, IN and NL; other regions use the US storefront for JustWatch).",
+      "editor": "select",
+      "enum": [
+        "US",
+        "GB",
+        "CA",
+        "AU",
+        "DE",
+        "FR",
+        "ES",
+        "IT",
+        "JP",
+        "KR",
+        "CN",
+        "BR",
+        "MX",
+        "IN",
+        "RU",
+        "TR",
+        "NL",
+        "SE",
+        "PL",
+        "AR"
+      ],
+      "enumTitles": [
+        "United States",
+        "United Kingdom",
+        "Canada",
+        "Australia",
+        "Germany",
+        "France",
+        "Spain",
+        "Italy",
+        "Japan",
+        "South Korea",
+        "China",
+        "Brazil",
+        "Mexico",
+        "India",
+        "Russia",
+        "Turkey",
+        "Netherlands",
+        "Sweden",
+        "Poland",
+        "Argentina"
+      ],
+      "prefill": "US",
+      "title": "Region",
+      "type": "string"
+    },
     "reviewSortBy": {
       "default": "HELPFULNESS_SCORE",
-      "description": "How to order reviews in reviews mode.",
+      "description": "How to order IMDb user reviews in reviews mode.",
       "editor": "select",
       "enum": [
         "HELPFULNESS_SCORE",
@@ -110,14 +425,14 @@
         "Most Helpfulness Votes"
       ],
       "prefill": "HELPFULNESS_SCORE",
-      "sectionCaption": "Review options",
-      "sectionDescription": "Only used in reviews mode.",
-      "title": "Review Sort Order",
+      "sectionCaption": "Review options (IMDb)",
+      "sectionDescription": "Only used in IMDb reviews mode.",
+      "title": "Review Sort Order (IMDb)",
       "type": "string"
     },
     "reviewSortOrder": {
       "default": "DESC",
-      "description": "Ascending or descending order for the review sort.",
+      "description": "Ascending or descending order for IMDb review sorting.",
       "editor": "select",
       "enum": [
         "DESC",
@@ -131,32 +446,102 @@
       "title": "Review Sort Direction",
       "type": "string"
     },
+    "rtBrowseList": {
+      "default": "",
+      "description": "Which RT browse listing to scrape for popular/topRated/trending/upcoming/nowPlaying/byGenre/byYear. Leave Auto to pick by mode and mediaType.",
+      "editor": "select",
+      "enum": [
+        "",
+        "movies_in_theaters",
+        "movies_at_home",
+        "movies_coming_soon",
+        "tv_series_browse",
+        "movies_at_home/sort:popular",
+        "movies_at_home/sort:top_box_office",
+        "movies_at_home/sort:newest"
+      ],
+      "enumTitles": [
+        "Auto (by mode/media type)",
+        "Movies in theaters",
+        "Movies at home (streaming)",
+        "Movies coming soon",
+        "TV series",
+        "Movies at home — popular",
+        "Movies at home — top box office",
+        "Movies at home — newest"
+      ],
+      "prefill": "",
+      "title": "Rotten Tomatoes Browse List",
+      "type": "string"
+    },
     "runtimeMax": {
-      "description": "Only include titles at most this many minutes long. Used in search and advanced modes.",
+      "description": "Only include IMDb titles at most this many minutes long (search and advanced modes).",
       "maximum": 1440,
       "minimum": 1,
-      "title": "Runtime (max minutes)",
+      "title": "Runtime Max (minutes)",
       "type": "integer"
     },
     "runtimeMin": {
-      "description": "Only include titles at least this many minutes long. Used in search and advanced modes.",
+      "description": "Only include IMDb titles at least this many minutes long (search and advanced modes).",
       "maximum": 1440,
       "minimum": 1,
-      "title": "Runtime (min minutes)",
+      "title": "Runtime Min (minutes)",
       "type": "integer"
     },
+    "scheduleCountry": {
+      "default": "US",
+      "description": "Country code for TVMaze schedule mode.",
+      "editor": "select",
+      "enum": [
+        "US",
+        "GB",
+        "CA",
+        "AU",
+        "DE",
+        "FR",
+        "ES",
+        "IT",
+        "JP",
+        "KR",
+        "IN",
+        "BR"
+      ],
+      "enumTitles": [
+        "United States",
+        "United Kingdom",
+        "Canada",
+        "Australia",
+        "Germany",
+        "France",
+        "Spain",
+        "Italy",
+        "Japan",
+        "South Korea",
+        "India",
+        "Brazil"
+      ],
+      "prefill": "US",
+      "title": "Schedule Country (TVMaze)",
+      "type": "string"
+    },
+    "scheduleDate": {
+      "description": "Date in YYYY-MM-DD for TVMaze schedule mode. Defaults to today's UTC date when omitted.",
+      "editor": "textfield",
+      "title": "Schedule Date (TVMaze)",
+      "type": "string"
+    },
     "searchQuery": {
-      "description": "Free-text title search, e.g. 'inception' or 'breaking bad'. Used in search mode.",
+      "description": "Free-text title or person query used by search (and TVMaze person lookup). Example: 'inception', 'breaking bad', 'Christopher Nolan'.",
       "editor": "textfield",
       "prefill": "inception",
-      "sectionCaption": "Search titles",
-      "sectionDescription": "Used by search mode. The query is matched against IMDb's full title catalog.",
+      "sectionCaption": "Search & lookup",
+      "sectionDescription": "Search by text, or paste IDs, slugs, or URLs. Every source accepts its own IDs/URLs.",
       "title": "Search Query",
       "type": "string"
     },
     "sortBy": {
       "default": "RANKING",
-      "description": "Sort field for search and advanced modes.",
+      "description": "Sort order. IMDb uses RANKING, USER_RATING, USER_RATING_COUNT, RELEASE_DATE, TITLE_REGIONAL or METACRITIC_SCORE; TMDB discover uses popularity/vote_average/primary_release_date/first_air_date/revenue/vote_count values.",
       "editor": "select",
       "enum": [
         "RANKING",
@@ -164,23 +549,45 @@
         "USER_RATING_COUNT",
         "RELEASE_DATE",
         "TITLE_REGIONAL",
-        "METACRITIC_SCORE"
+        "METACRITIC_SCORE",
+        "popularity.desc",
+        "popularity.asc",
+        "vote_average.desc",
+        "vote_average.asc",
+        "primary_release_date.desc",
+        "primary_release_date.asc",
+        "first_air_date.desc",
+        "first_air_date.asc",
+        "revenue.desc",
+        "vote_count.desc"
       ],
       "enumTitles": [
-        "Relevance",
-        "Highest Rated",
-        "Most Votes",
-        "Release Date (Newest)",
-        "Alphabetical",
-        "Metacritic Score"
+        "Relevance (IMDb)",
+        "Highest IMDb Rating",
+        "Most IMDb Votes",
+        "Release Date (IMDb)",
+        "Alphabetical (IMDb)",
+        "Metacritic Score (IMDb)",
+        "Popularity (TMDB, high to low)",
+        "Popularity (TMDB, low to high)",
+        "Rating (TMDB, high to low)",
+        "Rating (TMDB, low to high)",
+        "Release date (TMDB, newest)",
+        "Release date (TMDB, oldest)",
+        "First air date (TMDB, newest)",
+        "First air date (TMDB, oldest)",
+        "Revenue (TMDB, highest)",
+        "Vote count (TMDB, most)"
       ],
       "prefill": "RANKING",
+      "sectionCaption": "Ranking & browse",
+      "sectionDescription": "Sorting, browse genre/year, and source-specific listing controls.",
       "title": "Sort By",
       "type": "string"
     },
     "sortOrder": {
       "default": "DESC",
-      "description": "Sort direction for search and advanced modes.",
+      "description": "Ascending or descending order for IMDb search/advanced sorting.",
       "editor": "select",
       "enum": [
         "DESC",
@@ -194,9 +601,37 @@
       "title": "Sort Direction",
       "type": "string"
     },
+    "source": {
+      "default": "",
+      "description": "Which site to query. Leave Auto to detect the source from pasted URLs (IMDb is the default when no host matches). IMDb uses its public GraphQL endpoint and needs no key; TMDB works keylessly through its public website and can optionally use a free TMDB API key; Rotten Tomatoes, Metacritic, TVMaze and JustWatch are cookieless. Every source needs no credentials or proxy setup.",
+      "editor": "select",
+      "enum": [
+        "",
+        "imdb",
+        "rottentomatoes",
+        "metacritic",
+        "tmdb",
+        "tvmaze",
+        "justwatch"
+      ],
+      "enumTitles": [
+        "Auto (from URL; IMDb default)",
+        "IMDb",
+        "Rotten Tomatoes",
+        "Metacritic",
+        "TMDB",
+        "TVMaze",
+        "JustWatch"
+      ],
+      "prefill": "imdb",
+      "sectionCaption": "Source & mode",
+      "sectionDescription": "Pick a source, then choose how to find records. Every source is cookieless and needs no credentials or proxy setup.",
+      "title": "Source",
+      "type": "string"
+    },
     "titleType": {
       "default": "",
-      "description": "Restrict results to one content type. Used in search, popular and advanced modes.",
+      "description": "Restrict IMDb search, popular and advanced results to one content type.",
       "editor": "select",
       "enum": [
         "",
@@ -221,14 +656,49 @@
         "Podcast Series"
       ],
       "prefill": "",
-      "sectionCaption": "Filters",
-      "sectionDescription": "Filters apply to search, advanced, popular and chart modes where noted. Reviews and episodes modes use only the IDs list.",
-      "title": "Title Type",
+      "sectionCaption": "IMDb filters",
+      "sectionDescription": "IMDb search, advanced search and chart filters.",
+      "title": "IMDb Title Type",
+      "type": "string"
+    },
+    "tmdbApiKey": {
+      "description": "Optional free TMDB v3 API key. Without it, source=tmdb still works through the public TMDB website; with it, TMDB API mode unlocks extra filters and appendToResponse extras. Never required.",
+      "editor": "textfield",
+      "isSecret": true,
+      "sectionCaption": "TMDB API",
+      "sectionDescription": "Optional add-on credential. Everything works without it.",
+      "title": "TMDB API Key (optional)",
+      "type": "string"
+    },
+    "tmdbList": {
+      "default": "",
+      "description": "TMDB list to fetch for popular/topRated/upcoming/nowPlaying. Leave Auto to map from the mode.",
+      "editor": "select",
+      "enum": [
+        "",
+        "popular",
+        "top_rated",
+        "upcoming",
+        "now_playing",
+        "airing_today",
+        "on_the_air"
+      ],
+      "enumTitles": [
+        "Auto (by mode)",
+        "Popular",
+        "Top Rated",
+        "Upcoming",
+        "Now Playing",
+        "Airing Today (TV)",
+        "On The Air (TV)"
+      ],
+      "prefill": "",
+      "title": "TMDB Curated List",
       "type": "string"
     },
     "topRatedChart": {
       "default": "TOP_250",
-      "description": "Which IMDb chart to fetch in topRated mode.",
+      "description": "Which IMDb chart to fetch in topRated mode (source=imdb). For other sources topRated uses the source's own top-rated list.",
       "editor": "select",
       "enum": [
         "TOP_250",
@@ -254,22 +724,56 @@
       ],
       "prefill": "TOP_250",
       "sectionCaption": "Chart",
-      "sectionDescription": "Used by topRated mode only. For the current most popular titles, use Popular Now mode.",
-      "title": "Chart",
+      "sectionDescription": "Used by topRated mode for IMDb; popular mode reaches IMDb's owner meter.",
+      "title": "IMDb Chart",
       "type": "string"
     },
-    "yearMax": {
-      "description": "Include only titles released on or before this year.",
+    "trendingWindow": {
+      "default": "week",
+      "description": "Daily or weekly trending window for TMDB trending mode.",
+      "editor": "select",
+      "enum": [
+        "day",
+        "week"
+      ],
+      "enumTitles": [
+        "Today",
+        "This Week"
+      ],
+      "prefill": "week",
+      "title": "Trending Window (TMDB)",
+      "type": "string"
+    },
+    "urls": {
+      "default": [],
+      "description": "Full page URLs for byUrl mode (or mixed into lookups). Supports IMDb, Rotten Tomatoes, Metacritic, TMDB, TVMaze and JustWatch URLs; the host selects the source when source is not set explicitly.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Direct URLs",
+      "type": "array"
+    },
+    "year": {
+      "description": "Exact release/premiere year for byYear and discover modes.",
       "maximum": 2030,
       "minimum": 1880,
-      "title": "Release Year (max)",
+      "title": "Year",
+      "type": "integer"
+    },
+    "yearMax": {
+      "description": "Drop records released after this year.",
+      "maximum": 2030,
+      "minimum": 1880,
+      "title": "Release Year Max",
       "type": "integer"
     },
     "yearMin": {
-      "description": "Include only titles released on or after this year.",
+      "description": "Drop records released before this year.",
       "maximum": 2030,
       "minimum": 1880,
-      "title": "Release Year (min)",
+      "title": "Release Year Min",
       "type": "integer"
     }
   },
@@ -277,6 +781,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "IMDb Scraper Input",
+  "title": "Movie & TV Ratings Scraper Input",
   "type": "object"
 }

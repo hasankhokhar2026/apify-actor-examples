@@ -1,5 +1,5 @@
 {
-  "description": "Search AutoScout24 across 8 HTML markets plus the Swiss API, fetch detail pages, follow search/dealer URLs, or resolve listing IDs.",
+  "description": "Search used and new car listings across AutoScout24 (9 European markets), ParuVendu (France), OLX Motors sites (Otomoto PL, Autovit RO, Standvirtual PT), and Marktplaats (Netherlands).",
   "properties": {
     "bodyColor": {
       "default": "",
@@ -44,7 +44,7 @@
     },
     "bodyType": {
       "default": "",
-      "description": "Vehicle body type filter.",
+      "description": "Vehicle body type. Codes 1-13 are AutoScout24 values; legacy ParuVendu codes (TO, 4X, BR, CA, CO, MO, SO) are accepted and mapped.",
       "editor": "select",
       "enum": [
         "",
@@ -56,7 +56,14 @@
         "6",
         "7",
         "12",
-        "13"
+        "13",
+        "TO",
+        "4X",
+        "BR",
+        "CA",
+        "CO",
+        "MO",
+        "SO"
       ],
       "enumTitles": [
         "Any",
@@ -68,14 +75,35 @@
         "Sedan / Limousine",
         "Other",
         "Van / Minibus",
-        "Panel van / Transporter"
+        "Panel van / Transporter",
+        "Legacy: Berline (sedan)",
+        "Legacy: 4x4-SUV",
+        "Legacy: Break (estate)",
+        "Legacy: Cabriolet",
+        "Legacy: Coupe",
+        "Legacy: Monospace (minivan)",
+        "Legacy: Vehicule de societe"
       ],
       "title": "Body Type",
       "type": "string"
     },
+    "businessSellersOnly": {
+      "default": false,
+      "description": "Return only business/dealer listings on Marktplaats.",
+      "prefill": false,
+      "title": "Business Sellers Only (Marktplaats)",
+      "type": "boolean"
+    },
+    "buyItNowOnly": {
+      "default": false,
+      "description": "Return only Marktplaats buy-it-now listings.",
+      "prefill": false,
+      "title": "Buy It Now Only (Marktplaats)",
+      "type": "boolean"
+    },
     "condition": {
       "default": "",
-      "description": "Vehicle condition. N=new, U=used, J=young used, O=oldtimer, D=demonstrator, S=other. Sent as `offer`, never `ustate`.",
+      "description": "Vehicle condition. N=new, U=used, J=young used, O=oldtimer, D=demonstrator, S=other; legacy new/used are accepted. AutoScout24 sends offer, never ustate; other sources map to their own condition filter.",
       "editor": "select",
       "enum": [
         "",
@@ -84,7 +112,9 @@
         "J",
         "O",
         "D",
-        "S"
+        "S",
+        "new",
+        "used"
       ],
       "enumTitles": [
         "Any",
@@ -93,14 +123,16 @@
         "Young used",
         "Oldtimer",
         "Demonstrator",
-        "Other"
+        "Other",
+        "Legacy: New",
+        "Legacy: Used"
       ],
       "title": "Condition",
       "type": "string"
     },
     "country": {
       "default": "de",
-      "description": "Market to search. 'all' loops the 8 HTML markets plus Switzerland. '.com' is URL-only and is not part of 'all'.",
+      "description": "Market to search. AutoScout24: de/at/be/fr/it/nl/pl/es/ch or all. ParuVendu: fr. OLX Motors: pl (Otomoto), ro (Autovit), pt (Standvirtual). Marktplaats: nl.",
       "editor": "select",
       "enum": [
         "de",
@@ -112,6 +144,8 @@
         "pl",
         "es",
         "ch",
+        "ro",
+        "pt",
         "all"
       ],
       "enumTitles": [
@@ -124,7 +158,9 @@
         "Poland",
         "Spain",
         "Switzerland (API)",
-        "All 9 markets"
+        "Romania (Autovit)",
+        "Portugal (Standvirtual)",
+        "All 9 AutoScout24 markets"
       ],
       "prefill": "de",
       "title": "Country",
@@ -148,16 +184,33 @@
       "type": "string"
     },
     "dealerIds": {
-      "description": "HTML dealer customer IDs (cid) or Swiss seller IDs. Used by dealerInventory.",
+      "description": "Dealer customer IDs or Swiss seller IDs (AutoScout24) or Marktplaats seller IDs. Used by dealerInventory.",
       "editor": "stringList",
       "title": "Dealer IDs",
       "type": "array"
     },
     "dealerUrls": {
-      "description": "AutoScout24 dealer/stock URLs. The actor reads the dealer page and, when possible, follows its stock search.",
+      "description": "Dealer, stock or seller URLs for dealerInventory. AutoScout24 reads dealer/stock pages; Marktplaats accepts seller profile URLs.",
       "editor": "requestListSources",
       "title": "Dealer URLs (mode=dealerInventory)",
       "type": "array"
+    },
+    "delivery": {
+      "default": "",
+      "description": "Marktplaats delivery filter: pickup or shipping.",
+      "editor": "select",
+      "enum": [
+        "",
+        "pickup",
+        "shipping"
+      ],
+      "enumTitles": [
+        "Any",
+        "Pickup",
+        "Shipping"
+      ],
+      "title": "Delivery",
+      "type": "string"
     },
     "doorsFrom": {
       "description": "Minimum number of doors.",
@@ -254,9 +307,23 @@
       "title": "Equipment IDs",
       "type": "array"
     },
+    "fiscalPowerMax": {
+      "description": "Maximum French fiscal horsepower (puissance fiscale) for ParuVendu.",
+      "maximum": 100,
+      "minimum": 1,
+      "title": "Fiscal Power Max (CV)",
+      "type": "integer"
+    },
+    "fiscalPowerMin": {
+      "description": "Minimum French fiscal horsepower (puissance fiscale) for ParuVendu.",
+      "maximum": 100,
+      "minimum": 1,
+      "title": "Fiscal Power Min (CV)",
+      "type": "integer"
+    },
     "fuelType": {
       "default": "",
-      "description": "Fuel type filter. 'hybrid' matches all hybrid and plug-in hybrid listings.",
+      "description": "Fuel type. Canonical values apply to every source; legacy ParuVendu codes (ES, DI, GP, BI, EL, HY, HR, MH, HD) are also accepted. Hybrid matches all hybrid and plug-in hybrid listings.",
       "editor": "select",
       "enum": [
         "",
@@ -270,7 +337,16 @@
         "lpg",
         "ethanol",
         "hydrogen",
-        "other"
+        "other",
+        "ES",
+        "DI",
+        "GP",
+        "BI",
+        "EL",
+        "HY",
+        "HR",
+        "MH",
+        "HD"
       ],
       "enumTitles": [
         "Any",
@@ -284,14 +360,23 @@
         "LPG",
         "Ethanol",
         "Hydrogen",
-        "Other"
+        "Other",
+        "Legacy: Essence (petrol)",
+        "Legacy: Diesel",
+        "Legacy: GPL/GNL (LPG/CNG)",
+        "Legacy: BioEthanol",
+        "Legacy: Electrique",
+        "Legacy: Hybride",
+        "Legacy: Hybride rechargeable",
+        "Legacy: Micro Hybride",
+        "Legacy: Hydrogene"
       ],
       "title": "Fuel Type",
       "type": "string"
     },
     "includeDetails": {
       "default": false,
-      "description": "Fetch each listing's detail page (or CH detail + equipment) to fill body, colour, doors, seats, equipment, history, VAT, seller, GPS, price evaluation, view/favourite counters, mileage-history URL, Carfax (with partner-integration fallback) and created date. Failures keep the search card.",
+      "description": "Fetch each listing detail page to enrich body, colour, equipment, history, seller, GPS, price evaluation and counters. On AutoScout24 also fills VAT/seller-profile fields when seller profile is on. ParuVendu always reads the detail JSON-LD for full specs. Failures keep the search card.",
       "prefill": false,
       "title": "Include Detail Enrichment",
       "type": "boolean"
@@ -376,19 +461,25 @@
       "type": "string"
     },
     "listingIds": {
-      "description": "UUIDs, Swiss numeric IDs, or full listing URLs.",
+      "description": "Listing UUIDs/numeric IDs (AutoScout24) or full listing URLs for ParuVendu, OLX Motors and Marktplaats.",
       "editor": "stringList",
       "title": "Listing IDs (mode=listingIds)",
       "type": "array"
     },
     "listingUrls": {
-      "description": "AutoScout24 detail URLs (absolute or market-relative) to fetch details for.",
+      "description": "Listing detail URLs for getCarDetails (AutoScout24, ParuVendu, OLX Motors or Marktplaats; absolute or market-relative).",
       "editor": "stringList",
       "title": "Listing URLs (mode=getCarDetails)",
       "type": "array"
     },
+    "location": {
+      "description": "City, district or postal code for ParuVendu, Marktplaats and OLX location searches. AutoScout24 uses ZIP / Postal Code.",
+      "editor": "textfield",
+      "title": "Location (city or postal code)",
+      "type": "string"
+    },
     "make": {
-      "description": "Car brand/manufacturer to filter by (e.g. BMW, Mercedes-Benz, Volkswagen, Audi, Toyota).",
+      "description": "Car brand or manufacturer. Leave blank for any make. Includes makes used by AutoScout24, ParuVendu, OLX and Marktplaats.",
       "editor": "select",
       "enum": [
         "",
@@ -423,7 +514,66 @@
         "Tesla",
         "Toyota",
         "Volkswagen",
-        "Volvo"
+        "Volvo",
+        "Abarth",
+        "Aiways",
+        "Alpina",
+        "Alpine",
+        "Aston Martin",
+        "Austin",
+        "Auverland",
+        "Bentley",
+        "Buick",
+        "BYD",
+        "Cadillac",
+        "Caterham",
+        "Chrysler",
+        "Citroën",
+        "Corvette",
+        "Cupra",
+        "Daewoo",
+        "Daihatsu",
+        "Daimler",
+        "DS",
+        "Dodge",
+        "Donkervoort",
+        "Ferrari",
+        "Fisker",
+        "Foton",
+        "GMC",
+        "Hummer",
+        "Infiniti",
+        "Isuzu",
+        "Jaecco",
+        "Lada",
+        "Lamborghini",
+        "Lancia",
+        "Land-Rover",
+        "Leapmotor",
+        "Lincoln",
+        "Lotus",
+        "Lynk & CO",
+        "Maserati",
+        "McLaren",
+        "Mega",
+        "Mercedes",
+        "MG",
+        "Morgan",
+        "PGO",
+        "Plymouth",
+        "Polestar",
+        "Pontiac",
+        "Rolls-Royce",
+        "Rover",
+        "Saab",
+        "Santana",
+        "Seres",
+        "Smart",
+        "Ssangyong",
+        "Talbot",
+        "Triumph",
+        "TVR",
+        "Xpeng"
       ],
       "enumTitles": [
         "Any make",
@@ -458,7 +608,66 @@
         "Tesla",
         "Toyota",
         "Volkswagen",
-        "Volvo"
+        "Volvo",
+        "Abarth",
+        "Aiways",
+        "Alpina",
+        "Alpine",
+        "Aston Martin",
+        "Austin",
+        "Auverland",
+        "Bentley",
+        "Buick",
+        "BYD",
+        "Cadillac",
+        "Caterham",
+        "Chrysler",
+        "Citroën",
+        "Corvette",
+        "Cupra",
+        "Daewoo",
+        "Daihatsu",
+        "Daimler",
+        "DS",
+        "Dodge",
+        "Donkervoort",
+        "Ferrari",
+        "Fisker",
+        "Foton",
+        "GMC",
+        "Hummer",
+        "Infiniti",
+        "Isuzu",
+        "Jaecco",
+        "Lada",
+        "Lamborghini",
+        "Lancia",
+        "Land-Rover",
+        "Leapmotor",
+        "Lincoln",
+        "Lotus",
+        "Lynk & CO",
+        "Maserati",
+        "McLaren",
+        "Mega",
+        "Mercedes",
+        "MG",
+        "Morgan",
+        "PGO",
+        "Plymouth",
+        "Polestar",
+        "Pontiac",
+        "Rolls-Royce",
+        "Rover",
+        "Saab",
+        "Santana",
+        "Seres",
+        "Smart",
+        "Ssangyong",
+        "Talbot",
+        "Triumph",
+        "TVR",
+        "Xpeng"
       ],
       "prefill": "BMW",
       "title": "Car Make",
@@ -466,7 +675,7 @@
     },
     "maxItems": {
       "default": 100,
-      "description": "Maximum listings to return. Values above the 4,000/query ceiling use year/price slicing; the hard maximum is 10,000. Prefill uses 3 so scheduled checks stay fast.",
+      "description": "Maximum listings to return. AutoScout24 slices searches above its 4,000/query ceiling (up to 10,000); ParuVendu caps one search at about 125 rows (5 pages); Marktplaats caps one search at about 5,000 rows. Prefill uses 3 so scheduled checks stay fast.",
       "maximum": 10000,
       "minimum": 1,
       "prefill": 3,
@@ -480,32 +689,72 @@
       "title": "Max Mileage (km)",
       "type": "integer"
     },
+    "mileageMin": {
+      "description": "Minimum mileage in kilometres.",
+      "maximum": 2000000,
+      "minimum": 0,
+      "title": "Min Mileage (km)",
+      "type": "integer"
+    },
     "mode": {
       "default": "searchCars",
-      "description": "What to do: search by filters, fetch listing URLs, replay search URLs, read dealer inventory, or resolve listing IDs.",
+      "description": "What to do: search by filters, fetch detail URLs, replay search URLs, read dealer inventory, or resolve listing IDs. Supported detail/dealer/URL inputs differ slightly per source.",
       "editor": "select",
       "enum": [
         "searchCars",
         "getCarDetails",
         "searchByUrl",
         "dealerInventory",
-        "listingIds"
+        "listingIds",
+        "browse",
+        "byMake",
+        "byUrl",
+        "searchListings",
+        "browseCategory",
+        "searchUrls",
+        "sellerListings"
       ],
       "enumTitles": [
         "Search cars by filters",
         "Get car details by listing URLs",
-        "Search using AutoScout24 search URLs",
+        "Search using pasted search URLs",
         "Dealer inventory",
-        "Resolve listing IDs"
+        "Resolve listing IDs",
+        "Legacy: browse (OLX)",
+        "Legacy: by make (OLX)",
+        "Legacy: by URL (OLX)",
+        "Legacy: search listings (Marktplaats)",
+        "Legacy: browse category (Marktplaats)",
+        "Legacy: search URLs (Marktplaats)",
+        "Legacy: seller listings (Marktplaats)"
       ],
       "prefill": "searchCars",
       "title": "Mode",
       "type": "string"
     },
     "model": {
-      "description": "Model name to filter (e.g. 3 Series, Golf, A4). Leave empty for all models.",
+      "description": "Model name or 3-series/Golf/A4; on ParuVendu it is used as the full-text model keyword when Keyword is empty.",
       "editor": "textfield",
       "title": "Car Model",
+      "type": "string"
+    },
+    "offeredSince": {
+      "default": "",
+      "description": "Only Marktplaats listings offered today, yesterday or in the last week.",
+      "editor": "select",
+      "enum": [
+        "",
+        "today",
+        "yesterday",
+        "week"
+      ],
+      "enumTitles": [
+        "Any",
+        "Today",
+        "Yesterday",
+        "Last week"
+      ],
+      "title": "Offered Since (Marktplaats)",
       "type": "string"
     },
     "powerFrom": {
@@ -575,12 +824,15 @@
     },
     "radiusKm": {
       "default": "50",
-      "description": "Radius around the ZIP/postal code.",
+      "description": "Radius around the ZIP/postal code or location. ParuVendu uses 5/15/30/50/100 km; other sources accept their supported radii.",
       "editor": "select",
       "enum": [
         "0",
+        "5",
         "10",
+        "15",
         "20",
+        "30",
         "50",
         "100",
         "150",
@@ -591,8 +843,11 @@
       ],
       "enumTitles": [
         "0 km",
+        "5 km",
         "10 km",
+        "15 km",
         "20 km",
+        "30 km",
         "50 km",
         "100 km",
         "150 km",
@@ -611,14 +866,20 @@
       "title": "Electric Range From (km)",
       "type": "integer"
     },
+    "searchQueries": {
+      "description": "Multiple keyword searches, run one after another with duplicate-free results. On Marktplaats each value is its own search; other sources use the first value when searchQuery is empty.",
+      "editor": "stringList",
+      "title": "Keywords (multiple, Marktplaats)",
+      "type": "array"
+    },
     "searchQuery": {
-      "description": "Free-text keyword applied to the search (e.g. panoramic, quattro).",
+      "description": "Free-text keyword applied to the search (for example panoramic, quattro, Clio). Used by all sources.",
       "editor": "textfield",
       "title": "Keyword",
       "type": "string"
     },
     "searchUrls": {
-      "description": "AutoScout24 search URLs. Their filters are parsed and replayed; page/size/tracking params are dropped. A user-supplied `cy` on a `.com` URL is preserved because it selects the real country feed there; `/lst-moto` paths switch to motorcycles.",
+      "description": "Search URLs for searchByUrl. AutoScout24 replay drops page/size/tracking params; ParuVendu and OLX parse their URL filters; Marktplaats accepts search/category/listing/seller URLs.",
       "editor": "requestListSources",
       "title": "Search URLs (mode=searchByUrl)",
       "type": "array"
@@ -639,24 +900,32 @@
     },
     "sellerType": {
       "default": "",
-      "description": "Filter by dealer or private seller.",
+      "description": "Filter by dealer or private seller. Legacy ParuVendu on/off and Marktplaats business/consumer values are accepted.",
       "editor": "select",
       "enum": [
         "",
         "dealer",
-        "private"
+        "private",
+        "on",
+        "off",
+        "business",
+        "consumer"
       ],
       "enumTitles": [
         "Any",
         "Dealer",
-        "Private seller"
+        "Private seller",
+        "Legacy: Professionnels (dealer)",
+        "Legacy: Particuliers (private)",
+        "Legacy: Business",
+        "Legacy: Consumer"
       ],
       "title": "Seller Type",
       "type": "string"
     },
     "sortBy": {
       "default": "standard",
-      "description": "Result ordering. `distance` requires zipCode; `power` and `make` are not exposed because they are unreliable or empty.",
+      "description": "Result ordering. Distance requires a ZIP/postal code. AutoScout24 accepts standard, price, mileage, year, age, distance; ParuVendu adds withPhotoFirst; legacy Marktplaats values are mapped.",
       "editor": "select",
       "enum": [
         "standard",
@@ -664,7 +933,13 @@
         "mileage",
         "year",
         "age",
-        "distance"
+        "distance",
+        "withPhotoFirst",
+        "relevance",
+        "newest",
+        "oldest",
+        "price_low_to_high",
+        "price_high_to_low"
       ],
       "enumTitles": [
         "Standard",
@@ -672,24 +947,60 @@
         "Mileage",
         "First registration year",
         "Listing age",
-        "Distance"
+        "Distance",
+        "With photo first (ParuVendu)",
+        "Legacy: relevance",
+        "Legacy: newest",
+        "Legacy: oldest",
+        "Legacy: price low to high",
+        "Legacy: price high to low"
       ],
       "title": "Sort By",
       "type": "string"
     },
     "sortOrder": {
       "default": "asc",
-      "description": "Ascending or descending.",
+      "description": "Ascending or descending. Legacy ParuVendu values (priceAsc, priceDesc, mileageAsc, mileageDesc, withPhotoFirst) are also accepted.",
       "editor": "select",
       "enum": [
         "asc",
-        "desc"
+        "desc",
+        "priceAsc",
+        "priceDesc",
+        "mileageAsc",
+        "mileageDesc",
+        "withPhotoFirst"
       ],
       "enumTitles": [
         "Ascending",
-        "Descending"
+        "Descending",
+        "Legacy: price low to high",
+        "Legacy: price high to low",
+        "Legacy: mileage low to high",
+        "Legacy: mileage high to low",
+        "Legacy: with photo first"
       ],
       "title": "Sort Order",
+      "type": "string"
+    },
+    "source": {
+      "default": "autoscout24",
+      "description": "Marketplace to scrape. AutoScout24 covers 9 markets; ParuVendu covers France; OLX Motors covers Otomoto (Poland), Autovit (Romania) and Standvirtual (Portugal) via the Country field; Marktplaats covers the Netherlands. Pasted URLs also auto-select their marketplace.",
+      "editor": "select",
+      "enum": [
+        "autoscout24",
+        "paruvendu",
+        "olx",
+        "marktplaats"
+      ],
+      "enumTitles": [
+        "AutoScout24 (9 markets)",
+        "ParuVendu (France)",
+        "OLX Motors (Otomoto / Autovit / Standvirtual)",
+        "Marktplaats (Netherlands)"
+      ],
+      "prefill": "autoscout24",
+      "title": "Marketplace Source",
       "type": "string"
     },
     "startPage": {
@@ -702,19 +1013,25 @@
     },
     "transmission": {
       "default": "",
-      "description": "Transmission type filter.",
+      "description": "Transmission type. Legacy ParuVendu codes (MA, AU, SA) are accepted and mapped.",
       "editor": "select",
       "enum": [
         "",
         "automatic",
         "manual",
-        "semi-automatic"
+        "semi-automatic",
+        "MA",
+        "AU",
+        "SA"
       ],
       "enumTitles": [
         "Any",
         "Automatic",
         "Manual",
-        "Semi-automatic"
+        "Semi-automatic",
+        "Legacy: Manuelle (manual)",
+        "Legacy: Automatique (automatic)",
+        "Legacy: Semi automatique"
       ],
       "title": "Transmission",
       "type": "string"
@@ -791,16 +1108,14 @@
       "type": "integer"
     },
     "zipCode": {
-      "description": "Postal code for the radius filter (HTML `zip`; CH geo lookup).",
+      "description": "ZIP / postal code for the radius filter (AutoScout24 zip, Marktplaats postcode, OLX location search) or Swiss geo lookup.",
       "editor": "textfield",
       "title": "ZIP / Postal Code",
       "type": "string"
     }
   },
-  "required": [
-    "mode"
-  ],
+  "required": [],
   "schemaVersion": 1,
-  "title": "AutoScout24 Scraper Input",
+  "title": "Used Car Listings Scraper Input",
   "type": "object"
 }

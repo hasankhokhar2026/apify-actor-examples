@@ -1,9 +1,9 @@
 {
-  "description": "Choose what to scrape from B&H Photo Video: keyword search, a product category, exact product IDs or SKUs, or your own B&H URLs. Add price, rating, stock, brand and sort filters, or enrich every record with full specifications.",
+  "description": "Search and compare camera, lens, lighting, audio and video gear prices and specs across B&H Photo Video, Adorama, Wex Photo Video and Camera House, or look up camera knowledge from Wikidata. Add price, brand, condition, stock, rating and sort filters. Cookieless: no login, cookie or API key required.",
   "properties": {
     "brand": {
       "default": "any",
-      "description": "Keep only products from this brand. Choose a common brand, or type any other brand in \"Other brand name\".",
+      "description": "Keep only products from this brand. Works across B&H, Wex and Camera House; on Wikidata it also selects the manufacturer for mode=brand. Choose a common brand or type any other in \"Other brand name\".",
       "editor": "select",
       "enum": [
         "any",
@@ -49,7 +49,17 @@
         "LG",
         "Dell",
         "ASUS",
-        "Epson"
+        "Epson",
+        "Hasselblad",
+        "Pentax",
+        "Olympus",
+        "Ricoh",
+        "Kodak",
+        "Zeiss",
+        "Mamiya",
+        "Minolta",
+        "Panasonic Lumix",
+        "Fujinon"
       ],
       "enumTitles": [
         "Any brand",
@@ -95,7 +105,17 @@
         "LG",
         "Dell",
         "ASUS",
-        "Epson"
+        "Epson",
+        "Hasselblad",
+        "Pentax",
+        "Olympus",
+        "Ricoh",
+        "Kodak",
+        "Zeiss",
+        "Mamiya",
+        "Minolta",
+        "Panasonic Lumix",
+        "Fujinon"
       ],
       "prefill": "any",
       "title": "Brand",
@@ -109,7 +129,7 @@
     },
     "category": {
       "default": "cameras-and-camcorders",
-      "description": "B&H department or category to browse (mode=byCategory). Landing pages are expanded into their listed subcategories automatically.",
+      "description": "Category or department to browse (mode=byCategory) or filter with. B&H uses its departments; Adorama, Wex and Camera House map their equivalent categories. Wikidata camera/lens categories are accepted here and in `equipmentCategory`.",
       "editor": "select",
       "enum": [
         "cameras-and-camcorders",
@@ -125,7 +145,20 @@
         "optics",
         "surveillance",
         "camcorders",
-        "used-equipment"
+        "used-equipment",
+        "cameras",
+        "lenses",
+        "video-cameras",
+        "computers-tablets",
+        "headphones",
+        "binoculars",
+        "printers-scanners",
+        "Mirrorless Camera",
+        "DSLR Camera",
+        "Compact Camera",
+        "Film Camera",
+        "Medium Format Camera",
+        "Lens"
       ],
       "enumTitles": [
         "Cameras & Camcorders (Digital Cameras)",
@@ -141,7 +174,20 @@
         "Optics",
         "Surveillance",
         "Camcorders",
-        "Used Equipment"
+        "Used Equipment",
+        "Cameras (Adorama / Wex / Camera House)",
+        "Lenses (Adorama / Wex / Camera House)",
+        "Video Cameras (Adorama)",
+        "Computers & Tablets (Adorama)",
+        "Headphones & Audio (Adorama)",
+        "Binoculars & Optics (Adorama)",
+        "Printers & Scanners (Adorama)",
+        "Mirrorless Camera (Wikidata)",
+        "DSLR Camera (Wikidata)",
+        "Compact Camera (Wikidata)",
+        "Film Camera (Wikidata)",
+        "Medium Format Camera (Wikidata)",
+        "Lens (Wikidata)"
       ],
       "prefill": "cameras-and-camcorders",
       "title": "Category",
@@ -149,7 +195,7 @@
     },
     "condition": {
       "default": "all",
-      "description": "B&H's main search returns new stock; used gear lives in the separate Used marketplace. Choose \"Used marketplace\" to search used listings (mode=search and mode=byCategory).",
+      "description": "Filter by condition. `all` keeps every listing the source has; `new` keeps new stock; `used` keeps used/refurbished gear where the source offers it (B&H used marketplace, Adorama used/refurbished, Wex used; Camera House and Wikidata are new/reference only).",
       "editor": "select",
       "enum": [
         "all",
@@ -157,17 +203,43 @@
         "used"
       ],
       "enumTitles": [
-        "All (B&H new listings)",
+        "All conditions",
         "New only",
-        "Used marketplace"
+        "Used gear"
       ],
       "prefill": "all",
       "title": "Condition",
       "type": "string"
     },
+    "equipmentCategory": {
+      "default": "",
+      "description": "Filter camera/lens reference records by type when source=wikidata. Leave as Any category for all. A legacy Wikipedia/Wikidata `category` value is also mapped here.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Mirrorless Camera",
+        "DSLR Camera",
+        "Compact Camera",
+        "Film Camera",
+        "Medium Format Camera",
+        "Lens"
+      ],
+      "enumTitles": [
+        "Any category",
+        "Mirrorless Camera",
+        "DSLR Camera",
+        "Compact Camera",
+        "Film Camera",
+        "Medium Format Camera",
+        "Lens"
+      ],
+      "prefill": "",
+      "title": "Camera/lens category (Wikidata)",
+      "type": "string"
+    },
     "fetchDetails": {
       "default": false,
-      "description": "When enabled in search, category or URL mode, visit each product page for full specifications, description, UPC, in-the-box contents, warranty and category path. Slower but complete.",
+      "description": "For B&H search/category/URL runs, visit each product page for full specifications, description, UPC, in-the-box contents, warranty and category path. Wex and Camera House already return descriptions and key specs in search results; this flag is ignored there.",
       "prefill": false,
       "sectionCaption": "Limits and enrichment",
       "title": "Fetch full product details",
@@ -191,7 +263,7 @@
     },
     "maxPages": {
       "default": 50,
-      "description": "Maximum listing pages to read per starting URL or search (28 products per page). Department landing pages are expanded separately and do not count. Keep this small for cheap daily runs.",
+      "description": "Maximum listing pages to read per search/category/URL (B&H 28/page, Wex 50/page, Adorama 24/page, Camera House 30/page). Keep small for cheap daily runs.",
       "maximum": 200,
       "minimum": 1,
       "prefill": 1,
@@ -222,19 +294,23 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to scrape.",
+      "description": "What to scrape. `search` finds products by keyword, `byCategory` browses a category, `productDetails` looks up IDs/SKUs/QIDs/URLs, `byUrl` reads pasted product or listing URLs. Legacy modes `byProductUrls` (Adorama) and `brand` (Wikidata) are mapped automatically.",
       "editor": "select",
       "enum": [
         "search",
         "byCategory",
         "productDetails",
-        "byUrl"
+        "byUrl",
+        "byProductUrls",
+        "brand"
       ],
       "enumTitles": [
         "Search products by keyword",
         "Browse a product category",
-        "Fetch products by ID, SKU or URL",
-        "Scrape specific B&H URLs"
+        "Fetch products by ID, SKU, QID or URL",
+        "Scrape specific product or listing URLs",
+        "Fetch products by URL (legacy Adorama mode)",
+        "Search camera knowledge by brand (Wikidata)"
       ],
       "prefill": "search",
       "sectionCaption": "What to scrape",
@@ -243,14 +319,14 @@
     },
     "productIds": {
       "default": [],
-      "description": "B&H numeric product IDs (e.g. \"1769090\"), used-item IDs with a suffix (e.g. \"803530738-USE\"), B&H SKUs (e.g. \"CAER1001845\") or product URLs. Used with mode=productDetails.",
+      "description": "Product identifiers or URLs used with mode=productDetails: B&H numeric IDs/used IDs/SKUs, Wex SKUs or product URLs, Camera House SKUs or product URLs, Wikidata QIDs or Wikidata/Wikipedia URLs, or Adorama product URLs/SKUs.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product IDs, SKUs or URLs",
+      "title": "Product IDs, SKUs, QIDs or URLs",
       "type": "array"
     },
     "proxyConfiguration": {
-      "description": "Optional. Leave empty to run without a proxy — the actor works without one and never requires proxy setup.",
+      "description": "Optional proxy settings. Leave empty to use no proxy — the actor works without proxy setup and only escalates automatically if a source blocks the request.",
       "editor": "proxy",
       "sectionCaption": "Proxy (optional)",
       "title": "Proxy configuration (optional)",
@@ -266,7 +342,7 @@
     },
     "sortBy": {
       "default": "relevance",
-      "description": "How to order search and category results.",
+      "description": "Order results. B&H supports all sort values server-side; Adorama supports its mapped sorts; Wex and Camera House sort the fetched results by price, rating, brand or newest date when chosen.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -278,7 +354,10 @@
         "brandAZ",
         "brandZA",
         "newest",
-        "newArrivals"
+        "newArrivals",
+        "price-asc",
+        "price-desc",
+        "top-rated"
       ],
       "enumTitles": [
         "Relevance",
@@ -290,16 +369,41 @@
         "Brand: A to Z",
         "Brand: Z to A",
         "Newest arrivals",
-        "Newest arrivals (legacy name)"
+        "Newest arrivals (legacy name)",
+        "Price: low to high (legacy Adorama name)",
+        "Price: high to low (legacy Adorama name)",
+        "Top rated (legacy Adorama name)"
       ],
       "prefill": "relevance",
       "sectionCaption": "Filters and sorting",
       "title": "Sort results by",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Where to read from. `auto` detects the site from pasted URLs and source-specific inputs (defaults to B&H). `bh` is B&H Photo Video, `wex` is Wex Photo Video (UK), `camerahouse` is Camera House (Australia), and `wikidata` is the camera/lens knowledge base.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "bh",
+        "wikidata",
+        "wex",
+        "camerahouse"
+      ],
+      "enumTitles": [
+        "Auto-detect (default B&H)",
+        "B&H Photo Video (US)",
+        "Wikidata camera knowledge base",
+        "Wex Photo Video (UK)",
+        "Camera House (Australia)"
+      ],
+      "prefill": "auto",
+      "title": "Source",
+      "type": "string"
+    },
     "startUrls": {
       "default": [],
-      "description": "B&H product, used-product, search, category or brand URLs. Each entry can be a URL string or an object like {\"url\": \"...\"}. Used with mode=byUrl.",
+      "description": "Product, search or category URLs for mode=byUrl. Supports B&H, Adorama, Wex, Camera House and Wikidata/Wikipedia URLs. With source=auto each URL is routed to its matching site; mixed lists work in one run.",
       "editor": "stringList",
       "prefill": [],
       "title": "Start URLs",
@@ -310,6 +414,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "B&H Photo Video Gear Pricing and Specs Scraper Input",
+  "title": "Multi-Source Camera & Photo Gear Price Scraper Input",
   "type": "object"
 }
