@@ -1,9 +1,9 @@
 {
-  "description": "Search Banggood by keyword, browse a department, or fetch full product/review data by URL or numeric product ID.",
+  "description": "Search or browse Banggood, LightInTheBox, MiniInTheBox or Geekbuying by keyword, category, URL or numeric product ID, and fetch products or buyer reviews.",
   "properties": {
     "categoryPath": {
       "default": "Wholesale-Electronics-ca-2001.html",
-      "description": "Banggood department to browse — either one of the 11 top-level departments or a curated popular subcategory within one.",
+      "description": "Category to browse in `byCategory` mode. Values are grouped by marketplace: Banggood department/subcategory file names, LightInTheBox and MiniInTheBox category slugs, or Geekbuying category paths. For any subcategory not listed, paste its full URL in `categoryUrl`.",
       "editor": "select",
       "enum": [
         "Wholesale-Electronics-ca-2001.html",
@@ -41,7 +41,37 @@
         "Wholesale-Fishing-and-Hunting-ca-6023.html",
         "Wholesale-Telescope-and-Binoculars-ca-6036.html",
         "Wholesale-Shoes-and-Bags-ca-11001.html",
-        "Wholesale-Dresses-ca-16042.html"
+        "Wholesale-Dresses-ca-16042.html",
+        "women-s-clothing_71",
+        "men-s-clothing_5585",
+        "shoes-bags_3349",
+        "jewelry-accessories_72",
+        "consumer-electronics_2619",
+        "watches_35798",
+        "phones-accessories_5830",
+        "home-garden_75",
+        "patio-lawn-garden_231",
+        "weddings-events_1180",
+        "beauty-hair_59321",
+        "baby-kids_10333",
+        "sports-outdoors_229",
+        "toys-hobbies_76",
+        "health-personal-care_548",
+        "home-garden_c122993",
+        "toys-hobbies_c122649",
+        "lights-lighting_c123424",
+        "consumer-electronics_c123699",
+        "america-250-commemorative-collection_c88685",
+        "category/Consumer-Electronics-177",
+        "category/3D-Printers-Accessories-1544",
+        "category/Laser-Engravers-Cutters-2188",
+        "category/Projectors-847",
+        "category/Bluetooth-Speakers-1773",
+        "category/Smart-Home-Garden-174",
+        "category/Kitchen-Dining-1376",
+        "category/Furniture-2149",
+        "category/Sports-Outdoors-1241",
+        "category/Pet-Supplies-204"
       ],
       "enumTitles": [
         "Electronics",
@@ -79,10 +109,52 @@
         "Subcategory: Fishing & Hunting Gear",
         "Subcategory: Telescopes & Binoculars",
         "Subcategory: Shoes & Bags",
-        "Subcategory: Dresses"
+        "Subcategory: Dresses",
+        "LightInTheBox: Women's Clothing",
+        "LightInTheBox: Men's Clothing",
+        "LightInTheBox: Shoes & Bags",
+        "LightInTheBox: Jewelry & Accessories",
+        "LightInTheBox: Consumer Electronics",
+        "LightInTheBox: Watches",
+        "LightInTheBox: Phones & Accessories",
+        "LightInTheBox: Home & Garden",
+        "LightInTheBox: Patio, Lawn & Garden",
+        "LightInTheBox: Weddings & Events",
+        "LightInTheBox: Beauty & Hair",
+        "LightInTheBox: Baby & Kids",
+        "LightInTheBox: Sports & Outdoors",
+        "LightInTheBox: Toys & Hobbies",
+        "LightInTheBox: Health & Personal Care",
+        "MiniInTheBox: Home & Garden",
+        "MiniInTheBox: Toys & Hobbies",
+        "MiniInTheBox: Lights & Lighting",
+        "MiniInTheBox: Consumer Electronics",
+        "MiniInTheBox: America 250 Commemorative Collection",
+        "Geekbuying: Consumer Electronics",
+        "Geekbuying: 3D Printers & Accessories",
+        "Geekbuying: Laser Engravers & Cutters",
+        "Geekbuying: Projectors",
+        "Geekbuying: Bluetooth Speakers",
+        "Geekbuying: Smart Home & Garden",
+        "Geekbuying: Kitchen & Dining",
+        "Geekbuying: Furniture",
+        "Geekbuying: Sports & Outdoors",
+        "Geekbuying: Pet Supplies"
       ],
       "prefill": "Wholesale-Electronics-ca-2001.html",
       "title": "Category (mode=byCategory)",
+      "type": "string"
+    },
+    "categoryUrl": {
+      "description": "Full URL of any category page on Banggood, LightInTheBox, MiniInTheBox or Geekbuying; used by `byCategory` and takes precedence over `categoryPath`.",
+      "editor": "textfield",
+      "title": "Custom category URL (optional, overrides categoryPath)",
+      "type": "string"
+    },
+    "containsKeyword": {
+      "description": "Only keep products whose title contains this text (case-insensitive). Applies to all sources and modes.",
+      "editor": "textfield",
+      "title": "Keyword filter (title substring)",
       "type": "string"
     },
     "currency": {
@@ -154,12 +226,71 @@
       "title": "Free shipping only (detail modes only)",
       "type": "boolean"
     },
+    "includeFullDetails": {
+      "default": false,
+      "description": "For `search`, `byCategory` and `byUrls` listing records: fetch each product's detail page and emit the full detail record (description, specs, images, rating/reviews, shipping/stock where available) instead of the short listing card. Slower on Banggood because it uses the browser.",
+      "prefill": false,
+      "title": "Include full product details in listing modes",
+      "type": "boolean"
+    },
     "includeTopReviews": {
       "default": false,
       "description": "Fetch up to `maxReviews` public buyer reviews for each product and attach them as `topReviews`. Adds one reviews-page load per product, so it's off by default. No effect outside the detail modes.",
       "prefill": false,
       "title": "Include top reviews in product detail (mode=productDetail/productIds)",
       "type": "boolean"
+    },
+    "language": {
+      "default": "en",
+      "description": "Marketplace locale for LightInTheBox and MiniInTheBox search, category and detail pages (20 sites). Ignored for Banggood and Geekbuying.",
+      "editor": "select",
+      "enum": [
+        "en",
+        "de",
+        "fr",
+        "es",
+        "it",
+        "pt",
+        "ja",
+        "ru",
+        "nl",
+        "ar",
+        "no",
+        "da",
+        "sv",
+        "fi",
+        "he",
+        "pl",
+        "cz",
+        "gr",
+        "ro",
+        "hu"
+      ],
+      "enumTitles": [
+        "English (en)",
+        "German (de)",
+        "French (fr)",
+        "Spanish (es)",
+        "Italian (it)",
+        "Portuguese (pt)",
+        "Japanese (ja)",
+        "Russian (ru)",
+        "Dutch (nl)",
+        "Arabic (ar)",
+        "Norwegian (no)",
+        "Danish (da)",
+        "Swedish (sv)",
+        "Finnish (fi)",
+        "Hebrew (he)",
+        "Polish (pl)",
+        "Czech (cz)",
+        "Greek (gr)",
+        "Romanian (ro)",
+        "Hungarian (hu)"
+      ],
+      "prefill": "en",
+      "title": "Marketplace locale (LightInTheBox / MiniInTheBox)",
+      "type": "string"
     },
     "maxItems": {
       "default": 60,
@@ -168,6 +299,13 @@
       "minimum": 1,
       "prefill": 3,
       "title": "Max items",
+      "type": "integer"
+    },
+    "maxPages": {
+      "description": "Optional safety cap on result pages fetched per search or category query (page size: 60 for LightInTheBox/MiniInTheBox, 40 for Geekbuying, 60/48 for Banggood). Leave empty to let `maxItems` and source exhaustion decide.",
+      "maximum": 200,
+      "minimum": 1,
+      "title": "Max pages per query",
       "type": "integer"
     },
     "maxPrice": {
@@ -223,21 +361,25 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch. `search` = keyword results with pagination; `byCategory` = one department page; `productDetail` = full detail for URLs/IDs; `productIds` = full detail resolved from numeric IDs; `reviews` = paginated buyer reviews.",
+      "description": "What to fetch. `search` = keyword results with pagination; `byCategory` = category/department browse; `productDetail` = full detail for product URLs (and/or IDs); `productIds` = full detail resolved from numeric IDs; `reviews` = buyer reviews; `byUrls` = paste any product/review/category/search URLs and let the actor classify each one. Supported sources: Banggood, LightInTheBox, MiniInTheBox and Geekbuying.",
       "editor": "select",
       "enum": [
         "search",
         "byCategory",
         "productDetail",
         "productIds",
-        "reviews"
+        "reviews",
+        "byUrls",
+        "byProductIds"
       ],
       "enumTitles": [
         "Search by keyword",
         "Browse by category",
         "Product detail by URL",
         "Product detail by numeric product ID",
-        "Buyer reviews by URL or product ID"
+        "Buyer reviews by URL or product ID",
+        "Fetch pasted product, category, search or review URLs (auto-detects the source)",
+        "Legacy alias for productIds"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -252,7 +394,7 @@
     },
     "productIds": {
       "default": [],
-      "description": "Banggood numeric product IDs, e.g. `1998466`. Each ID is resolved through Banggood's own search page, so no SEO slug is needed. Full product detail is returned for `productIds`/`productDetail`; buyer reviews for `reviews`.",
+      "description": "Numeric product IDs for Banggood, LightInTheBox, MiniInTheBox or Geekbuying. Each ID is resolved through the selected source's own search page, so no SEO slug is needed. Used by `productDetail`, `productIds` and `reviews`.",
       "editor": "stringList",
       "prefill": [],
       "title": "Numeric product IDs (mode=productDetail, productIds or reviews)",
@@ -260,10 +402,10 @@
     },
     "productUrls": {
       "default": [],
-      "description": "Full Banggood product page URLs, e.g. `https://www.banggood.com/Baseus-SkyRing-Series-Magnetic-Phone-Case-p-1998466.html`. Review URLs (`...-reviews-p<id>.html`) are accepted too and converted to the product page. Used by `productDetail`, `productIds`, and `reviews`.",
+      "description": "Product, review, category or search URLs from Banggood, LightInTheBox, MiniInTheBox or Geekbuying. Used by `productDetail`, `productIds`, `reviews` and `byUrls`. Review URLs are converted to their product/listing context automatically. Legacy `startUrls` is accepted as an alias in code.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product URLs (mode=productDetail or reviews)",
+      "title": "Product / start URLs (productDetail, reviews, byUrls)",
       "type": "array"
     },
     "searchQuery": {
@@ -276,24 +418,52 @@
     },
     "sortBy": {
       "default": "popular",
-      "description": "Result order for mode=search, matching Banggood's own sort dropdown/URL parameter. Banggood's category browse pages (mode=byCategory) have no sort control, so this is ignored outside mode=search. Price sorts are Banggood's approximate ranking, not a strictly monotonic order.",
+      "description": "Result order for `search` (and supporting list pages). Banggood supports all five values. LightInTheBox/MiniInTheBox support price sorts natively; Geekbuying supports newest and price sorts. Unsupported values fall back to each site's default relevance order. Legacy source sort names are mapped in code.",
       "editor": "select",
       "enum": [
         "popular",
         "newest",
         "mostReviews",
         "priceAsc",
-        "priceDesc"
+        "priceDesc",
+        "relevance",
+        "popularity",
+        "priceLowToHigh",
+        "priceHighToLow"
       ],
       "enumTitles": [
-        "Popular (Banggood's default ranking)",
+        "Popular (site default ranking)",
         "Newest arrivals",
         "Most reviews",
         "Price: low to high",
-        "Price: high to low"
+        "Price: high to low",
+        "Legacy LightInTheBox alias for Popular",
+        "Legacy LightInTheBox alias for Popular",
+        "Legacy LightInTheBox alias for Price: low to high",
+        "Legacy LightInTheBox alias for Price: high to low"
       ],
       "prefill": "popular",
       "title": "Sort by (mode=search only)",
+      "type": "string"
+    },
+    "source": {
+      "default": "banggood",
+      "description": "Which marketplace the keyword/category/ID input targets: `banggood`, `lightinthebox`, `miniinthebox` or `geekbuying`. For `productDetail`, `reviews` and `byUrls`, pasted URLs are auto-detected by their host even if this stays on the default.",
+      "editor": "select",
+      "enum": [
+        "banggood",
+        "lightinthebox",
+        "miniinthebox",
+        "geekbuying"
+      ],
+      "enumTitles": [
+        "Banggood",
+        "LightInTheBox",
+        "MiniInTheBox",
+        "Geekbuying"
+      ],
+      "prefill": "banggood",
+      "title": "Source marketplace",
       "type": "string"
     }
   },

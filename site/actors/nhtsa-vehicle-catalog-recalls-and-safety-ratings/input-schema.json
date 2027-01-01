@@ -1,5 +1,5 @@
 {
-  "description": "Query the free NHTSA federal vehicle registry: model catalogs, VIN specifications, recall campaigns, owner complaints, NCAP crash-test ratings, defect investigations and manufacturer communications.",
+  "description": "Query NHTSA for vehicle catalogs, VIN specifications, recalls, owner complaints, NCAP crash-test ratings, defect investigations and manufacturer communications; GoodCarBadCar for US, Canadian and global vehicle sales; FuelEconomy.gov for EPA fuel economy; and IIHS for crashworthiness ratings.",
   "properties": {
     "campaignNumber": {
       "description": "NHTSA recall campaign number for `getRecallByCampaign`, for example `20V682000`.",
@@ -8,14 +8,14 @@
       "type": "string"
     },
     "complaintComponent": {
-      "description": "Only return complaints whose component contains this text in `getComplaints` mode, for example `ENGINE` or `AIR BAGS`. Case-insensitive.",
+      "description": "Only return NHTSA complaints whose component contains this text in `getComplaints` mode, for example `ENGINE` or `AIR BAGS`. Case-insensitive.",
       "editor": "textfield",
       "title": "Complaint component contains",
       "type": "string"
     },
     "complaintSeverity": {
       "default": "any",
-      "description": "Only return complaints that match this severity in `getComplaints` mode.",
+      "description": "Only return NHTSA complaints that match this severity in `getComplaints` mode.",
       "editor": "select",
       "enum": [
         "any",
@@ -34,20 +34,32 @@
       "type": "string"
     },
     "dateFrom": {
-      "description": "Optional lower date bound (`YYYY-MM-DD`) for recall, complaint, investigation and manufacturer-communication records. The actor compares the official report/filing/open date.",
+      "description": "Optional lower date bound (`YYYY-MM-DD`) for NHTSA recall, complaint, investigation and manufacturer-communication records. The actor compares the official report/filing/open date.",
       "editor": "textfield",
       "title": "Date from",
       "type": "string"
     },
     "dateTo": {
-      "description": "Optional upper date bound (`YYYY-MM-DD`) for recall, complaint, investigation and manufacturer-communication records. An inverted range returns 0 records with a status message.",
+      "description": "Optional upper date bound (`YYYY-MM-DD`) for NHTSA recall, complaint, investigation and manufacturer-communication records. An inverted range returns 0 records with a status message.",
       "editor": "textfield",
       "title": "Date to",
       "type": "string"
     },
+    "fuelEconomyVehicleIds": {
+      "description": "One or more EPA/FuelEconomy.gov vehicle configuration IDs for `getFuelEconomyByVehicleId` mode, for example `[\"42015\"]`. IDs come from the `vehicleId` field of `getFuelEconomy` records.",
+      "editor": "stringList",
+      "title": "EPA vehicle IDs",
+      "type": "array"
+    },
+    "iihsUrls": {
+      "description": "One or more IIHS vehicle rating page URLs for `getIihsRatingsByUrl` mode, for example `https://www.iihs.org/ratings/vehicle/toyota/camry-4-door-sedan/2024`.",
+      "editor": "stringList",
+      "title": "IIHS vehicle rating URLs",
+      "type": "array"
+    },
     "make": {
       "default": "Toyota",
-      "description": "Manufacturer name, for example `Toyota` or `Ford`. Used by every mode except `decodeVin`.",
+      "description": "Manufacturer name, for example `Toyota` or `Ford`. Used by NHTSA, EPA and IIHS lookups; ignored by `decodeVin`, `getRecallByCampaign`, `byModelUrl` and `getIihsRatingsByUrl`.",
       "editor": "textfield",
       "prefill": "Toyota",
       "title": "Vehicle make",
@@ -64,7 +76,7 @@
     },
     "mode": {
       "default": "searchByMakeYear",
-      "description": "What to fetch. Each mode returns one row per matching NHTSA record.",
+      "description": "What to fetch. Each mode returns one row per matching record. NHTSA modes cover the vehicle catalog, recalls, complaints, crash ratings, investigations, communications and VIN decoding; GoodCarBadCar modes cover sales reports and model sales history; EPA modes cover fuel economy; IIHS modes cover safety ratings.",
       "editor": "select",
       "enum": [
         "searchByMakeYear",
@@ -77,40 +89,139 @@
         "getSafetyRatings",
         "getInvestigations",
         "getManufacturerCommunications",
-        "decodeVin"
+        "decodeVin",
+        "byReport",
+        "byModelUrl",
+        "getFuelEconomy",
+        "getFuelEconomyModels",
+        "getFuelEconomyMakes",
+        "getFuelEconomyByVehicleId",
+        "getIihsRatings",
+        "getIihsRatingsByUrl"
       ],
       "enumTitles": [
-        "Search models by make and year",
-        "List every model for a make",
-        "List makes by vehicle type",
-        "List vehicle types for a make",
-        "Get recalls by make, model and year",
-        "Get a recall by campaign number",
-        "Get owner complaints by make, model and year",
-        "Get NCAP crash-test ratings",
-        "Get defect investigations by make, model and year",
-        "Get manufacturer communications (TSBs)",
-        "Decode one or many VINs"
+        "NHTSA — Search models by make and year",
+        "NHTSA — List every model for a make",
+        "NHTSA — List makes by vehicle type",
+        "NHTSA — List vehicle types for a make",
+        "NHTSA — Get recalls by make, model and year",
+        "NHTSA — Get a recall by campaign number",
+        "NHTSA — Get owner complaints by make, model and year",
+        "NHTSA — Get NCAP crash-test ratings",
+        "NHTSA — Get defect investigations by make, model and year",
+        "NHTSA — Get manufacturer communications (TSBs)",
+        "NHTSA — Decode one or many VINs",
+        "GoodCarBadCar — Scrape a ranking or yearly-totals sales report",
+        "GoodCarBadCar — Yearly and monthly sales history for model page URLs",
+        "EPA — Fuel economy and specs for a make, model and year",
+        "EPA — List models for a make and year",
+        "EPA — List makes for a model year",
+        "EPA — Fetch vehicles by EPA vehicle ID",
+        "IIHS — Safety ratings by make, model and year",
+        "IIHS — Safety ratings from IIHS vehicle page URLs"
       ],
       "prefill": "searchByMakeYear",
       "title": "Mode",
       "type": "string"
     },
     "model": {
-      "description": "Model name, for example `Camry` or `F-150`. Required for recall, complaint, investigation and manufacturer-communication modes; optional for `getSafetyRatings`. NHTSA variant names are matched automatically (for example `F-150` also checks `F-150 SUPER CREW`).",
+      "description": "Model name, for example `Camry` or `F-150`. Required for NHTSA recall, complaint, investigation and manufacturer-communication modes; optional for NHTSA safety ratings, EPA and IIHS lookups (leave blank for every model of the make and year). NHTSA variant names are matched automatically, and EPA/IIHS matching is case-insensitive.",
       "editor": "textfield",
       "prefill": "Camry",
       "title": "Vehicle model",
       "type": "string"
     },
+    "modelUrls": {
+      "description": "One or more GoodCarBadCar individual model/brand-market page URLs for `byModelUrl` mode, for example `https://www.goodcarbadcar.net/toyota-4runner-sales-figures/`. Each page returns yearly and month-by-month sales history for every market GoodCarBadCar tracks for that model.",
+      "editor": "stringList",
+      "title": "GoodCarBadCar model page URLs",
+      "type": "array"
+    },
     "modelYear": {
       "default": 2020,
-      "description": "Four-digit model year, for example `2020`. Used by every mode except `getModels`, `getMakes`, `getVehicleTypes` and `decodeVin`.",
+      "description": "Four-digit model year, for example `2020`. Used by NHTSA, EPA and IIHS lookups; ignored by `getModels`, `getMakes`, `getVehicleTypes`, `decodeVin`, `byReport`, `byModelUrl`, `getFuelEconomyMakes` and `getFuelEconomyByVehicleId`.",
       "maximum": 2030,
       "minimum": 1900,
       "prefill": 2020,
       "title": "Model year",
       "type": "integer"
+    },
+    "report": {
+      "default": "us-by-brand",
+      "description": "Which GoodCarBadCar sales report to scrape in `byReport` mode. Brand, model and manufacturer reports return current-month + year-to-date rankings; segment reports return model rankings for that vehicle class; yearly-totals reports return full annual history (the Africa and Australia/Oceania pages return one row per country and year).",
+      "editor": "select",
+      "enum": [
+        "us-by-brand",
+        "us-by-model",
+        "us-by-manufacturer",
+        "us-compact-car",
+        "us-midsize-car",
+        "us-small-car",
+        "us-small-suv",
+        "us-midsize-suv",
+        "us-large-suv",
+        "us-suv",
+        "us-pickup-truck",
+        "us-commercial-van",
+        "us-misc-sports-car",
+        "us-yearly-totals",
+        "canada-yearly-totals",
+        "china-yearly-totals",
+        "japan-yearly-totals",
+        "brazil-yearly-totals",
+        "asia-yearly-totals",
+        "europe-yearly-totals",
+        "africa-yearly-totals",
+        "australia-oceania-yearly-totals"
+      ],
+      "enumTitles": [
+        "US — Sales by Brand (current period + YTD)",
+        "US — Sales by Model, all vehicles (current period + YTD)",
+        "US — Sales by Manufacturer (current period + YTD)",
+        "US — Compact Cars by Model",
+        "US — Midsize Cars by Model",
+        "US — Small Cars by Model",
+        "US — Small SUVs by Model",
+        "US — Midsize SUVs by Model",
+        "US — Large SUVs by Model",
+        "US — SUVs (all sizes) by Model",
+        "US — Pickup Trucks by Model",
+        "US — Commercial Vans by Model",
+        "US — Sports Cars by Model",
+        "US — Total Industry Sales by Year (1970-present)",
+        "Canada — Total Industry Sales by Year",
+        "China — Total Industry Sales by Year",
+        "Japan — Total Industry Sales by Year",
+        "Brazil — Total Industry Sales by Year",
+        "Asia — Total Regional Sales by Year",
+        "Europe — Total Regional Sales by Year",
+        "Africa — Sales by Country and Year",
+        "Australia/Oceania — Sales by Country and Year"
+      ],
+      "title": "GoodCarBadCar sales report",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which site or register to query. `auto` (default) picks the source from the selected mode, so saved tasks without a `source` keep using NHTSA. Choose a source explicitly to make the mode list unambiguous.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "nhtsa",
+        "goodcarbadcar",
+        "epa",
+        "iihs"
+      ],
+      "enumTitles": [
+        "Auto-detect from mode (default)",
+        "NHTSA & vPIC (US government)",
+        "GoodCarBadCar (US, Canada & global sales)",
+        "FuelEconomy.gov (U.S. EPA/DOE)",
+        "IIHS safety ratings"
+      ],
+      "prefill": "nhtsa",
+      "title": "Data source",
+      "type": "string"
     },
     "vehicleType": {
       "default": "car",
@@ -147,7 +258,7 @@
       "type": "string"
     },
     "vehicles": {
-      "description": "Optional list for the safety modes (`getRecalls`, `getComplaints`, `getSafetyRatings`, `getInvestigations`, `getManufacturerCommunications`): one `make,model,year` per entry. Use `make,,year` to cover every model of that make and year. When set, it overrides `make`, `model` and `modelYear` for those modes.",
+      "description": "Optional list for the NHTSA safety modes (`getRecalls`, `getComplaints`, `getSafetyRatings`, `getInvestigations`, `getManufacturerCommunications`): one `make,model,year` per entry. Use `make,,year` to cover every model of that make and year. When set, it overrides `make`, `model` and `modelYear` for those modes.",
       "editor": "stringList",
       "title": "Vehicle list",
       "type": "array"
@@ -169,6 +280,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "NHTSA Vehicle Catalog, Recalls & Safety Ratings Input",
+  "title": "NHTSA, GoodCarBadCar, EPA & IIHS Vehicle Data Input",
   "type": "object"
 }

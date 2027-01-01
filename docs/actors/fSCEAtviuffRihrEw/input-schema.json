@@ -1,5 +1,5 @@
 {
-  "description": "Resolve company names, domains or a mix of both into official websites, social profiles, contact/about/careers pages, public contact details and website metadata.",
+  "description": "Resolve company names, domains or a mix of both into official websites, social profiles, contact/about/careers pages, public contact details, website metadata and optional firmographics from Wikipedia, Wikidata, D&B, GLEIF, SEC EDGAR and UK Companies House.",
   "properties": {
     "companies": {
       "default": [],
@@ -553,6 +553,22 @@
       "title": "Fetch contact page for more details",
       "type": "boolean"
     },
+    "includeFirmographics": {
+      "default": true,
+      "description": "Fetch Wikipedia summaries, Wikidata company facts (official name, founded, CEO, founders, employees, revenue, industries, headquarters, ticker, exchanges, ISIN, logo) and a best-effort D&B profile link for each company.",
+      "prefill": false,
+      "sectionCaption": "Firmographics and registries",
+      "sectionDescription": "Optional open-data enrichment for company profiles and official registries. Turn off for the fastest website/social-only runs.",
+      "title": "Enrich with firmographics",
+      "type": "boolean"
+    },
+    "includeRegistries": {
+      "default": false,
+      "description": "Look up GLEIF LEI records, SEC EDGAR (US public companies) and UK Companies House for the company, adding registry IDs, addresses, status, officers and filing details when matched.",
+      "prefill": false,
+      "title": "Match open company registries",
+      "type": "boolean"
+    },
     "includeUnresolved": {
       "default": true,
       "description": "Emit an explanatory error record for companies that cannot be resolved. Turn off to keep only resolved records.",
@@ -666,6 +682,26 @@
       "title": "Platforms to return",
       "type": "array",
       "uniqueItems": true
+    },
+    "registrySource": {
+      "default": "auto",
+      "description": "Which open registry to query when registry matching is enabled. Auto checks GLEIF and SEC EDGAR, plus UK Companies House when a UK company is detected.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "gleif",
+        "sec",
+        "companiesHouse"
+      ],
+      "enumTitles": [
+        "Automatic (all matching open registries)",
+        "GLEIF LEI records",
+        "SEC EDGAR (US public companies)",
+        "UK Companies House"
+      ],
+      "prefill": "auto",
+      "title": "Registry source",
+      "type": "string"
     },
     "sortBy": {
       "default": "inputOrder",

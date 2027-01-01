@@ -1,9 +1,9 @@
 {
-  "description": "Choose what NBA data to fetch — teams, rosters, players, schedules, standings, live scoreboards, box scores, team statistics, or player game logs — then narrow it by team, season, season type, conference, player, game, or date.",
+  "description": "Choose NBA data to fetch from ESPN, Basketball Reference and Tankathon — teams, rosters, schedules, standings, live scores, box scores, player and team stats, career stats, league leaders, draft history, awards and draft order. No account required.",
   "properties": {
     "conference": {
       "default": "all",
-      "description": "Limit standings to one conference or return all teams. Used in mode: standings.",
+      "description": "Limit standings, team stats, player stats and draft picks to one conference or return all conferences. Used in modes: standings, teamStats, playerSeasonStats, playerCareer, seasonLeaders, draftHistory, awards.",
       "editor": "select",
       "enum": [
         "all",
@@ -39,6 +39,15 @@
       "title": "Date to",
       "type": "string"
     },
+    "draftYear": {
+      "default": 2023,
+      "description": "NBA Draft class year to retrieve, e.g. 2023. Used in mode: draftHistory.",
+      "maximum": 2027,
+      "minimum": 1950,
+      "prefill": 2023,
+      "title": "Draft year",
+      "type": "integer"
+    },
     "eventId": {
       "description": "ESPN numeric event ID or ESPN game, boxscore, or recap URL. Used in mode: boxScore.",
       "editor": "textfield",
@@ -57,7 +66,7 @@
     "maxItems": {
       "default": 50,
       "description": "Maximum number of records to push to the dataset. Applied after filtering, sorting, and deduplication.",
-      "maximum": 1000,
+      "maximum": 5000,
       "minimum": 1,
       "prefill": 1,
       "title": "Max items",
@@ -65,7 +74,7 @@
     },
     "mode": {
       "default": "teams",
-      "description": "What NBA data to fetch.",
+      "description": "What NBA data to fetch. The first eleven modes use ESPN by default; playerCareer, seasonLeaders, draftHistory and playerSeasonStats use Basketball Reference by default; awards uses Basketball Reference; draftOrder uses Tankathon.",
       "editor": "select",
       "enum": [
         "teams",
@@ -78,7 +87,13 @@
         "playerDetails",
         "teamStats",
         "boxScore",
-        "playerGameLog"
+        "playerGameLog",
+        "playerCareer",
+        "seasonLeaders",
+        "draftHistory",
+        "playerSeasonStats",
+        "awards",
+        "draftOrder"
       ],
       "enumTitles": [
         "Teams — list all NBA teams",
@@ -91,35 +106,100 @@
         "Player Details — player bio and season stats",
         "Team Stats — team season statistics",
         "Box Score — team and player box score",
-        "Player Game Log — player game-by-game stats"
+        "Player Game Log — player game-by-game stats",
+        "Player Career — season-by-season and career totals",
+        "Season Leaders — league leaders by stat category",
+        "Draft History — draft class picks",
+        "Player Season Stats — full season player stat table",
+        "Awards — award voting and All-NBA teams",
+        "Draft Order — current draft order and lottery board"
       ],
       "prefill": "teams",
       "title": "Mode",
       "type": "string"
     },
+    "perMode": {
+      "default": "PerGame",
+      "description": "How to aggregate stats: per game, totals, per 36 minutes, per 100 possessions, or advanced. Used in modes: seasonLeaders, teamStats, playerSeasonStats, playerCareer with source=bref.",
+      "editor": "select",
+      "enum": [
+        "PerGame",
+        "Totals",
+        "Per36",
+        "Per100Possessions",
+        "Advanced"
+      ],
+      "enumTitles": [
+        "Per game averages",
+        "Season totals",
+        "Per 36 minutes",
+        "Per 100 possessions",
+        "Advanced metrics"
+      ],
+      "prefill": "PerGame",
+      "sectionCaption": "Stats filters",
+      "sectionDescription": "Narrow statistical, draft and award feeds by aggregation mode, stat category, draft year and roster status.",
+      "title": "Stats per mode",
+      "type": "string"
+    },
     "playerId": {
-      "description": "ESPN numeric athlete ID or ESPN player URL. Used in modes: playerDetails, playerGameLog.",
+      "description": "ESPN numeric athlete ID or ESPN player URL. Used in modes: playerDetails and playerGameLog.",
       "editor": "textfield",
       "title": "Player ID or URL",
       "type": "string"
     },
+    "playerIds": {
+      "default": [],
+      "description": "Basketball Reference player IDs or slugs, e.g. jamesle01, or player names. Used in mode: playerCareer. Duplicate entries are removed.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Player IDs",
+      "type": "array"
+    },
     "playerName": {
-      "description": "Player name to search or resolve. Used in modes: searchPlayers, playerDetails, playerGameLog.",
+      "description": "Player name to search or resolve. Used in modes: searchPlayers, playerDetails, playerCareer and playerGameLog.",
       "editor": "textfield",
       "sectionCaption": "Player & game lookups",
-      "sectionDescription": "Identify a player or game for player, search, and box-score modes.",
+      "sectionDescription": "Identify a player or game for player, search, career, and box-score modes.",
       "title": "Player name",
       "type": "string"
     },
+    "position": {
+      "default": "all",
+      "description": "Limit player rows to a position group. Used in modes: playerSeasonStats, seasonLeaders, playerCareer with source=bref.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "G",
+        "F",
+        "C",
+        "G-F",
+        "F-C"
+      ],
+      "enumTitles": [
+        "All positions",
+        "Guard",
+        "Forward",
+        "Center",
+        "Guard-Forward",
+        "Forward-Center"
+      ],
+      "prefill": "all",
+      "title": "Position filter",
+      "type": "string"
+    },
     "season": {
-      "description": "NBA season. Accepts 2023-2024, 2023-24, or 2024 (end year). Used in modes: schedule, standings, playerDetails, teamStats, playerGameLog. Defaults to the current season. Supported seasons start with 2002-03.",
+      "description": "NBA season. Accepts 2023-2024, 2023-24, or 2024 (end year). Used in modes: schedule, standings, playerDetails, teamStats, playerSeasonStats, playerCareer, playerGameLog, seasonLeaders, awards. Defaults to the current season.",
       "editor": "textfield",
       "title": "Season",
       "type": "string"
     },
     "seasonType": {
       "default": "regular",
-      "description": "Regular season, playoffs, or both. Used in modes: schedule, playerDetails, playerGameLog.",
+      "description": "Regular season, playoffs, or combined regular season and playoffs. Used in modes: schedule, playerDetails, playerGameLog, teamStats, playerSeasonStats, playerCareer, seasonLeaders, standings.",
       "editor": "select",
       "enum": [
         "regular",
@@ -135,8 +215,60 @@
       "title": "Season type",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Data provider. Auto uses ESPN for the original modes, Basketball Reference for the added stats modes and Tankathon for draftOrder.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "espn",
+        "bref",
+        "tankathon"
+      ],
+      "enumTitles": [
+        "Auto-select",
+        "ESPN",
+        "Basketball Reference",
+        "Tankathon"
+      ],
+      "prefill": "auto",
+      "title": "Data source",
+      "type": "string"
+    },
+    "statCategory": {
+      "default": "PTS",
+      "description": "Stat column used to rank season leaders. Used in mode: seasonLeaders.",
+      "editor": "select",
+      "enum": [
+        "PTS",
+        "REB",
+        "AST",
+        "STL",
+        "BLK",
+        "FG_PCT",
+        "FT_PCT",
+        "FG3_PCT",
+        "MIN",
+        "GP"
+      ],
+      "enumTitles": [
+        "Points",
+        "Rebounds",
+        "Assists",
+        "Steals",
+        "Blocks",
+        "Field Goal Pct",
+        "Free Throw Pct",
+        "3-Point Pct",
+        "Minutes",
+        "Games Played"
+      ],
+      "prefill": "PTS",
+      "title": "Stat category",
+      "type": "string"
+    },
     "team": {
-      "description": "NBA team. Used in modes: players, teamDetails, schedule (filter), teamStats.",
+      "description": "NBA team. Used in modes: players, teamDetails, schedule (filter), teamStats. Values are ESPN team IDs with readable team names.",
       "editor": "select",
       "enum": [
         "1",
@@ -203,7 +335,7 @@
         "Washington Wizards (WSH)"
       ],
       "sectionCaption": "Team & season",
-      "sectionDescription": "Choose the team and season for team, roster, schedule, standings, statistics, and game-log modes.",
+      "sectionDescription": "Choose the team and season for team, roster, schedule, standings, statistics, awards and game-log modes.",
       "title": "Team",
       "type": "string"
     }
@@ -212,6 +344,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "NBA Roster, Schedule & Standings Lookup Input",
+  "title": "NBA Stats, Rosters & Schedules Input",
   "type": "object"
 }

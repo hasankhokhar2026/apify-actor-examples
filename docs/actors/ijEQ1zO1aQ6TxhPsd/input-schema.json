@@ -1,5 +1,5 @@
 {
-  "description": "Fetch sports data from TheSportsDB's free public API: leagues, teams, squads, players, events, results, schedules, standings, venues, TV listings, highlights and live scores. No account, key or proxy required.",
+  "description": "Fetch sports data from TheSportsDB (leagues, teams, squads, players, boxers, athletics, events, results, schedules, standings, venues, TV listings, highlights and live scores), OpenLigaDB (German football matches, teams and tables) or Jolpica (Formula 1 seasons, races, drivers, results and standings). No account, key or proxy required.",
   "properties": {
     "channelId": {
       "description": "TheSportsDB channel ID (idChannel from a TV listing) to filter one channel (mode=tvSchedule).",
@@ -27,6 +27,62 @@
       "title": "Date",
       "type": "string"
     },
+    "discipline": {
+      "default": "",
+      "description": "Track or field discipline filter for mode=athleticsEvents; keeps events whose name matches the discipline (for example 100m, marathon, high jump). Leave on Any discipline to return all athletics events.",
+      "editor": "select",
+      "enum": [
+        "",
+        "100m",
+        "200m",
+        "400m",
+        "800m",
+        "1500m",
+        "5000m",
+        "10000m",
+        "marathon",
+        "110m hurdles",
+        "400m hurdles",
+        "high jump",
+        "pole vault",
+        "long jump",
+        "triple jump",
+        "shot put",
+        "discus",
+        "hammer",
+        "javelin"
+      ],
+      "enumTitles": [
+        "Any discipline",
+        "100M",
+        "200M",
+        "400M",
+        "800M",
+        "1500M",
+        "5000M",
+        "10000M",
+        "Marathon",
+        "110M Hurdles",
+        "400M Hurdles",
+        "High Jump",
+        "Pole Vault",
+        "Long Jump",
+        "Triple Jump",
+        "Shot Put",
+        "Discus",
+        "Hammer",
+        "Javelin"
+      ],
+      "title": "Athletics discipline",
+      "type": "string"
+    },
+    "enrichProfiles": {
+      "default": false,
+      "description": "For searchBoxers and searchAthletes, fetch each matched player's full profile (height, weight, biography and extra fields) for up to 10 results. Slower because each profile is a separate request.",
+      "prefill": false,
+      "title": "Enrich search profiles",
+      "type": "boolean"
+    },
     "eventId": {
       "description": "TheSportsDB event ID such as 1032723 (mode=lookupEvent, eventTV, eventResults, eventLineup, eventTimeline, eventStats). An event `url` overrides this value.",
       "maximum": 999999999,
@@ -43,9 +99,36 @@
       "title": "League ID",
       "type": "integer"
     },
+    "leagueShortcut": {
+      "default": "bl1",
+      "description": "German football competition for source=openligadb modes (openLigaTeams, openLigaMatches, openLigaTable). Overridden by leagueShortcutCustom when set.",
+      "editor": "select",
+      "enum": [
+        "bl1",
+        "bl2",
+        "bl3",
+        "dfb",
+        "ucl"
+      ],
+      "enumTitles": [
+        "1. Bundesliga",
+        "2. Bundesliga",
+        "3. Liga",
+        "DFB-Pokal",
+        "Champions League"
+      ],
+      "title": "OpenLigaDB league",
+      "type": "string"
+    },
+    "leagueShortcutCustom": {
+      "description": "Any other OpenLigaDB leagueShortcut code to use instead of the dropdown, such as a value returned by openLigaLeagues. Overrides leagueShortcut.",
+      "editor": "textfield",
+      "title": "Custom OpenLigaDB league code",
+      "type": "string"
+    },
     "maxItems": {
       "default": 50,
-      "description": "Maximum records to return. The free public API also caps each endpoint's list (for example 5 table rows, 10 teams, 15 season events).",
+      "description": "Maximum records to return. The free TheSportsDB API also caps each endpoint's list (for example 5 table rows, 10 teams, 15 season events).",
       "maximum": 1000,
       "minimum": 1,
       "prefill": 1,
@@ -55,7 +138,7 @@
     },
     "mode": {
       "default": "lookupLeague",
-      "description": "What to fetch. Choose a mode, then fill the matching ID, query or filter fields below.",
+      "description": "What to fetch. Choose a source and mode, then fill the matching ID, query or filter fields below. TheSportsDB modes cover leagues, teams, players, events, venues, tables, broadcasts and player careers; boxing and athletics modes add boxer and track-and-field profiles and competitions; OpenLigaDB and Jolpica modes add full-season football and Formula 1 data.",
       "editor": "select",
       "enum": [
         "sports",
@@ -96,7 +179,26 @@
         "playerFormerTeams",
         "playerMilestones",
         "playerContracts",
-        "playerResults"
+        "playerResults",
+        "searchBoxers",
+        "boxingRoster",
+        "topBoxers",
+        "searchAthletes",
+        "athleticsEvents",
+        "openLigaLeagues",
+        "openLigaTeams",
+        "openLigaMatches",
+        "openLigaTable",
+        "f1Seasons",
+        "f1Races",
+        "f1Drivers",
+        "f1Constructors",
+        "f1Results",
+        "f1Standings",
+        "search",
+        "topPlayers",
+        "athletes",
+        "events"
       ],
       "enumTitles": [
         "All sports",
@@ -137,7 +239,26 @@
         "Player former teams",
         "Player milestones",
         "Player contracts",
-        "Player event results"
+        "Player event results",
+        "Search boxers by name",
+        "Boxers by weight class (roster)",
+        "Top boxers across weight classes",
+        "Search track & field athletes by name",
+        "Athletics competitions and events (by discipline)",
+        "OpenLigaDB leagues catalog",
+        "OpenLigaDB teams in a league season",
+        "OpenLigaDB matches for a league season",
+        "OpenLigaDB league table",
+        "Jolpica Formula 1 seasons",
+        "Jolpica Formula 1 races in a season",
+        "Jolpica Formula 1 drivers in a season",
+        "Jolpica Formula 1 constructors in a season",
+        "Jolpica Formula 1 race results",
+        "Jolpica Formula 1 driver and constructor standings",
+        "Search boxers (legacy alias)",
+        "Top boxers (legacy alias)",
+        "Search athletes (legacy alias)",
+        "Athletics events (legacy alias)"
       ],
       "prefill": "lookupLeague",
       "sectionCaption": "What to fetch",
@@ -152,20 +273,20 @@
       "type": "integer"
     },
     "query": {
-      "description": "Name to search for, or an event filename (mode=searchTeams, searchPlayers, searchVenues, searchEvents, searchEventByFilename). Examples: Arsenal, Kylian Mbappe, Wembley, Arsenal_vs_Chelsea, English_Premier_League_2015-04-26_Arsenal_vs_Chelsea.",
+      "description": "Name to search for (searchTeams, searchPlayers, searchVenues, searchEvents, searchBoxers, searchAthletes), an event filename (searchEventByFilename), or an optional league name/shortcut filter for openLigaLeagues. Examples: Arsenal, Kylian Mbappe, Wembley, Canelo Alvarez, Usain Bolt, Arsenal_vs_Chelsea.",
       "editor": "textfield",
       "title": "Search text",
       "type": "string"
     },
     "round": {
-      "description": "Round number to fetch for a league season (mode=eventsByRound).",
+      "description": "Round number: league round (eventsByRound), OpenLigaDB matchday (openLigaMatches) or Formula 1 race round (f1Results).",
       "maximum": 500,
       "minimum": 1,
       "title": "Round",
       "type": "integer"
     },
     "season": {
-      "description": "Season string such as 2023-2024 for soccer or 2023 for single-year leagues. Required for eventsBySeason and eventsByRound; optional filter for searchEvents, searchEventByFilename and leagueTable.",
+      "description": "Season string such as 2023-2024 for soccer or 2023 for single-year leagues; for OpenLigaDB and Jolpica modes use a four-digit year such as 2025. Required for eventsBySeason, eventsByRound and the openLiga*/f1* modes that need it; optional for searchEvents, searchEventByFilename, leagueTable, athleticsEvents and openLigaLeagues.",
       "editor": "textfield",
       "sectionCaption": "Filters",
       "title": "Season",
@@ -173,7 +294,7 @@
     },
     "sortBy": {
       "default": "",
-      "description": "Client-side order applied before maxItems truncation. API order keeps TheSportsDB's own ordering.",
+      "description": "Client-side order applied before maxItems truncation. API order keeps the source's own ordering.",
       "editor": "select",
       "enum": [
         "",
@@ -190,6 +311,23 @@
         "Name Z-A"
       ],
       "title": "Sort results",
+      "type": "string"
+    },
+    "source": {
+      "default": "thesportsdb",
+      "description": "Which sports database to query. TheSportsDB is the default and covers many sports; OpenLigaDB adds full German football seasons, teams, matches and tables; Jolpica adds Formula 1 seasons, races, drivers, constructors, results and standings.",
+      "editor": "select",
+      "enum": [
+        "thesportsdb",
+        "openligadb",
+        "jolpica"
+      ],
+      "enumTitles": [
+        "TheSportsDB (default)",
+        "OpenLigaDB (German football)",
+        "Jolpica (Formula 1)"
+      ],
+      "title": "Data source",
       "type": "string"
     },
     "sport": {
@@ -298,12 +436,59 @@
       "minimum": 1,
       "title": "Venue ID",
       "type": "integer"
+    },
+    "weightClass": {
+      "default": "",
+      "description": "Weight class roster for mode=boxingRoster. Leave on Any weight class to iterate every division, or pick one class for its top-ranked boxer profiles.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Mini Flyweight",
+        "Light Flyweight",
+        "Flyweight",
+        "Super Flyweight",
+        "Bantamweight",
+        "Super Bantamweight",
+        "Featherweight",
+        "Super Featherweight",
+        "Lightweight",
+        "Super Lightweight",
+        "Welterweight",
+        "Super Welterweight",
+        "Middleweight",
+        "Super Middleweight",
+        "Light Heavyweight",
+        "Cruiserweight",
+        "Heavyweight"
+      ],
+      "enumTitles": [
+        "Any weight class",
+        "Mini Flyweight",
+        "Light Flyweight",
+        "Flyweight",
+        "Super Flyweight",
+        "Bantamweight",
+        "Super Bantamweight",
+        "Featherweight",
+        "Super Featherweight",
+        "Lightweight",
+        "Super Lightweight",
+        "Welterweight",
+        "Super Welterweight",
+        "Middleweight",
+        "Super Middleweight",
+        "Light Heavyweight",
+        "Cruiserweight",
+        "Heavyweight"
+      ],
+      "title": "Boxing weight class",
+      "type": "string"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "TheSportsDB Data Extractor Input",
+  "title": "Sports Data Extractor Input",
   "type": "object"
 }

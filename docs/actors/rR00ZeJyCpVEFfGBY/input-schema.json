@@ -1,5 +1,5 @@
 {
-  "description": "Pull US Census / ACS data from Census Reporter — table estimates and comparisons by geography, geography and place profiles, geography hierarchy, table and filter metadata, and catalog search.",
+  "description": "Pull US demographic statistics from three cookieless sources: Census Reporter ACS tables, profiles, geographies and search; Data USA statistical cubes; and data.census.gov official ACS tables including subject, data-profile and historical releases.",
   "properties": {
     "catalogType": {
       "default": "all",
@@ -20,9 +20,75 @@
       "title": "Catalog Result Type",
       "type": "string"
     },
+    "commonDrilldown": {
+      "default": "",
+      "description": "A frequently used Data USA drilldown level, merged with `Data USA Drilldowns`. Some cubes do not expose every level.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Year",
+        "Nation",
+        "State",
+        "County",
+        "Place",
+        "MSA",
+        "PUMA",
+        "Congressional District",
+        "Zip",
+        "Race"
+      ],
+      "enumTitles": [
+        "None (use Drilldowns field)",
+        "Year",
+        "Nation (whole US)",
+        "State",
+        "County",
+        "Place / City",
+        "Metro area (MSA)",
+        "PUMA",
+        "Congressional District",
+        "ZIP code",
+        "Race"
+      ],
+      "title": "Common Drilldown",
+      "type": "string"
+    },
+    "commonMeasure": {
+      "default": "",
+      "description": "A frequently used Data USA measure, merged with `Data USA Measures`. Make sure the measure exists on the chosen cube.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Population",
+        "Hispanic Population",
+        "Household Income",
+        "Household Income by Race",
+        "Household Ownership",
+        "Veterans",
+        "Wage GINI",
+        "Consumer Price Index",
+        "Candidate Votes",
+        "District Tuition"
+      ],
+      "enumTitles": [
+        "None (use Measures field)",
+        "Population",
+        "Hispanic Population",
+        "Household Income",
+        "Household Income by Race",
+        "Household Ownership",
+        "Veterans",
+        "Wage GINI",
+        "Consumer Price Index",
+        "Candidate Votes",
+        "District Tuition"
+      ],
+      "title": "Common Measure",
+      "type": "string"
+    },
     "commonTable": {
       "default": "",
-      "description": "Optional quick-pick of a well-known ACS table, added to `Table IDs` above. Used in `getData` and `tableDetail` modes.",
+      "description": "Optional quick-pick of a well-known ACS table, added to `Table IDs` above. Used in `getData`, `tableDetail` and `govData` (bare IDs are prefixed with `govDataset`).",
       "editor": "select",
       "enum": [
         "",
@@ -68,16 +134,109 @@
       "type": "string"
     },
     "comparisonGeoId": {
-      "description": "Optional second geography ID (or profile URL) for `getData` mode. Each emitted row gets the comparison geography's estimate, margin of error, difference and percent difference. Example: \"01000US\" to compare each state against the United States.",
+      "description": "Optional second geography ID (or profile URL) for Census Reporter `getData` mode. Each emitted row gets the comparison geography's estimate, margin of error, difference and percent difference. Example: \"01000US\" to compare each state against the United States.",
       "editor": "textfield",
       "title": "Comparison Geography ID",
       "type": "string"
     },
+    "cube": {
+      "default": "acs_yg_total_population_1",
+      "description": "Data USA cube to query in `cubeData` mode. Pick a popular verified cube below or override with `Custom cube`.",
+      "editor": "select",
+      "enum": [
+        "acs_yg_total_population_1",
+        "acs_yg_total_population_5",
+        "acs_ygr_race_with_hispanic_1",
+        "acs_yg_household_income_1",
+        "acs_yg_household_income_5",
+        "acs_ygr_median_household_income_race_1",
+        "acs_ygo_tenure_1",
+        "acs_ygv_veterans_5",
+        "acs_yg_gini_5",
+        "Consumer Price Index - CPI",
+        "Data_USA_Senate_election",
+        "ipeds_tuition"
+      ],
+      "enumTitles": [
+        "Total Population (ACS 1-year)",
+        "Total Population (ACS 5-year)",
+        "Population by Race & Ethnicity",
+        "Households by Income Bracket (1-year)",
+        "Households by Income Bracket (5-year)",
+        "Median Household Income by Race",
+        "Housing Tenure (own vs rent)",
+        "Veterans by Period of Service",
+        "Income Inequality (Wage GINI)",
+        "Consumer Price Index (CPI)",
+        "US Senate Election Results",
+        "University Tuition (IPEDS)"
+      ],
+      "title": "Data USA Cube",
+      "type": "string"
+    },
+    "customCube": {
+      "description": "Optional. Query any Data USA cube by its exact name (overrides `Cube`). Use `listCubes` mode to discover the full catalogue of 130+ cubes.",
+      "editor": "textfield",
+      "title": "Custom Data USA Cube",
+      "type": "string"
+    },
+    "drilldowns": {
+      "default": "Year",
+      "description": "Comma-separated drilldown level(s) for `cubeData` mode, e.g. \"Year\" or \"State,Year\". Level names vary per cube — see `listCubes`. Combined with `Common drilldown`.",
+      "editor": "textfield",
+      "title": "Data USA Drilldowns",
+      "type": "string"
+    },
+    "filters": {
+      "description": "Optional. Restrict `cubeData` rows using Level=value pairs separated by commas, e.g. \"Year=2022\" or \"Year=2022, Race=1\". Values are member IDs (numbers or geo IDs).",
+      "editor": "textfield",
+      "title": "Data USA Member Filters",
+      "type": "string"
+    },
     "geoIds": {
-      "description": "Comma-separated Census Reporter geography IDs or profile URLs, e.g. \"01000US\" (United States), \"04000US06\" (California), \"https://censusreporter.org/profiles/16000US4805000-austin-tx/\". You can also use the \"children of\" form SUMLEVEL|PARENT, e.g. \"040|01000US\" for all states, or paste a Census Reporter data-table URL. Used in `getData`, `profile` and `geoDetail` modes (`profile` and `geoDetail` need concrete geographies).",
+      "description": "Comma-separated geography IDs or profile URLs, e.g. \"01000US\" (United States), \"04000US06\" (California), or \"https://censusreporter.org/profiles/16000US4805000-austin-tx/\". You can also use the \"children of\" form SUMLEVEL|PARENT, e.g. \"040|01000US\" (Census Reporter only). Census.gov `govData` accepts Census Reporter geoids (converted automatically) or data.census.gov codes such as \"0400000US06\"; concrete geographies only. Used in `getData`, `profile`, `geoDetail` and `govData`.",
       "editor": "textfield",
       "prefill": "01000US",
       "title": "Geography IDs or URLs",
+      "type": "string"
+    },
+    "govDataset": {
+      "default": "ACSDT5Y2024",
+      "description": "Dataset prefix used in `govData` mode for bare table IDs (e.g. \"B19013\"). Full table IDs like \"ACSST5Y2023.S1901\" override this automatically. Covers detailed (ACSDT), subject (ACSST) and data-profile (ACSDP) tables across 1-year and 5-year releases including historical years.",
+      "editor": "select",
+      "enum": [
+        "ACSDT5Y2024",
+        "ACSDT5Y2023",
+        "ACSDT5Y2022",
+        "ACSDT5Y2021",
+        "ACSDT5Y2020",
+        "ACSDT5Y2019",
+        "ACSDT1Y2024",
+        "ACSDT1Y2023",
+        "ACSST5Y2024",
+        "ACSST1Y2024",
+        "ACSST1Y2025",
+        "ACSDP5Y2024",
+        "ACSDP1Y2024",
+        "ACSDP5Y2023"
+      ],
+      "enumTitles": [
+        "ACSDT5Y2024 — Detailed tables, ACS 5-year 2024",
+        "ACSDT5Y2023 — Detailed tables, ACS 5-year 2023",
+        "ACSDT5Y2022 — Detailed tables, ACS 5-year 2022",
+        "ACSDT5Y2021 — Detailed tables, ACS 5-year 2021",
+        "ACSDT5Y2020 — Detailed tables, ACS 5-year 2020",
+        "ACSDT5Y2019 — Detailed tables, ACS 5-year 2019",
+        "ACSDT1Y2024 — Detailed tables, ACS 1-year 2024",
+        "ACSDT1Y2023 — Detailed tables, ACS 1-year 2023",
+        "ACSST5Y2024 — Subject tables, ACS 5-year 2024",
+        "ACSST1Y2024 — Subject tables, ACS 1-year 2024",
+        "ACSST1Y2025 — Subject tables, ACS 1-year 2025",
+        "ACSDP5Y2024 — Data profiles, ACS 5-year 2024",
+        "ACSDP1Y2024 — Data profiles, ACS 1-year 2024",
+        "ACSDP5Y2023 — Data profiles, ACS 5-year 2023"
+      ],
+      "title": "Census.gov Dataset",
       "type": "string"
     },
     "includeGeoDetails": {
@@ -103,9 +262,16 @@
       "title": "Max Items",
       "type": "integer"
     },
+    "measures": {
+      "default": "Population",
+      "description": "Comma-separated measure(s) for `cubeData` mode, e.g. \"Population\". Measure names vary per cube — see `listCubes`. Combined with `Common measure`.",
+      "editor": "textfield",
+      "title": "Data USA Measures",
+      "type": "string"
+    },
     "mode": {
       "default": "getData",
-      "description": "What to scrape: ACS table data by geography, search geographies by name, geography profile metrics, geography metadata and hierarchy, table metadata and columns, tabulation families, table/column keyword search, or ranked catalog search.",
+      "description": "What to scrape. Census Reporter modes: `getData`, `searchProfiles`, `tableDetail`, `profile`, `geoDetail`, `tabulationDetail`, `searchTables`, `searchCatalog`. Data USA modes: `cubeData`, `listCubes`. Census.gov modes: `govData`, `govSearch`.",
       "editor": "select",
       "enum": [
         "getData",
@@ -115,25 +281,40 @@
         "geoDetail",
         "tabulationDetail",
         "searchTables",
-        "searchCatalog"
+        "searchCatalog",
+        "cubeData",
+        "listCubes",
+        "govData",
+        "govSearch"
       ],
       "enumTitles": [
-        "Get data — ACS table estimates by geography",
-        "Search geographies by name",
-        "Table detail — metadata and column list",
-        "Geography profile — demographics, economics, housing, social metrics",
-        "Geography detail — metadata, area, population and hierarchy",
-        "Tabulation detail — all table variants by release",
-        "Search tables and columns by keyword",
-        "Search catalog — ranked tables, topics and places"
+        "Get data — ACS table estimates by geography (Census Reporter)",
+        "Search geographies by name (Census Reporter)",
+        "Table detail — metadata and column list (Census Reporter)",
+        "Geography profile — demographics, economics, housing, social metrics (Census Reporter)",
+        "Geography detail — metadata, area, population and hierarchy (Census Reporter)",
+        "Tabulation detail — all table variants by release (Census Reporter)",
+        "Search tables and columns by keyword (Census Reporter)",
+        "Search catalog — ranked tables, topics and places (Census Reporter)",
+        "Cube data — query a Data USA statistical cube",
+        "List cubes — Data USA cube catalogue",
+        "Gov table data — official Census.gov ACS table values by geography/variable",
+        "Gov search — official Census.gov table search"
       ],
       "prefill": "getData",
       "title": "Mode",
       "type": "string"
     },
+    "parents": {
+      "default": false,
+      "description": "Include parent geography columns (e.g. State label/ID alongside County) in `cubeData` rows.",
+      "prefill": false,
+      "title": "Data USA Parent Levels",
+      "type": "boolean"
+    },
     "profileSection": {
       "default": "",
-      "description": "Optional filter for `profile` mode: return metrics from one profile section only.",
+      "description": "Optional filter for Census Reporter `profile` mode: return metrics from one profile section only.",
       "editor": "select",
       "enum": [
         "",
@@ -156,7 +337,7 @@
     },
     "release": {
       "default": "acs2024_5yr",
-      "description": "American Community Survey release to query. Used in `getData` and `tableDetail` modes. `latest` lets Census Reporter pick the newest release that covers your tables and geographies.",
+      "description": "American Community Survey release to query on Census Reporter. Used in `getData` and `tableDetail` modes. `latest` lets Census Reporter pick the newest release that covers your tables and geographies.",
       "editor": "select",
       "enum": [
         "acs2024_5yr",
@@ -173,15 +354,21 @@
       "type": "string"
     },
     "searchQuery": {
-      "description": "Place, county, state, table or topic name to search for. Used in `searchProfiles`, `searchTables` and `searchCatalog` modes. Example: \"California\" or \"median household income\".",
+      "description": "Place, county, state, table or topic name to search for. Used in `searchProfiles`, `searchTables`, `searchCatalog` (Census Reporter) and `govSearch` (Census.gov). Example: \"California\" or \"median household income\".",
       "editor": "textfield",
       "prefill": "California",
       "title": "Search Query",
       "type": "string"
     },
+    "sort": {
+      "description": "Optional. Sort Data USA rows by a level or measure with .asc / .desc, e.g. \"Population.desc\" or \"Year.asc\".",
+      "editor": "textfield",
+      "title": "Data USA Sort",
+      "type": "string"
+    },
     "sortBy": {
       "default": "default",
-      "description": "Result order. `default` keeps the source order (API relevance for searches, geography/table/column order for data). `name` sorts alphabetically by the record's display name. `estimateDescending` and `estimateAscending` sort `getData` rows by estimate.",
+      "description": "Result order applied to emitted records. `default` keeps the source order (API relevance for searches, geography/table/column order for data). `name` sorts alphabetically by the record's display name. `estimateDescending` and `estimateAscending` sort numeric rows (Census Reporter `getData`, Census.gov `govData` and Data USA cube rows).",
       "editor": "select",
       "enum": [
         "default",
@@ -192,10 +379,28 @@
       "enumTitles": [
         "Default — source or API relevance order",
         "Name — alphabetical by display name",
-        "Estimate descending — largest values first (getData)",
-        "Estimate ascending — smallest values first (getData)"
+        "Estimate descending — largest values first",
+        "Estimate ascending — smallest values first"
       ],
       "title": "Sort By",
+      "type": "string"
+    },
+    "source": {
+      "default": "censusreporter",
+      "description": "Which public data source to query: `censusreporter` (default; ACS detailed tables, profiles, geography, search), `datausa` (Data USA statistical cubes) or `censusgov` (data.census.gov official ACS subject/profile/detailed tables across releases and years).",
+      "editor": "select",
+      "enum": [
+        "censusreporter",
+        "datausa",
+        "censusgov"
+      ],
+      "enumTitles": [
+        "Census Reporter — ACS tables, profiles, geography, search",
+        "Data USA — statistical cubes by geography and year",
+        "Census.gov — official ACS tables incl. subject, profile and historical releases"
+      ],
+      "prefill": "censusreporter",
+      "title": "Data Source",
       "type": "string"
     },
     "sumlevel": {
@@ -249,7 +454,7 @@
         "610 — State Senate District",
         "620 — State House District",
         "795 — Public Use Microdata Area (PUMA)",
-        "860 — ZIP Code Tabulation Area (ZCTA)",
+        "860 — Zip Code Tabulation Area (ZCTA)",
         "950 — Elementary School District",
         "960 — Secondary School District",
         "970 — Unified School District"
@@ -258,7 +463,7 @@
       "type": "string"
     },
     "tableIds": {
-      "description": "Comma-separated Census table IDs or Census Reporter table URLs, e.g. \"B19013,B01003\" or \"https://censusreporter.org/tables/B19013/\". Used in `getData`, `tableDetail` and `tabulationDetail` modes (in `tabulationDetail`, table IDs are converted to their tabulation code, e.g. B19013 -> 19013). Combined with `Quick-pick Table` below if both are set.",
+      "description": "Comma-separated Census table IDs or URLs. Census Reporter: table IDs or table URLs, e.g. \"B19013,B01003\" (used in `getData`, `tableDetail`, `tabulationDetail`). Census.gov: bare table IDs combined with `govDataset` (\"B19013\") or full data.census.gov IDs (\"ACSST5Y2023.S1901\", \"ACSDP5Y2024.DP05\") for `govData`. Combined with `Quick-pick Table` when both are set.",
       "editor": "textfield",
       "prefill": "B19013",
       "title": "Table IDs",
@@ -269,6 +474,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Census Reporter Scraper Input",
+  "title": "US Census & Data USA Statistics Input",
   "type": "object"
 }

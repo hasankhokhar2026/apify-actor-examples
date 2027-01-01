@@ -1,44 +1,221 @@
 {
-  "description": "Search ClassPass studios by city and activity, browse every studio in a city, fetch full studio profiles by URL/alias/ID, pull class sessions, list a city's activities, or list supported markets. No login, cookies or API key needed.",
+  "description": "Search fitness, yoga, wellness and beauty studios and class schedules on ClassPass, Mindbody, Eversports and Fresha by city and activity. No login, cookies or API key needed.",
   "properties": {
     "activity": {
-      "description": "ClassPass activity name, slug or tag. Examples: `fitness`, `Yoga`, `pilates`, `boxing`, `cycling`, `massage`, `hair-salons`, `facials`, `acai-bowls`, `activity-1`. Use `mode=cityActivities` for the exact list in a city.",
+      "description": "ClassPass: activity name, slug or tag such as `fitness`, `Yoga`, `pilates`, `massage`, `hair-salons`. Mindbody: maps to a matching activity category or keyword. Eversports: sport slug such as `yoga`, `pilates`, `fitness`, `barre`, `poledance`, `tennis`. Fresha: business type such as `beauty-salons`, `hair-salons`, `massage`, `spas`, `gym-and-fitness`, `nail-salons`.",
       "editor": "textfield",
       "prefill": "fitness",
-      "title": "Activity / category (mode=search, classSearch)",
+      "title": "Activity / category",
       "type": "string"
+    },
+    "activityType": {
+      "default": "any",
+      "description": "Mindbody's curated activity category. `any` returns every activity type within the selected business type. `activity` is mapped to this list when it matches.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "Acupuncture",
+        "Aerial",
+        "Barber",
+        "Barre",
+        "Body treatments",
+        "Bootcamp",
+        "Boxing / kickboxing",
+        "Braids",
+        "Chiropractor",
+        "Circuit training",
+        "Coaching / healing",
+        "Cryotherapy",
+        "Cycling",
+        "Dance",
+        "Face treatments",
+        "Gym classes",
+        "Gymnastics",
+        "Hair removal",
+        "Hair salon",
+        "Heated therapy",
+        "Interval training",
+        "Makeup / lashes / brows",
+        "Martial arts",
+        "Massage",
+        "Med spa",
+        "Meditation",
+        "Nails",
+        "Naturopathic medicine",
+        "Nutrition",
+        "Other",
+        "Outdoor",
+        "Personal training",
+        "Physical therapy / physiotherapy",
+        "Pilates",
+        "Pole Fitness",
+        "Reflexology",
+        "Sports",
+        "Strength training",
+        "Tai chi",
+        "Tanning",
+        "Water therapy",
+        "Weight training",
+        "Yoga"
+      ],
+      "enumTitles": [
+        "Any activity",
+        "Acupuncture",
+        "Aerial",
+        "Barber",
+        "Barre",
+        "Body treatments",
+        "Bootcamp",
+        "Boxing / kickboxing",
+        "Braids",
+        "Chiropractor",
+        "Circuit training",
+        "Coaching / healing",
+        "Cryotherapy",
+        "Cycling",
+        "Dance",
+        "Face treatments",
+        "Gym classes",
+        "Gymnastics",
+        "Hair removal",
+        "Hair salon",
+        "Heated therapy",
+        "Interval training",
+        "Makeup / lashes / brows",
+        "Martial arts",
+        "Massage",
+        "Med spa",
+        "Meditation",
+        "Nails",
+        "Naturopathic medicine",
+        "Nutrition",
+        "Other",
+        "Outdoor",
+        "Personal training",
+        "Physical therapy / physiotherapy",
+        "Pilates",
+        "Pole Fitness",
+        "Reflexology",
+        "Sports",
+        "Strength training",
+        "Tai chi",
+        "Tanning",
+        "Water therapy",
+        "Weight training",
+        "Yoga"
+      ],
+      "prefill": "any",
+      "title": "Activity type (source=mindbody)",
+      "type": "string"
+    },
+    "country": {
+      "default": "auto",
+      "description": "Country site for Eversports (at, de, ch, fr, es, nl, be, it) or Fresha (ae, au, be, ..., za). `auto` uses the country from a pasted URL, otherwise Eversports defaults to `at` and Fresha to `us`.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "ae",
+        "at",
+        "au",
+        "be",
+        "bh",
+        "br",
+        "ca",
+        "ch",
+        "de",
+        "dk",
+        "es",
+        "fr",
+        "gb",
+        "gr",
+        "ie",
+        "it",
+        "mt",
+        "mx",
+        "nl",
+        "nz",
+        "pl",
+        "pr",
+        "pt",
+        "qa",
+        "sa",
+        "sg",
+        "us",
+        "za"
+      ],
+      "enumTitles": [
+        "Auto-detect / source default",
+        "United Arab Emirates",
+        "Austria",
+        "Australia",
+        "Belgium",
+        "Bahrain",
+        "Brazil",
+        "Canada",
+        "Switzerland",
+        "Germany",
+        "Denmark",
+        "Spain",
+        "France",
+        "United Kingdom",
+        "Greece",
+        "Ireland",
+        "Italy",
+        "Malta",
+        "Mexico",
+        "Netherlands",
+        "New Zealand",
+        "Poland",
+        "Puerto Rico",
+        "Portugal",
+        "Qatar",
+        "Saudi Arabia",
+        "Singapore",
+        "United States",
+        "South Africa"
+      ],
+      "prefill": "auto",
+      "title": "Country site (source=eversports/fresha)",
+      "type": "string"
+    },
+    "freeClassesOnly": {
+      "default": false,
+      "description": "Keep only Mindbody classes marked as free.",
+      "prefill": false,
+      "title": "Free classes only (source=mindbody, mode=classes/virtualClasses)",
+      "type": "boolean"
     },
     "includeClassTypes": {
       "default": true,
-      "description": "Attach the studio's class catalogue (class names, descriptions, ratings) to each profile.",
+      "description": "Attach the ClassPass studio's class catalogue to each profile.",
       "prefill": false,
-      "title": "Include class types (mode=studioDetails)",
+      "title": "Include class types (source=classpass, mode=studioDetails)",
       "type": "boolean"
     },
     "includeDetails": {
       "default": false,
-      "description": "Fetch each studio's full profile while listing, adding contact details, amenities, geo, photos and visit details. Adds one request per studio.",
+      "description": "Fetch each studio's full profile while listing. ClassPass and Eversports add contact details, amenities and geo; Fresha adds services, hours and full contact details. Adds one request per studio.",
       "prefill": false,
-      "title": "Full profiles in list modes (mode=search, byCity)",
+      "title": "Full profiles in list modes",
       "type": "boolean"
     },
     "includeOtherLocations": {
       "default": false,
-      "description": "Attach up to 25 other locations of the same studio brand.",
+      "description": "Attach up to 25 other locations of the same brand for ClassPass or Eversports profiles.",
       "prefill": false,
       "title": "Include other brand locations (mode=studioDetails)",
       "type": "boolean"
     },
     "includeReviews": {
       "default": false,
-      "description": "Attach public written reviews with rating, reviewer, teacher, class and date.",
+      "description": "Attach public written reviews to each profile for ClassPass, Eversports and Fresha.",
       "prefill": false,
       "title": "Include reviews (mode=studioDetails)",
       "type": "boolean"
     },
     "includeSchedule": {
       "default": true,
-      "description": "Attach publicly bookable class sessions (time, teacher, level, credits, availability, URL) to each studio profile. The old `includeUpcomingClasses` key is still accepted in code.",
+      "description": "Attach publicly bookable class sessions to each studio profile for ClassPass and Eversports. ClassPass legacy `includeUpcomingClasses` is still accepted in code.",
       "prefill": false,
       "title": "Include class schedule (mode=studioDetails)",
       "type": "boolean"
@@ -47,28 +224,48 @@
       "default": false,
       "description": "Attach up to 10 studios ClassPass marks as similar.",
       "prefill": false,
-      "title": "Include similar studios (mode=studioDetails)",
+      "title": "Include similar studios (source=classpass, mode=studioDetails)",
       "type": "boolean"
     },
+    "keyword": {
+      "description": "Optional free-text search term such as `hot yoga`, `reformer` or a studio brand name, applied server-side by Mindbody alongside business type and activity type.",
+      "editor": "textfield",
+      "title": "Keyword (source=mindbody)",
+      "type": "string"
+    },
+    "latitude": {
+      "description": "GPS latitude for Mindbody location search. Overrides `location` together with Longitude.",
+      "maximum": 90,
+      "minimum": -90,
+      "title": "Latitude (source=mindbody)",
+      "type": "number"
+    },
     "location": {
-      "description": "ClassPass city name, metro slug or classpass.com URL. Examples: `chicago`, `new-york-metro`, `New York`, `london`, `https://classpass.com/search/chicago/yoga`. Use `mode=cityActivities` to see every valid activity for a city.",
+      "description": "City name, slug or URL for the selected source. ClassPass: `chicago`, `new-york-metro` or a classpass.com search URL. Mindbody: `New York, NY` or any address/city. Eversports: city slug (`wien`, `berlin`) or an eversports.* URL. Fresha: `new-york`, `us-new-york` or a fresha.com landing URL.",
       "editor": "textfield",
       "prefill": "new-york-metro",
       "sectionCaption": "Studio search filters",
-      "title": "City / market (mode=search, byCity, classSearch, cityActivities)",
+      "title": "City / market / location",
       "type": "string"
     },
     "locations": {
       "default": [],
-      "description": "Optional list of cities to search in one run; overrides `location`. Each city is searched until `maxItems` is reached, with duplicates removed.",
+      "description": "Optional list of ClassPass cities to search in one run; overrides `location`, with duplicates removed.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Cities / markets (mode=search, byCity)",
+      "title": "Cities / markets (ClassPass search, byCity)",
       "type": "array"
+    },
+    "longitude": {
+      "description": "GPS longitude for Mindbody location search. Overrides `location` together with Latitude.",
+      "maximum": 180,
+      "minimum": -180,
+      "title": "Longitude (source=mindbody)",
+      "type": "number"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records: studios for search/byCity/studioDetails, class sessions for classSearch, activities for cityActivities, markets for locations.",
+      "description": "Hard cap on emitted records per run across the selected source and mode.",
       "maximum": 10000,
       "minimum": 1,
       "prefill": 3,
@@ -76,18 +273,25 @@
       "title": "Max items",
       "type": "integer"
     },
+    "maxPrice": {
+      "description": "Only return Mindbody classes whose lowest drop-in price is at or below this amount. Classes without a visible price pass through.",
+      "maximum": 1000,
+      "minimum": 0,
+      "title": "Max drop-in price USD (source=mindbody, mode=classes/virtualClasses)",
+      "type": "integer"
+    },
     "maxReviews": {
       "default": 25,
-      "description": "Upper limit on reviews attached to each studio when `includeReviews` is enabled.",
+      "description": "Upper limit on reviews attached to each studio profile when `includeReviews` is enabled.",
       "maximum": 500,
       "minimum": 1,
       "prefill": 10,
-      "title": "Max reviews per studio (mode=studioDetails)",
+      "title": "Max reviews per studio",
       "type": "integer"
     },
     "minRating": {
       "default": 0,
-      "description": "Drop studios rated below this value (mode=search, byCity). `0` disables the filter. Studios without a published rating are kept.",
+      "description": "Drop studios rated below this value in studio directory modes. `0` disables the filter. Studios without a published rating are kept.",
       "maximum": 5,
       "minimum": 0,
       "prefill": 0,
@@ -96,7 +300,7 @@
     },
     "minReviewCount": {
       "default": 0,
-      "description": "Drop studios with fewer ClassPass ratings than this (mode=search, byCity). `0` disables the filter. Studios without a published count are kept.",
+      "description": "Drop studios with fewer ratings than this in studio directory modes. `0` disables the filter. Studios without a published count are kept.",
       "maximum": 10000000,
       "minimum": 0,
       "prefill": 0,
@@ -105,7 +309,7 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch. `search` needs location + activity, `byCity` needs location, `studioDetails` needs studioUrls, `classSearch` needs location + activity.",
+      "description": "What to fetch. ClassPass modes: `search` (city + activity), `byCity`, `studioDetails`, `classSearch`, `cityActivities`, `locations`. Mindbody modes: `studios`, `classes`, `virtualClasses`, `deals`. Eversports and Fresha accept `search` and `studioDetails`; Eversports also accepts `classSearch`/`classes`. When `source` is `auto`, ClassPass modes route to ClassPass and Mindbody modes route to Mindbody.",
       "editor": "select",
       "enum": [
         "search",
@@ -113,15 +317,23 @@
         "studioDetails",
         "classSearch",
         "cityActivities",
-        "locations"
+        "locations",
+        "studios",
+        "classes",
+        "virtualClasses",
+        "deals"
       ],
       "enumTitles": [
-        "Search studios by city + activity",
-        "Browse every studio in a city",
-        "Fetch studio profiles by URL/alias/ID",
-        "Search class sessions by city + activity",
-        "List a city's activity categories",
-        "List supported ClassPass markets"
+        "Search studios by city + activity (ClassPass; Mindbody uses studios)",
+        "Browse every studio in a city (ClassPass; expanded sources also map here)",
+        "Fetch studio profiles by URL, alias or ID (all sources)",
+        "Search class sessions by city + activity (ClassPass; Mindbody uses classes; Eversports also supported)",
+        "List a city's activity categories (ClassPass)",
+        "List supported ClassPass markets",
+        "Search studios near a location (Mindbody; or use with source=classpass/eversports/fresha)",
+        "Search bookable class schedules (Mindbody; Eversports also maps here)",
+        "Search online/virtual classes (Mindbody)",
+        "Search intro-offer or promotion deals (Mindbody)"
       ],
       "prefill": "search",
       "sectionCaption": "What to scrape",
@@ -144,9 +356,54 @@
       "title": "Monitor store name",
       "type": "string"
     },
-    "radiusKm": {
+    "onlineBookingOnly": {
+      "default": false,
+      "description": "Keep only Mindbody studios that support booking through their Mindbody online store.",
+      "prefill": false,
+      "title": "Online booking available only (source=mindbody, mode=studios)",
+      "type": "boolean"
+    },
+    "requireLockers": {
+      "default": false,
+      "description": "Apply the `locker` filter in ClassPass studio search and class search.",
+      "prefill": false,
+      "title": "Only studios with lockers",
+      "type": "boolean"
+    },
+    "requireParking": {
+      "default": false,
+      "description": "Apply the `parking` filter in ClassPass studio search and class search.",
+      "prefill": false,
+      "title": "Only studios with parking",
+      "type": "boolean"
+    },
+    "requireShowers": {
+      "default": false,
+      "description": "Apply the `shower` filter in ClassPass studio search and class search.",
+      "prefill": false,
+      "title": "Only studios with showers",
+      "type": "boolean"
+    },
+    "scheduleDate": {
+      "default": "",
+      "description": "First day for class schedules, in `YYYY-MM-DD` format. Leave empty to use today.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Schedule start date",
+      "type": "string"
+    },
+    "scheduleDays": {
+      "default": 1,
+      "description": "Number of days of class sessions to fetch starting at `scheduleDate`. ClassPass publishes about 7 days ahead; Mindbody up to 14 days; Eversports uses the same date range. Legacy Mindbody `daysAhead` is still accepted in code.",
+      "maximum": 14,
+      "minimum": 1,
+      "prefill": 1,
+      "title": "Schedule days",
+      "type": "integer"
+    },
+    "searchRadius": {
       "default": "auto",
-      "description": "Radius around the city centre. `auto` uses ClassPass's own radius for the market.",
+      "description": "Radius around the search location. `auto` uses the source or market default. ClassPass uses market presets up to 50 km; Mindbody uses 1-200 km.",
       "editor": "select",
       "enum": [
         "auto",
@@ -154,61 +411,71 @@
         "2",
         "5",
         "10",
-        "20"
+        "20",
+        "40",
+        "50",
+        "100",
+        "200"
       ],
       "enumTitles": [
-        "Auto (market default)",
+        "Auto (source default)",
         "1 km",
         "2 km",
         "5 km",
         "10 km",
-        "20 km"
+        "20 km",
+        "40 km",
+        "50 km",
+        "100 km",
+        "200 km"
       ],
       "prefill": "auto",
-      "title": "Search radius (mode=search, byCity, classSearch)",
+      "title": "Search radius",
       "type": "string"
     },
-    "requireLockers": {
-      "default": false,
-      "description": "Apply ClassPass's `locker` filter (mode=search, byCity, classSearch).",
-      "prefill": false,
-      "title": "Only studios with lockers",
-      "type": "boolean"
-    },
-    "requireParking": {
-      "default": false,
-      "description": "Apply ClassPass's `parking` filter (mode=search, byCity, classSearch).",
-      "prefill": false,
-      "title": "Only studios with parking",
-      "type": "boolean"
-    },
-    "requireShowers": {
-      "default": false,
-      "description": "Apply ClassPass's `shower` filter (mode=search, byCity, classSearch).",
-      "prefill": false,
-      "title": "Only studios with showers",
-      "type": "boolean"
-    },
-    "scheduleDate": {
-      "default": "",
-      "description": "First day to fetch for schedules, in `YYYY-MM-DD` format. Leave empty to use today.",
-      "editor": "textfield",
-      "prefill": "",
-      "title": "Schedule start date (mode=studioDetails, classSearch)",
+    "sortBy": {
+      "default": "distance",
+      "description": "Order in which Mindbody studios are returned: distance, rating or relevance.",
+      "editor": "select",
+      "enum": [
+        "distance",
+        "rating",
+        "relevance"
+      ],
+      "enumTitles": [
+        "Distance (closest first)",
+        "Rating (highest first)",
+        "Relevance (Mindbody ranking)"
+      ],
+      "prefill": "distance",
+      "title": "Sort by (source=mindbody, mode=studios)",
       "type": "string"
     },
-    "scheduleDays": {
-      "default": 1,
-      "description": "Number of consecutive days of class sessions to fetch, starting at `scheduleDate`. ClassPass usually publishes one week ahead.",
-      "maximum": 7,
-      "minimum": 1,
-      "prefill": 1,
-      "title": "Schedule days (mode=studioDetails, classSearch)",
-      "type": "integer"
+    "source": {
+      "default": "auto",
+      "description": "Which marketplace to use. `auto` detects the source from pasted URLs, otherwise routes ClassPass mode names to ClassPass and Mindbody mode names to Mindbody. Choose `classpass`, `mindbody`, `eversports` or `fresha` to target a source explicitly.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "classpass",
+        "mindbody",
+        "eversports",
+        "fresha"
+      ],
+      "enumTitles": [
+        "Auto-detect",
+        "ClassPass",
+        "Mindbody",
+        "Eversports",
+        "Fresha"
+      ],
+      "prefill": "auto",
+      "title": "Data source",
+      "type": "string"
     },
     "studioUrls": {
       "default": [],
-      "description": "ClassPass studio links, aliases or numeric IDs. Examples: `https://classpass.com/studios/barrys-williamsburg-brooklyn`, `barrys-williamsburg-brooklyn`, `257583`.",
+      "description": "Studio links, aliases or numeric IDs for the selected source. ClassPass: classpass.com/studios/... URLs, aliases, IDs. Mindbody: studio URLs are resolved by search. Eversports: eversports.*/s/... URLs or slugs. Fresha: fresha.com/a/... URLs or slugs.",
       "editor": "stringList",
       "prefill": [],
       "sectionCaption": "Studio detail enrichment",
@@ -217,7 +484,7 @@
     },
     "vertical": {
       "default": "all",
-      "description": "Top-level ClassPass vertical. Only used by `byCity` (and as an extra filter in `classSearch`). Ignored by `search`, where the activity already selects the category.",
+      "description": "Top-level category. ClassPass uses it for `byCity` and as an extra filter in `classSearch`; Mindbody maps it to Fitness, Beauty or Wellness (legacy `businessType` is still accepted in code). Ignored where the source has no matching category filter.",
       "editor": "select",
       "enum": [
         "all",
@@ -232,14 +499,14 @@
         "Beauty"
       ],
       "prefill": "all",
-      "title": "Category group (mode=byCity, classSearch)",
+      "title": "Category group",
       "type": "string"
     },
     "withContactOnly": {
       "default": false,
       "description": "Keep only studios that publish a website, phone number or email. Implies `includeDetails`.",
       "prefill": false,
-      "title": "Only studios with contact details (mode=search, byCity)",
+      "title": "Only studios with contact details",
       "type": "boolean"
     }
   },
@@ -247,6 +514,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "ClassPass City Studio Directory Scraper Input",
+  "title": "Fitness Studio & Class Finder Input",
   "type": "object"
 }
