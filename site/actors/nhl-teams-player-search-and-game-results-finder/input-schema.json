@@ -1,5 +1,5 @@
 {
-  "description": "Choose an NHL data mode: team directory, player search, game results, standings, rosters, season statistics, or playoff series.",
+  "description": "Choose a source and mode: official NHL teams, players, games, standings, rosters, statistics and playoffs, Hockey Reference player search/career profiles, rosters, season leaders and draft classes, ESPN news and injuries, or NHL Records historical franchises.",
   "properties": {
     "activeOnly": {
       "default": false,
@@ -54,6 +54,26 @@
       "title": "Division",
       "type": "string"
     },
+    "draftYear": {
+      "default": 2023,
+      "description": "NHL Entry Draft year to fetch (mode=draft with source=hockeyReference). Range 1979-2026.",
+      "maximum": 2026,
+      "minimum": 1979,
+      "prefill": 2023,
+      "title": "Draft year",
+      "type": "integer"
+    },
+    "gameIds": {
+      "default": [],
+      "description": "NHL game IDs (e.g. 2025020001) or gamecenter URLs to fetch full game detail including scoring events and three stars (mode=games with source=nhl). Duplicates are removed.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Game IDs or URLs",
+      "type": "array"
+    },
     "gameType": {
       "default": "all",
       "description": "Game type filter (mode=games, stats). In stats mode, all uses the regular season.",
@@ -76,7 +96,7 @@
     },
     "leaderCategory": {
       "default": "points",
-      "description": "Statistical category for leaderboards (mode=stats with skaterLeaders or goalieLeaders). Skater leaders support points, goals, assists, plusMinus, and toi. Goalie leaders support wins, shutouts, savePctg, and goalsAgainstAverage.",
+      "description": "Statistical category for leaderboards (mode=stats with skaterLeaders or goalieLeaders on source=nhl). Skater leaders support points, goals, assists, plusMinus, and toi. Goalie leaders support wins, shutouts, savePctg, and goalsAgainstAverage.",
       "editor": "select",
       "enum": [
         "points",
@@ -104,6 +124,15 @@
       "title": "Leader category",
       "type": "string"
     },
+    "maxDays": {
+      "default": 7,
+      "description": "Number of consecutive days to browse from startDate (mode=games with source=nhl). Minimum 1, maximum 31.",
+      "maximum": 31,
+      "minimum": 1,
+      "prefill": 7,
+      "title": "Schedule window days",
+      "type": "integer"
+    },
     "maxItems": {
       "default": 20,
       "description": "Maximum number of records to return (1-2000).",
@@ -115,7 +144,7 @@
     },
     "mode": {
       "default": "teams",
-      "description": "What data to fetch.",
+      "description": "What data to fetch. Modes are served by the matching source: NHL API (teams, players, games, standings, rosters, stats, playoffs), Hockey Reference (players, rosters, stats, draft), ESPN (news, injuries), NHL Records (franchises, teams).",
       "editor": "select",
       "enum": [
         "teams",
@@ -124,7 +153,17 @@
         "standings",
         "rosters",
         "stats",
-        "playoffs"
+        "playoffs",
+        "draft",
+        "news",
+        "injuries",
+        "franchises",
+        "search",
+        "playerStats",
+        "teamSeason",
+        "seasonLeaders",
+        "browseBySeason",
+        "byId"
       ],
       "enumTitles": [
         "NHL Teams",
@@ -133,15 +172,69 @@
         "League Standings",
         "Team Rosters",
         "Season Statistics",
-        "Playoffs"
+        "Playoffs",
+        "Entry Draft Class (Hockey Reference)",
+        "NHL News (ESPN)",
+        "Injury Report (ESPN)",
+        "Franchise Directory (NHL Records)",
+        "Legacy: player name search",
+        "Legacy: Hockey Reference player stats by ID",
+        "Legacy: Hockey Reference team season roster",
+        "Legacy: Hockey Reference season leaders",
+        "Legacy: NHL schedule window by start date",
+        "Legacy: NHL lookup by player or game ID"
       ],
       "prefill": "teams",
       "title": "Mode",
       "type": "string"
     },
+    "nationality": {
+      "default": "",
+      "description": "Filter records by two-letter nationality code (mode=players, rosters, stats, draft; Hockey Reference records and NHL player/roster records). Leave blank for all nationalities.",
+      "editor": "select",
+      "enum": [
+        "",
+        "CA",
+        "US",
+        "SE",
+        "FI",
+        "RU",
+        "CZ",
+        "SK",
+        "CH",
+        "DE",
+        "NO",
+        "DK",
+        "LV",
+        "AU",
+        "BY",
+        "SI"
+      ],
+      "enumTitles": [
+        "Any nationality",
+        "Canada",
+        "United States",
+        "Sweden",
+        "Finland",
+        "Russia",
+        "Czech Republic",
+        "Slovakia",
+        "Switzerland",
+        "Germany",
+        "Norway",
+        "Denmark",
+        "Latvia",
+        "Australia",
+        "Belarus",
+        "Slovenia"
+      ],
+      "prefill": "",
+      "title": "Nationality",
+      "type": "string"
+    },
     "playerIds": {
       "default": [],
-      "description": "Numeric NHL player IDs or nhl.com player profile URLs to look up directly (mode=players). Duplicates are removed. When supplied, searchQuery is ignored.",
+      "description": "Player IDs or profile URLs to look up directly (mode=players). Accepts numeric NHL IDs and nhl.com URLs with source=nhl, or Hockey Reference IDs like mcdavco01 and player page URLs with source=hockeyReference. Duplicates are removed; when supplied, searchQuery is ignored.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -150,9 +243,33 @@
       "title": "Player IDs or URLs",
       "type": "array"
     },
+    "position": {
+      "default": "",
+      "description": "Filter records by position (mode=players, rosters, stats, draft). Works for Hockey Reference records and NHL player/roster records. Leave blank for all positions.",
+      "editor": "select",
+      "enum": [
+        "",
+        "C",
+        "LW",
+        "RW",
+        "D",
+        "G"
+      ],
+      "enumTitles": [
+        "Any position",
+        "Center",
+        "Left wing",
+        "Right wing",
+        "Defense",
+        "Goalie"
+      ],
+      "prefill": "",
+      "title": "Position",
+      "type": "string"
+    },
     "searchQuery": {
       "default": "Connor McDavid",
-      "description": "Player name to search for (mode=players). Used when playerIds is blank.",
+      "description": "Player name to search for (mode=players). Used when playerIds is blank. Works with both the NHL API and Hockey Reference sources.",
       "editor": "textfield",
       "prefill": "Connor McDavid",
       "title": "Player name",
@@ -160,7 +277,7 @@
     },
     "season": {
       "default": "2024-2025",
-      "description": "NHL season to query (mode=games, rosters, stats, playoffs). Choose a season range or current. Defaults to 2024-2025.",
+      "description": "NHL season to query (mode=games, rosters, stats, playoffs). Choose a season range or current. Defaults to 2024-2025. For Hockey Reference, a season range such as 2023-2024 maps to its 2023-24 season pages.",
       "editor": "select",
       "enum": [
         "current",
@@ -272,7 +389,11 @@
         "2023-2024",
         "2024-2025",
         "2025-2026",
-        "2026-2027"
+        "2026-2027",
+        "20232024",
+        "20242025",
+        "20252026",
+        "20262027"
       ],
       "enumTitles": [
         "Current season",
@@ -384,15 +505,45 @@
         "2023-2024",
         "2024-2025",
         "2025-2026",
-        "2026-2027"
+        "2026-2027",
+        "2023/24 (legacy format)",
+        "2024/25 (legacy format)",
+        "2025/26 (legacy format)",
+        "2026/27 (legacy format)"
       ],
       "prefill": "2024-2025",
       "title": "Season",
       "type": "string"
     },
+    "source": {
+      "default": "nhl",
+      "description": "Data provider. `nhl` serves teams, players, games, standings, rosters, stats and playoffs; `hockeyReference` adds player search and career profiles, team season rosters, season leaders and draft classes; `espn` adds news and injury reports; `nhlRecords` adds historical franchises and all-time team entries.",
+      "editor": "select",
+      "enum": [
+        "nhl",
+        "hockeyReference",
+        "espn",
+        "nhlRecords"
+      ],
+      "enumTitles": [
+        "Official NHL API (default)",
+        "Hockey Reference",
+        "ESPN NHL",
+        "NHL Records (historical franchises)"
+      ],
+      "prefill": "nhl",
+      "title": "Data source",
+      "type": "string"
+    },
+    "startDate": {
+      "description": "First date of a multi-day schedule window in YYYY-MM-DD format (mode=games with source=nhl). Leave blank to use the season schedule, or use the date field for a single day.",
+      "editor": "textfield",
+      "title": "Schedule start date",
+      "type": "string"
+    },
     "statType": {
       "default": "skaterSummary",
-      "description": "Statistical report to fetch (mode=stats).",
+      "description": "Statistical report to fetch (mode=stats). NHL API supports all reports; Hockey Reference supports skaterSummary (season skaters table) and goalieSummary (season goalies table); legacy skaters/goalies values are mapped in code.",
       "editor": "select",
       "enum": [
         "skaterSummary",
@@ -401,7 +552,9 @@
         "skaterBios",
         "goalieBios",
         "skaterLeaders",
-        "goalieLeaders"
+        "goalieLeaders",
+        "skaters",
+        "goalies"
       ],
       "enumTitles": [
         "Skater season summary",
@@ -410,14 +563,16 @@
         "Skater bios",
         "Goalie bios",
         "Skater leaders",
-        "Goalie leaders"
+        "Goalie leaders",
+        "Legacy: skaters (Hockey Reference)",
+        "Legacy: goalies (Hockey Reference)"
       ],
       "prefill": "skaterSummary",
       "title": "Stat report",
       "type": "string"
     },
     "teamAbbrev": {
-      "description": "Filter to one NHL team (mode=teams, games, rosters, stats, playoffs). Leave blank to include all teams.",
+      "description": "Filter to one NHL team (mode=teams, games, rosters, stats, playoffs, draft, news, injuries, franchises). Leave blank to include all teams. Hockey Reference also accepts historical abbreviations such as ARI via legacy input.",
       "editor": "select",
       "enum": [
         "ANA",
@@ -495,6 +650,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "NHL Teams, Player Search & Game Results Finder Input",
+  "title": "NHL Player Stats, Standings, Rosters & Draft Data Input",
   "type": "object"
 }

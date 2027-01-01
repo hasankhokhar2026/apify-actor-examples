@@ -1,9 +1,73 @@
 {
-  "description": "Search Manta's manhwa, manga and webnovel catalog by title, browse curated categories and tags, pull trending or most-read series, or fetch exact series by ID or URL. Optional detail enrichment adds creators, descriptions, related titles, seasons and episode metadata.",
+  "description": "Browse and fetch manhwa, webtoons and web novels from Manta, WEBTOON, Tapas, Lezhin, Naver Webtoon and Naver Series by title, genre, tag, schedule or ranking. Optional detail and episode metadata, filters and a shared maxItems cap.",
   "properties": {
+    "canvasGenre": {
+      "default": "ALL",
+      "description": "WEBTOON Canvas fan-made genre category for mode=canvas.",
+      "editor": "select",
+      "enum": [
+        "ALL",
+        "ROMANCE",
+        "COMEDY",
+        "DRAMA",
+        "SLICE_OF_LIFE",
+        "FANTASY",
+        "SUPERNATURAL",
+        "HEARTWARMING",
+        "SF",
+        "HORROR",
+        "THRILLER",
+        "ACTION",
+        "SUPER_HERO",
+        "HISTORICAL",
+        "SPORTS",
+        "TIPTOON",
+        "SHORT_STORY",
+        "POST_APOCALYPTIC",
+        "ZOMBIES",
+        "SCHOOL",
+        "ANIMALS",
+        "CRIME_MYSTERY",
+        "INSPIRATIONAL",
+        "ALL_AGES",
+        "ROMANTIC_FANTASY",
+        "BL_GL"
+      ],
+      "enumTitles": [
+        "All genres",
+        "Romance",
+        "Comedy",
+        "Drama",
+        "Slice of Life",
+        "Fantasy",
+        "Supernatural",
+        "Heartwarming",
+        "Sci-fi",
+        "Horror",
+        "Thriller",
+        "Action",
+        "Superhero",
+        "Historical",
+        "Sports",
+        "Informative",
+        "Short Story",
+        "Post Apocalyptic",
+        "Zombies",
+        "School",
+        "Animals",
+        "Crime/Mystery",
+        "Inspirational",
+        "All Ages",
+        "Romance Fantasy",
+        "LGBTQ+"
+      ],
+      "prefill": "ALL",
+      "title": "WEBTOON Canvas genre",
+      "type": "string"
+    },
     "category": {
       "default": "Romance",
-      "description": "Curated Manta category to browse. Ignored when `tagId` is set.",
+      "description": "Manta curated category (Manta browseByCategory), or `COMIC` / `NOVEL` for Tapas ranking/daily and Naver Series ranking. Ignored where not applicable.",
       "editor": "select",
       "enum": [
         "Unlimited",
@@ -25,7 +89,9 @@
         "Horror",
         "School life",
         "Slice of life",
-        "Sports"
+        "Sports",
+        "COMIC",
+        "NOVEL"
       ],
       "enumTitles": [
         "Unlimited",
@@ -47,28 +113,31 @@
         "Horror",
         "School life",
         "Slice of life",
-        "Sports"
+        "Sports",
+        "Comics (Tapas / Naver Series)",
+        "Novels (Tapas / Naver Series)"
       ],
       "prefill": "Romance",
-      "title": "Category (mode=browseByCategory)",
+      "sectionCaption": "Catalog browse & ranking",
+      "title": "Category",
       "type": "string"
     },
     "completedOnly": {
       "default": false,
-      "description": "Only emit series marked completed, including records completed by Manta's release state.",
+      "description": "Manta: only emit series marked completed, including records completed by release state.",
       "prefill": false,
       "title": "Completed series only",
       "type": "boolean"
     },
     "containsKeyword": {
-      "description": "Case-insensitive substring filter across title, creators, contributors, tags, series name and credits.",
+      "description": "Case-insensitive substring filter over title, creators, tags and description where available (Manta, Lezhin, Naver sources).",
       "editor": "textfield",
       "title": "Keyword filter",
       "type": "string"
     },
     "contentType": {
       "default": "",
-      "description": "Filter records by format.",
+      "description": "Manta content-format filter.",
       "editor": "select",
       "enum": [
         "",
@@ -86,48 +155,282 @@
       "title": "Content type",
       "type": "string"
     },
+    "dayOfWeek": {
+      "default": "MONDAY",
+      "description": "Schedule day for Tapas daily, Naver Webtoon weekday and WEBTOON originals. `COMPLETE` lists finished WEBTOON/Naver Webtoon titles.",
+      "editor": "select",
+      "enum": [
+        "MONDAY",
+        "TUESDAY",
+        "WEDNESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "SATURDAY",
+        "SUNDAY",
+        "COMPLETE"
+      ],
+      "enumTitles": [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+        "Complete (finished)"
+      ],
+      "prefill": "MONDAY",
+      "title": "Day of week",
+      "type": "string"
+    },
+    "excludeMature": {
+      "default": false,
+      "description": "Tapas ranking/daily: drop mature-flagged series.",
+      "prefill": false,
+      "title": "Tapas exclude mature",
+      "type": "boolean"
+    },
+    "excludeMatureContent": {
+      "default": false,
+      "description": "WEBTOON originals/genre/trending: drop series flagged unsuitable for children. Not applied to Canvas cards.",
+      "prefill": false,
+      "title": "WEBTOON exclude mature",
+      "type": "boolean"
+    },
     "fetchDetails": {
       "default": false,
-      "description": "For list modes, fetch full series details for each emitted record: creators with roles, descriptions, copyright, related titles and season info. Adds one request per record.",
+      "description": "Manta list modes: fetch full series details per emitted record (one extra request per record).",
       "prefill": false,
       "title": "Enrich with series details",
       "type": "boolean"
     },
+    "genre": {
+      "default": "",
+      "description": "Lezhin genre (lowercase values) or Tapas genre (uppercase values). Used by Lezhin browseByCategory and Tapas ranking.",
+      "editor": "select",
+      "enum": [
+        "",
+        "ALL",
+        "ROMANCE_FANTASY",
+        "ROMANCE",
+        "ACTION_FANTASY",
+        "ACTION",
+        "DRAMA",
+        "THRILLER_HORROR",
+        "COMEDY",
+        "FANTASY",
+        "BL",
+        "GL",
+        "LGBTQ",
+        "action",
+        "bl",
+        "drama",
+        "fantasy",
+        "gl",
+        "romance"
+      ],
+      "enumTitles": [
+        "Any genre",
+        "Tapas: All genres",
+        "Tapas: Romance Fantasy",
+        "Tapas: Romance",
+        "Tapas: Action Fantasy",
+        "Tapas: Action",
+        "Tapas: Drama",
+        "Tapas: Thriller / Horror",
+        "Tapas: Comedy",
+        "Tapas: Fantasy",
+        "Tapas: BL",
+        "Tapas: GL",
+        "Tapas: LGBTQ+",
+        "Lezhin: Action",
+        "Lezhin: BL",
+        "Lezhin: Drama",
+        "Lezhin: Fantasy",
+        "Lezhin: GL",
+        "Lezhin: Romance"
+      ],
+      "prefill": "",
+      "title": "Genre",
+      "type": "string"
+    },
+    "genreFilter": {
+      "default": "",
+      "description": "Optionally restrict WEBTOON originals/trending results to one Originals genre. Leave empty for no filter.",
+      "editor": "select",
+      "enum": [
+        "",
+        "action",
+        "comedy",
+        "drama",
+        "fantasy",
+        "graphic_novel",
+        "heartwarming",
+        "historical",
+        "horror",
+        "mystery",
+        "romance",
+        "sf",
+        "slice_of_life",
+        "sports",
+        "super_hero",
+        "supernatural",
+        "thriller",
+        "tiptoon"
+      ],
+      "enumTitles": [
+        "No filter",
+        "Action",
+        "Comedy",
+        "Drama",
+        "Fantasy",
+        "Graphic Novel",
+        "Heartwarming",
+        "Historical",
+        "Horror",
+        "Mystery",
+        "Romance",
+        "Sci-fi",
+        "Slice of Life",
+        "Sports",
+        "Super Hero",
+        "Supernatural",
+        "Thriller",
+        "Tiptoon"
+      ],
+      "prefill": "",
+      "title": "WEBTOON genre filter",
+      "type": "string"
+    },
+    "genreSlug": {
+      "default": "romance",
+      "description": "WEBTOON Originals genre taxonomy for mode=genre (also used as optional `genreFilter` values).",
+      "editor": "select",
+      "enum": [
+        "action",
+        "comedy",
+        "drama",
+        "fantasy",
+        "graphic_novel",
+        "heartwarming",
+        "historical",
+        "horror",
+        "mystery",
+        "romance",
+        "sf",
+        "slice_of_life",
+        "sports",
+        "super_hero",
+        "supernatural",
+        "thriller",
+        "tiptoon"
+      ],
+      "enumTitles": [
+        "Action",
+        "Comedy",
+        "Drama",
+        "Fantasy",
+        "Graphic Novel",
+        "Heartwarming",
+        "Historical",
+        "Horror",
+        "Mystery",
+        "Romance",
+        "Sci-fi",
+        "Slice of Life",
+        "Sports",
+        "Super Hero",
+        "Supernatural",
+        "Thriller",
+        "Tiptoon"
+      ],
+      "prefill": "romance",
+      "title": "WEBTOON Originals genre",
+      "type": "string"
+    },
     "includeEpisodes": {
       "default": false,
-      "description": "Add the episode metadata list to detailed records: episode ID, number, title, release date, state, preview flag and thumbnail URL. Metadata only, never episode images or content.",
+      "description": "Manta detailed records and WEBTOON titleDetails: include the episode metadata list (never episode images or content).",
       "prefill": false,
       "title": "Include episode metadata",
       "type": "boolean"
     },
     "language": {
       "default": "en",
-      "description": "Catalogue language for search, browse, trending and title/tag name selection.",
+      "description": "Catalogue language / storefront locale: Manta `en`/`es`; WEBTOON supports all listed locales.",
       "editor": "select",
       "enum": [
         "en",
-        "es"
+        "es",
+        "zh-hant",
+        "th",
+        "id",
+        "fr",
+        "de"
       ],
       "enumTitles": [
         "English",
-        "Spanish"
+        "Spanish",
+        "Chinese (Traditional)",
+        "Thai",
+        "Indonesian",
+        "French",
+        "German"
       ],
       "prefill": "en",
+      "sectionCaption": "Filters & output",
       "title": "Language",
       "type": "string"
     },
+    "matureOnly": {
+      "default": false,
+      "description": "Tapas ranking/daily: only emit mature-flagged series.",
+      "prefill": false,
+      "title": "Tapas mature only",
+      "type": "boolean"
+    },
+    "maxEpisodes": {
+      "default": 30,
+      "description": "WEBTOON titleDetails: cap on episodes returned (newest first).",
+      "maximum": 2000,
+      "minimum": 1,
+      "prefill": 30,
+      "title": "Max episodes",
+      "type": "integer"
+    },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted series records. Manta list endpoints return complete sets without pagination.",
+      "description": "Hard cap on emitted series records across all sources.",
       "maximum": 5000,
       "minimum": 1,
       "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
+    "minLikeCount": {
+      "description": "WEBTOON originals/genre/trending/canvas: drop series with fewer cumulative likes.",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "WEBTOON minimum likes",
+      "type": "integer"
+    },
+    "minSubscriberCount": {
+      "description": "Tapas ranking/daily: drop series with fewer subscribers.",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Tapas minimum subscribers",
+      "type": "integer"
+    },
+    "minViewCount": {
+      "description": "Tapas ranking/daily: drop series with fewer total views.",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Tapas minimum views",
+      "type": "integer"
+    },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch. Available modes depend on the chosen source; see the README mode table.",
       "editor": "select",
       "enum": [
         "search",
@@ -135,75 +438,228 @@
         "byId",
         "byUrl",
         "trending",
-        "popular"
+        "popular",
+        "ranking",
+        "daily",
+        "bySeriesIds",
+        "originals",
+        "genre",
+        "canvas",
+        "titleDetails",
+        "weekday",
+        "finished",
+        "new"
       ],
       "enumTitles": [
         "Search series",
-        "Browse by category",
+        "Browse by category / genre",
         "Look up by series IDs",
         "Fetch by series URLs",
         "Trending series",
-        "Most-read ranking"
+        "Most-read ranking",
+        "Ranking feed (Tapas / Naver Series)",
+        "Daily update schedule (Tapas)",
+        "Look up Tapas series IDs / URLs",
+        "WEBTOON Originals by day",
+        "WEBTOON Originals by genre",
+        "WEBTOON Canvas by genre",
+        "WEBTOON series details + episodes",
+        "Naver Webtoon weekday schedule",
+        "Naver Webtoon finished series",
+        "Naver Webtoon new series"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
+    "rankFilter": {
+      "default": "all",
+      "description": "Lezhin ranking restriction.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "original",
+        "day"
+      ],
+      "enumTitles": [
+        "All series",
+        "Originals only",
+        "Daily episodes"
+      ],
+      "prefill": "all",
+      "title": "Ranking filter",
+      "type": "string"
+    },
+    "rankType": {
+      "default": "realtime",
+      "description": "Lezhin ranking window or Naver Series ranking period (`realtime` = daily).",
+      "editor": "select",
+      "enum": [
+        "realtime",
+        "weekly",
+        "monthly"
+      ],
+      "enumTitles": [
+        "Real-time / Daily",
+        "Weekly",
+        "Monthly"
+      ],
+      "prefill": "realtime",
+      "title": "Ranking window",
+      "type": "string"
+    },
+    "rankingType": {
+      "default": "trending",
+      "description": "Which WEBTOON Top-30 ranking board to fetch in mode=trending.",
+      "editor": "select",
+      "enum": [
+        "trending",
+        "popular",
+        "originals"
+      ],
+      "enumTitles": [
+        "Trending now",
+        "Most popular",
+        "Originals ranking"
+      ],
+      "prefill": "trending",
+      "title": "WEBTOON ranking board",
+      "type": "string"
+    },
+    "searchContentType": {
+      "default": "COMICS",
+      "description": "Limit Tapas keyword search to comics or novels.",
+      "editor": "select",
+      "enum": [
+        "COMICS",
+        "NOVELS"
+      ],
+      "enumTitles": [
+        "Comics",
+        "Novels"
+      ],
+      "prefill": "COMICS",
+      "title": "Tapas search format",
+      "type": "string"
+    },
     "searchQuery": {
       "default": "romance",
-      "description": "Title search query, at least 2 characters. Manta matches series titles only.",
+      "description": "Free-text title search query for search modes (Manta needs at least 2 characters; Tapas, Naver Webtoon and Naver Series search titles/authors).",
       "editor": "textfield",
       "prefill": "romance",
-      "title": "Search query (mode=search)",
+      "title": "Search query",
       "type": "string"
     },
     "seriesIds": {
       "default": [],
-      "description": "Numeric Manta series IDs or Manta series URLs to fetch. Duplicates are collapsed.",
+      "description": "Series IDs, slugs or series URLs for Manta byId or Tapas bySeriesIds. Duplicates are collapsed.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Series IDs or URLs (mode=byId)",
+      "sectionCaption": "Series lookup",
+      "title": "Series IDs or URLs",
       "type": "array"
     },
     "sortBy": {
       "default": "relevance",
-      "description": "Client-side ordering applied before `maxItems`. In category browsing, Best match orders by popularity because source order varies.",
+      "description": "Manta ordering, or Tapas ranking ordering (`POPULAR` / `NEW`). Manta category browsing defaults to popularity because source order varies.",
       "editor": "select",
       "enum": [
         "relevance",
         "popularity",
         "latestRelease",
-        "title"
+        "title",
+        "POPULAR",
+        "NEW"
       ],
       "enumTitles": [
         "Best match",
         "Most popular",
         "Latest release",
-        "Title A-Z"
+        "Title A-Z",
+        "Tapas: Most popular",
+        "Tapas: Newest"
       ],
       "prefill": "relevance",
       "title": "Sort by",
       "type": "string"
     },
+    "sortOrder": {
+      "default": "UPDATE",
+      "description": "Ordering for WEBTOON originals/genre/canvas listings.",
+      "editor": "select",
+      "enum": [
+        "MANA",
+        "LIKEIT",
+        "UPDATE"
+      ],
+      "enumTitles": [
+        "By popularity",
+        "By likes",
+        "By last update"
+      ],
+      "prefill": "UPDATE",
+      "title": "WEBTOON sort order",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which platform to scrape. `auto` detects the site from pasted URLs and defaults to Manta for text/native lookups.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "manta",
+        "lezhin",
+        "tapas",
+        "webtoons",
+        "naver_webtoon",
+        "naver_series"
+      ],
+      "enumTitles": [
+        "Auto-detect from URLs / Manta",
+        "Manta",
+        "Lezhin",
+        "Tapas",
+        "WEBTOON",
+        "Naver Webtoon",
+        "Naver Series"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "Source & mode",
+      "title": "Source",
+      "type": "string"
+    },
     "startUrls": {
-      "description": "Manta series URLs in English or Spanish, either slug with `seriesId` or numeric path form.",
+      "description": "Manta or Lezhin series URLs (request-list entries or strings) for byUrl modes.",
       "editor": "requestListSources",
       "prefill": [],
-      "title": "Series URLs (mode=byUrl)",
+      "title": "Series URLs",
       "type": "array"
     },
     "tagId": {
-      "description": "Advanced: browse any numeric Manta tag ID from a record's `tags[].id`. Overrides `category` when set.",
+      "description": "Advanced Manta: browse any numeric Manta tag ID from a record's `tags[].id`. Overrides `category` when set.",
       "maximum": 100000,
       "minimum": 1,
-      "title": "Tag ID override (mode=browseByCategory)",
+      "title": "Tag ID override",
       "type": "integer"
+    },
+    "titleNo": {
+      "description": "Numeric WEBTOON title ID for mode=titleDetails (from a series URL's `title_no=` parameter).",
+      "maximum": 999999,
+      "minimum": 1,
+      "title": "WEBTOON title number",
+      "type": "integer"
+    },
+    "titleUrl": {
+      "description": "Full WEBTOON series URL for mode=titleDetails when `titleNo` is not set.",
+      "editor": "textfield",
+      "title": "WEBTOON series URL",
+      "type": "string"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Manta Webcomics Scraper Input",
+  "title": "Webtoon & Manhwa Catalog Scraper Input",
   "type": "object"
 }
