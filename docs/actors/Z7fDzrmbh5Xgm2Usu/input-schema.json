@@ -1,5 +1,5 @@
 {
-  "description": "Choose what to collect from TipRanks: analyst consensus, rating history, price targets, stock profiles, the stock screener, analyst profiles, news, insider trades, hedge-fund positions, or search results. No account, API key or proxy setup is required.",
+  "description": "Collect analyst consensus, rating history, price targets and rating trends from TipRanks, MarketBeat, StockAnalysis, Nasdaq and Yahoo Finance by ticker. TipRanks also covers profiles, the stock screener, analysts, news, insider trades, hedge-fund positions and search. No account, API key or proxy setup is required.",
   "properties": {
     "analystConsensus": {
       "default": "Any",
@@ -83,7 +83,7 @@
     },
     "exchange": {
       "default": "All US primary exchanges",
-      "description": "Exchange filter for the US screener (mode=stocks).",
+      "description": "Exchange for the US stock screener (mode=stocks) and for MarketBeat market paths (NASDAQ, NYSE, NYSE American, BATS, OTC, TSX, TSXV, LON, INDEX).",
       "editor": "select",
       "enum": [
         "All US primary exchanges",
@@ -93,7 +93,12 @@
         "NYSE Arca",
         "BATS",
         "TXSE",
-        "OTC"
+        "OTC",
+        "OTCMKTS",
+        "TSX",
+        "TSXV",
+        "LON",
+        "INDEX"
       ],
       "enumTitles": [
         "All US primary exchanges",
@@ -103,7 +108,12 @@
         "NYSE Arca",
         "BATS",
         "TXSE",
-        "OTC"
+        "OTC",
+        "OTC Markets (OTCMKTS)",
+        "Toronto Stock Exchange (TSX)",
+        "TSX Venture Exchange (TSXV)",
+        "London Stock Exchange (LON)",
+        "Index"
       ],
       "prefill": "All US primary exchanges",
       "title": "Exchange",
@@ -190,6 +200,15 @@
       "title": "Max records",
       "type": "integer"
     },
+    "maxRatingsPerTicker": {
+      "default": 200,
+      "description": "Cap on individual analystRating records emitted per ticker in analystRatings mode (all sources). Saved MarketBeat tasks without this field keep their original default of 50.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max rating-history records per ticker",
+      "type": "integer"
+    },
     "minPositionValue": {
       "default": 0,
       "description": "Skip hedge-fund positions below this reported value (mode=hedgeFundActivity). Use 0 for no minimum.",
@@ -210,7 +229,7 @@
     },
     "mode": {
       "default": "stockConsensus",
-      "description": "What to collect. Ticker-based modes use the tickers below; the screener uses the stock filters; the analyst mode uses the analysts list; search uses the search query.",
+      "description": "What to collect. Consensus, rating history, price targets and rating trends work across the relevant sources; TipRanks-only modes need source=tipranks or auto.",
       "editor": "select",
       "enum": [
         "stockConsensus",
@@ -222,7 +241,8 @@
         "news",
         "insiderTrades",
         "hedgeFundActivity",
-        "search"
+        "search",
+        "ratingTrends"
       ],
       "enumTitles": [
         "Stock consensus (buy/hold/sell counts, price target)",
@@ -234,10 +254,10 @@
         "Stock news (articles and TipRanks blog posts)",
         "Insider trades (officer, director and owner transactions)",
         "Hedge-fund activity (fund positions and changes)",
-        "Search (tickers, analysts, insiders, funds)"
+        "Search (tickers, analysts, insiders, funds)",
+        "Rating trends (monthly analyst counts and target history)"
       ],
       "prefill": "stockConsensus",
-      "sectionCaption": "Mode and targets",
       "title": "Mode",
       "type": "string"
     },
@@ -500,11 +520,36 @@
       "title": "Sort direction",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Where to read analyst ratings from. `auto` keeps the original TipRanks behavior for all existing modes (and routes the new ratingTrends mode to StockAnalysis, plus saved MarketBeat inputs to MarketBeat). Pick a source explicitly to compare providers.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "tipranks",
+        "marketbeat",
+        "stockAnalysis",
+        "nasdaq",
+        "yahoo"
+      ],
+      "enumTitles": [
+        "Auto (TipRanks for existing modes)",
+        "TipRanks",
+        "MarketBeat",
+        "StockAnalysis",
+        "Nasdaq",
+        "Yahoo Finance"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "Source, mode and targets",
+      "title": "Data source",
+      "type": "string"
+    },
     "tickers": {
       "default": [
         "AAPL"
       ],
-      "description": "Stock tickers for ticker-based modes. Accepts symbols such as AAPL, BRK.B, $TSLA, or a TipRanks/Yahoo Finance stock URL.",
+      "description": "Stock tickers for ticker-based modes. Accepts symbols such as AAPL, BRK.B, $TSLA, market-prefixed symbols, or a TipRanks/Yahoo Finance stock URL.",
       "editor": "stringList",
       "prefill": [
         "AAPL"
@@ -533,10 +578,8 @@
       "type": "string"
     }
   },
-  "required": [
-    "mode"
-  ],
+  "required": [],
   "schemaVersion": 1,
-  "title": "TipRanks Analyst Ratings, Consensus & Activity Input",
+  "title": "Analyst Ratings & Consensus Scraper Input",
   "type": "object"
 }

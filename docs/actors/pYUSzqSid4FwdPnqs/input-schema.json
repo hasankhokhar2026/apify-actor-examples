@@ -1,5 +1,5 @@
 {
-  "description": "Fetch METAR observations, TAF forecasts, PIREP reports, SIGMET/G-AIRMET/AIRMET advisories, weather stations and airport details worldwide from aviationweather.gov. No credentials or proxy required.",
+  "description": "Fetch worldwide METAR, TAF, PIREP, SIGMET/AIRMET, station and airport weather; plus OurAirports facility directory, IEM ASOS history, NWS alerts, OpenSky live aircraft states and FAA airport status. No credentials or proxy required.",
   "properties": {
     "airmetHazard": {
       "default": "any",
@@ -30,8 +30,62 @@
       "title": "AIRMET level (ft)",
       "type": "integer"
     },
+    "airportType": {
+      "default": "any",
+      "description": "(mode=airportDirectory) Only return OurAirports entries of this type.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "large_airport",
+        "medium_airport",
+        "small_airport",
+        "heliport",
+        "seaplane_base",
+        "balloonport",
+        "closed"
+      ],
+      "enumTitles": [
+        "Any airport type",
+        "Large airport",
+        "Medium airport",
+        "Small airport",
+        "Heliport",
+        "Seaplane base",
+        "Balloonport",
+        "Closed airport"
+      ],
+      "prefill": "any",
+      "sectionCaption": "Directory and live filters",
+      "sectionDescription": "Filters for the expanded sources: OurAirports airport directory, OpenSky live aircraft states and NWS weather alerts.",
+      "title": "Airport type",
+      "type": "string"
+    },
+    "alertSeverity": {
+      "default": "any",
+      "description": "(mode=weatherAlerts) Only return active NWS alerts with this severity.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "Extreme",
+        "Severe",
+        "Moderate",
+        "Minor",
+        "Unknown"
+      ],
+      "enumTitles": [
+        "Any severity",
+        "Extreme",
+        "Severe",
+        "Moderate",
+        "Minor",
+        "Unknown"
+      ],
+      "prefill": "any",
+      "title": "Alert severity",
+      "type": "string"
+    },
     "bbox": {
-      "description": "(mode=metar,taf,pirep,station,airport) Geographic box minLat,minLon,maxLat,maxLon with up to 3 decimals, e.g. 40,-75,42,-72.",
+      "description": "(mode=metar,taf,pirep,station,airport,airportDirectory,aircraftStates,airportStatus) Geographic box minLat,minLon,maxLat,maxLon with up to 3 decimals, e.g. 40,-75,42,-72.",
       "editor": "textfield",
       "sectionCaption": "Location filters",
       "sectionDescription": "Choose stations by area, region, country or text. These override stationIds when set. Mode-scoped fields are tagged in each description.",
@@ -40,7 +94,7 @@
     },
     "country": {
       "default": "any",
-      "description": "(mode=metar,taf,station,airport) ISO 3166-1 alpha-2 country filter resolved against the AWC station registry. Overrides stationIds.",
+      "description": "(mode=metar,taf,station,airport,airportDirectory,weatherAlerts) ISO 3166-1 alpha-2 country filter resolved against the station registry or OurAirports. NWS alerts cover the United States only. Overrides stationIds.",
       "editor": "select",
       "enum": [
         "any",
@@ -556,9 +610,21 @@
       "title": "Archive date",
       "type": "string"
     },
+    "dateFrom": {
+      "description": "(mode=asos) UTC start date YYYY-MM-DD for IEM ASOS history. With no dates, the last 24 hours are fetched; a single date returns that UTC day; ranges up to 366 days are supported.",
+      "editor": "textfield",
+      "title": "History start date",
+      "type": "string"
+    },
+    "dateTo": {
+      "description": "(mode=asos) UTC end date YYYY-MM-DD for IEM ASOS history (inclusive). If omitted and dateFrom is set, dateFrom is used as the end date.",
+      "editor": "textfield",
+      "title": "History end date",
+      "type": "string"
+    },
     "flightCategory": {
       "default": "any",
-      "description": "(mode=metar) Only return METAR records with this flight category.",
+      "description": "(mode=metar,asos) Only return records with this flight category (IEM ASOS derives it from visibility and ceiling).",
       "editor": "select",
       "enum": [
         "any",
@@ -665,6 +731,13 @@
       "title": "History hours",
       "type": "integer"
     },
+    "includeOnGround": {
+      "default": true,
+      "description": "(mode=aircraftStates) Include aircraft currently on the ground; set false to return only airborne aircraft.",
+      "prefill": true,
+      "title": "Include aircraft on ground",
+      "type": "boolean"
+    },
     "maxItems": {
       "default": 50,
       "description": "Maximum number of records to return (1-10000).",
@@ -675,14 +748,21 @@
       "type": "integer"
     },
     "maxTempC": {
-      "description": "(mode=metar,pirep) Only return records with temperature at or below this Celsius value. Records without temperature are excluded when set.",
+      "description": "(mode=metar,pirep,asos) Only return records with temperature at or below this Celsius value. Records without temperature are excluded when set.",
       "maximum": 100,
       "minimum": -100,
       "title": "Maximum temperature (°C)",
       "type": "integer"
     },
+    "minRunwayLengthFt": {
+      "description": "(mode=airportDirectory) Only return airports with at least one runway of this length in feet or longer.",
+      "maximum": 20000,
+      "minimum": 0,
+      "title": "Minimum runway length (ft)",
+      "type": "integer"
+    },
     "minTempC": {
-      "description": "(mode=metar,pirep) Only return records with temperature at or above this Celsius value. Records without temperature are excluded when set.",
+      "description": "(mode=metar,pirep,asos) Only return records with temperature at or above this Celsius value. Records without temperature are excluded when set.",
       "maximum": 100,
       "minimum": -100,
       "title": "Minimum temperature (°C)",
@@ -690,7 +770,7 @@
     },
     "mode": {
       "default": "metar",
-      "description": "What to fetch. Choose a mode, then fill the fields for that mode. METAR and TAF preserve the original actor inputs and outputs.",
+      "description": "What to fetch. Choose a source and mode, then fill that mode's fields. Legacy FAA modes getWeather/getAirportInfo/searchAirports and the original METAR/TAF modes keep their old inputs and outputs working.",
       "editor": "select",
       "enum": [
         "metar",
@@ -700,7 +780,15 @@
         "gairmet",
         "airmet",
         "station",
-        "airport"
+        "airport",
+        "getWeather",
+        "getAirportInfo",
+        "searchAirports",
+        "airportDirectory",
+        "asos",
+        "weatherAlerts",
+        "aircraftStates",
+        "airportStatus"
       ],
       "enumTitles": [
         "METAR — current and historical observations",
@@ -710,7 +798,15 @@
         "G-AIRMET — graphical AIRMETs (CONUS)",
         "AIRMET — Alaska advisories",
         "Station lookup — search weather stations",
-        "Airport info — airport details and runways"
+        "Airport info — airport details and runways",
+        "Legacy FAA: live weather (METAR)",
+        "Legacy FAA: airport info by code",
+        "Legacy FAA: browse major US airports",
+        "Worldwide airport directory (OurAirports)",
+        "Historical ASOS observations (IEM)",
+        "Active weather alerts (NWS, US only)",
+        "Live aircraft states (OpenSky)",
+        "FAA airport status events (NAS)"
       ],
       "prefill": "metar",
       "title": "Mode",
@@ -764,13 +860,13 @@
       "type": "integer"
     },
     "region": {
-      "description": "(mode=metar,taf,station,airport) AWC region or state code, e.g. NY or CA for US states, EN for England, BY for Bavaria. Resolves matching stations. Overrides stationIds.",
+      "description": "(mode=metar,taf,station,airport,airportDirectory,weatherAlerts) AWC region or US state code, e.g. NY or CA, EN for England, BY for Bavaria. For weatherAlerts it filters active NWS alerts by area; for airportDirectory it matches the region/state code.",
       "editor": "textfield",
       "title": "Region / state code",
       "type": "string"
     },
     "searchQuery": {
-      "description": "(mode=station,airport) Case-insensitive text match on station/airport name, ICAO, IATA, FAA or station ID. Overrides stationIds.",
+      "description": "(mode=station,airport,airportDirectory,weatherAlerts,aircraftStates,airportStatus) Case-insensitive text match on station/airport name, ICAO, IATA, FAA/station ID, municipality, keywords, alert text or callsign. Overrides stationIds where the mode uses IDs.",
       "editor": "textfield",
       "title": "Search query",
       "type": "string"
@@ -818,7 +914,7 @@
     },
     "sortBy": {
       "default": "source",
-      "description": "Result order. source keeps upstream order; newest/oldest sort by observation, issue or valid time; station sorts by ICAO/station ID; stationName sorts by name.",
+      "description": "Result order. source keeps upstream order; newest/oldest sort by observation, issue, sent or start time; station sorts by ICAO/station ID; stationName sorts by name.",
       "editor": "select",
       "enum": [
         "source",
@@ -838,9 +934,37 @@
       "title": "Sort by",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Upstream data source for this run. auto maps each mode to its source; aviationWeather keeps the original METAR, TAF, PIREP, SIGMET, station and airport modes.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "aviationWeather",
+        "ourAirports",
+        "iem",
+        "nws",
+        "openSky",
+        "faaNasStatus"
+      ],
+      "enumTitles": [
+        "Auto-detect from mode (recommended)",
+        "Aviation Weather Center (aviationweather.gov)",
+        "OurAirports worldwide airport directory",
+        "Iowa Environmental Mesonet ASOS history",
+        "National Weather Service active alerts",
+        "OpenSky Network live aircraft states",
+        "FAA NAS airport status events"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "Source and mode",
+      "sectionDescription": "Pick a data source or let Auto choose it from the mode. Selecting a source with an incompatible mode switches to that source's default mode; all original Aviation Weather modes remain unchanged.",
+      "title": "Data source",
+      "type": "string"
+    },
     "stationIds": {
       "default": "KJFK,KLAX,KORD,KATL,KDFW,KDEN,KSFO,KMIA,KBOS,KSEA",
-      "description": "Exact station identifiers, comma or space separated (e.g. KJFK,KLAX,EGLL). Station mode also accepts IATA/FAA/WMO IDs; METAR/TAF accept @NY state groups. Ignored when bbox, region, country or searchQuery is set.",
+      "description": "Exact station identifiers, comma or space separated (e.g. KJFK,KLAX,EGLL). Used by metar, taf, pirep, station, airport, asos, airportDirectory and airportStatus. Station mode also accepts IATA/FAA/WMO IDs; METAR/TAF/asos accept @NY state groups. Ignored when bbox, region, country or searchQuery is set.",
       "editor": "textfield",
       "prefill": "KJFK",
       "title": "Station IDs",
@@ -885,6 +1009,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Airport Weather, METAR/TAF, PIREP and Station Scraper Input",
+  "title": "Airport Weather, METAR/TAF, APT Directory and Live Traffic Input",
   "type": "object"
 }

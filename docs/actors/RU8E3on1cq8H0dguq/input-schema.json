@@ -1,5 +1,5 @@
 {
-  "description": "Search Edmunds new, used and certified pre-owned inventory by ZIP code and filters, look up vehicles by VIN or URL, or fetch model and trim specifications.",
+  "description": "Search Edmunds, Kelley Blue Book and CarMax inventory for new and used vehicles, look up KBB values and dealers, decode VINs with NHTSA, read EPA fuel-economy specs, or paste URLs.",
   "properties": {
     "bodyType": {
       "description": "Vehicle body style.",
@@ -209,7 +209,7 @@
       "type": "string"
     },
     "make": {
-      "description": "Vehicle make. In modelSpecs mode, also provide model.",
+      "description": "Vehicle make. Kelley Blue Book and CarMax resolve the same make names; FuelEconomy.gov and NHTSA use them for lookups. In modelSpecs mode, also provide model.",
       "editor": "select",
       "enum": [
         "Acura",
@@ -359,7 +359,7 @@
     },
     "maxItems": {
       "default": 20,
-      "description": "Maximum number of records to return across all searches and URLs (Edmunds caps a single search at 10,000 listings; split by year or price for more).",
+      "description": "Maximum number of records to return across all searches and URLs. Edmunds caps a search at 10,000; Kelley Blue Book caps a search at 300 listings (12 pages) and shows up to 50 dealers per ZIP.",
       "maximum": 10000,
       "minimum": 1,
       "prefill": 2,
@@ -387,6 +387,13 @@
       "title": "Maximum model year",
       "type": "integer"
     },
+    "minMileage": {
+      "description": "Lowest odometer reading in miles to include.",
+      "maximum": 500000,
+      "minimum": 0,
+      "title": "Minimum mileage",
+      "type": "integer"
+    },
     "minPrice": {
       "description": "Lowest listing price to include.",
       "maximum": 2000000,
@@ -403,7 +410,7 @@
     },
     "mode": {
       "default": "usedCars",
-      "description": "What to fetch from Edmunds.",
+      "description": "What to fetch. Each source uses the shared mode names: usedCars, newCars, searchInventory, vehicleDetails, trueMarketValue, modelSpecs, byUrl, plus vehicleValue and dealerSearch for Kelley Blue Book.",
       "editor": "select",
       "enum": [
         "usedCars",
@@ -412,7 +419,9 @@
         "vehicleDetails",
         "trueMarketValue",
         "modelSpecs",
-        "byUrl"
+        "byUrl",
+        "vehicleValue",
+        "dealerSearch"
       ],
       "enumTitles": [
         "Used & certified cars search",
@@ -421,14 +430,16 @@
         "Vehicle details by VIN",
         "True Market Value search",
         "Model & trim specifications",
-        "Lookup by Edmunds URL"
+        "Lookup by URL",
+        "Model-year valuation & trims (KBB)",
+        "Dealers near a ZIP (KBB)"
       ],
       "prefill": "usedCars",
       "title": "Mode",
       "type": "string"
     },
     "model": {
-      "description": "Vehicle model name, e.g. Camry, F-150, CR-V, Model 3. Required in modelSpecs mode.",
+      "description": "Vehicle model name, e.g. Camry, F-150, CR-V, Model 3. Required in modelSpecs and KBB vehicleValue modes.",
       "editor": "textfield",
       "prefill": "Camry",
       "title": "Model",
@@ -436,12 +447,18 @@
     },
     "radius": {
       "default": 100,
-      "description": "Distance from the ZIP code in miles (1-500).",
+      "description": "Distance from the ZIP code in miles (1-500). Kelley Blue Book snaps to its supported radii; CarMax uses 5-500 or nationwide.",
       "maximum": 500,
       "minimum": 1,
       "prefill": 100,
       "title": "Search radius (miles)",
       "type": "integer"
+    },
+    "searchQuery": {
+      "description": "Optional free-text search term. Used by CarMax search and Kelley Blue Book keyword search (for example `toyota camry` or `electric SUV`).",
+      "editor": "textfield",
+      "title": "Keyword search",
+      "type": "string"
     },
     "sellerType": {
       "description": "Dealer or private-seller listings.",
@@ -491,9 +508,31 @@
       "title": "Sort order",
       "type": "string"
     },
+    "source": {
+      "default": "edmunds",
+      "description": "Which site or register to read. `edmunds` (default) keeps the original Edmunds behavior; `kbb` reads Kelley Blue Book listings, model-year values and dealers; `carmax` searches CarMax used inventory; `nhtsa` decodes VINs; `fueleconomy` reads official EPA fuel-economy specifications.",
+      "editor": "select",
+      "enum": [
+        "edmunds",
+        "kbb",
+        "carmax",
+        "nhtsa",
+        "fueleconomy"
+      ],
+      "enumTitles": [
+        "Edmunds inventory, values & specs",
+        "Kelley Blue Book listings, values & dealers",
+        "CarMax used inventory",
+        "NHTSA VIN decoder",
+        "FuelEconomy.gov EPA specifications"
+      ],
+      "prefill": "edmunds",
+      "title": "Data source",
+      "type": "string"
+    },
     "startUrls": {
       "default": [],
-      "description": "Edmunds search URLs, VIN pages, model pages or model trim/spec pages. Search-URL filters override the matching input fields.",
+      "description": "Search, listing, model or dealer URLs for byUrl mode. Edmunds, Kelley Blue Book and CarMax URLs are recognised.",
       "editor": "requestListSources",
       "items": {
         "properties": {
@@ -507,6 +546,14 @@
       },
       "prefill": [],
       "title": "Edmunds URLs (mode=byUrl)",
+      "type": "array"
+    },
+    "stockNumbers": {
+      "default": [],
+      "description": "CarMax stock numbers to look up when source=carmax and mode=vehicleDetails. Duplicates are read once.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "CarMax stock numbers (source=carmax mode=vehicleDetails)",
       "type": "array"
     },
     "transmission": {
@@ -528,21 +575,21 @@
       "type": "string"
     },
     "trim": {
-      "description": "Trim level, e.g. SE, XLE, Lariat. In modelSpecs mode, filters the returned styles.",
+      "description": "Trim level, e.g. SE, XLE, Lariat. In modelSpecs mode it filters returned styles; in KBB vehicleValue mode it filters returned trims.",
       "editor": "textfield",
       "title": "Trim",
       "type": "string"
     },
     "vins": {
       "default": [],
-      "description": "VINs or Edmunds VIN-page URLs to look up. Each must be a 17-character VIN; duplicates are read once.",
+      "description": "VINs or vehicle URLs to look up. 17-character VINs are used by Edmunds vehicleDetails and NHTSA DecodeVin; duplicates are read once.",
       "editor": "stringList",
       "prefill": [],
       "title": "VINs (mode=vehicleDetails)",
       "type": "array"
     },
     "year": {
-      "description": "Exact model year. Overrides minYear/maxYear when set.",
+      "description": "Exact model year. Overrides minYear/maxYear when set. FuelEconomy.gov modelSpecs requires a year.",
       "maximum": 2035,
       "minimum": 1990,
       "title": "Model year",
@@ -550,7 +597,7 @@
     },
     "zipCode": {
       "default": "90210",
-      "description": "5-digit US ZIP code to search around. Leave empty and clear the default to search nationwide.",
+      "description": "5-digit US ZIP code to search around. Leave empty and clear the default to search nationwide where supported (Edmunds, Kelley Blue Book).",
       "editor": "textfield",
       "prefill": "90210",
       "title": "ZIP code",

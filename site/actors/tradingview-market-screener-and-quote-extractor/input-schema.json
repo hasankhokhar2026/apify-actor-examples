@@ -1,16 +1,262 @@
 {
-  "description": "Screen stocks, ETFs, crypto, forex, futures, commodities, bonds and indices across global markets, look up quotes by ticker, search symbols, resolve TradingView URLs, or fetch a symbol profile with fundamentals and technicals. No login or proxy required.",
+  "description": "Screen stocks, ETFs, crypto, forex, futures, commodities, bonds and indices on TradingView, fetch Investing.com quotes and technical ratings, and pull StockAnalysis fundamentals, Finviz/CNBC quote snapshots, CoinGecko crypto markets and Frankfurter FX rates. No login, API key or proxy required.",
   "properties": {
+    "assetType": {
+      "default": "equities",
+      "description": "Instrument category for source=investing. Used to pick the right page data store and as the search scope in mode=search.",
+      "editor": "select",
+      "enum": [
+        "equities",
+        "indices",
+        "currencies",
+        "commodities",
+        "crypto",
+        "etfs",
+        "bonds"
+      ],
+      "enumTitles": [
+        "Stocks (equities)",
+        "Indices",
+        "Currency pairs (forex)",
+        "Commodities",
+        "Cryptocurrencies",
+        "ETFs",
+        "Government bond yields"
+      ],
+      "prefill": "equities",
+      "title": "Asset type (Investing.com)",
+      "type": "string"
+    },
+    "baseCurrency": {
+      "default": "USD",
+      "description": "Base currency for FX latest and history rates in source=frankfurter.",
+      "editor": "select",
+      "enum": [
+        "AUD",
+        "BRL",
+        "CAD",
+        "CHF",
+        "CNY",
+        "CZK",
+        "DKK",
+        "EUR",
+        "GBP",
+        "HKD",
+        "HUF",
+        "IDR",
+        "ILS",
+        "INR",
+        "ISK",
+        "JPY",
+        "KRW",
+        "MXN",
+        "MYR",
+        "NOK",
+        "NZD",
+        "PHP",
+        "PLN",
+        "RON",
+        "SEK",
+        "SGD",
+        "THB",
+        "TRY",
+        "USD",
+        "ZAR"
+      ],
+      "enumTitles": [
+        "AUD - Australian Dollar",
+        "BRL - Brazilian Real",
+        "CAD - Canadian Dollar",
+        "CHF - Swiss Franc",
+        "CNY - Chinese Yuan",
+        "CZK - Czech Koruna",
+        "DKK - Danish Krone",
+        "EUR - Euro",
+        "GBP - British Pound",
+        "HKD - Hong Kong Dollar",
+        "HUF - Hungarian Forint",
+        "IDR - Indonesian Rupiah",
+        "ILS - Israeli New Shekel",
+        "INR - Indian Rupee",
+        "ISK - Icelandic Krona",
+        "JPY - Japanese Yen",
+        "KRW - South Korean Won",
+        "MXN - Mexican Peso",
+        "MYR - Malaysian Ringgit",
+        "NOK - Norwegian Krone",
+        "NZD - New Zealand Dollar",
+        "PHP - Philippine Peso",
+        "PLN - Polish Zloty",
+        "RON - Romanian Leu",
+        "SEK - Swedish Krona",
+        "SGD - Singapore Dollar",
+        "THB - Thai Baht",
+        "TRY - Turkish Lira",
+        "USD - US Dollar",
+        "ZAR - South African Rand"
+      ],
+      "prefill": "USD",
+      "title": "Base currency (Frankfurter FX)",
+      "type": "string"
+    },
+    "coinIds": {
+      "default": [],
+      "description": "CoinGecko IDs, symbols or BTC-USD refs (e.g. bitcoin, ethereum, BTC-USD). Duplicates are removed. Falls back to tickers when empty.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Coin IDs or symbols (CoinGecko cryptoPrices)",
+      "type": "array"
+    },
+    "coinOrder": {
+      "default": "market_cap_desc",
+      "description": "Order of the crypto market ranking.",
+      "editor": "select",
+      "enum": [
+        "market_cap_desc",
+        "market_cap_asc",
+        "volume_desc"
+      ],
+      "enumTitles": [
+        "Market cap descending",
+        "Market cap ascending",
+        "24h volume descending"
+      ],
+      "prefill": "market_cap_desc",
+      "title": "Coin ranking order (CoinGecko cryptoMarkets)",
+      "type": "string"
+    },
+    "columns": {
+      "default": [],
+      "description": "Extra StockAnalysis screener columns to fetch, e.g. employees, beta, grossMargin, fcf. Up to 60 names.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Extra columns (StockAnalysis screener)",
+      "type": "array"
+    },
     "containsKeyword": {
       "description": "Case-insensitive literal substring filter on ticker or company/instrument name.",
       "editor": "textfield",
       "title": "Name contains keyword",
       "type": "string"
     },
+    "country": {
+      "description": "Exact country name filter for source=stockAnalysis, e.g. United States or China.",
+      "editor": "textfield",
+      "title": "Company country (StockAnalysis screener)",
+      "type": "string"
+    },
+    "customList": {
+      "description": "Optional StockAnalysis custom list slug or URL (e.g. https://stockanalysis.com/list/dividend-kings/). Overrides stockListType when set.",
+      "editor": "textfield",
+      "title": "Custom list slug or URL (StockAnalysis stockList)",
+      "type": "string"
+    },
+    "earningsFrom": {
+      "description": "Start date for mode=earningsCalendar in YYYY-MM-DD form. Defaults around today according to earningsStatus.",
+      "editor": "textfield",
+      "title": "Earnings from date (StockAnalysis)",
+      "type": "string"
+    },
+    "earningsStatus": {
+      "default": "upcoming",
+      "description": "Filter earnings calendar rows by timing.",
+      "editor": "select",
+      "enum": [
+        "upcoming",
+        "recent",
+        "all"
+      ],
+      "enumTitles": [
+        "Upcoming earnings",
+        "Recent earnings",
+        "All earnings"
+      ],
+      "prefill": "upcoming",
+      "title": "Earnings status (StockAnalysis earningsCalendar)",
+      "type": "string"
+    },
+    "earningsTo": {
+      "description": "End date for mode=earningsCalendar in YYYY-MM-DD form. Defaults around today according to earningsStatus.",
+      "editor": "textfield",
+      "title": "Earnings to date (StockAnalysis)",
+      "type": "string"
+    },
     "exchange": {
       "description": "Optional exchange code filter, e.g. NASDAQ, NYSE, LSE, XETR, TSE, NSE, ASX, BINANCE. Also filters symbol search when mode=searchSymbol.",
       "editor": "textfield",
       "title": "Exchange",
+      "type": "string"
+    },
+    "financialType": {
+      "default": "income-statement",
+      "description": "Which financial statement to return in mode=financials.",
+      "editor": "select",
+      "enum": [
+        "income-statement",
+        "balance-sheet",
+        "cash-flow-statement",
+        "ratios"
+      ],
+      "enumTitles": [
+        "Income statement",
+        "Balance sheet",
+        "Cash flow statement",
+        "Key ratios"
+      ],
+      "prefill": "income-statement",
+      "title": "Statement type (StockAnalysis financials)",
+      "type": "string"
+    },
+    "historyRange": {
+      "default": "6M",
+      "description": "How far back daily price history is returned.",
+      "editor": "select",
+      "enum": [
+        "6M",
+        "YTD",
+        "1Y",
+        "5Y"
+      ],
+      "enumTitles": [
+        "6 months",
+        "Year to date",
+        "1 year",
+        "5 years"
+      ],
+      "prefill": "6M",
+      "title": "History range (StockAnalysis priceHistory)",
+      "type": "string"
+    },
+    "includeTTM": {
+      "default": true,
+      "description": "Include the trailing-twelve-month column when the statement provides it.",
+      "editor": "checkbox",
+      "prefill": true,
+      "title": "Include TTM column (StockAnalysis financials)",
+      "type": "boolean"
+    },
+    "industry": {
+      "description": "Exact industry name filter for source=stockAnalysis, e.g. Semiconductors or Biotechnology.",
+      "editor": "textfield",
+      "title": "Industry (StockAnalysis screener)",
+      "type": "string"
+    },
+    "ipoStatus": {
+      "default": "all",
+      "description": "Filter IPO calendar rows by status.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "upcoming",
+        "recent"
+      ],
+      "enumTitles": [
+        "All IPOs",
+        "Upcoming IPOs",
+        "Recent IPOs"
+      ],
+      "prefill": "all",
+      "title": "IPO status (StockAnalysis ipoCalendar)",
       "type": "string"
     },
     "market": {
@@ -178,6 +424,13 @@
       "title": "Max daily change %",
       "type": "number"
     },
+    "maxDividendYield": {
+      "description": "Maximum dividend yield in percent (TradingView stocks/ETFs and StockAnalysis screener).",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Max dividend yield %",
+      "type": "number"
+    },
     "maxItems": {
       "default": 50,
       "description": "Hard cap on emitted records (1-5000).",
@@ -206,6 +459,13 @@
       "maximum": 1000000,
       "minimum": 0,
       "title": "Max price",
+      "type": "number"
+    },
+    "maxRevenue": {
+      "description": "Maximum trailing revenue in quote currency for source=stockAnalysis screener.",
+      "maximum": 1000000000000000,
+      "minimum": 0,
+      "title": "Max revenue (StockAnalysis screener)",
       "type": "number"
     },
     "maxRsi": {
@@ -252,6 +512,13 @@
       "title": "Min price",
       "type": "number"
     },
+    "minRevenue": {
+      "description": "Minimum trailing revenue in quote currency for source=stockAnalysis screener.",
+      "maximum": 1000000000000000,
+      "minimum": 0,
+      "title": "Min revenue (StockAnalysis screener)",
+      "type": "number"
+    },
     "minRsi": {
       "description": "Minimum 14-period RSI (stocks, ETFs, crypto, forex, futures, indices).",
       "maximum": 100,
@@ -268,7 +535,7 @@
     },
     "mode": {
       "default": "screenStocks",
-      "description": "What to fetch from TradingView.",
+      "description": "What to fetch. TradingView modes screen markets or return quotes/profiles; other sources add Investing.com quotes, StockAnalysis fundamentals/screener/calendars, Finviz/CNBC quote snapshots, CoinGecko crypto markets and Frankfurter FX rates.",
       "editor": "select",
       "enum": [
         "screenStocks",
@@ -286,7 +553,25 @@
         "topLosers",
         "mostActive",
         "byUrl",
-        "symbolDetails"
+        "symbolDetails",
+        "byPath",
+        "search",
+        "stockOverview",
+        "financials",
+        "statistics",
+        "forecast",
+        "dividends",
+        "priceHistory",
+        "etfOverview",
+        "ipoCalendar",
+        "earningsCalendar",
+        "stockList",
+        "screener",
+        "stockSummary",
+        "cryptoMarkets",
+        "cryptoPrices",
+        "fxLatest",
+        "fxHistory"
       ],
       "enumTitles": [
         "Screen stocks (country market, filters, fundamentals, technicals)",
@@ -304,19 +589,82 @@
         "Top losers (preset stock screen)",
         "Most active (preset stock screen)",
         "Resolve a tradingview.com URL",
-        "Symbol profile, fundamentals and key statistics"
+        "Symbol profile, fundamentals and key statistics",
+        "Single quote by Investing.com URL or path",
+        "Symbol/name search (Investing.com sitemap or StockAnalysis search)",
+        "Stock or ETF overview quote and profile (StockAnalysis)",
+        "Financial statements (StockAnalysis)",
+        "Key statistics and valuation metrics (StockAnalysis)",
+        "Analyst forecast and price targets (StockAnalysis)",
+        "Dividend history (StockAnalysis)",
+        "Daily price history (StockAnalysis)",
+        "ETF overview and holdings (StockAnalysis)",
+        "IPO calendar (StockAnalysis)",
+        "Earnings calendar (StockAnalysis)",
+        "Stock or ETF list by size/exchange (StockAnalysis)",
+        "Stock/ETF screener with filters and sorting (StockAnalysis)",
+        "Ticker quote snapshot (Finviz or CNBC)",
+        "Crypto market ranking (CoinGecko)",
+        "Crypto prices for specific coins (CoinGecko)",
+        "Latest FX reference rates (Frankfurter / ECB)",
+        "FX reference rate history (Frankfurter / ECB)"
       ],
       "prefill": "screenStocks",
-      "sectionCaption": "Mode and target",
-      "sectionDescription": "Choose the screener, lookup or profile mode and its target market or tickers.",
       "title": "Mode",
       "type": "string"
     },
+    "path": {
+      "description": "Full Investing.com quote URL or path, e.g. https://www.investing.com/equities/apple-computer-inc or /crypto/bitcoin. Required for mode=byPath.",
+      "editor": "textfield",
+      "prefill": "/equities/apple-computer-inc",
+      "title": "Investing.com URL or path (source=investing, mode=byPath)",
+      "type": "string"
+    },
+    "period": {
+      "default": "annual",
+      "description": "Annual or quarterly statements in mode=financials.",
+      "editor": "select",
+      "enum": [
+        "annual",
+        "quarterly"
+      ],
+      "enumTitles": [
+        "Annual",
+        "Quarterly"
+      ],
+      "prefill": "annual",
+      "title": "Statement period (StockAnalysis financials)",
+      "type": "string"
+    },
+    "quoteCurrencies": {
+      "default": [],
+      "description": "Currency codes to quote against baseCurrency (e.g. EUR, GBP, JPY, CNY). When empty the actor uses EUR, GBP, JPY and CNY.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Quote currencies (Frankfurter FX)",
+      "type": "array"
+    },
+    "screenerType": {
+      "default": "stocks",
+      "description": "Screen stocks or ETFs when source=stockAnalysis and mode=screener or stockList.",
+      "editor": "select",
+      "enum": [
+        "stocks",
+        "etfs"
+      ],
+      "enumTitles": [
+        "Stocks",
+        "ETFs"
+      ],
+      "prefill": "stocks",
+      "title": "Screener universe (StockAnalysis)",
+      "type": "string"
+    },
     "searchQuery": {
-      "description": "Free-text query for the TradingView symbol search box (e.g. apple, BTC, EURUSD). Results are paginated up to maxItems.",
+      "description": "Free-text query for mode=searchSymbol (TradingView), mode=search with source=investing (sitemap name match) or source=stockAnalysis (site search). Example: apple, BTC, EURUSD. Results are paginated up to maxItems.",
       "editor": "textfield",
       "prefill": "AAPL",
-      "title": "Symbol search query (mode=searchSymbol)",
+      "title": "Search query (search/searchSymbol modes)",
       "type": "string"
     },
     "searchType": {
@@ -513,18 +861,152 @@
       "title": "Sort by",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Which site to query. auto (default) picks the source from the mode, a pasted URL or source-specific inputs; choose tradingView, investing, stockAnalysis, finviz, cnbc, coinGecko or frankfurter to force one.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "tradingView",
+        "investing",
+        "stockAnalysis",
+        "finviz",
+        "cnbc",
+        "coinGecko",
+        "frankfurter"
+      ],
+      "enumTitles": [
+        "Auto-detect source from mode, URL or inputs",
+        "TradingView (scanner, symbol search, profiles)",
+        "Investing.com (quote pages and technical rating)",
+        "StockAnalysis.com (overview, fundamentals, screener, calendars)",
+        "Finviz (quote snapshot fundamentals)",
+        "CNBC (quick quote snapshots)",
+        "CoinGecko (crypto markets and prices)",
+        "Frankfurter / ECB (FX reference rates)"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "Mode and target",
+      "sectionDescription": "Pick a source and mode, then enter a target market, tickers, URL, path or search query.",
+      "title": "Data source",
+      "type": "string"
+    },
+    "stockListType": {
+      "default": "large-cap",
+      "description": "Preset universe for mode=stockList: market-cap bands, US exchange lists or all ETFs.",
+      "editor": "select",
+      "enum": [
+        "all-stocks",
+        "mega-cap",
+        "large-cap",
+        "mid-cap",
+        "small-cap",
+        "micro-cap",
+        "nano-cap",
+        "nasdaq",
+        "nyse",
+        "amex",
+        "all-etfs"
+      ],
+      "enumTitles": [
+        "All stocks",
+        "Mega cap (over $200B)",
+        "Large cap ($10B-$200B)",
+        "Mid cap ($2B-$10B)",
+        "Small cap ($300M-$2B)",
+        "Micro cap ($50M-$300M)",
+        "Nano cap (under $50M)",
+        "NASDAQ listed",
+        "NYSE listed",
+        "NYSE American listed",
+        "All ETFs"
+      ],
+      "prefill": "large-cap",
+      "title": "Stock list type (StockAnalysis stockList)",
+      "type": "string"
+    },
+    "stockSector": {
+      "default": "",
+      "description": "Sector filter for source=stockAnalysis mode=screener or stockList. Use sector for TradingView screens.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Technology",
+        "Financials",
+        "Healthcare",
+        "Industrials",
+        "Consumer Discretionary",
+        "Consumer Staples",
+        "Communication Services",
+        "Energy",
+        "Materials",
+        "Real Estate",
+        "Utilities"
+      ],
+      "enumTitles": [
+        "All sectors (StockAnalysis)",
+        "Technology",
+        "Financials",
+        "Healthcare",
+        "Industrials",
+        "Consumer Discretionary",
+        "Consumer Staples",
+        "Communication Services",
+        "Energy",
+        "Materials",
+        "Real Estate",
+        "Utilities"
+      ],
+      "prefill": "",
+      "title": "Company sector (StockAnalysis screener)",
+      "type": "string"
+    },
     "tickers": {
       "default": [],
-      "description": "Symbols in EXCHANGE:TICKER form (e.g. NASDAQ:AAPL, LSE:HSBA), plain tickers (resolved automatically), or TradingView symbol URLs. Duplicates are removed.",
+      "description": "Symbols for quote, profile, overview or history modes: EXCHANGE:TICKER (e.g. NASDAQ:AAPL, LSE:HSBA), plain tickers, or symbol URLs from TradingView, StockAnalysis, Finviz or CNBC. Duplicates are removed.",
       "editor": "stringList",
       "prefill": [],
       "title": "Tickers (mode=byTicker / symbolDetails)",
       "type": "array"
     },
     "url": {
-      "description": "Any supported tradingview.com URL: /symbols/EXCHANGE-TICKER/, /chart/?symbol=..., /markets/stocks-usa/..., /markets/cryptocurrencies/..., /markets/futures/..., /markets/etfs/, /markets/bonds/, /markets/indices/, or market-movers pages.",
+      "description": "Any supported URL: tradingview.com symbol/chart/market pages, investing.com quote pages, stockanalysis.com stock/ETF pages, finviz.com quote pages, cnbc.com quote pages or coingecko.com coin pages. The source is detected from the host.",
       "editor": "textfield",
-      "title": "TradingView URL (mode=byUrl)",
+      "title": "URL (mode=byUrl)",
+      "type": "string"
+    },
+    "vsCurrency": {
+      "default": "usd",
+      "description": "Currency used to price crypto markets and prices in source=coinGecko.",
+      "editor": "select",
+      "enum": [
+        "usd",
+        "eur",
+        "gbp",
+        "jpy",
+        "cny",
+        "inr",
+        "aud",
+        "cad",
+        "chf",
+        "btc",
+        "eth"
+      ],
+      "enumTitles": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY",
+        "CNY",
+        "INR",
+        "AUD",
+        "CAD",
+        "CHF",
+        "BTC",
+        "ETH"
+      ],
+      "prefill": "usd",
+      "title": "Quote currency (CoinGecko)",
       "type": "string"
     }
   },
@@ -532,6 +1014,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "TradingView Market Screener and Quote Extractor Input",
+  "title": "Multi-Source Market Screener & Quote Extractor Input",
   "type": "object"
 }

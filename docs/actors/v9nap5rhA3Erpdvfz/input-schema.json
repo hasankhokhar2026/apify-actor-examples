@@ -49,6 +49,26 @@
       "title": "Agency tier",
       "type": "string"
     },
+    "areaUnit": {
+      "default": "marla",
+      "description": "Unit for `minArea` and `maxArea`.",
+      "editor": "select",
+      "enum": [
+        "marla",
+        "kanal",
+        "sqft",
+        "sqm"
+      ],
+      "enumTitles": [
+        "Marla",
+        "Kanal",
+        "Square feet",
+        "Square meters"
+      ],
+      "prefill": "marla",
+      "title": "Area unit",
+      "type": "string"
+    },
     "category": {
       "default": "any",
       "description": "Property type. `Homes`, `Plots` and `Commercial` include their sub-types. Legacy names `apartments`, `houses`, `plots` and `commercial` are also accepted.",
@@ -650,13 +670,13 @@
       "title": "Location slug (optional)",
       "type": "string"
     },
-    "maxAreaSqft": {
-      "description": "Maximum covered/plot area in square feet.",
+    "maxArea": {
+      "description": "Maximum plot or covered area, in the unit chosen by `areaUnit`.",
       "editor": "number",
-      "maximum": 100000000,
+      "maximum": 1000000,
       "minimum": 0,
-      "title": "Max area (sq ft)",
-      "type": "integer"
+      "title": "Max area",
+      "type": "number"
     },
     "maxBathrooms": {
       "description": "Maximum bathrooms.",
@@ -702,13 +722,13 @@
       "title": "Min active listings",
       "type": "integer"
     },
-    "minAreaSqft": {
-      "description": "Minimum covered/plot area in square feet. Converted to Zameen's square-metre index value.",
+    "minArea": {
+      "description": "Minimum plot or covered area, in the unit chosen by `areaUnit`. Example: 5 with areaUnit=marla.",
       "editor": "number",
-      "maximum": 100000000,
+      "maximum": 1000000,
       "minimum": 0,
-      "title": "Min area (sq ft)",
-      "type": "integer"
+      "title": "Min area",
+      "type": "number"
     },
     "minBathrooms": {
       "description": "Minimum bathrooms.",
@@ -746,7 +766,7 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to collect.",
+      "description": "What to collect. `search` browses listings (all sources); `propertyDetails` looks up specific listings by ID/URL and `agencies` lists agencies (source=zameen). Legacy names `searchBuy`, `searchRent`, `searchByCity` and `byUrl` are accepted.",
       "editor": "select",
       "enum": [
         "search",
@@ -754,7 +774,8 @@
         "agencies",
         "searchBuy",
         "searchRent",
-        "searchByCity"
+        "searchByCity",
+        "byUrl"
       ],
       "enumTitles": [
         "Search listings",
@@ -762,11 +783,10 @@
         "List agencies",
         "Search for sale (legacy name)",
         "Search for rent (legacy name)",
-        "Search by city (legacy name)"
+        "Search by city (legacy name)",
+        "Look up property URLs (legacy name)"
       ],
       "prefill": "search",
-      "sectionCaption": "Search listings (mode=search)",
-      "sectionDescription": "Search Zameen.com inventory by city, purpose, type and filters.",
       "title": "Mode",
       "type": "string"
     },
@@ -812,9 +832,10 @@
     },
     "sort": {
       "default": "newest",
-      "description": "Order of the results.",
+      "description": "Order of the results. `popular` uses the site's featured ranking on Zameen; on Graana and OLX the sort orders the fetched rows.",
       "editor": "select",
       "enum": [
+        "popular",
         "newest",
         "price-asc",
         "price-desc",
@@ -822,6 +843,7 @@
         "area-desc"
       ],
       "enumTitles": [
+        "Popular (site featured ranking)",
         "Newest first",
         "Price: low to high",
         "Price: high to low",
@@ -831,6 +853,26 @@
       "prefill": "newest",
       "sectionCaption": "Output (all modes)",
       "title": "Sort order",
+      "type": "string"
+    },
+    "source": {
+      "default": "zameen",
+      "description": "Which Pakistani property portal to search. `zameen` uses Zameen.com's full search backend (all modes); `graana` and `olx` add those portals' listings in `search` mode. City, category, price, bedroom, bathroom, area and keyword filters apply to every source.",
+      "editor": "select",
+      "enum": [
+        "zameen",
+        "graana",
+        "olx"
+      ],
+      "enumTitles": [
+        "Zameen.com (default)",
+        "Graana.com",
+        "OLX Pakistan"
+      ],
+      "prefill": "zameen",
+      "sectionCaption": "Search listings",
+      "sectionDescription": "Pick a source, then search by city, purpose, property type and filters. Zameen supports all modes; Graana and OLX support search listing runs.",
+      "title": "Source site",
       "type": "string"
     },
     "verifiedOnly": {

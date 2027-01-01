@@ -1,5 +1,5 @@
 {
-  "description": "Scrape Finviz stock/ETF screeners (79 free criteria, signals, sorts, full pagination), ticker quote fundamentals and financials, analyst ratings, ownership, earnings and estimate revisions, dividends, short interest, SEC filings, options chains, news, insider trading and sector/industry group performance.",
+  "description": "Scrape Finviz stock/ETF screeners (79 free criteria, signals, sorts, full pagination), ticker quote fundamentals and financials, analyst ratings, ownership, earnings and estimate revisions, dividends, short interest, SEC filings, options chains, news, and SEC Form 4 insider trading from Finviz, OpenInsider, SEC EDGAR and Nasdaq, plus sector/industry group performance.",
   "properties": {
     "allTimeHighLowFilter": {
       "default": "",
@@ -679,6 +679,18 @@
       ],
       "prefill": "",
       "title": "Current volume",
+      "type": "string"
+    },
+    "dateRangeFrom": {
+      "description": "Only include insider trades with trade date on or after this ISO date (YYYY-MM-DD). Applies to insider modes across sources.",
+      "editor": "textfield",
+      "title": "Trade date from",
+      "type": "string"
+    },
+    "dateRangeTo": {
+      "description": "Only include insider trades with trade date on or before this ISO date (YYYY-MM-DD). Applies to insider modes across sources.",
+      "editor": "textfield",
+      "title": "Trade date to",
       "type": "string"
     },
     "debtEquityFilter": {
@@ -2607,6 +2619,12 @@
       "title": "Industry parent sector filter",
       "type": "string"
     },
+    "insiderNameOrCik": {
+      "description": "Only return insider trades matching this insider name (partial, case-insensitive) or SEC insider CIK (exact digits). Applies to insider modes across sources.",
+      "editor": "textfield",
+      "title": "Insider name or CIK",
+      "type": "string"
+    },
     "insiderOwnFilter": {
       "default": "",
       "description": "Filter by percent of shares owned by company insiders (screener mode).",
@@ -2647,7 +2665,7 @@
     },
     "insiderSortBy": {
       "default": "",
-      "description": "Sort insider transactions by this column. Note Finviz returns at most 200 rows per query after sorting, which can expose older history when sorted by value.",
+      "description": "Sort Finviz insider transactions by this column. Note Finviz returns at most 200 rows per query after sorting, which can expose older history when sorted by value.",
       "editor": "select",
       "enum": [
         "",
@@ -2673,7 +2691,7 @@
     },
     "insiderSortDescending": {
       "default": false,
-      "description": "Sort insider transactions descending (e.g. newest or largest first).",
+      "description": "Sort Finviz insider transactions descending (e.g. newest or largest first).",
       "prefill": false,
       "title": "Insider sort descending (mode=insiderTrading)",
       "type": "boolean"
@@ -2758,7 +2776,7 @@
     },
     "insiderTransactionType": {
       "default": "all",
-      "description": "Filter which transaction types to include (insiderTrading mode). Finviz's free tier exposes the latest ~200 market-wide transactions per type.",
+      "description": "Filter Finviz insiderTrading by transaction side (buy/sale). Also maps to the shared buys/sales category on insider sources when transactionTypeMode is all. Finviz exposes the latest ~200 market-wide transactions per query.",
       "editor": "select",
       "enum": [
         "all",
@@ -3043,9 +3061,23 @@
       "title": "Max items",
       "type": "integer"
     },
+    "maxTotalValue": {
+      "description": "Only include insider trades with absolute total value at or below this USD threshold. Applies to insider modes across sources.",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Max total value (USD)",
+      "type": "integer"
+    },
+    "minTotalValue": {
+      "description": "Only include insider trades with absolute total value at or above this USD threshold. Applies to insider modes across sources.",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Min total value (USD)",
+      "type": "integer"
+    },
     "minTransactionValue": {
       "default": 0,
-      "description": "Only return insider transactions with a reported value of at least this many US dollars (Finviz tv parameter). 0 disables the filter.",
+      "description": "Only return insider transactions with an absolute reported value of at least this many US dollars (Finviz tv parameter; also applied client-side on insider sources). 0 disables the filter.",
       "maximum": 100000000000,
       "minimum": 0,
       "prefill": 0,
@@ -3054,7 +3086,7 @@
     },
     "mode": {
       "default": "screener",
-      "description": "What to scrape (select a mode first; fields below are tagged with their mode).",
+      "description": "What to scrape (select a mode first; fields below are tagged with their mode). Finviz modes use Finviz; recentTransactions/byTicker use insider sources (set source to choose OpenInsider, SEC EDGAR or Nasdaq).",
       "editor": "select",
       "enum": [
         "screener",
@@ -3072,7 +3104,9 @@
         "stockDividends",
         "stockShortInterest",
         "stockFilings",
-        "stockOptions"
+        "stockOptions",
+        "recentTransactions",
+        "byTicker"
       ],
       "enumTitles": [
         "Stock Screener — filter and list US stocks",
@@ -3090,7 +3124,9 @@
         "Stock Dividends — dividend payment history",
         "Stock Short Interest — short interest history",
         "Stock Filings — SEC filing history",
-        "Stock Options — options chain for the nearest or a chosen expiry"
+        "Stock Options — options chain for the nearest or a chosen expiry",
+        "Recent Insider Transactions — market-wide SEC Form 4 feed (OpenInsider or SEC EDGAR)",
+        "Insider Trades by Ticker — Form 4 history for one or more tickers (OpenInsider, SEC EDGAR or Nasdaq)"
       ],
       "prefill": "screener",
       "title": "Mode",
@@ -3420,7 +3456,7 @@
     },
     "ownerType": {
       "default": "all",
-      "description": "Filter insider transactions by owner type (Finviz or parameter).",
+      "description": "Filter Finviz insider transactions by owner type (Finviz or parameter).",
       "editor": "select",
       "enum": [
         "all",
@@ -5765,6 +5801,28 @@
       "title": "Sort descending",
       "type": "boolean"
     },
+    "source": {
+      "default": "auto",
+      "description": "Which source serves the run. auto keeps existing Finviz behavior for screener/quote modes and routes recentTransactions/byTicker to OpenInsider; finviz uses Finviz insider trading; openInsider, secEdgar and nasdaq select the insider data source.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "finviz",
+        "openInsider",
+        "secEdgar",
+        "nasdaq"
+      ],
+      "enumTitles": [
+        "Auto-detect (Finviz unless insider mode)",
+        "Finviz",
+        "OpenInsider (SEC Form 4 aggregator)",
+        "SEC EDGAR (official Form 4 filings)",
+        "Nasdaq"
+      ],
+      "prefill": "auto",
+      "title": "Data source",
+      "type": "string"
+    },
     "subtheme": {
       "default": "",
       "description": "Filter by Finviz fine-grained subtheme classification (screener mode) — a more specific slice within a broader Theme, e.g. AI - Foundation Models & Platforms, EVs - Batteries.",
@@ -6452,14 +6510,14 @@
       "type": "string"
     },
     "ticker": {
-      "description": "Stock ticker symbol or Finviz URL (e.g. AAPL, BRK-B, https://finviz.com/stock?t=AAPL). Required for single-ticker modes; also filters insiderTrading by ticker. Comma-separated tickers are accepted.",
+      "description": "Stock ticker symbol or supported URL (Finviz, OpenInsider or Nasdaq; e.g. AAPL, BRK-B, https://finviz.com/stock?t=AAPL). Required for single-ticker modes and byTicker; filters insider modes by ticker. Comma-separated tickers are accepted.",
       "editor": "textfield",
       "title": "Ticker symbol",
       "type": "string"
     },
     "tickers": {
       "default": [],
-      "description": "Stock or ETF ticker symbols and/or Finviz URLs for watchlists and batch modes (screener ticker filter, stockOverview, newsForTicker, insiderTrading, quote modes). Deduplicated; BRK.B is normalized to BRK-B.",
+      "description": "Stock or ETF ticker symbols and/or supported URLs for watchlists, batch modes and insider sources (Finviz, OpenInsider, SEC EDGAR, Nasdaq). Deduplicated; BRK.B is normalized to BRK-B.",
       "editor": "stringList",
       "prefill": [],
       "title": "Tickers or URLs",
@@ -6529,6 +6587,54 @@
       ],
       "prefill": "",
       "title": "Today's change %",
+      "type": "string"
+    },
+    "transactionType": {
+      "default": "",
+      "description": "Keep only trades of this normalized transaction type across insider sources. Leave empty for all types.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Purchase",
+        "Sale",
+        "Sale+OE",
+        "Award",
+        "Conversion",
+        "Exercise",
+        "Gift",
+        "Dispose"
+      ],
+      "enumTitles": [
+        "All types",
+        "Purchase",
+        "Sale",
+        "Sale + Option Exercise",
+        "Award",
+        "Conversion",
+        "Exercise of Derivative",
+        "Gift",
+        "Dispose"
+      ],
+      "prefill": "",
+      "title": "Insider transaction type",
+      "type": "string"
+    },
+    "transactionTypeMode": {
+      "default": "all",
+      "description": "Which transaction categories to include in insider modes: all buys and sales, purchases only or sales only. On OpenInsider recentTransactions this selects the purchase/sale feeds; on other insider sources it filters client-side.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "buys",
+        "sales"
+      ],
+      "enumTitles": [
+        "All (buys + sales)",
+        "Purchases only",
+        "Sales only"
+      ],
+      "prefill": "all",
+      "title": "Insider transaction category",
       "type": "string"
     },
     "volatilityFilter": {

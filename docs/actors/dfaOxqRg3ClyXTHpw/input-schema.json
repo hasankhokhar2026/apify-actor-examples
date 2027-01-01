@@ -1,15 +1,15 @@
 {
-  "description": "Find venues and points of interest in OpenStreetMap by keyword, category, tag filter, city, radius, bounding box, country or OSM ID. No API key, login or proxy needed.",
+  "description": "Find venues and points of interest in OpenStreetMap by keyword, category, tag filter, city, radius, bounding box, country, name or OSM ID, plus Wikivoyage travel listings, Michelin Guide restaurants, Open Brewery DB breweries and Wikidata venues. No API key, login or proxy needed.",
   "properties": {
     "boundingBox": {
-      "description": "Area for mode=bbox as south,west,north,east in decimal degrees, for example \"40.4774,-74.2591,40.9176,-73.7004\".",
+      "description": "Area for mode=bbox as south,west,north,east in decimal degrees, for example \"40.4774,-74.2591,40.9176,-73.7004\". Supported on OpenStreetMap, Michelin and Wikidata.",
       "editor": "textfield",
       "title": "Bounding box",
       "type": "string"
     },
     "categories": {
       "default": [],
-      "description": "One or more venue types from the verified OpenStreetMap category list. Combined with tagFilters using OR; with keyword they narrow the keyword results. Leave empty when using keyword or tagFilters alone.",
+      "description": "One or more venue types from the verified OpenStreetMap category list (154 types). On OpenStreetMap combined with tagFilters using OR and with keyword to narrow results. Wikivoyage, Wikidata and Michelin map the supported types to their own categories; Open Brewery DB covers brewery only. Leave empty when using keyword or tagFilters alone.",
       "editor": "select",
       "items": {
         "enum": [
@@ -333,14 +333,14 @@
       "type": "array"
     },
     "cityName": {
-      "description": "Place name to search inside for mode=city, for example \"London\", \"New York\" or \"Lyon, France\". Resolved to its OpenStreetMap boundary, with its bounding box as fallback. Use country to disambiguate.",
+      "description": "Place name for mode=city on OpenStreetMap, or the destination page for Wikivoyage (for example \"Zurich\", \"London\" or a wikivoyage.org URL). Also filters city on Michelin, Open Brewery DB and Wikidata (for example \"London\", \"New York\" or \"Lyon, France\").",
       "editor": "textfield",
       "title": "City or region name",
       "type": "string"
     },
     "country": {
       "default": "",
-      "description": "ISO 3166-1 alpha-2 country filter. Required for mode=country; disambiguates mode=city and narrows search, trending and bbox results. Choose Any country to skip.",
+      "description": "ISO 3166-1 alpha-2 country filter. Required for mode=country, disambiguates mode=city and narrows search, trending, byName and bbox results. Choose Any country to skip.",
       "editor": "select",
       "enum": [
         "",
@@ -851,7 +851,7 @@
     },
     "excludeFields": {
       "default": [],
-      "description": "Drop venues that have any selected field (for example choose Website to find businesses without a website).",
+      "description": "Drop venues that have any selected field (for example choose Website to find businesses without a website). Applied to all sources.",
       "editor": "select",
       "items": {
         "enum": [
@@ -874,40 +874,40 @@
     },
     "includeNodes": {
       "default": true,
-      "description": "Include point-geometry features mapped as nodes.",
+      "description": "Include point-geometry OpenStreetMap features mapped as nodes.",
       "prefill": true,
       "title": "Include nodes",
       "type": "boolean"
     },
     "includeRelations": {
       "default": true,
-      "description": "Include complex and multipolygon features mapped as relations (their center point is used).",
+      "description": "Include complex and multipolygon OpenStreetMap features mapped as relations (their center point is used).",
       "prefill": false,
       "title": "Include relations",
       "type": "boolean"
     },
     "includeTags": {
       "default": true,
-      "description": "Include the complete raw OpenStreetMap tag map in the tags field of each record.",
+      "description": "Include the complete raw OpenStreetMap tag map in the tags field of each OpenStreetMap record.",
       "prefill": true,
       "title": "Include full OSM tags",
       "type": "boolean"
     },
     "includeWays": {
       "default": true,
-      "description": "Include building and area features mapped as ways (their center point is used).",
+      "description": "Include building and area OpenStreetMap features mapped as ways (their center point is used).",
       "prefill": false,
       "title": "Include ways",
       "type": "boolean"
     },
     "keyword": {
-      "description": "Case-insensitive words matched against a venue's name or brand (for example \"coffee shop\" or \"Starbucks\"). Used with mode=search, city, bbox and country. Leave blank to return all venues matching the category, tag or area.",
+      "description": "Case-insensitive words matched against a venue's name or brand on OpenStreetMap, a restaurant search on Michelin, a brewery search on Open Brewery DB, a label search on Wikidata, or a listing text filter on Wikivoyage. Leave blank to return venues matching the category, tag or area.",
       "editor": "textfield",
       "title": "Keyword / name",
       "type": "string"
     },
     "latitude": {
-      "description": "Latitude of the center point for mode=search, byCategory or trending. Used instead of near when latitude and longitude are both provided.",
+      "description": "Latitude of the center point for OpenStreetMap point modes, Michelin around searches and Wikidata proximity searches. Used instead of near when latitude and longitude are both provided.",
       "maximum": 90,
       "minimum": -90,
       "prefill": 47.3769,
@@ -915,7 +915,7 @@
       "type": "number"
     },
     "longitude": {
-      "description": "Longitude of the center point for mode=search, byCategory or trending. Used instead of near when latitude and longitude are both provided.",
+      "description": "Longitude of the center point for OpenStreetMap point modes, Michelin around searches and Wikidata proximity searches. Used instead of near when latitude and longitude are both provided.",
       "maximum": 180,
       "minimum": -180,
       "prefill": 8.5417,
@@ -924,7 +924,7 @@
     },
     "maxItems": {
       "default": 50,
-      "description": "Maximum number of venues to return (1 to 10,000).",
+      "description": "Maximum number of venues to return (1 to 10,000; Wikidata is capped at 500 per query and byName returns up to 50 per run).",
       "maximum": 10000,
       "minimum": 1,
       "prefill": 3,
@@ -933,7 +933,7 @@
     },
     "mode": {
       "default": "search",
-      "description": "How to choose the area: search, byCategory and trending work around a point or place name (near or latitude+longitude); city resolves a place name to its boundary; bbox uses boundingBox; country searches one ISO country; byIds looks up exact OpenStreetMap objects.",
+      "description": "How to choose the area or lookup. On OpenStreetMap: search, byCategory and trending work around a point or place name (near or latitude+longitude); city resolves a place name to its boundary; bbox uses boundingBox; country searches one ISO country; byIds looks up exact OpenStreetMap objects; byName searches venue names worldwide without a location. Other sources use the modes they support (for example cityName for Wikivoyage, or search/city/country/bbox for Michelin, Open Brewery DB and Wikidata).",
       "editor": "select",
       "enum": [
         "search",
@@ -942,7 +942,9 @@
         "city",
         "bbox",
         "country",
-        "byIds"
+        "byIds",
+        "byName",
+        "nearbySearch"
       ],
       "enumTitles": [
         "Search by keyword near a place",
@@ -951,7 +953,9 @@
         "Search inside a city or region",
         "Search inside a bounding box",
         "Search across a whole country",
-        "Look up exact OSM IDs or URLs"
+        "Look up exact OSM IDs or URLs",
+        "Search venues worldwide by name (OpenStreetMap)",
+        "Nearby search by category (legacy alias)"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -959,20 +963,20 @@
     },
     "namedOnly": {
       "default": true,
-      "description": "Skip map features without a name tag. Turn off to include unnamed features; mode=byIds always returns the requested objects.",
+      "description": "Skip map features without a name tag. Turn off to include unnamed features on OpenStreetMap; mode=byIds always returns the requested objects.",
       "prefill": true,
       "title": "Named venues only",
       "type": "boolean"
     },
     "near": {
-      "description": "Place or city name to search around for mode=search, byCategory or trending (for example \"New York\" or \"London\"). Geocoded to coordinates. latitude and longitude take precedence when both are set.",
+      "description": "Place or city name to search around on OpenStreetMap (for example \"New York\" or \"London\"). Geocoded to coordinates. latitude and longitude take precedence when both are set.",
       "editor": "textfield",
       "title": "Near place name",
       "type": "string"
     },
     "osmIds": {
       "default": [],
-      "description": "For mode=byIds: OpenStreetMap objects such as \"node/66917229\", \"way/24054786\", \"relation/1543125\" or https://www.openstreetmap.org/... links. Duplicates are removed.",
+      "description": "For mode=byIds on OpenStreetMap: OpenStreetMap objects such as \"node/66917229\", \"way/24054786\", \"relation/1543125\" or https://www.openstreetmap.org/... links. Duplicates are removed.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -983,7 +987,7 @@
     },
     "radius": {
       "default": 5000,
-      "description": "Radius in meters around the point for mode=search, byCategory or trending (100 to 50,000). Default 5000.",
+      "description": "Radius in meters around the point for OpenStreetMap point modes, Michelin around searches and Wikidata proximity searches (100 to 50,000). Default 5000.",
       "maximum": 50000,
       "minimum": 100,
       "prefill": 500,
@@ -992,7 +996,7 @@
     },
     "requireFields": {
       "default": [],
-      "description": "Keep only venues that have every selected field (for example choose Website for businesses with a website).",
+      "description": "Keep only venues that have every selected field (for example choose Website for businesses with a website). Applied to all sources.",
       "editor": "select",
       "items": {
         "enum": [
@@ -1013,15 +1017,37 @@
       "title": "Must have fields",
       "type": "array"
     },
+    "source": {
+      "default": "openstreetmap",
+      "description": "Where to look up venues. OpenStreetMap is the default and has the widest worldwide coverage. Wikivoyage returns curated destination listings (set cityName to a page such as Zurich or London). Michelin Guide returns restaurant profiles. Open Brewery DB returns breweries. Wikidata returns notable venues from open linked data.",
+      "editor": "select",
+      "enum": [
+        "openstreetmap",
+        "wikivoyage",
+        "michelin",
+        "openBreweryDb",
+        "wikidata"
+      ],
+      "enumTitles": [
+        "OpenStreetMap (default)",
+        "Wikivoyage travel listings",
+        "Michelin Guide restaurants",
+        "Open Brewery DB breweries",
+        "Wikidata venues"
+      ],
+      "prefill": "openstreetmap",
+      "title": "Source",
+      "type": "string"
+    },
     "tagFilters": {
       "default": [],
-      "description": "Advanced OpenStreetMap tag filters, one per entry: key=value, key (any value), key=*, key=a|b (either value), key!=value or key~regex. Combined with categories using OR. Examples: \"amenity=cafe\", \"shop=bakery\", \"cuisine~pizza\".",
+      "description": "Advanced OpenStreetMap tag filters (OpenStreetMap source only), one per entry: key=value, key (any value), key=*, key=a|b (either value), key!=value or key~regex. Combined with categories using OR. Examples: \"amenity=cafe\", \"shop=bakery\", \"cuisine~pizza\".",
       "editor": "stringList",
       "items": {
         "type": "string"
       },
       "prefill": [],
-      "title": "Custom OSM tag filters",
+      "title": "OpenStreetMap tag filters",
       "type": "array"
     }
   },

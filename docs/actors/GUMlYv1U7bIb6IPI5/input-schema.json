@@ -1,6 +1,86 @@
 {
   "description": "Search and fetch US case law, RECAP dockets, oral arguments, judges, and courts from CourtListener. No token is required: public search works anonymously. An optional free API token fills extra fields and unlocks RECAP document search.",
   "properties": {
+    "agency": {
+      "default": "any",
+      "description": "Common Federal Register agency filter. Pick `Any agency` or override with any agency slug in `agencyCustom`.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "securities-and-exchange-commission",
+        "federal-trade-commission",
+        "justice-department",
+        "environmental-protection-agency",
+        "labor-department",
+        "consumer-financial-protection-bureau",
+        "federal-communications-commission",
+        "health-and-human-services-department",
+        "treasury-department",
+        "commerce-department",
+        "education-department",
+        "energy-department",
+        "homeland-security-department",
+        "housing-and-urban-development-department",
+        "interior-department",
+        "state-department",
+        "transportation-department",
+        "veterans-affairs-department",
+        "agriculture-department",
+        "social-security-administration",
+        "federal-deposit-insurance-corporation",
+        "federal-reserve-system",
+        "comptroller-of-the-currency",
+        "federal-energy-regulatory-commission",
+        "national-labor-relations-board",
+        "equal-employment-opportunity-commission",
+        "small-business-administration",
+        "federal-aviation-administration",
+        "executive-office-of-the-president",
+        "administrative-office-of-united-states-courts"
+      ],
+      "enumTitles": [
+        "Any agency",
+        "Securities and Exchange Commission",
+        "Federal Trade Commission",
+        "Department of Justice",
+        "Environmental Protection Agency",
+        "Department of Labor",
+        "Consumer Financial Protection Bureau",
+        "Federal Communications Commission",
+        "Health and Human Services Department",
+        "Treasury Department",
+        "Commerce Department",
+        "Education Department",
+        "Energy Department",
+        "Homeland Security Department",
+        "Housing and Urban Development Department",
+        "Interior Department",
+        "State Department",
+        "Transportation Department",
+        "Veterans Affairs Department",
+        "Agriculture Department",
+        "Social Security Administration",
+        "Federal Deposit Insurance Corporation",
+        "Federal Reserve System",
+        "Comptroller of the Currency",
+        "Federal Energy Regulatory Commission",
+        "National Labor Relations Board",
+        "Equal Employment Opportunity Commission",
+        "Small Business Administration",
+        "Federal Aviation Administration",
+        "Executive Office of the President",
+        "Administrative Office of United States Courts"
+      ],
+      "prefill": "any",
+      "title": "Federal Register agency",
+      "type": "string"
+    },
+    "agencyCustom": {
+      "description": "Any Federal Register agency slug, e.g. `office-of-the-comptroller-of-the-currency` (find slugs at federalregister.gov/agencies). Overrides the `agency` dropdown when set.",
+      "editor": "textfield",
+      "title": "Custom Federal Register agency slug",
+      "type": "string"
+    },
     "apiToken": {
       "description": "Optional free token from https://www.courtlistener.com/profile/api/. It fills extra fields, unlocks RECAP document search and raises rate limits. Search works without it.",
       "editor": "textfield",
@@ -70,6 +150,14 @@
       "description": "Optional words from the case caption, e.g. `United States v.` or `Apple`. Applies to opinion, docket, and oral-argument searches.",
       "editor": "textfield",
       "title": "Case name contains",
+      "type": "string"
+    },
+    "categorySlug": {
+      "description": "Narrow settlement/news records to a category. For Top Class Actions use its category slug (e.g. `data-breach`, `apple-open-settlements`, `investigations`); for Open Class Actions use its category name or slug (e.g. `Data Breach`, `Credit Reporting`). Required for `mode=byCategory`.",
+      "editor": "textfield",
+      "sectionCaption": "Settlement & Federal Register filters",
+      "sectionDescription": "Optional filters for the class-action settlement and Federal Register sources. They are ignored by CourtListener modes.",
+      "title": "Category / company slug or category",
       "type": "string"
     },
     "citation": {
@@ -210,14 +298,38 @@
       "title": "Docket number filter",
       "type": "string"
     },
+    "federalRegisterType": {
+      "default": "any",
+      "description": "Filter Federal Register documents by type.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "RULE",
+        "PRORULE",
+        "NOTICE",
+        "PRESDOCU",
+        "CORRECT"
+      ],
+      "enumTitles": [
+        "Any type",
+        "Rule",
+        "Proposed rule",
+        "Notice",
+        "Presidential document",
+        "Correction"
+      ],
+      "prefill": "any",
+      "title": "Federal Register document type",
+      "type": "string"
+    },
     "filedAfter": {
-      "description": "Keep opinions/dockets filed on or after this date.",
+      "description": "Keep records dated on or after this date (YYYY-MM-DD). Applies to CourtListener filing/argument/birth dates, Top Class Actions / Open Class Actions published or added dates, FTC refund dates, and Federal Register publication dates.",
       "editor": "textfield",
       "title": "Filed after (YYYY-MM-DD)",
       "type": "string"
     },
     "filedBefore": {
-      "description": "Keep opinions/dockets filed on or before this date.",
+      "description": "Keep records dated on or before this date (YYYY-MM-DD). Applies to the same date fields as `filedAfter`.",
       "editor": "textfield",
       "title": "Filed before (YYYY-MM-DD)",
       "type": "string"
@@ -231,7 +343,7 @@
     },
     "includeDetails": {
       "default": false,
-      "description": "Open each record's public page to fill extra fields (judge, citations, PDF links, docket filing list, judge biography). Costs one extra request per record.",
+      "description": "Open each record's public page to fill extra fields: CourtListener detail pages (judge, citations, PDF links, docket filings, judge bio), OpenClass Actions detail pages (status, dates, full body) or FTC detail pages (status, deadline, body). Costs one extra request per record.",
       "prefill": false,
       "sectionCaption": "Detail enrichment",
       "sectionDescription": "Optional slow enrichments. All are off by default and cost one extra page fetch per record.",
@@ -288,7 +400,7 @@
     },
     "mode": {
       "default": "searchOpinions",
-      "description": "What to fetch from CourtListener. Search modes work with no token. Lookup-by-ID modes work anonymously through the public pages; `searchRecapDocuments` needs the optional API token.",
+      "description": "What to fetch. CourtListener modes work anonymously and use `searchOpinions` by default. Settlement/regulatory modes work for the matching `source`: Top Class Actions (`latest`, `search`, `byCategory`, `openSettlements`, `closedSettlements`, `caseTracker`, `glossary`), OpenClass Actions (`openSettlements`, `closedSettlements`, `latest`, `search`, `byCategory`), FTC Refunds (`latest`, `search`, `openSettlements`) and Federal Register (`search`, `latest`). `byUrl` auto-detects the source from pasted URLs when `source=auto`; the legacy `byUrls` value is accepted as an alias.",
       "editor": "select",
       "enum": [
         "searchOpinions",
@@ -303,7 +415,15 @@
         "byCourt",
         "listCourts",
         "citationLookup",
-        "byUrl"
+        "byUrl",
+        "byUrls",
+        "latest",
+        "search",
+        "byCategory",
+        "openSettlements",
+        "closedSettlements",
+        "caseTracker",
+        "glossary"
       ],
       "enumTitles": [
         "Search opinions (case law)",
@@ -318,11 +438,17 @@
         "Lookup court by ID",
         "List all courts",
         "Resolve citation text to opinions",
-        "Lookup by CourtListener URL"
+        "Lookup by URL",
+        "Lookup by URLs (legacy alias for byUrl)",
+        "Latest settlement/news posts",
+        "Search settlement/news posts",
+        "Browse settlements by category",
+        "Open class-action settlements (accepting claims)",
+        "Closed class-action settlements",
+        "Case-tracker investigations",
+        "Legal glossary (legacy; site retired)"
       ],
       "prefill": "searchOpinions",
-      "sectionCaption": "Mode",
-      "sectionDescription": "Pick what to fetch. The remaining inputs adapt to the selected mode.",
       "title": "Mode",
       "type": "string"
     },
@@ -349,7 +475,7 @@
     },
     "orderBy": {
       "default": "score desc",
-      "description": "Result sort order. Relevance only matters when a query is set.",
+      "description": "Result sort order. Relevance only matters when a query is set. Settlement and Federal Register sources map filed-date descending to newest, filed-date ascending to oldest and relevance to relevance.",
       "editor": "select",
       "enum": [
         "score desc",
@@ -397,7 +523,7 @@
     },
     "searchQuery": {
       "default": "first amendment",
-      "description": "Free-text full-text query for any `search*` mode. Examples: `first amendment`, `qualified immunity`, `Roe v. Wade`. For `searchJudges`, use a judge name such as `Sotomayor`.",
+      "description": "Free-text query: opinion/docket/oral-argument/judge full-text query (CourtListener), post search query (Top Class Actions), settlement query (OpenClass Actions), refund program query (FTC) or Federal Register term (Federal Register). Examples: `first amendment`, `qualified immunity`, `data breach settlement`.",
       "editor": "textfield",
       "example": "first amendment",
       "prefill": "first amendment",
@@ -410,6 +536,32 @@
       "description": "For `searchJudges`: how the judge took office, e.g. `Appointment (President)` or `Election`.",
       "editor": "textfield",
       "title": "Judge selection method",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which legal-data source to read. `auto` routes by mode/URL: CourtListener modes go to CourtListener, settlement/news modes go to Top Class Actions, and `byUrl` detects the host from the pasted URLs. Pick a source explicitly to use Open Class Actions, FTC Refunds or Federal Register.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "courtlistener",
+        "topclassactions",
+        "openclassactions",
+        "ftcrefunds",
+        "federalregister"
+      ],
+      "enumTitles": [
+        "Auto-detect from mode / URL",
+        "CourtListener",
+        "Top Class Actions",
+        "Open Class Actions",
+        "FTC Refunds",
+        "Federal Register"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "Source & mode",
+      "sectionDescription": "Choose the source and what to fetch. CourtListener modes and settlement/news modes each have sensible defaults; the remaining inputs adapt to the selection.",
+      "title": "Source",
       "type": "string"
     },
     "status": {
@@ -442,12 +594,18 @@
       "title": "Precedential status (opinion search)",
       "type": "string"
     },
+    "tagSlug": {
+      "description": "Optional Top Class Actions topic-tag slug (separate taxonomy from `categorySlug`), e.g. `data-breach`, `student-loans`. Not used by `mode=byUrl` or `mode=caseTracker`.",
+      "editor": "textfield",
+      "title": "Top Class Actions tag slug",
+      "type": "string"
+    },
     "urls": {
       "default": [],
-      "description": "Direct CourtListener URLs (opinion / docket / audio / person). Duplicates are removed.",
+      "description": "Direct URLs (or Federal Register document numbers). Auto-detected by host when `source=auto`: CourtListener opinion/docket/audio/person, Top Class Actions posts, OpenClass Actions settlements/news, FTC refund pages, or Federal Register documents. Duplicates are removed.",
       "editor": "stringList",
       "prefill": [],
-      "title": "CourtListener URLs (mode=byUrl)",
+      "title": "URLs (mode=byUrl)",
       "type": "array"
     }
   },

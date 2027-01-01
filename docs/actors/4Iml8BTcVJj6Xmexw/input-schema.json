@@ -1,9 +1,9 @@
 {
-  "description": "Search UNIQLO US by keyword, browse a category or campaign collection, look up exact products, or export the public store directory.",
+  "description": "Search and browse UNIQLO US/Japan, Carhartt, Lee, Wrangler and Ariat clothing catalogs by keyword, category or URL and get prices, colors, sizes, variants, stock, ratings and reviews. Stores (UNIQLO US) and campaign collections are included.",
   "properties": {
     "category": {
       "default": "",
-      "description": "(mode=search / byCategory) Pick a category from UNIQLO's US taxonomy. Leave on (none) to use a category path or all products.",
+      "description": "(mode=search / byCategory) UNIQLO US category, Carhartt category key (e.g. `work-jackets`), or leave empty to use categoryPath / all products. For Lee, Wrangler and Ariat use `categoryPath` with a category URL or cgid.",
       "editor": "select",
       "enum": [
         "",
@@ -87,7 +87,37 @@
         "Underwear",
         "Uniqlo U",
         "Warm Pants",
-        "Wide Leg Pants"
+        "Wide Leg Pants",
+        "men",
+        "women",
+        "kids",
+        "men-tops",
+        "men-shirts",
+        "men-pants",
+        "men-jackets",
+        "men-t-shirts",
+        "men-hoodies-sweatshirts",
+        "men-gloves",
+        "men-henleys",
+        "men-fleece",
+        "women-tops",
+        "women-shirts",
+        "women-pants",
+        "women-jackets",
+        "women-dresses",
+        "women-hoodies-sweatshirts",
+        "women-gloves",
+        "women-t-shirts",
+        "kids-jackets",
+        "kids-pants",
+        "kids-shirts",
+        "kids-gloves",
+        "workwear",
+        "work-boots",
+        "work-gloves",
+        "work-jackets",
+        "work-pants",
+        "sale"
       ],
       "enumTitles": [
         "(none)",
@@ -171,14 +201,44 @@
         "Underwear",
         "Uniqlo U",
         "Warm Pants",
-        "Wide Leg Pants"
+        "Wide Leg Pants",
+        "Carhartt: Men's",
+        "Carhartt: Women's",
+        "Carhartt: Kids'",
+        "Carhartt: Men's Tops",
+        "Carhartt: Men's Shirts",
+        "Carhartt: Men's Pants",
+        "Carhartt: Men's Jackets",
+        "Carhartt: Men's T-Shirts",
+        "Carhartt: Men's Hoodies & Sweatshirts",
+        "Carhartt: Men's Gloves",
+        "Carhartt: Men's Henleys",
+        "Carhartt: Men's Fleece",
+        "Carhartt: Women's Tops",
+        "Carhartt: Women's Shirts",
+        "Carhartt: Women's Pants",
+        "Carhartt: Women's Jackets",
+        "Carhartt: Women's Dresses",
+        "Carhartt: Women's Hoodies & Sweatshirts",
+        "Carhartt: Women's Gloves",
+        "Carhartt: Women's T-Shirts",
+        "Carhartt: Kids' Jackets",
+        "Carhartt: Kids' Pants",
+        "Carhartt: Kids' Shirts",
+        "Carhartt: Kids' Gloves",
+        "Carhartt: Workwear",
+        "Carhartt: Work Boots",
+        "Carhartt: Work Gloves",
+        "Carhartt: Work Jackets",
+        "Carhartt: Work Pants",
+        "Carhartt: Sale"
       ],
       "title": "Category",
       "type": "string"
     },
     "categoryPath": {
       "default": "",
-      "description": "(mode=search / byCategory) Any taxonomy path, name, URL, or numeric path, e.g. `women/bottoms/jeans`, `men/tops/t-shirts`, `https://www.uniqlo.com/us/en/women/bottoms/jeans`, or `22210,23296,23339`. Takes precedence over the category dropdown.",
+      "description": "(mode=search / byCategory) Category path, name, URL or cgid for any source. Examples: `women/bottoms/jeans`, `https://www.uniqlo.com/us/en/women/bottoms/jeans` or `22210,23296,23339` for UNIQLO; a Carhartt category key/URL (e.g. `https://www.carhartt.com/c/workwear`); a Lee/Wrangler category URL or `cgid`; or an Ariat category slug such as `western`.",
       "editor": "textfield",
       "title": "Category path or URL",
       "type": "string"
@@ -270,6 +330,13 @@
       "title": "Color family",
       "type": "string"
     },
+    "containsKeyword": {
+      "default": "",
+      "description": "Only keep records whose name, description, categories or colors contain this text. Works for every source; combine with `searchQuery` for a broader search or use it alone in category/URL modes.",
+      "editor": "textfield",
+      "title": "Keyword filter",
+      "type": "string"
+    },
     "flagFilter": {
       "default": "",
       "description": "Only products carrying this UNIQLO badge, e.g. New, Coming Soon or Limited-Time Offer.",
@@ -307,7 +374,7 @@
     },
     "gender": {
       "default": "any",
-      "description": "Filter results to one UNIQLO line.",
+      "description": "Filter results to one gender/age line where the source publishes it (UNIQLO, Carhartt, Lee, Wrangler, Ariat).",
       "editor": "select",
       "enum": [
         "any",
@@ -413,9 +480,25 @@
       "title": "Length (pants/shorts)",
       "type": "string"
     },
+    "market": {
+      "default": "us",
+      "description": "For `source=uniqlo`: US storefront (USD, English) or Japan storefront (JPY, Japanese). Ignored for the other brands.",
+      "editor": "select",
+      "enum": [
+        "us",
+        "jp"
+      ],
+      "enumTitles": [
+        "United States (USD)",
+        "Japan (JPY)"
+      ],
+      "prefill": "us",
+      "title": "UNIQLO market",
+      "type": "string"
+    },
     "maxItems": {
       "default": 30,
-      "description": "Hard cap on emitted records. 0 = the whole result (US catalog is about 1,300 products).",
+      "description": "Hard cap on emitted records. 0 = the whole result. Default 30; daily prefill uses 1.",
       "maximum": 10000,
       "minimum": 0,
       "prefill": 1,
@@ -424,11 +507,11 @@
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Drop products more expensive than this.",
-      "maximum": 500,
+      "description": "Drop products more expensive than this in the storefront currency (USD; JPY for market=jp).",
+      "maximum": 100000,
       "minimum": 0,
-      "title": "Max price (USD)",
-      "type": "integer"
+      "title": "Max price",
+      "type": "number"
     },
     "maxReviewsPerProduct": {
       "default": 5,
@@ -440,11 +523,11 @@
       "type": "integer"
     },
     "minPrice": {
-      "description": "Drop products cheaper than this.",
-      "maximum": 500,
+      "description": "Drop products cheaper than this in the storefront currency (USD; JPY for market=jp).",
+      "maximum": 100000,
       "minimum": 0,
-      "title": "Min price (USD)",
-      "type": "integer"
+      "title": "Min price",
+      "type": "number"
     },
     "minRating": {
       "description": "Drop products below this average customer rating. Products with no ratings are excluded when this is set.",
@@ -455,21 +538,39 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to scrape.",
+      "description": "What to scrape. Keyword search, category browse, collection browse (UNIQLO US), product IDs/URLs lookup, or the UNIQLO store directory.",
       "editor": "select",
       "enum": [
         "search",
         "byCategory",
         "byCollection",
         "byProductIds",
-        "stores"
+        "stores",
+        "browseByCategory",
+        "byUrl",
+        "product",
+        "byId",
+        "byIds",
+        "category",
+        "keyword",
+        "collections",
+        "store"
       ],
       "enumTitles": [
         "Search by keyword",
         "Browse a category",
         "Browse a collection or campaign",
         "Look up product IDs or URLs",
-        "Store directory"
+        "Store directory (UNIQLO)",
+        "Browse a category (legacy alias)",
+        "Look up product URLs (legacy alias)",
+        "Look up products (legacy alias)",
+        "Look up product ID (legacy alias)",
+        "Look up product IDs (legacy alias)",
+        "Browse a category (legacy alias)",
+        "Keyword search (legacy alias)",
+        "Browse collections (legacy alias)",
+        "Store directory (legacy alias)"
       ],
       "prefill": "search",
       "sectionCaption": "What to scrape",
@@ -485,7 +586,7 @@
     },
     "outputType": {
       "default": "products",
-      "description": "(mode=byProductIds) `products` returns one record per product, `availability` returns one record per product with the full color×size stock matrix, and `reviews` returns one record per customer review.",
+      "description": "(mode=byProductIds / byUrl) `products` returns one record per product, `availability` returns one record per product with its variant/stock matrix, and `reviews` returns one record per customer review (UNIQLO and Carhartt publish review text; Lee/Wrangler/Ariat expose ratings only).",
       "editor": "select",
       "enum": [
         "products",
@@ -503,7 +604,7 @@
     },
     "productIds": {
       "default": [],
-      "description": "(mode=byProductIds) Product IDs like `E482279-000`, the numeric Product ID shown on a uniqlo.com product page (e.g. `491506`), or full product URLs. Up to 1,000 per run; duplicates are removed.",
+      "description": "(mode=byProductIds / byUrl) Product IDs or full product URLs for any source: UNIQLO E-codes (`E482279-000`), numeric Product IDs (`491506`) or URLs; Carhartt codes (`106673`, `K87`) or carhartt.com URLs; Lee/Wrangler/Ariat product IDs or URLs. Up to 1,000 per run; duplicates are removed.",
       "editor": "stringList",
       "prefill": [],
       "title": "Product IDs or URLs",
@@ -535,7 +636,7 @@
     },
     "searchQuery": {
       "default": "jeans",
-      "description": "(mode=search) Free-text keyword, e.g. `jeans`, `airism`, `heattech`.",
+      "description": "(mode=search) Free-text keyword, e.g. `jeans`, `airism`, `heattech`, `jacket`, `boot`.",
       "editor": "textfield",
       "prefill": "jeans",
       "title": "Search query",
@@ -698,7 +799,7 @@
     },
     "sortBy": {
       "default": "relevance",
-      "description": "Result ordering for keyword, category and collection modes.",
+      "description": "Result ordering. Not every source supports every order; unsupported orders fall back to relevance/featured.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -707,7 +808,13 @@
         "priceLowToHigh",
         "priceHighToLow",
         "topRated",
-        "popular"
+        "popular",
+        "price-asc",
+        "price-desc",
+        "top-rated",
+        "review",
+        "rating",
+        "mostPopular"
       ],
       "enumTitles": [
         "Recommended",
@@ -716,10 +823,41 @@
         "Price: low to high",
         "Price: high to low",
         "Top rated",
-        "Most popular"
+        "Most popular",
+        "Price: low to high (Carhartt alias)",
+        "Price: high to low (Carhartt alias)",
+        "Top rated (Carhartt alias)",
+        "Top rated (legacy alias)",
+        "Top rated (legacy alias)",
+        "Most popular (legacy alias)"
       ],
       "prefill": "relevance",
       "title": "Sort by",
+      "type": "string"
+    },
+    "source": {
+      "default": "uniqlo",
+      "description": "Store site to scrape. `uniqlo` covers UNIQLO US/JP; `carhartt`, `lee`, `wrangler` and `ariat` cover those US brand catalogs. `auto` detects the source from pasted product URLs.",
+      "editor": "select",
+      "enum": [
+        "uniqlo",
+        "carhartt",
+        "lee",
+        "wrangler",
+        "ariat",
+        "auto"
+      ],
+      "enumTitles": [
+        "UNIQLO",
+        "Carhartt",
+        "Lee",
+        "Wrangler",
+        "Ariat",
+        "Auto-detect from URLs"
+      ],
+      "prefill": "uniqlo",
+      "sectionCaption": "Data source",
+      "title": "Data source",
       "type": "string"
     },
     "store": {
@@ -734,6 +872,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Uniqlo US Catalog Input",
+  "title": "Uniqlo & Carhartt Clothing Catalog Input",
   "type": "object"
 }

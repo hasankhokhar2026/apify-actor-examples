@@ -1,5 +1,5 @@
 {
-  "description": "Compare GoodRx coupon, membership, mail-order and cash prices across pharmacies by drug name and US ZIP code, search drugs, conditions and drug classes, read full drug details and prescription options, fetch batch lowest prices, or scrape GoodRx drug URLs.",
+  "description": "Compare prescription prices on GoodRx and Cost Plus Drugs by drug and US ZIP, plus self-pay medical procedure prices from MDsave and Medicare by procedure and location.",
   "properties": {
     "dosage": {
       "description": "Strength slug or plain text, e.g. `20mg`, `500mg`, `0.4mg` (mode=drugPrices, byUrl).",
@@ -8,7 +8,7 @@
       "type": "string"
     },
     "drugName": {
-      "description": "Brand or generic drug name, e.g. `ibuprofen`, `lisinopril`, `Ozempic` (mode=drugPrices, drugInfo, lowestPrices). A GoodRx URL is also accepted.",
+      "description": "Brand or generic drug name, e.g. `ibuprofen`, `lisinopril`, `Ozempic` (source=goodrx: drugPrices/drugInfo/lowestPrices; source=costplus: cashPrices). A supported URL can also be supplied.",
       "editor": "textfield",
       "prefill": "ibuprofen",
       "title": "Drug name",
@@ -16,7 +16,7 @@
     },
     "drugNames": {
       "default": [],
-      "description": "Several drugs to process in one run (mode=drugPrices, drugInfo, lowestPrices). Merged with `drugName` and deduplicated.",
+      "description": "Several drugs to process in one run (GoodRx drugPrices/drugInfo/lowestPrices or Cost Plus cashPrices). Merged with `drugName` and deduplicated.",
       "editor": "stringList",
       "prefill": [],
       "title": "Drug names",
@@ -35,6 +35,20 @@
       "description": "Emit a record for every active label/form/strength combination instead of just the default prescription (mode=drugPrices, byUrl).",
       "prefill": false,
       "title": "All prescription options",
+      "type": "boolean"
+    },
+    "includeAllVariants": {
+      "default": true,
+      "description": "Emit a record for every active Cost Plus strength/pack variant instead of only the first matching variant (mode=cashPrices).",
+      "prefill": true,
+      "title": "All Cost Plus strengths and variants",
+      "type": "boolean"
+    },
+    "includeProviderDetails": {
+      "default": false,
+      "description": "Fetch each emitted MDsave provider offer's detail page to add bundledServicesIncluded, excludedServices, phone, website and practice description (source=mdsave, mode=procedurePrices).",
+      "prefill": false,
+      "title": "Fetch MDsave included services",
       "type": "boolean"
     },
     "includeRelated": {
@@ -70,23 +84,46 @@
       "title": "Max pharmacies per drug",
       "type": "integer"
     },
+    "minRating": {
+      "default": 0,
+      "description": "Keep MDsave provider offers whose rating is at least this value (0–5). Leave 0 to keep all rated and unrated providers.",
+      "maximum": 5,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum provider rating",
+      "type": "number"
+    },
     "mode": {
       "default": "drugPrices",
-      "description": "What to fetch from GoodRx.",
+      "description": "What to fetch. GoodRx modes: drugPrices, search, byUrl, drugInfo, lowestPrices. MDsave modes: procedurePrices, procedureDetails, providerDetails. Cost Plus Drugs mode: cashPrices. Medicare mode: procedureBenchmarks. Legacy MDsave values `searchProcedures` and `searchByZip` are accepted as aliases for `procedurePrices`.",
       "editor": "select",
       "enum": [
         "drugPrices",
         "search",
         "byUrl",
         "drugInfo",
-        "lowestPrices"
+        "lowestPrices",
+        "procedurePrices",
+        "procedureDetails",
+        "providerDetails",
+        "cashPrices",
+        "procedureBenchmarks",
+        "searchProcedures",
+        "searchByZip"
       ],
       "enumTitles": [
-        "Compare pharmacy prices for a drug",
-        "Search drugs by keyword",
+        "Compare GoodRx pharmacy prices for a drug",
+        "Search GoodRx drugs, conditions and classes",
         "Scrape GoodRx drug URLs",
-        "Read drug details and prescription options",
-        "Batch lowest prices (no ZIP needed)"
+        "Read GoodRx drug details and prescription options",
+        "GoodRx batch lowest prices (no ZIP needed)",
+        "Compare self-pay procedure prices (MDsave)",
+        "Read MDsave procedure details",
+        "Read an MDsave provider offer and included services",
+        "Compare Cost Plus Drugs cash prices",
+        "Medicare national procedure cost benchmarks",
+        "Search MDsave procedures by name (legacy alias)",
+        "Search MDsave procedures near a ZIP (legacy alias)"
       ],
       "prefill": "drugPrices",
       "title": "Mode",
@@ -120,6 +157,42 @@
       "title": "Pharmacy type",
       "type": "string"
     },
+    "procedureCode": {
+      "description": "CPT/HCPCS procedure code for Medicare Procedure Price Lookup, e.g. `45378` or `G0105` (mode=procedureBenchmarks).",
+      "editor": "textfield",
+      "title": "Procedure code (Medicare)",
+      "type": "string"
+    },
+    "procedureName": {
+      "description": "Medical procedure to compare or look up, e.g. `colonoscopy`, `MRI`, `knee replacement` (MDsave procedurePrices/procedureDetails; Medicare procedureBenchmarks). A CPT code can be used for Medicare.",
+      "editor": "textfield",
+      "title": "Procedure name",
+      "type": "string"
+    },
+    "procedureNames": {
+      "default": [],
+      "description": "Several procedures to process in one run (MDsave or Medicare modes). Merged with `procedureName` and deduplicated.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Procedure names",
+      "type": "array"
+    },
+    "procedureUrls": {
+      "default": [],
+      "description": "MDsave procedure page URLs (`/procedures/...`), MDsave provider offer URLs (`/p/...`), or Medicare procedure cost URLs to fetch directly.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Procedure URLs",
+      "type": "array"
+    },
+    "providerUrls": {
+      "default": [],
+      "description": "MDsave provider offer URLs (`https://www.mdsave.com/p/<provider>/<procedure>/<offer>`) to fetch included services and provider details (mode=providerDetails or procedurePrices).",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "MDsave provider offer URLs",
+      "type": "array"
+    },
     "quantity": {
       "description": "Number of tablets, capsules or units to price (mode=drugPrices, byUrl). Use the drug's own standard quantity where possible.",
       "maximum": 99999,
@@ -127,10 +200,45 @@
       "title": "Quantity",
       "type": "integer"
     },
+    "radiusMiles": {
+      "default": 50,
+      "description": "Maximum distance from the supplied US ZIP code for MDsave provider offers (source=mdsave, mode=procedurePrices).",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "sectionCaption": "Procedure and provider filters",
+      "sectionDescription": "Options for MDsave providers, Cost Plus variants and Medicare benchmarks.",
+      "title": "Radius (miles)",
+      "type": "integer"
+    },
     "searchQuery": {
-      "description": "Drug name, condition or drug-class keyword to search GoodRx for (mode=search), e.g. `blood pressure` or `metformin`.",
+      "description": "Keyword to search GoodRx drugs/conditions/classes (mode=search) or Cost Plus products (mode=cashPrices), or a procedure name for Medicare (mode=procedureBenchmarks).",
       "editor": "textfield",
       "title": "Search query",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "Ordering for MDsave offers, Cost Plus cash prices and Medicare benchmarks. GoodRx pharmacy rows use `sortPharmaciesBy` instead.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "distance",
+        "priceLow",
+        "priceHigh",
+        "rating",
+        "name"
+      ],
+      "enumTitles": [
+        "Relevance (closest or cheapest)",
+        "Distance from ZIP",
+        "Lowest price first",
+        "Highest price first",
+        "Highest rating first",
+        "Name (A-Z)"
+      ],
+      "prefill": "relevance",
+      "title": "Sort results by",
       "type": "string"
     },
     "sortPharmaciesBy": {
@@ -153,16 +261,38 @@
       "title": "Sort pharmacies by",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Which price-comparison source serves the request. `auto` detects it from the mode, URLs and procedure/drug inputs; `goodrx` keeps the original GoodRx behavior.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "goodrx",
+        "mdsave",
+        "costplus",
+        "medicare"
+      ],
+      "enumTitles": [
+        "Auto-detect from mode and URLs",
+        "GoodRx prescription prices",
+        "MDsave self-pay procedure prices",
+        "Cost Plus Drugs transparent cash prices",
+        "Medicare Procedure Price Lookup"
+      ],
+      "prefill": "auto",
+      "title": "Data source",
+      "type": "string"
+    },
     "startUrls": {
       "default": [],
-      "description": "GoodRx drug-page or /prices/ URLs to scrape directly (mode=byUrl). URL parameters such as `form`, `dosage` and `quantity` are honoured. Drug URLs are also accepted in drugInfo mode.",
+      "description": "URLs to scrape directly. GoodRx drug URLs work in mode=byUrl; MDsave procedure/provider URLs, Cost Plus product URLs and Medicare cost URLs are also accepted (mode=byUrl or source-specific modes).",
       "editor": "requestListSources",
       "prefill": [],
       "title": "GoodRx drug URLs",
       "type": "array"
     },
     "zipCode": {
-      "description": "US ZIP code (`10001`) or city/state (`Beverly Hills, CA`) used for local pharmacy prices (mode=drugPrices, byUrl). Leave empty for GoodRx's national/default location.",
+      "description": "US ZIP code (`10001`) or city/state (`Beverly Hills, CA`) used for GoodRx local prices. MDsave uses a 5-digit ZIP for radius filtering. Leave empty for national/default results.",
       "editor": "textfield",
       "prefill": "10001",
       "title": "ZIP code or location",
@@ -170,7 +300,7 @@
     },
     "zipCodes": {
       "default": [],
-      "description": "Several ZIP codes or city/state strings to price in one run (mode=drugPrices, byUrl). Merged with `zipCode` and deduplicated.",
+      "description": "Several ZIP codes or city/state strings to price in one run (GoodRx; MDsave ZIP radius filtering). Merged with `zipCode` and deduplicated.",
       "editor": "stringList",
       "prefill": [],
       "title": "Locations",
@@ -181,6 +311,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "GoodRx Drug Price Comparison Input",
+  "title": "Drug & Procedure Price Comparison Input",
   "type": "object"
 }

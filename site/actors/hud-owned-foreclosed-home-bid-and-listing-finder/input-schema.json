@@ -1,6 +1,42 @@
 {
-  "description": "Search HUD-owned foreclosed home listings by location, state, ZIP or pasted HUD URL, or look up HUD property contacts and accepted bid results. Filter by price, bedrooms, bathrooms, property type, status, financing, listing period, bidder types, amenities, parking and year built.",
+  "description": "Search HUD-owned foreclosures and county, government and bank-owned property auctions across HUD Home Store, Bid4Assets, GovDeals, HomeSteps, RealtyTrac and Auction.com. Filter by location, price, property facts, sale type and auction status, or replay pasted URLs.",
   "properties": {
+    "auctionStatus": {
+      "default": "open",
+      "description": "Live/open listings, closed/sold history, or both. Applies to Bid4Assets, GovDeals, HomeSteps, RealtyTrac and Auction.com; HUD returns live listings regardless.",
+      "editor": "select",
+      "enum": [
+        "open",
+        "closed",
+        "all"
+      ],
+      "enumTitles": [
+        "Open (live)",
+        "Closed (sold)",
+        "All"
+      ],
+      "prefill": "open",
+      "title": "Auction status (auction sources)",
+      "type": "string"
+    },
+    "auctionType": {
+      "description": "Bid4Assets real-estate sale type. Required for `mode=byAuctionType`; also filters Bid4Assets search results.",
+      "editor": "select",
+      "enum": [
+        "taxLien",
+        "taxDeed",
+        "sheriffSale",
+        "surplus"
+      ],
+      "enumTitles": [
+        "Tax Lien Certificate",
+        "Tax Deed Sale",
+        "Sheriff Sale",
+        "Surplus Funds"
+      ],
+      "title": "Auction type (Bid4Assets)",
+      "type": "string"
+    },
     "bathroomsMax": {
       "description": "Only include listings with at most this many bathrooms.",
       "maximum": 20,
@@ -53,6 +89,92 @@
       "type": "array",
       "uniqueItems": true
     },
+    "category": {
+      "default": "",
+      "description": "Optional property-type subcategory for Bid4Assets real-estate searches (channel Real Estate).",
+      "editor": "select",
+      "enum": [
+        "",
+        "01",
+        "02",
+        "03",
+        "05",
+        "06",
+        "99"
+      ],
+      "enumTitles": [
+        "Any property type",
+        "Agricultural",
+        "Bid & Assume",
+        "Commercial",
+        "Residential",
+        "Timeshares",
+        "Other"
+      ],
+      "prefill": "",
+      "title": "Bid4Assets property type",
+      "type": "string"
+    },
+    "channel": {
+      "default": "22",
+      "description": "Bid4Assets marketplace vertical. Defaults to Real Estate (`22`), this actor's focus; other channels let you query adjacent Bid4Assets inventory.",
+      "editor": "select",
+      "enum": [
+        "22",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "21",
+        "23",
+        "24",
+        "25",
+        "26"
+      ],
+      "enumTitles": [
+        "Real Estate",
+        "Cars & Vehicles",
+        "Art",
+        "Coins",
+        "Collectibles",
+        "Computers",
+        "Consumer Electronics",
+        "Financial Instruments",
+        "Industrial Equipment",
+        "Inventory",
+        "Jewelry",
+        "Memorabilia",
+        "Sports Equipment",
+        "Apparel, Shoes and Accessories",
+        "Home and Garden",
+        "Toys and Hobbies"
+      ],
+      "prefill": "22",
+      "title": "Bid4Assets marketplace channel",
+      "type": "string"
+    },
+    "criteria": {
+      "default": "",
+      "description": "Keyword or parcel/APN number sent to Bid4Assets search (also used as an extra filter in Bid4Assets browse modes). In Bid4Assets search mode an empty value defaults to `tax lien`.",
+      "editor": "textfield",
+      "title": "Bid4Assets search keyword or parcel",
+      "type": "string"
+    },
+    "dateRangeMonths": {
+      "default": 6,
+      "description": "How far back to search Bid4Assets closed/all auctions (1-6 months).",
+      "maximum": 6,
+      "minimum": 1,
+      "prefill": 6,
+      "title": "Historical range (months)",
+      "type": "integer"
+    },
     "fhaFinancing": {
       "default": "",
       "description": "Only include listings with this FHA financing category (mode=search/urls).",
@@ -100,6 +222,17 @@
       "type": "array",
       "uniqueItems": true
     },
+    "keywords": {
+      "default": [],
+      "description": "Optional words matched against the listing title, address, description or category for the selected source(s). Multiple keywords are OR'ed.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Keywords",
+      "type": "array"
+    },
     "listingPeriods": {
       "default": [],
       "description": "Only include listings in these bidding periods (mode=search/urls). Leave empty for all periods.",
@@ -124,7 +257,7 @@
     },
     "locations": {
       "default": [],
-      "description": "One or more locations (mode=search), case numbers or full addresses (mode=contacts), or state codes (mode=bidResults). Accepts a state code or name (TX, Texas), `City, ST` (Houston, TX), `County, ST` (Harris County, TX), 5-digit ZIP or ZIP+4, full address as `street, city, state`, or 10-character case number (495-894386).",
+      "description": "One or more locations or identifiers. Accepts a state code or name (TX, Texas), `City, ST` (Houston, TX), `County, ST` (Harris County, TX), 5-digit ZIP or ZIP+4, full address as `street, city, state`, or a HUD case number. Used by all search sources; contacts mode expects a HUD case number or full address.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -137,28 +270,43 @@
     },
     "maxItems": {
       "default": 100,
-      "description": "Maximum number of unique records to return in any mode.",
+      "description": "Maximum number of unique records to return (1-5000). Applies to every mode and source.",
       "maximum": 5000,
       "minimum": 1,
       "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
+    "maxPages": {
+      "default": 5,
+      "description": "Maximum result pages fetched per source and query (1-200). Raise it for rare property/sale-type searches on sources filtered client-side.",
+      "maximum": 200,
+      "minimum": 1,
+      "prefill": 5,
+      "title": "Max pages per source",
+      "type": "integer"
+    },
     "mode": {
       "default": "search",
-      "description": "What to fetch: `search` searches current HUD listings; `urls` processes pasted HUD search or detail URLs; `contacts` looks up contacts for a HUD-owned property; `bidResults` returns recent accepted bid results for a state.",
+      "description": "What to fetch: `search` searches listings; `urls` processes pasted search, storefront or detail URLs; `contacts` looks up HUD-owned property contacts; `bidResults` returns HUD accepted bid results; `byAuctionType` and `byState` browse Bid4Assets event listings; `byStorefront` browses parcel-level county tax-sale and sheriff-sale records.",
       "editor": "select",
       "enum": [
         "search",
         "urls",
         "contacts",
-        "bidResults"
+        "bidResults",
+        "byAuctionType",
+        "byState",
+        "byStorefront"
       ],
       "enumTitles": [
-        "Search current HUD listings",
-        "Scrape pasted HUD URLs",
+        "Search listings",
+        "Scrape pasted URLs",
         "Look up HUD property contacts",
-        "Fetch accepted bid results"
+        "Fetch HUD accepted bid results",
+        "Browse Bid4Assets by auction type",
+        "Browse Bid4Assets by state",
+        "Browse Bid4Assets sale parcels"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -242,6 +390,38 @@
       "title": "Only $100 Down Program listings",
       "type": "boolean"
     },
+    "propertyCategories": {
+      "default": [],
+      "description": "Only include these normalized property categories across HUD and all auction sources. Leave empty for all.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "single-family",
+          "condo",
+          "townhouse",
+          "multi-family",
+          "mobile-home",
+          "land",
+          "commercial",
+          "other"
+        ],
+        "enumTitles": [
+          "Single-family home",
+          "Condo",
+          "Townhouse",
+          "Multi-family",
+          "Mobile / manufactured home",
+          "Land",
+          "Commercial",
+          "Other"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Property categories (all sources)",
+      "type": "array",
+      "uniqueItems": true
+    },
     "propertyStatuses": {
       "default": [],
       "description": "Only include these live HUD listing statuses (mode=search/urls). Leave empty for all statuses.",
@@ -270,7 +450,7 @@
     },
     "propertyTypes": {
       "default": [],
-      "description": "Only include these property types (mode=search/urls). Leave empty for all types.",
+      "description": "HUD property types to include (Single Family Home, Condo, Manufactured Home). Leave empty for all types. Use propertyCategories for normalized cross-source filtering.",
       "editor": "select",
       "items": {
         "enum": [
@@ -290,9 +470,135 @@
       "type": "array",
       "uniqueItems": true
     },
+    "saleTypes": {
+      "default": [],
+      "description": "Only include listings with one of these normalized sale types across auction and foreclosure sources. Leave empty for all.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "bank-owned",
+          "foreclosure",
+          "pre-foreclosure",
+          "reo",
+          "hud-owned",
+          "freddie-mac",
+          "tax-lien",
+          "tax-deed",
+          "sheriff-sale",
+          "surplus-funds",
+          "government-surplus",
+          "private-seller",
+          "auction",
+          "other"
+        ],
+        "enumTitles": [
+          "Bank-owned",
+          "Foreclosure",
+          "Pre-foreclosure",
+          "REO",
+          "HUD-owned",
+          "Freddie Mac",
+          "Tax lien",
+          "Tax deed",
+          "Sheriff sale",
+          "Surplus funds",
+          "Government surplus",
+          "Private seller",
+          "Auction",
+          "Other"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Sale types",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "sortBy": {
+      "default": "",
+      "description": "How to order results. Bid4Assets uses its own sort fields; other sources use relevance, auction date, price or newest.",
+      "editor": "select",
+      "enum": [
+        "",
+        "closeDateAsc",
+        "closeDateDesc",
+        "openDateAsc",
+        "openDateDesc",
+        "currentBidHighToLow",
+        "currentBidLowToHigh",
+        "bidCountHighToLow",
+        "titleAZ",
+        "auctionIdAsc",
+        "relevance",
+        "auctionDate",
+        "priceLow",
+        "priceHigh",
+        "newest"
+      ],
+      "enumTitles": [
+        "Default (relevance)",
+        "Close date: soonest first",
+        "Close date: latest first",
+        "Open date: oldest first",
+        "Open date: newest first",
+        "Current bid: high to low",
+        "Current bid: low to high",
+        "Bid count: high to low",
+        "Title A-Z",
+        "Auction ID",
+        "Relevance",
+        "Auction date: soonest first",
+        "Price: low to high",
+        "Price: high to low",
+        "Newest first"
+      ],
+      "prefill": "",
+      "title": "Sort order",
+      "type": "string"
+    },
+    "source": {
+      "default": "hudHomes",
+      "description": "Which marketplace or site to query. `hudHomes` (default) searches HUD Home Store; `bid4assets` searches county tax-lien, tax-deed and sheriff-sale auctions; `govdeals` searches government real estate auctions; `homesteps` searches Freddie Mac-owned homes; `realtytrac` searches foreclosure and auction listings; `auctioncom` searches Auction.com bank-owned auctions; `all` queries every source.",
+      "editor": "select",
+      "enum": [
+        "hudHomes",
+        "bid4assets",
+        "govdeals",
+        "homesteps",
+        "realtytrac",
+        "auctioncom",
+        "all"
+      ],
+      "enumTitles": [
+        "HUD Home Store",
+        "Bid4Assets county auctions",
+        "GovDeals government real estate",
+        "HomeSteps (Freddie Mac)",
+        "RealtyTrac",
+        "Auction.com",
+        "All sources"
+      ],
+      "prefill": "hudHomes",
+      "title": "Source",
+      "type": "string"
+    },
+    "squareFeetMax": {
+      "description": "Only include listings with at most this interior square footage. Detail enrichment is enabled automatically on HomeSteps/RealtyTrac when set.",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Square feet (max)",
+      "type": "integer"
+    },
+    "squareFeetMin": {
+      "description": "Only include listings with at least this interior square footage. Detail enrichment is enabled automatically on HomeSteps/RealtyTrac when set.",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Square feet (min)",
+      "type": "integer"
+    },
     "startUrls": {
       "default": [],
-      "description": "HUD Home Store URLs to scrape (mode=urls): `https://www.hudhomestore.gov/searchresult?citystate=...` (optionally with `filters=<JSON>`) or `https://www.hudhomestore.gov/propertydetails?caseNumber=...`.",
+      "description": "Search or detail URLs to replay in `mode=urls`, passed as request-list objects with a `url` field. Supports HUD Home Store `searchresult`/`propertydetails` URLs, Bid4Assets and GovDeals search URLs, HomeSteps listing search/detail URLs, RealtyTrac search/property URLs, and Auction.com residential/detail URLs. The source is detected from each host.",
       "editor": "requestListSources",
       "items": {
         "properties": {
@@ -308,9 +614,121 @@
       "title": "Pasted HUD URLs",
       "type": "array"
     },
+    "state": {
+      "description": "Single US state for Bid4Assets browse or search. Required for `mode=byState` when `states` is empty.",
+      "editor": "select",
+      "enum": [
+        "AL",
+        "AK",
+        "AZ",
+        "AR",
+        "CA",
+        "CO",
+        "CT",
+        "DE",
+        "DC",
+        "FL",
+        "GA",
+        "HI",
+        "ID",
+        "IL",
+        "IN",
+        "IA",
+        "KS",
+        "KY",
+        "LA",
+        "ME",
+        "MD",
+        "MA",
+        "MI",
+        "MN",
+        "MS",
+        "MO",
+        "MT",
+        "NE",
+        "NV",
+        "NH",
+        "NJ",
+        "NM",
+        "NY",
+        "NC",
+        "ND",
+        "OH",
+        "OK",
+        "OR",
+        "PA",
+        "RI",
+        "SC",
+        "SD",
+        "TN",
+        "TX",
+        "UT",
+        "VT",
+        "VA",
+        "WA",
+        "WV",
+        "WI",
+        "WY"
+      ],
+      "enumTitles": [
+        "Alabama",
+        "Alaska",
+        "Arizona",
+        "Arkansas",
+        "California",
+        "Colorado",
+        "Connecticut",
+        "Delaware",
+        "District of Columbia",
+        "Florida",
+        "Georgia",
+        "Hawaii",
+        "Idaho",
+        "Illinois",
+        "Indiana",
+        "Iowa",
+        "Kansas",
+        "Kentucky",
+        "Louisiana",
+        "Maine",
+        "Maryland",
+        "Massachusetts",
+        "Michigan",
+        "Minnesota",
+        "Mississippi",
+        "Missouri",
+        "Montana",
+        "Nebraska",
+        "Nevada",
+        "New Hampshire",
+        "New Jersey",
+        "New Mexico",
+        "New York",
+        "North Carolina",
+        "North Dakota",
+        "Ohio",
+        "Oklahoma",
+        "Oregon",
+        "Pennsylvania",
+        "Rhode Island",
+        "South Carolina",
+        "South Dakota",
+        "Tennessee",
+        "Texas",
+        "Utah",
+        "Vermont",
+        "Virginia",
+        "Washington",
+        "West Virginia",
+        "Wisconsin",
+        "Wyoming"
+      ],
+      "title": "State (Bid4Assets)",
+      "type": "string"
+    },
     "states": {
       "default": [],
-      "description": "Select one or more HUD jurisdictions to search (mode=search; also accepted for mode=bidResults). Leave empty to use locations or nationwide.",
+      "description": "Select one or more states/territories to search across HUD and auction sources. Leave empty to use locations or a nationwide sweep. HUD search requires at least one state or location.",
       "editor": "select",
       "items": {
         "enum": [
@@ -453,6 +871,6 @@
   },
   "required": [],
   "schemaVersion": 1,
-  "title": "HUD-Owned Foreclosed Home Bid & Listing Finder Input",
+  "title": "Foreclosure & Property Auction Search Input",
   "type": "object"
 }

@@ -1,15 +1,24 @@
 {
-  "description": "Search Morrisons UK groceries, browse a department or all products, pull weekly deals, or look up product, category, search and promotions URLs.",
+  "description": "Search Morrisons UK groceries, compare UK supermarket prices via Trolley.co.uk, and look up barcodes, ingredients and nutrition via Open Food Facts. No login, cookies or API key required.",
   "properties": {
+    "barcodes": {
+      "description": "EAN, UPC or GTIN barcodes (8-14 digits) or Open Food Facts product URLs to look up in mode=byBarcode.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Barcodes / GTINs (source=openfoodfacts)",
+      "type": "array"
+    },
     "brand": {
-      "description": "Only emit products whose brand contains this text (case-insensitive), e.g. Cravendale.",
+      "description": "Only emit products whose brand contains this text (case-insensitive), e.g. Cravendale. Legacy Trolley brandFilter is accepted and mapped in code.",
       "editor": "textfield",
       "title": "Filter by brand",
       "type": "string"
     },
     "category": {
       "default": "176739",
-      "description": "Morrisons department to browse. Unknown values fall back to Fresh Foods.",
+      "description": "Morrisons department to browse in mode=byCategory. Unknown values fall back to Fresh Foods.",
       "editor": "select",
       "enum": [
         "192077",
@@ -60,11 +69,24 @@
         "Events, Inspiration & Ways To Save"
       ],
       "prefill": "176739",
-      "title": "Department (mode=byCategory)",
+      "title": "Morrisons department (source=morrisons)",
+      "type": "string"
+    },
+    "categorySlug": {
+      "description": "A Trolley.co.uk /explore/ category slug, e.g. vanilla-ice-creams, salted-butter, single-malt-whiskeys, or a full https://www.trolley.co.uk/explore/... URL. Used in mode=byCategory.",
+      "editor": "textfield",
+      "title": "Trolley category slug (source=trolley)",
+      "type": "string"
+    },
+    "countryCode": {
+      "default": "GB",
+      "description": "ISO 3166-1 alpha-2 country code for Open Prices search observations (default GB). Leave empty or `all` for global observations. Barcode lookups return observations from all locations and currencies.",
+      "editor": "textfield",
+      "title": "Country code (source=openprices)",
       "type": "string"
     },
     "dealsCategory": {
-      "description": "Optional department to scope weekly deals. Leave empty to fetch all current deals.",
+      "description": "Optional Morrisons department to scope weekly deals in mode=weeklyDeals. Leave empty to fetch all current deals.",
       "editor": "select",
       "enum": [
         "192077",
@@ -114,13 +136,14 @@
         "Kiosk",
         "Events, Inspiration & Ways To Save"
       ],
-      "title": "Deals department (mode=weeklyDeals)",
+      "title": "Morrisons deals department (source=morrisons)",
       "type": "string"
     },
     "dietary": {
-      "description": "Optional dietary or lifestyle filter applied through the storefront filter facet.",
+      "description": "Dietary or lifestyle filter. Morrisons uses its storefront facet; Trolley supports vegetarian, organic, vegan, halal, kosher and not tested on animals server-side; Open Food Facts matches labels/ingredients.",
       "editor": "select",
       "enum": [
+        "",
         "vegetarian",
         "vegan",
         "glutenFree",
@@ -134,9 +157,11 @@
         "eggFree",
         "lactoseFree",
         "fairtrade",
-        "fatFree"
+        "fatFree",
+        "not tested on animals"
       ],
       "enumTitles": [
+        "Any (no filter)",
         "Vegetarian",
         "Vegan",
         "Gluten free",
@@ -150,28 +175,71 @@
         "Egg free",
         "Lactose free",
         "Fairtrade",
-        "Fat free"
+        "Fat free",
+        "Not tested on animals"
       ],
       "title": "Dietary / lifestyle",
       "type": "string"
     },
+    "filterByStore": {
+      "description": "Only keep products/comparisons that include this retailer, e.g. Tesco, Asda, Sainsbury's. Applied server-side for Trolley search and Open Prices store filtering (`location__osm_name__like`); applied to per-retailer data on other Trolley modes.",
+      "editor": "select",
+      "enum": [
+        "Asda",
+        "Tesco",
+        "Sainsbury's",
+        "Morrisons",
+        "Co-op",
+        "Iceland",
+        "Boots",
+        "Superdrug",
+        "ALDI",
+        "Waitrose",
+        "Poundland",
+        "Savers",
+        "Ocado",
+        "Amazon",
+        "Ebay",
+        "Pets At Home"
+      ],
+      "enumTitles": [
+        "Asda",
+        "Tesco",
+        "Sainsbury's",
+        "Morrisons",
+        "Co-op",
+        "Iceland",
+        "Boots",
+        "Superdrug",
+        "ALDI",
+        "Waitrose",
+        "Poundland",
+        "Savers",
+        "Ocado",
+        "Amazon",
+        "Ebay",
+        "Pets At Home"
+      ],
+      "title": "Filter results to a retailer (source=trolley)",
+      "type": "string"
+    },
     "includeDetails": {
       "default": false,
-      "description": "Fetch each product's detail page data (ingredients, allergens, nutrition, storage, description, origin, manufacturer and more). Adds one extra request per product.",
+      "description": "Fetch each Morrisons product's detail page data (ingredients, allergens, nutrition, storage, description, origin, manufacturer and more). Adds one extra request per product.",
       "prefill": false,
-      "title": "Include product details",
+      "title": "Include product details (source=morrisons)",
       "type": "boolean"
     },
     "includeReviews": {
       "default": false,
-      "description": "Fetch written customer reviews, review count and rating histogram for each emitted product. Adds one or more extra requests per product; leave off for price-only runs.",
+      "description": "Fetch Morrisons written customer reviews, review count and rating histogram for each emitted product. Adds one or more extra requests per product; leave off for price-only runs.",
       "prefill": false,
-      "title": "Include customer reviews",
+      "title": "Include customer reviews (source=morrisons)",
       "type": "boolean"
     },
     "maxItems": {
       "default": 30,
-      "description": "Hard cap on emitted products across the whole run.",
+      "description": "Hard cap on emitted products across the whole run. Morrisons supports up to 50000; Trolley and Open Food Facts are capped at 500 per run.",
       "maximum": 50000,
       "minimum": 1,
       "prefill": 3,
@@ -187,11 +255,11 @@
     },
     "maxReviewsPerProduct": {
       "default": 20,
-      "description": "Maximum number of written reviews to collect per product when includeReviews is on. reviewCount still reports the full total.",
+      "description": "Maximum number of written reviews to collect per Morrisons product when includeReviews is on. reviewCount still reports the full total.",
       "maximum": 500,
       "minimum": 1,
       "prefill": 20,
-      "title": "Max reviews per product",
+      "title": "Max reviews per product (source=morrisons)",
       "type": "integer"
     },
     "minPrice": {
@@ -203,21 +271,37 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch. Morrisons supports search, byCategory, weeklyDeals, byUrls and allProducts. Trolley supports search, byCategory, byProductIds and dealsByStore. Open Food Facts and Open Prices support search and byBarcode. Aliases (`category`, `deals`, `detail`, `catalog`, `barcode`) are mapped in code.",
       "editor": "select",
       "enum": [
         "search",
         "byCategory",
         "weeklyDeals",
         "byUrls",
-        "allProducts"
+        "allProducts",
+        "byProductIds",
+        "dealsByStore",
+        "byBarcode",
+        "category",
+        "deals",
+        "detail",
+        "catalog",
+        "barcode"
       ],
       "enumTitles": [
         "Search by keyword",
-        "Browse a department",
+        "Browse a category / department",
         "Weekly deals / promotions",
         "Lookup by URL or product ID",
-        "Browse all products"
+        "Browse all products",
+        "Lookup by product IDs (Trolley)",
+        "Deals at a store (Trolley)",
+        "Lookup by barcode (Open Food Facts)",
+        "Browse a category (alias)",
+        "Deals / specials (alias)",
+        "Product detail (alias)",
+        "Full catalog (alias)",
+        "Barcode lookup (alias)"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -227,12 +311,12 @@
       "default": false,
       "description": "Only emit products Morrisons flags as new.",
       "prefill": false,
-      "title": "New products only",
+      "title": "New products only (source=morrisons)",
       "type": "boolean"
     },
     "onSaleOnly": {
       "default": false,
-      "description": "Only emit products currently on a promotional offer.",
+      "description": "Only emit products currently on a promotional offer or price cut.",
       "prefill": false,
       "title": "On sale only",
       "type": "boolean"
@@ -245,7 +329,7 @@
     },
     "reviewSort": {
       "default": "NEWEST",
-      "description": "How to order written reviews when includeReviews is on.",
+      "description": "How to order Morrisons written reviews when includeReviews is on.",
       "editor": "select",
       "enum": [
         "NEWEST",
@@ -262,32 +346,40 @@
         "Most helpful first"
       ],
       "prefill": "NEWEST",
-      "title": "Review sort order",
+      "title": "Review sort order (source=morrisons)",
       "type": "string"
     },
     "searchQueries": {
-      "description": "One or more search queries run in a single job, e.g. [\"milk\", \"bread\"]. Takes precedence over searchQuery. Results are deduplicated across queries.",
+      "description": "One or more search queries run in a single job, e.g. [\"milk\", \"bread\"]. Takes precedence over searchQuery. Results are deduplicated across queries on all sources.",
       "editor": "stringList",
       "items": {
         "type": "string"
       },
-      "title": "Search queries (mode=search)",
+      "title": "Search queries",
       "type": "array"
     },
     "searchQuery": {
       "default": "milk",
-      "description": "Free-text product search, e.g. milk, chicken breast, chocolate, or a full product name. Used when searchQueries is empty. Full queries are sent without truncation.",
+      "description": "Free-text product search, e.g. milk, chicken breast, chocolate, or a full product name. Used when searchQueries is empty. Full queries are sent without truncation on Morrisons.",
       "editor": "textfield",
       "prefill": "milk",
-      "title": "Search query (mode=search)",
+      "title": "Search query",
+      "type": "string"
+    },
+    "sizeFilter": {
+      "description": "Only return Trolley search results of this pack size, e.g. 1l, 500ml, 2l. Must match a size Trolley shows for the query.",
+      "editor": "textfield",
+      "title": "Pack size filter (source=trolley)",
       "type": "string"
     },
     "sortBy": {
       "default": "favorite",
-      "description": "How to order emitted products.",
+      "description": "How to order emitted products. Legacy Trolley sortOrder (`relevance`/`price`) is mapped in code.",
       "editor": "select",
       "enum": [
         "favorite",
+        "relevance",
+        "price",
         "priceAscending",
         "priceDescending",
         "pricePerAscending",
@@ -296,6 +388,8 @@
       ],
       "enumTitles": [
         "Featured / relevance",
+        "Relevance (Trolley)",
+        "Lowest price first",
         "Price: low to high",
         "Price: high to low",
         "Unit price: low to high",
@@ -306,13 +400,78 @@
       "title": "Sort order",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Which storefront, comparison site or price database to use. `auto` detects the source from pasted URLs or source-specific inputs and defaults to Morrisons. `morrisons` (direct UK catalog), `trolley` (UK multi-retailer price comparison), `openfoodfacts` (barcode, ingredients, nutrition) or `openprices` (crowd-sourced UK price observations).",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "morrisons",
+        "trolley",
+        "openfoodfacts",
+        "openprices"
+      ],
+      "enumTitles": [
+        "Auto-detect (defaults to Morrisons)",
+        "Morrisons (United Kingdom)",
+        "Trolley.co.uk (UK price comparison)",
+        "Open Food Facts (barcodes, ingredients, nutrition)",
+        "Open Prices (crowd-sourced UK price observations)"
+      ],
+      "prefill": "morrisons",
+      "title": "Source",
+      "type": "string"
+    },
+    "store": {
+      "default": "tesco",
+      "description": "Retailer to pull current deals from in Trolley mode=dealsByStore (16 UK retailers).",
+      "editor": "select",
+      "enum": [
+        "asda",
+        "tesco",
+        "sainsburys",
+        "morrisons",
+        "coop",
+        "iceland",
+        "boots",
+        "superdrug",
+        "aldi",
+        "waitrose",
+        "poundland",
+        "savers",
+        "ocado",
+        "amazon",
+        "ebay",
+        "petsathome"
+      ],
+      "enumTitles": [
+        "Asda",
+        "Tesco",
+        "Sainsbury's",
+        "Morrisons",
+        "Co-op",
+        "Iceland",
+        "Boots",
+        "Superdrug",
+        "ALDI",
+        "Waitrose",
+        "Poundland",
+        "Savers",
+        "Ocado",
+        "Amazon",
+        "Ebay",
+        "Pets At Home"
+      ],
+      "title": "Trolley deals retailer (source=trolley)",
+      "type": "string"
+    },
     "urls": {
-      "description": "Product URLs, bare numeric product IDs, category URLs, search URLs, promotions URLs, /offers/ landing URLs, or /categories. Unsupported entries are skipped with a warning.",
+      "description": "Morrisons product URLs/IDs, category/search/promotions/offer URLs; Trolley product IDs, product paths or full URLs; or Open Food Facts barcode/product URLs. Used by lookup modes (byUrls, byProductIds, byBarcode).",
       "editor": "stringList",
       "items": {
         "type": "string"
       },
-      "title": "URLs or product IDs (mode=byUrls)",
+      "title": "URLs, IDs or barcodes",
       "type": "array"
     }
   },
@@ -320,6 +479,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Morrisons UK Grocery Price & Offer Finder Input",
+  "title": "Morrisons & UK Supermarket Grocery Price Comparison Input",
   "type": "object"
 }

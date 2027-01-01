@@ -1,6 +1,26 @@
 {
-  "description": "Search sanctions, PEP and watchlist entities, stream a bulk dataset, look up full entity profiles with associates, or browse all datasets. Uses OpenSanctions' free bulk data and public pages — no API key, cookies or proxy.",
+  "description": "Search, stream and enrich sanctions, PEP and watchlist data from OpenSanctions, FBI wanted persons and stolen art, and the official US OFAC SDN, UN Security Council, UK and Canada sanctions lists. No API key, cookies or proxy.",
   "properties": {
+    "ageMax": {
+      "description": "Maximum age (FBI wanted mode).",
+      "maximum": 120,
+      "minimum": 0,
+      "title": "FBI maximum age",
+      "type": "integer"
+    },
+    "ageMin": {
+      "description": "Minimum age (FBI wanted mode).",
+      "maximum": 120,
+      "minimum": 0,
+      "title": "FBI minimum age",
+      "type": "integer"
+    },
+    "build": {
+      "description": "Filter FBI wanted persons by build text, e.g. `Medium` (FBI wanted mode).",
+      "editor": "textfield",
+      "title": "FBI build",
+      "type": "string"
+    },
     "collection": {
       "default": "all",
       "description": "In `listDatasets`, show only datasets that belong to this OpenSanctions collection.",
@@ -43,9 +63,160 @@
       "type": "string"
     },
     "country": {
-      "description": "Filter to entities tied to a country: `ru`, `ir`, `kp`, `us` or names such as `Russia`, `Iran`, `Soviet Union`. Names are normalized to the alpha-2/custom code used by the data. Matches country, nationality, citizenship and jurisdiction properties.",
+      "description": "Filter to entities tied to a country: ISO 3166-1 alpha-2 (`ru`, `ir`, `us`) or names (`Russia`, `Iran`). Country names are normalized. Applies to OpenSanctions, official sanctions feeds and FBI nationality/possible countries.",
       "editor": "textfield",
       "title": "Country (ISO 3166-1 alpha-2 or name)",
+      "type": "string"
+    },
+    "crimeCategory": {
+      "default": "",
+      "description": "Filter FBI stolen art crimes by category (FBI artCrimes mode). Legacy category names such as `sculptures`, `prints`, `drawings`, `ceramics` and `numismatic` are mapped to the live FBI categories.",
+      "editor": "select",
+      "enum": [
+        "",
+        "paintings",
+        "sculpture",
+        "print",
+        "books",
+        "photograph",
+        "bowl",
+        "vase",
+        "dollsandfigurines",
+        "rings",
+        "tapestry",
+        "lamp",
+        "necklaces",
+        "mask",
+        "altar",
+        "blades",
+        "carpet",
+        "box",
+        "stringinstruments",
+        "earrings",
+        "bracelets",
+        "cabinet",
+        "candlestick",
+        "cannon",
+        "condiments",
+        "cross",
+        "crucifix",
+        "doors",
+        "figurine",
+        "firearms",
+        "firefurniture",
+        "flatware",
+        "guitars",
+        "guns",
+        "holloware",
+        "jardiniere",
+        "mirror",
+        "monstrance",
+        "mosaic",
+        "netsuke",
+        "pedestal",
+        "pendants",
+        "poster",
+        "rifle",
+        "sampler",
+        "screen",
+        "shrine",
+        "stamps",
+        "sundial",
+        "table",
+        "winecooler",
+        "bell",
+        "boats",
+        "boardgames",
+        "pocketwatch",
+        "drawing-watercolour",
+        "other-arts-and-antiques",
+        "ornamental-ceramic-wares",
+        "other-textiles",
+        "coins-and-paper-money",
+        "other-collectibles",
+        "sculptures",
+        "prints",
+        "drawings",
+        "decorative-arts",
+        "silver",
+        "ceramics",
+        "textiles",
+        "judaica",
+        "numismatic"
+      ],
+      "enumTitles": [
+        "All categories",
+        "Paintings",
+        "Sculpture",
+        "Print",
+        "Books",
+        "Photograph",
+        "Bowl",
+        "Vase",
+        "Dollsandfigurines",
+        "Rings",
+        "Tapestry",
+        "Lamp",
+        "Necklaces",
+        "Mask",
+        "Altar",
+        "Blades",
+        "Carpet",
+        "Box",
+        "Stringinstruments",
+        "Earrings",
+        "Bracelets",
+        "Cabinet",
+        "Candlestick",
+        "Cannon",
+        "Condiments",
+        "Cross",
+        "Crucifix",
+        "Doors",
+        "Figurine",
+        "Firearms",
+        "Firefurniture",
+        "Flatware",
+        "Guitars",
+        "Guns",
+        "Holloware",
+        "Jardiniere",
+        "Mirror",
+        "Monstrance",
+        "Mosaic",
+        "Netsuke",
+        "Pedestal",
+        "Pendants",
+        "Poster",
+        "Rifle",
+        "Sampler",
+        "Screen",
+        "Shrine",
+        "Stamps",
+        "Sundial",
+        "Table",
+        "Winecooler",
+        "Bell",
+        "Boats",
+        "Boardgames",
+        "Pocketwatch",
+        "Drawing Watercolour",
+        "Other Arts And Antiques",
+        "Ornamental Ceramic Wares",
+        "Other Textiles",
+        "Coins And Paper Money",
+        "Other Collectibles",
+        "Legacy: Sculptures",
+        "Legacy: Prints",
+        "Legacy: Drawings",
+        "Legacy: Decorative Arts",
+        "Legacy: Silver",
+        "Legacy: Ceramics",
+        "Legacy: Textiles",
+        "Legacy: Judaica",
+        "Legacy: Numismatic"
+      ],
+      "title": "FBI art crime category",
       "type": "string"
     },
     "dataset": {
@@ -112,7 +283,7 @@
       "type": "string"
     },
     "datasetName": {
-      "description": "Any dataset name or OpenSanctions dataset URL. In `getEntities` it overrides the dropdown. In `searchEntities` it scopes the search to one source dataset or collection (e.g. `us_ofac_sdn` or `peps`). In `getEntity` it enables a bulk fallback lookup when a profile page is unavailable.",
+      "description": "Any OpenSanctions dataset name or URL (source, collection or dataset page). In `getEntities` overrides the dropdown; in `searchEntities` scopes the search; in `getEntity` enables a bulk fallback lookup.",
       "editor": "textfield",
       "title": "Dataset name or URL (advanced override)",
       "type": "string"
@@ -144,14 +315,256 @@
     },
     "entityIds": {
       "default": [],
-      "description": "One or more OpenSanctions entity IDs (e.g. `Q7747`, `NK-22HtK7WrxZ2sU3rmhz6PuZ`) or entity profile URLs. Returns the full factsheet, identifiers, sanctions and relationships.",
+      "description": "One or more entity IDs for `getEntity`: OpenSanctions IDs or profile URLs (e.g. `Q7747`), FBI wanted/art `uid` values, OFAC `uid`, UN `DATAID`/reference number, or UK `UniqueID`.",
       "editor": "stringList",
       "title": "Entity IDs (mode `getEntity`)",
       "type": "array"
     },
+    "eyes": {
+      "default": "",
+      "description": "Filter FBI wanted persons by eye color (FBI wanted mode).",
+      "editor": "select",
+      "enum": [
+        "",
+        "brown",
+        "blue",
+        "hazel",
+        "green",
+        "black",
+        "dark"
+      ],
+      "enumTitles": [
+        "Any",
+        "Brown",
+        "Blue",
+        "Hazel",
+        "Green",
+        "Black",
+        "Dark"
+      ],
+      "title": "FBI eyes",
+      "type": "string"
+    },
+    "fbiSortBy": {
+      "default": "modified",
+      "description": "Sort field for FBI wanted/art modes.",
+      "editor": "select",
+      "enum": [
+        "modified",
+        "publication",
+        "_score"
+      ],
+      "enumTitles": [
+        "Recently modified",
+        "Publication date",
+        "Relevance score"
+      ],
+      "title": "FBI sort field",
+      "type": "string"
+    },
+    "fieldOffice": {
+      "default": "",
+      "description": "Filter FBI wanted persons by the responsible field office (FBI wanted mode). Legacy values such as `new_york` or `los_angeles` are normalized.",
+      "editor": "select",
+      "enum": [
+        "",
+        "albany",
+        "albuquerque",
+        "atlanta",
+        "baltimore",
+        "billings",
+        "birmingham",
+        "boston",
+        "buffalo",
+        "charlotte",
+        "chicago",
+        "cincinnati",
+        "cleveland",
+        "columbia",
+        "dallas",
+        "denver",
+        "detroit",
+        "elpaso",
+        "honolulu",
+        "houston",
+        "indianapolis",
+        "jackson",
+        "kansascity",
+        "lasvegas",
+        "littlerock",
+        "losangeles",
+        "louisville",
+        "miami",
+        "milwaukee",
+        "minneapolis",
+        "mobile",
+        "nashville",
+        "newark",
+        "newhaven",
+        "neworleans",
+        "newyork",
+        "oklahomacity",
+        "omaha",
+        "philadelphia",
+        "phoenix",
+        "pittsburgh",
+        "portland",
+        "richmond",
+        "sacramento",
+        "saltlakecity",
+        "sanantonio",
+        "sandiego",
+        "sanfrancisco",
+        "sanjuan",
+        "seattle",
+        "springfield",
+        "stlouis",
+        "tampa",
+        "washingtondc",
+        "el_paso",
+        "kansas_city",
+        "las_vegas",
+        "little_rock",
+        "los_angeles",
+        "new_haven",
+        "new_orleans",
+        "new_york",
+        "oklahoma_city",
+        "salt_lake_city",
+        "san_antonio",
+        "san_diego",
+        "san_francisco",
+        "san_juan",
+        "st_louis",
+        "washington_dc"
+      ],
+      "enumTitles": [
+        "All field offices",
+        "Albany",
+        "Albuquerque",
+        "Atlanta",
+        "Baltimore",
+        "Billings",
+        "Birmingham",
+        "Boston",
+        "Buffalo",
+        "Charlotte",
+        "Chicago",
+        "Cincinnati",
+        "Cleveland",
+        "Columbia",
+        "Dallas",
+        "Denver",
+        "Detroit",
+        "El Paso",
+        "Honolulu",
+        "Houston",
+        "Indianapolis",
+        "Jackson",
+        "Kansas City",
+        "Las Vegas",
+        "Little Rock",
+        "Los Angeles",
+        "Louisville",
+        "Miami",
+        "Milwaukee",
+        "Minneapolis",
+        "Mobile",
+        "Nashville",
+        "Newark",
+        "New Haven",
+        "New Orleans",
+        "New York",
+        "Oklahoma City",
+        "Omaha",
+        "Philadelphia",
+        "Phoenix",
+        "Pittsburgh",
+        "Portland",
+        "Richmond",
+        "Sacramento",
+        "Salt Lake City",
+        "San Antonio",
+        "San Diego",
+        "San Francisco",
+        "San Juan",
+        "Seattle",
+        "Springfield",
+        "St. Louis",
+        "Tampa",
+        "Washington, D.C.",
+        "Legacy alias: El Paso",
+        "Legacy alias: Kansas City",
+        "Legacy alias: Las Vegas",
+        "Legacy alias: Little Rock",
+        "Legacy alias: Los Angeles",
+        "Legacy alias: New Haven",
+        "Legacy alias: New Orleans",
+        "Legacy alias: New York",
+        "Legacy alias: Oklahoma City",
+        "Legacy alias: Salt Lake City",
+        "Legacy alias: San Antonio",
+        "Legacy alias: San Diego",
+        "Legacy alias: San Francisco",
+        "Legacy alias: San Juan",
+        "Legacy alias: St Louis",
+        "Legacy alias: Washington Dc"
+      ],
+      "title": "FBI field office",
+      "type": "string"
+    },
+    "hair": {
+      "default": "",
+      "description": "Filter FBI wanted persons by hair color (FBI wanted mode).",
+      "editor": "select",
+      "enum": [
+        "",
+        "brown",
+        "black",
+        "blond",
+        "gray",
+        "bald"
+      ],
+      "enumTitles": [
+        "Any",
+        "Brown",
+        "Black",
+        "Blond",
+        "Gray",
+        "Bald"
+      ],
+      "title": "FBI hair",
+      "type": "string"
+    },
+    "heightMax": {
+      "description": "Maximum height in inches (FBI wanted mode).",
+      "maximum": 120,
+      "minimum": 0,
+      "title": "FBI maximum height (inches)",
+      "type": "integer"
+    },
+    "heightMin": {
+      "description": "Minimum height in inches (FBI wanted mode).",
+      "maximum": 120,
+      "minimum": 0,
+      "title": "FBI minimum height (inches)",
+      "type": "integer"
+    },
+    "maker": {
+      "description": "Filter FBI stolen art records by maker or artist text (FBI artCrimes mode).",
+      "editor": "textfield",
+      "title": "FBI art maker",
+      "type": "string"
+    },
+    "materials": {
+      "description": "Filter FBI stolen art records by materials text (FBI artCrimes mode).",
+      "editor": "textfield",
+      "title": "FBI art materials",
+      "type": "string"
+    },
     "maxAliases": {
       "default": 0,
-      "description": "Cap the aliases array to keep records compact. `0` means no cap.",
+      "description": "Cap the aliases array per record (`0` = no cap). Applies to all sources.",
       "maximum": 1000,
       "minimum": 0,
       "title": "Max aliases per entity",
@@ -159,30 +572,40 @@
     },
     "maxItems": {
       "default": 100,
-      "description": "Maximum number of records to push (results, entities, profiles or datasets).",
+      "description": "Maximum number of records to push (results, entities, profiles, datasets, wanted persons or art crimes).",
       "maximum": 10000,
       "minimum": 1,
       "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
+    "measurements": {
+      "description": "Filter FBI stolen art records by measurements text (FBI artCrimes mode).",
+      "editor": "textfield",
+      "title": "FBI art measurements",
+      "type": "string"
+    },
     "mode": {
       "default": "searchEntities",
-      "description": "What to do: ranked search, stream a dataset's bulk entities, look up full entity profiles, or browse the dataset catalogue.",
+      "description": "What to do: ranked search, stream a dataset/official list, look up full entity profiles/IDs, browse datasets, or pull FBI wanted persons / stolen art crimes.",
       "editor": "select",
       "enum": [
         "searchEntities",
         "getEntities",
         "getEntity",
         "listDatasets",
-        "getDatasetEntities"
+        "getDatasetEntities",
+        "wantedPersons",
+        "artCrimes"
       ],
       "enumTitles": [
         "Search entities by name or keyword",
-        "Stream a dataset / collection (bulk)",
+        "Stream a dataset / collection / official list (bulk)",
         "Look up full entity profiles by ID",
         "Browse datasets and sources",
-        "Legacy: stream a dataset (same as bulk)"
+        "Legacy: stream a dataset (same as bulk)",
+        "FBI: wanted persons",
+        "FBI: stolen art crimes"
       ],
       "prefill": "searchEntities",
       "title": "Mode",
@@ -190,7 +613,7 @@
     },
     "nameMatchMode": {
       "default": "substring",
-      "description": "How `nameQuery` is matched. `fuzzy` ignores case, accents and punctuation.",
+      "description": "How `nameQuery` (and official-source search text) is matched. `fuzzy` ignores case, accents and punctuation.",
       "editor": "select",
       "enum": [
         "substring",
@@ -204,22 +627,137 @@
       "type": "string"
     },
     "nameQuery": {
-      "description": "Keep only entities whose name, alias, weak alias or previous name contains this text (used in `getEntities`).",
+      "description": "Keep only records whose name, alias or previous name contains this text (OpenSanctions bulk and all official/FBI list modes).",
       "editor": "textfield",
       "title": "Name filter (bulk modes)",
       "type": "string"
     },
     "offset": {
       "default": 0,
-      "description": "Skip this many results before emitting (pagination). Search pages advance 25 at a time; bulk and dataset modes skip matching records.",
+      "description": "Skip this many matching results before emitting (pagination) across all sources and modes.",
       "maximum": 1000000,
       "minimum": 0,
       "title": "Offset",
       "type": "integer"
     },
+    "period": {
+      "description": "Filter FBI stolen art records by period text (FBI artCrimes mode).",
+      "editor": "textfield",
+      "title": "FBI art period",
+      "type": "string"
+    },
+    "personClassification": {
+      "default": "",
+      "description": "Filter FBI wanted persons by classification (FBI wanted mode). Legacy values `Main`, `Victim` and `Victim (Juvenile)` are accepted and normalized.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Main",
+        "Victim",
+        "Victim (Juvenile)",
+        "Accomplice"
+      ],
+      "enumTitles": [
+        "All classifications",
+        "Fugitive / wanted / missing",
+        "Missing person / victim",
+        "Missing person (juvenile)",
+        "Accomplice"
+      ],
+      "title": "FBI person classification",
+      "type": "string"
+    },
+    "possibleCountries": {
+      "description": "Comma-separated possible country filter for FBI wanted persons (FBI wanted mode).",
+      "editor": "textfield",
+      "title": "FBI possible countries",
+      "type": "string"
+    },
+    "possibleStates": {
+      "description": "Comma-separated possible state filter for FBI wanted persons (FBI wanted mode).",
+      "editor": "textfield",
+      "title": "FBI possible states",
+      "type": "string"
+    },
+    "posterClassification": {
+      "default": "",
+      "description": "Filter FBI wanted persons by poster classification (FBI wanted mode).",
+      "editor": "select",
+      "enum": [
+        "",
+        "default",
+        "information",
+        "missing",
+        "terrorist",
+        "law-enforcement-assistance",
+        "fraudster",
+        "ten",
+        "crimes-against-children",
+        "kidnapping",
+        "ecap"
+      ],
+      "enumTitles": [
+        "All poster classifications",
+        "Standard wanted poster",
+        "Information sought",
+        "Missing person",
+        "Terrorism / Most Wanted",
+        "Law enforcement assistance",
+        "Cyber / fraud",
+        "Ten Most Wanted",
+        "Crimes against children",
+        "Kidnapping",
+        "ECAP (Child Abduction)"
+      ],
+      "title": "FBI poster classification",
+      "type": "string"
+    },
+    "race": {
+      "default": "",
+      "description": "Filter FBI wanted persons by race (FBI wanted mode).",
+      "editor": "select",
+      "enum": [
+        "",
+        "white",
+        "hispanic",
+        "black",
+        "asian",
+        "native"
+      ],
+      "enumTitles": [
+        "Any",
+        "White",
+        "Hispanic",
+        "Black",
+        "Asian",
+        "Native American"
+      ],
+      "title": "FBI race",
+      "type": "string"
+    },
+    "referenceNumber": {
+      "description": "Filter FBI stolen art records by National Stolen Art File reference number (FBI artCrimes mode).",
+      "editor": "textfield",
+      "title": "FBI art reference number",
+      "type": "string"
+    },
+    "rewardMax": {
+      "description": "Maximum reward in USD (FBI wanted mode).",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "FBI maximum reward (USD)",
+      "type": "integer"
+    },
+    "rewardMin": {
+      "description": "Minimum reward in USD (FBI wanted mode).",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "FBI minimum reward (USD)",
+      "type": "integer"
+    },
     "schema": {
       "default": "Any",
-      "description": "Filter by FollowTheMoney entity type. `Organization` includes companies and public bodies; `LegalEntity` includes persons and organizations; `Asset` includes vessels, airplanes, securities and wallets.",
+      "description": "Filter by entity type. `Organization` includes companies and public bodies; `LegalEntity` includes persons and organizations; `Asset` includes vessels, airplanes, securities and wallets. Official feeds map Person/Organization/Vessel/Airplane; FBI wanted uses Person and art crimes uses Artwork.",
       "editor": "select",
       "enum": [
         "Any",
@@ -232,7 +770,8 @@
         "Address",
         "Security",
         "CryptoWallet",
-        "Asset"
+        "Asset",
+        "Artwork"
       ],
       "enumTitles": [
         "Any type",
@@ -245,17 +784,34 @@
         "Address",
         "Security (share, bond, fund)",
         "Cryptocurrency wallet",
-        "Asset (vessels, airplanes, securities, wallets)"
+        "Asset (vessels, airplanes, securities, wallets)",
+        "Artwork (stolen art)"
       ],
       "title": "Entity type",
       "type": "string"
     },
     "searchQuery": {
-      "default": "Vladimir Putin",
-      "description": "Name, company or keyword to search (mode `searchEntities`). Supports OpenSanctions search syntax such as quotes for exact phrases and `~2` for spelling variants.",
+      "description": "Name, company or keyword to search (mode `searchEntities`). Also filters names/titles on official feeds (OFAC/UN/UK) and wanted/art titles on FBI. OpenSanctions search supports quotes for exact phrases and `~2` for spelling variants.",
       "editor": "textfield",
       "prefill": "Vladimir Putin",
       "title": "Search query",
+      "type": "string"
+    },
+    "sex": {
+      "default": "",
+      "description": "Filter FBI wanted persons by sex (FBI wanted mode).",
+      "editor": "select",
+      "enum": [
+        "",
+        "male",
+        "female"
+      ],
+      "enumTitles": [
+        "Any",
+        "Male",
+        "Female"
+      ],
+      "title": "FBI sex",
       "type": "string"
     },
     "sortBy": {
@@ -279,10 +835,72 @@
       "title": "Sort datasets by",
       "type": "string"
     },
+    "sortOrder": {
+      "default": "desc",
+      "description": "Sort direction for FBI wanted/art modes.",
+      "editor": "select",
+      "enum": [
+        "desc",
+        "asc"
+      ],
+      "enumTitles": [
+        "Newest / highest first",
+        "Oldest / lowest first"
+      ],
+      "title": "FBI sort order",
+      "type": "string"
+    },
+    "source": {
+      "default": "openSanctions",
+      "description": "Which source to query: OpenSanctions, the FBI public API (wanted persons and stolen art), or a direct official sanctions XML feed (US Treasury OFAC SDN, UN Security Council Consolidated List, UK Sanctions List, Canada SEMA consolidated list). Legacy inputs with mode `wantedPersons` or `artCrimes` automatically select the FBI source.",
+      "editor": "select",
+      "enum": [
+        "openSanctions",
+        "fbi",
+        "ofac",
+        "un",
+        "uk",
+        "ca"
+      ],
+      "enumTitles": [
+        "OpenSanctions (search, bulk, profiles & datasets)",
+        "FBI wanted persons & stolen art (api.fbi.gov)",
+        "US Treasury OFAC SDN list (official XML)",
+        "UN Security Council Consolidated List (official XML)",
+        "UK Sanctions List (FCDO / OFSI official XML)",
+        "Canada Consolidated Sanctions List (SEMA official XML)"
+      ],
+      "prefill": "openSanctions",
+      "title": "Data source",
+      "type": "string"
+    },
     "sourceDataset": {
       "description": "When streaming a collection, keep only entities that also appear in this source dataset (e.g. `us_ofac_sdn`). Leave empty for the whole collection.",
       "editor": "textfield",
       "title": "Only from source dataset",
+      "type": "string"
+    },
+    "status": {
+      "default": "",
+      "description": "Filter FBI wanted persons by record status (FBI wanted mode). Blank returns all statuses.",
+      "editor": "select",
+      "enum": [
+        "",
+        "na",
+        "captured",
+        "surrendered",
+        "deceased",
+        "resolved"
+      ],
+      "enumTitles": [
+        "All statuses",
+        "Active / not applicable",
+        "Captured",
+        "Surrendered",
+        "Deceased",
+        "Resolved"
+      ],
+      "title": "FBI wanted status",
       "type": "string"
     },
     "targetOnly": {
@@ -294,7 +912,7 @@
     },
     "topic": {
       "default": "any",
-      "description": "Filter by OpenSanctions risk topic. Topics are hierarchical: choosing `crime` also matches `crime.fin`, `crime.fraud`, etc. Use `Any` for no topic filter.",
+      "description": "Filter by risk topic (hierarchical: `crime` also matches `crime.fin`, etc.). For official sanctions feeds, `sanction` matches all records and other topics match program/regime text. For FBI, `wanted` matches wanted persons and `crime` matches stolen art.",
       "editor": "select",
       "enum": [
         "any",
@@ -348,12 +966,26 @@
       ],
       "title": "Risk topic",
       "type": "string"
+    },
+    "weightMax": {
+      "description": "Maximum weight in pounds (FBI wanted mode).",
+      "maximum": 2000,
+      "minimum": 0,
+      "title": "FBI maximum weight (lbs)",
+      "type": "integer"
+    },
+    "weightMin": {
+      "description": "Minimum weight in pounds (FBI wanted mode).",
+      "maximum": 2000,
+      "minimum": 0,
+      "title": "FBI minimum weight (lbs)",
+      "type": "integer"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "OpenSanctions Scraper Input",
+  "title": "OpenSanctions, FBI & Sanctions Lists Screening Input",
   "type": "object"
 }

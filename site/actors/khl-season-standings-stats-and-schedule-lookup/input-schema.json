@@ -1,9 +1,105 @@
 {
-  "description": "Search KHL players, browse season schedules and results, pull regular-season standings or playoff series, fetch team/player statistics and stat leaders, list clubs and player directories, or look up games, players and clubs by ID.",
+  "description": "Look up KHL, IIHF and NHL hockey data: player profiles and directories, season schedules and results, standings and playoff series, statistics and leaders, game details and protocols, tournament medal tables, IIHF news, and club profiles.",
   "properties": {
+    "category": {
+      "description": "Only return IIHF news articles in this category. Empty returns all categories.",
+      "editor": "select",
+      "enum": [
+        "",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "20",
+        "21",
+        "28",
+        "40"
+      ],
+      "enumTitles": [
+        "All categories",
+        "Olympic",
+        "World Juniors U20 Women (WW18)",
+        "Men's Worlds",
+        "World U18 Men (WM18)",
+        "Women's Worlds (WW)",
+        "World Juniors U20 (WM20)",
+        "IIHF",
+        "Continental Cup (CC)",
+        "Continental Cup Final (CCF)",
+        "Youth Olympic Games (YOGM)",
+        "Asian & Oceanian Men's (AOM)"
+      ],
+      "title": "IIHF news category (source=iihf, mode=search)",
+      "type": "string"
+    },
+    "eventId": {
+      "description": "Optional IIHF tournament ID (for example `969` for 2026 men's worlds, `773` for 2026 women's worlds, `781` for 2027 World Juniors, or any division tournament ID). Overrides eventYear and eventSlug.",
+      "editor": "number",
+      "maximum": 999999,
+      "minimum": 1,
+      "title": "IIHF tournament ID override (source=iihf)",
+      "type": "integer"
+    },
+    "eventSlug": {
+      "default": "wm",
+      "description": "IIHF tournament code: men's worlds (`wm`), women's worlds (`ww`), World Juniors (`wm20`), U18 men (`wm18`), U18 women (`ww18`) or Olympic men (`olympic`).",
+      "editor": "select",
+      "enum": [
+        "wm",
+        "ww",
+        "wm20",
+        "wm18",
+        "ww18",
+        "olympic"
+      ],
+      "enumTitles": [
+        "Men's World Championship (wm)",
+        "Women's World Championship (ww)",
+        "World Juniors U20 (wm20)",
+        "World U18 (wm18)",
+        "Women's U18 (ww18)",
+        "Olympic tournament (men)"
+      ],
+      "prefill": "wm",
+      "title": "IIHF event (source=iihf)",
+      "type": "string"
+    },
+    "eventYear": {
+      "default": "2026",
+      "description": "Tournament year for IIHF schedule, standings and player modes, e.g. `2026`. Ignored when `eventId` is supplied.",
+      "editor": "select",
+      "enum": [
+        "2027",
+        "2026",
+        "2025",
+        "2024",
+        "2023",
+        "2022",
+        "2021",
+        "2020",
+        "2019"
+      ],
+      "enumTitles": [
+        "2027",
+        "2026",
+        "2025",
+        "2024",
+        "2023",
+        "2022",
+        "2021",
+        "2020",
+        "2019"
+      ],
+      "prefill": "2026",
+      "title": "IIHF event year (source=iihf)",
+      "type": "string"
+    },
     "idType": {
       "default": "game",
-      "description": "Whether the IDs above are games, players or clubs.",
+      "description": "Whether the IDs above are games, players or clubs. For source=iihf byId supports game IDs; for source=nhl all three types are supported.",
       "editor": "select",
       "enum": [
         "game",
@@ -21,7 +117,7 @@
     },
     "ids": {
       "default": [],
-      "description": "IDs to look up: games as `seasonId/gameId` (e.g. `1436/901977`), player IDs (e.g. `17210`) or club slugs (e.g. `cska`). Full KHL URLs and comma/space separators are also accepted.",
+      "description": "IDs to look up for mode=byId. KHL: games as `seasonId/gameId`, player IDs or club slugs. IIHF: game numbers or full game URLs. NHL: game IDs, player IDs or team abbreviations. Comma/space separators and URLs are accepted.",
       "editor": "stringList",
       "prefill": [],
       "title": "IDs (mode=byId)",
@@ -29,28 +125,28 @@
     },
     "includeCareerStats": {
       "default": false,
-      "description": "Add season-by-season and split career statistics from the player stats page.",
+      "description": "Add career statistics to player records where supported (KHL player lookup, NHL player lookup).",
       "prefill": false,
       "title": "Include career stats (mode=byId, idType=player)",
       "type": "boolean"
     },
     "includeClubRoster": {
       "default": false,
-      "description": "Add the club roster grouped by position and full club/arena profile details.",
+      "description": "Add the team/club roster and extra profile details for KHL clubs or NHL teams.",
       "prefill": false,
       "title": "Include club roster (mode=byId idType=club or mode=clubs)",
       "type": "boolean"
     },
     "includeGameProtocol": {
       "default": false,
-      "description": "Add goals, penalties, shot/shootout details and player/team protocol statistics to game records.",
+      "description": "Add rich game details/protocol (goals, penalties, events, lineups or statistics) to game records when supported by the source.",
       "prefill": false,
       "title": "Include game protocol (mode=byId, idType=game)",
       "type": "boolean"
     },
     "leaderCategory": {
       "default": "all",
-      "description": "Stat category to emit. `all` returns every category.",
+      "description": "Stat category to emit. KHL supports all 21 codes. NHL maps `pts`, `g`, `a`, `pm`, `w`, `gaa`, `so`; `all` returns every supported category.",
       "editor": "select",
       "enum": [
         "all",
@@ -115,7 +211,7 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch: player search, season schedule, standings, statistics, ID lookup, player directory or club directory.",
+      "description": "What to fetch: player search, season/event schedule, standings, statistics, ID lookup, player/club directory, IIHF news search, event schedule or medal tables.",
       "editor": "select",
       "enum": [
         "search",
@@ -124,23 +220,27 @@
         "statistics",
         "byId",
         "browsePlayers",
-        "clubs"
+        "clubs",
+        "browseByEvent",
+        "medallists"
       ],
       "enumTitles": [
-        "Search players by name",
+        "Search players or IIHF news",
         "Browse season schedule and results",
         "Standings and playoff series",
         "Season statistics and leaders",
         "Lookup by game, player or club ID",
-        "Browse player directory",
-        "Browse club directory"
+        "Browse player directory or IIHF rosters",
+        "Browse club or team directory",
+        "Browse IIHF event schedule and results",
+        "IIHF medal tables"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
     "month": {
-      "description": "Only emit schedule games in this month (1-12). Empty = all months.",
+      "description": "Only emit schedule games in this calendar month (1-12). Applies to KHL, IIHF and NHL game records.",
       "editor": "select",
       "enum": [
         "",
@@ -176,7 +276,7 @@
       "type": "string"
     },
     "position": {
-      "description": "Only emit players at this position in search, player directory and player statistics.",
+      "description": "Only emit players at this position in KHL search/directory/statistics or IIHF/NHL player rosters.",
       "editor": "select",
       "enum": [
         "forward",
@@ -193,15 +293,15 @@
     },
     "searchQuery": {
       "default": "barabanov",
-      "description": "Latin-transliterated player name to search, e.g. `barabanov`. Required for mode=search.",
+      "description": "Player name for KHL (Latin transliteration, e.g. `barabanov`), news keyword for IIHF, or player name for NHL. Required for mode=search when `category` is empty.",
       "editor": "textfield",
       "prefill": "barabanov",
-      "title": "Player name query (mode=search)",
+      "title": "Search query (mode=search)",
       "type": "string"
     },
     "season": {
       "default": "current",
-      "description": "Season to query, from 2008/09 through the current season.",
+      "description": "Season to query. KHL runs from 2008/09 through current; NHL maps the same season labels (`current` is 2026/27, `2025` is 2025/26).",
       "editor": "select",
       "enum": [
         "current",
@@ -246,12 +346,12 @@
         "2008/09"
       ],
       "prefill": "current",
-      "title": "Season (mode=standings|statistics|browseBySeason|browsePlayers)",
+      "title": "Season (source=khl|nhl; modes=standings|statistics|browseBySeason|browsePlayers)",
       "type": "string"
     },
     "section": {
       "default": "all",
-      "description": "Player grouping for the statistics table.",
+      "description": "Player grouping for KHL player statistics or goalie/skater grouping for NHL leaders.",
       "editor": "select",
       "enum": [
         "all",
@@ -271,25 +371,49 @@
       "title": "Player section (mode=statistics, statView=players)",
       "type": "string"
     },
+    "source": {
+      "default": "khl",
+      "description": "Which hockey organization to query: KHL (default, preserves existing saved inputs), IIHF tournaments or the NHL. Each source uses the same modes where they apply.",
+      "editor": "select",
+      "enum": [
+        "khl",
+        "iihf",
+        "nhl"
+      ],
+      "enumTitles": [
+        "KHL (Kontinental Hockey League)",
+        "IIHF (International Ice Hockey Federation)",
+        "NHL (National Hockey League)"
+      ],
+      "prefill": "khl",
+      "title": "Data source",
+      "type": "string"
+    },
     "stage": {
       "default": "regular",
-      "description": "Regular season or playoffs. The current season has no playoff bracket until the playoffs begin.",
+      "description": "KHL/NHL: `regular` or `playoffs`. IIHF standings: `final`, `group`, `preliminary` or `playoffs`. Defaults to final standings when source=iihf and stage is regular.",
       "editor": "select",
       "enum": [
         "regular",
-        "playoffs"
+        "playoffs",
+        "final",
+        "group",
+        "preliminary"
       ],
       "enumTitles": [
         "Regular season",
-        "Playoffs"
+        "Playoffs",
+        "Final standings (IIHF)",
+        "Group standings (IIHF)",
+        "Preliminary round (IIHF)"
       ],
       "prefill": "regular",
-      "title": "Stage (mode=standings|statistics|browseBySeason|browsePlayers)",
+      "title": "Stage (source-aware)",
       "type": "string"
     },
     "statView": {
       "default": "teams",
-      "description": "Team statistics tables, player statistics tables or category stat leaders.",
+      "description": "Statistics view: team tables, player tables or category leaders. NHL supports team standings and leader categories (`pts`, `g`, `a`, `pm`, `w`, `gaa`, `so`).",
       "editor": "select",
       "enum": [
         "teams",
@@ -306,14 +430,14 @@
       "type": "string"
     },
     "team": {
-      "description": "Exact team match by slug, club ID or name (for example `cska`, `2`, `CSKA`). Used by schedule, player search, player directory, standings and statistics modes.",
+      "description": "Exact team match by slug, club ID, abbreviation or name (for example `cska`, `2`, `CSKA`, `FIN`, `TOR`). Used by schedules, players, standings, statistics and club/team modes.",
       "editor": "textfield",
       "title": "Team filter",
       "type": "string"
     },
     "teamSection": {
       "default": "standings",
-      "description": "Which team statistics table to pull for the selected season and stage.",
+      "description": "KHL team statistics table to pull for the selected season and stage.",
       "editor": "select",
       "enum": [
         "standings",
@@ -362,6 +486,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "KHL Season Standings, Stats & Schedule Lookup Input",
+  "title": "Hockey Standings, Stats & Schedule Lookup Input",
   "type": "object"
 }
