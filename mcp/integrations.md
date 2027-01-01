@@ -1,6 +1,6 @@
 # Integrations Actors over MCP
 
-Nimbryxo Studio publishes 3 Apify Actors whose main topic is integrations, reading 3 websites. Paste one of the URLs below into your MCP client and the Actors it names become tools.
+Nimbryxo Studio publishes 2 Apify Actors whose main topic is integrations, reading 2 websites. Paste one of the URLs below into your MCP client and the Actors it names become tools.
 
 [Back to the README](../README.md)
 
@@ -8,14 +8,13 @@ Nimbryxo Studio publishes 3 Apify Actors whose main topic is integrations, readi
 | --- | --- | --- | --- |
 | **Berlin** | [Berlin Transit Station, Route and Departure Scraper](https://apify.com/nimbryxo-studio/berlin-transit-station-route-and-departure-scraper) | Returns recordType, stationName, line and 12 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/berlin-transit-station-route-and-departure-scraper/) | `nimbryxo-studio/berlin-transit-station-route-and-departure-scraper` |
 | **Capterra** | [Capterra, GetApp & Software Advice Pricing and Reviews](https://apify.com/nimbryxo-studio/capterra-software-pricing-and-feature-extractor) | Returns name, primaryCategory, rating and 3 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/capterra-software-pricing-and-feature-extractor/) | `nimbryxo-studio/capterra-software-pricing-and-feature-extractor` |
-| **Google Workspace** | [Google Workspace Marketplace App Review Extractor](https://apify.com/nimbryxo-studio/google-workspace-marketplace-app-review-extractor) | Returns Review ID, App, App ID and 8 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/google-workspace-marketplace-app-review-extractor/) | `nimbryxo-studio/google-workspace-marketplace-app-review-extractor` |
 
 ## Ready-made server URLs
 
 Every Actor on this page:
 
 ```text
-https://mcp.apify.com?tools=nimbryxo-studio/berlin-transit-station-route-and-departure-scraper,nimbryxo-studio/capterra-software-pricing-and-feature-extractor,nimbryxo-studio/google-workspace-marketplace-app-review-extractor
+https://mcp.apify.com?tools=nimbryxo-studio/berlin-transit-station-route-and-departure-scraper,nimbryxo-studio/capterra-software-pricing-and-feature-extractor
 ```
 
 For a single Actor, put its tool name from the table after `https://mcp.apify.com?tools=`; for several, separate the names with commas.
@@ -29,7 +28,7 @@ Open **Settings > Connectors**, choose **Add custom connector**, paste the URL a
 ### Claude Code
 
 ```bash
-claude mcp add apify "https://mcp.apify.com?tools=nimbryxo-studio/berlin-transit-station-route-and-departure-scraper,nimbryxo-studio/capterra-software-pricing-and-feature-extractor,nimbryxo-studio/google-workspace-marketplace-app-review-extractor" -t http
+claude mcp add apify "https://mcp.apify.com?tools=nimbryxo-studio/berlin-transit-station-route-and-departure-scraper,nimbryxo-studio/capterra-software-pricing-and-feature-extractor" -t http
 ```
 
 Claude Code opens the Apify sign-in page the first time it uses the server.
@@ -42,7 +41,7 @@ Add this to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project) and sign i
 {
   "mcpServers": {
     "apify": {
-      "url": "https://mcp.apify.com?tools=nimbryxo-studio/berlin-transit-station-route-and-departure-scraper,nimbryxo-studio/capterra-software-pricing-and-feature-extractor,nimbryxo-studio/google-workspace-marketplace-app-review-extractor"
+      "url": "https://mcp.apify.com?tools=nimbryxo-studio/berlin-transit-station-route-and-departure-scraper,nimbryxo-studio/capterra-software-pricing-and-feature-extractor"
     }
   }
 }
@@ -60,7 +59,7 @@ Clients that cannot sign in with OAuth can send your Apify API token in a header
 {
   "mcpServers": {
     "apify": {
-      "url": "https://mcp.apify.com?tools=nimbryxo-studio/berlin-transit-station-route-and-departure-scraper,nimbryxo-studio/capterra-software-pricing-and-feature-extractor,nimbryxo-studio/google-workspace-marketplace-app-review-extractor",
+      "url": "https://mcp.apify.com?tools=nimbryxo-studio/berlin-transit-station-route-and-departure-scraper,nimbryxo-studio/capterra-software-pricing-and-feature-extractor",
       "headers": {
         "Authorization": "Bearer <APIFY_TOKEN>"
       }
