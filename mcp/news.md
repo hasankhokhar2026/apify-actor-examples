@@ -10,9 +10,9 @@ Nimbryxo Studio publishes 8 Apify Actors whose main topic is news, reading 7 web
 |  | [ESPN NFL Stats, Rosters, Injuries & Depth Charts Scraper](https://apify.com/nimbryxo-studio/espn-nfl-roster-standings-and-schedule-scraper) | Returns recordType, teamName, teamAbbreviation and 9 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/espn-nfl-roster-standings-and-schedule-scraper/) | `nimbryxo-studio/espn-nfl-roster-standings-and-schedule-scraper` |
 | **Google News** | [Google News & Bing News Article Scraper with Full Text](https://apify.com/nimbryxo-studio/google-news-keyword-and-full-text-article-scraper) | Returns Query, Title, Source and 10 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/google-news-keyword-and-full-text-article-scraper/) | `nimbryxo-studio/google-news-keyword-and-full-text-article-scraper` |
 | **Naver** | [Naver Blog Post Search & Full Content Extractor](https://apify.com/nimbryxo-studio/naver-blog-post-search-and-full-content-extractor) | Returns title, authorName, blogName and 6 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/naver-blog-post-search-and-full-content-extractor/) | `nimbryxo-studio/naver-blog-post-search-and-full-content-extractor` |
+| **NHL** | [NHL Player Stats, Standings, Rosters & Draft Data](https://apify.com/nimbryxo-studio/nhl-teams-player-search-and-game-results-finder) | Returns recordType, teamName, teamAbbrev and 13 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/nhl-teams-player-search-and-game-results-finder/) | `nimbryxo-studio/nhl-teams-player-search-and-game-results-finder` |
 | **Our** | [Our World in Data Charts, CDC WONDER & CO2 Data](https://apify.com/nimbryxo-studio/our-world-in-data-chart-and-article-extractor) | Returns recordType, title, authors and 24 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/our-world-in-data-chart-and-article-extractor/) | `nimbryxo-studio/our-world-in-data-chart-and-article-extractor` |
 | **Quora** | [Quora Space Activity & Content Change Monitor](https://apify.com/nimbryxo-studio/quora-space-activity-and-content-change-monitor) | Returns Type, Parser strategy, Parser version and 143 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/quora-space-activity-and-content-change-monitor/) | `nimbryxo-studio/quora-space-activity-and-content-change-monitor` |
-| **TipRanks** | [TipRanks Analyst Ratings & Consensus Tracker](https://apify.com/nimbryxo-studio/yahoo-finance-analyst-ratings-and-consensus) | Returns ticker, companyName, consensus and 36 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/yahoo-finance-analyst-ratings-and-consensus/) | `nimbryxo-studio/yahoo-finance-analyst-ratings-and-consensus` |
 | **YouTube** | [YouTube Trending Feed Extractor by Category & Market](https://apify.com/nimbryxo-studio/youtube-trending-feed-extractor-by-category) | Returns #, Source, Title and 67 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/youtube-trending-feed-extractor-by-category/) | `nimbryxo-studio/youtube-trending-feed-extractor-by-category` |
 
 ## Ready-made server URLs
@@ -20,7 +20,7 @@ Nimbryxo Studio publishes 8 Apify Actors whose main topic is news, reading 7 web
 Every Actor on this page:
 
 ```text
-https://mcp.apify.com?tools=nimbryxo-studio/espn-live-scores-schedules-and-game-odds-scraper,nimbryxo-studio/espn-nfl-roster-standings-and-schedule-scraper,nimbryxo-studio/google-news-keyword-and-full-text-article-scraper,nimbryxo-studio/naver-blog-post-search-and-full-content-extractor,nimbryxo-studio/our-world-in-data-chart-and-article-extractor,nimbryxo-studio/quora-space-activity-and-content-change-monitor,nimbryxo-studio/yahoo-finance-analyst-ratings-and-consensus,nimbryxo-studio/youtube-trending-feed-extractor-by-category
+https://mcp.apify.com?tools=nimbryxo-studio/espn-live-scores-schedules-and-game-odds-scraper,nimbryxo-studio/espn-nfl-roster-standings-and-schedule-scraper,nimbryxo-studio/google-news-keyword-and-full-text-article-scraper,nimbryxo-studio/naver-blog-post-search-and-full-content-extractor,nimbryxo-studio/nhl-teams-player-search-and-game-results-finder,nimbryxo-studio/our-world-in-data-chart-and-article-extractor,nimbryxo-studio/quora-space-activity-and-content-change-monitor,nimbryxo-studio/youtube-trending-feed-extractor-by-category
 ```
 
 ESPN only (2 Actors):
@@ -40,7 +40,7 @@ Open **Settings > Connectors**, choose **Add custom connector**, paste the URL a
 ### Claude Code
 
 ```bash
-claude mcp add apify "https://mcp.apify.com?tools=nimbryxo-studio/espn-live-scores-schedules-and-game-odds-scraper,nimbryxo-studio/espn-nfl-roster-standings-and-schedule-scraper,nimbryxo-studio/google-news-keyword-and-full-text-article-scraper,nimbryxo-studio/naver-blog-post-search-and-full-content-extractor,nimbryxo-studio/our-world-in-data-chart-and-article-extractor,nimbryxo-studio/quora-space-activity-and-content-change-monitor,nimbryxo-studio/yahoo-finance-analyst-ratings-and-consensus,nimbryxo-studio/youtube-trending-feed-extractor-by-category" -t http
+claude mcp add apify "https://mcp.apify.com?tools=nimbryxo-studio/espn-live-scores-schedules-and-game-odds-scraper,nimbryxo-studio/espn-nfl-roster-standings-and-schedule-scraper,nimbryxo-studio/google-news-keyword-and-full-text-article-scraper,nimbryxo-studio/naver-blog-post-search-and-full-content-extractor,nimbryxo-studio/nhl-teams-player-search-and-game-results-finder,nimbryxo-studio/our-world-in-data-chart-and-article-extractor,nimbryxo-studio/quora-space-activity-and-content-change-monitor,nimbryxo-studio/youtube-trending-feed-extractor-by-category" -t http
 ```
 
 Claude Code opens the Apify sign-in page the first time it uses the server.
@@ -53,7 +53,7 @@ Add this to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project) and sign i
 {
   "mcpServers": {
     "apify": {
-      "url": "https://mcp.apify.com?tools=nimbryxo-studio/espn-live-scores-schedules-and-game-odds-scraper,nimbryxo-studio/espn-nfl-roster-standings-and-schedule-scraper,nimbryxo-studio/google-news-keyword-and-full-text-article-scraper,nimbryxo-studio/naver-blog-post-search-and-full-content-extractor,nimbryxo-studio/our-world-in-data-chart-and-article-extractor,nimbryxo-studio/quora-space-activity-and-content-change-monitor,nimbryxo-studio/yahoo-finance-analyst-ratings-and-consensus,nimbryxo-studio/youtube-trending-feed-extractor-by-category"
+      "url": "https://mcp.apify.com?tools=nimbryxo-studio/espn-live-scores-schedules-and-game-odds-scraper,nimbryxo-studio/espn-nfl-roster-standings-and-schedule-scraper,nimbryxo-studio/google-news-keyword-and-full-text-article-scraper,nimbryxo-studio/naver-blog-post-search-and-full-content-extractor,nimbryxo-studio/nhl-teams-player-search-and-game-results-finder,nimbryxo-studio/our-world-in-data-chart-and-article-extractor,nimbryxo-studio/quora-space-activity-and-content-change-monitor,nimbryxo-studio/youtube-trending-feed-extractor-by-category"
     }
   }
 }
@@ -71,7 +71,7 @@ Clients that cannot sign in with OAuth can send your Apify API token in a header
 {
   "mcpServers": {
     "apify": {
-      "url": "https://mcp.apify.com?tools=nimbryxo-studio/espn-live-scores-schedules-and-game-odds-scraper,nimbryxo-studio/espn-nfl-roster-standings-and-schedule-scraper,nimbryxo-studio/google-news-keyword-and-full-text-article-scraper,nimbryxo-studio/naver-blog-post-search-and-full-content-extractor,nimbryxo-studio/our-world-in-data-chart-and-article-extractor,nimbryxo-studio/quora-space-activity-and-content-change-monitor,nimbryxo-studio/yahoo-finance-analyst-ratings-and-consensus,nimbryxo-studio/youtube-trending-feed-extractor-by-category",
+      "url": "https://mcp.apify.com?tools=nimbryxo-studio/espn-live-scores-schedules-and-game-odds-scraper,nimbryxo-studio/espn-nfl-roster-standings-and-schedule-scraper,nimbryxo-studio/google-news-keyword-and-full-text-article-scraper,nimbryxo-studio/naver-blog-post-search-and-full-content-extractor,nimbryxo-studio/nhl-teams-player-search-and-game-results-finder,nimbryxo-studio/our-world-in-data-chart-and-article-extractor,nimbryxo-studio/quora-space-activity-and-content-change-monitor,nimbryxo-studio/youtube-trending-feed-extractor-by-category",
       "headers": {
         "Authorization": "Bearer <APIFY_TOKEN>"
       }

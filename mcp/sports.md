@@ -1,12 +1,13 @@
 # Sports Actors over MCP
 
-Nimbryxo Studio publishes 2 Apify Actors whose main topic is sports, reading 2 websites. Paste one of the URLs below into your MCP client and the Actors it names become tools.
+Nimbryxo Studio publishes 3 Apify Actors whose main topic is sports, reading 3 websites. Paste one of the URLs below into your MCP client and the Actors it names become tools.
 
 [Back to the README](../README.md)
 
 | Website | Actor | What you get | MCP tool |
 | --- | --- | --- | --- |
 | **European** | [European Soccer Data: Premier League, LaLiga, Bundesliga](https://apify.com/nimbryxo-studio/european-soccer-league-teams-players-and-results) | Returns source, recordType, teamName and 12 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/european-soccer-league-teams-players-and-results/) | `nimbryxo-studio/european-soccer-league-teams-players-and-results` |
+| **KHL** | [KHL, IIHF & NHL Hockey Standings, Stats and Schedules](https://apify.com/nimbryxo-studio/khl-season-standings-stats-and-schedule-lookup) | Returns recordType, name, playerName and 19 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/khl-season-standings-stats-and-schedule-lookup/) | `nimbryxo-studio/khl-season-standings-stats-and-schedule-lookup` |
 | **NCAA** | [NCAA Stats & Scores: Leaderboards, Polls & Standings](https://apify.com/nimbryxo-studio/ncaa-team-and-player-leaderboards-polls) | Returns recordType, optionType, value and 35 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://hasankhokhar2026.github.io/apify-actor-examples/actors/ncaa-team-and-player-leaderboards-polls/) | `nimbryxo-studio/ncaa-team-and-player-leaderboards-polls` |
 
 ## Ready-made server URLs
@@ -14,7 +15,7 @@ Nimbryxo Studio publishes 2 Apify Actors whose main topic is sports, reading 2 w
 Every Actor on this page:
 
 ```text
-https://mcp.apify.com?tools=nimbryxo-studio/european-soccer-league-teams-players-and-results,nimbryxo-studio/ncaa-team-and-player-leaderboards-polls
+https://mcp.apify.com?tools=nimbryxo-studio/european-soccer-league-teams-players-and-results,nimbryxo-studio/khl-season-standings-stats-and-schedule-lookup,nimbryxo-studio/ncaa-team-and-player-leaderboards-polls
 ```
 
 For a single Actor, put its tool name from the table after `https://mcp.apify.com?tools=`; for several, separate the names with commas.
@@ -28,7 +29,7 @@ Open **Settings > Connectors**, choose **Add custom connector**, paste the URL a
 ### Claude Code
 
 ```bash
-claude mcp add apify "https://mcp.apify.com?tools=nimbryxo-studio/european-soccer-league-teams-players-and-results,nimbryxo-studio/ncaa-team-and-player-leaderboards-polls" -t http
+claude mcp add apify "https://mcp.apify.com?tools=nimbryxo-studio/european-soccer-league-teams-players-and-results,nimbryxo-studio/khl-season-standings-stats-and-schedule-lookup,nimbryxo-studio/ncaa-team-and-player-leaderboards-polls" -t http
 ```
 
 Claude Code opens the Apify sign-in page the first time it uses the server.
@@ -41,7 +42,7 @@ Add this to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project) and sign i
 {
   "mcpServers": {
     "apify": {
-      "url": "https://mcp.apify.com?tools=nimbryxo-studio/european-soccer-league-teams-players-and-results,nimbryxo-studio/ncaa-team-and-player-leaderboards-polls"
+      "url": "https://mcp.apify.com?tools=nimbryxo-studio/european-soccer-league-teams-players-and-results,nimbryxo-studio/khl-season-standings-stats-and-schedule-lookup,nimbryxo-studio/ncaa-team-and-player-leaderboards-polls"
     }
   }
 }
@@ -59,7 +60,7 @@ Clients that cannot sign in with OAuth can send your Apify API token in a header
 {
   "mcpServers": {
     "apify": {
-      "url": "https://mcp.apify.com?tools=nimbryxo-studio/european-soccer-league-teams-players-and-results,nimbryxo-studio/ncaa-team-and-player-leaderboards-polls",
+      "url": "https://mcp.apify.com?tools=nimbryxo-studio/european-soccer-league-teams-players-and-results,nimbryxo-studio/khl-season-standings-stats-and-schedule-lookup,nimbryxo-studio/ncaa-team-and-player-leaderboards-polls",
       "headers": {
         "Authorization": "Bearer <APIFY_TOKEN>"
       }
